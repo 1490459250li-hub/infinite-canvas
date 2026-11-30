@@ -868,7 +868,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.17"
+APP_VERSION = "3.8.18"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -2052,22 +2052,66 @@ def system_proxy() -> str:
     return server if "://" in server else "http://" + server
 
 
+# 国内四家的域名：走代理只会更慢，还容易被风控/丢包。
+# 只有 Google / OpenAI 需要出网，所以 NO_PROXY 把这几个后缀排除掉。
+DOMESTIC_HOSTS = ("sensenova.cn", "volces.com", "aliyuncs.com",
+                  "minimaxi.com", "minimax.chat")
+PROXY_INFO = {"url": "", "source": ""}
+
+
+def _proxy_alive(prox: str, timeout: float = 1.5) -> bool:
+    """TCP 探一下代理端口在不在。
+
+    用户换了端口（Clash 常见：7890 → 2080），系统里还留着旧的环境变量时，
+    requests 会一条条撞死代理，表现就是所有出图都失败。
+    探活一次只要 1.5s，比让用户去猜强。
+    """
+    hostport = prox.split("://", 1)[-1].split("/")[0]
+    host, _, port = hostport.partition(":")
+    try:
+        with socket.create_connection((host or "127.0.0.1", int(port or 80)),
+                                      timeout=timeout):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
 def apply_system_proxy() -> str:
-    """灌进环境变量；返回生效的代理地址（没读到就是空串）。"""
-    cur = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
-    if cur:
-        log("proxy: %s（来自环境变量，优先于系统代理）" % cur)
-        return cur
-    prox = system_proxy()
-    if not prox:
+    """选一个活着的代理灌进环境变量；都不可用就清掉死代理，走直连。"""
+    candidates = []
+    env_prox = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    if env_prox:
+        candidates.append((env_prox, "环境变量"))
+    sys_prox = system_proxy()
+    if sys_prox and sys_prox != env_prox:
+        candidates.append((sys_prox, "Windows 系统代理"))
+
+    chosen, source = "", ""
+    for prox, src in candidates:
+        if _proxy_alive(prox):
+            chosen, source = prox, src
+            break
+        log("proxy: %s（%s）端口不通，跳过" % (prox, src))
+
+    if not chosen:
+        # 关键：死代理必须清掉。留着它，requests 每条请求都先撞一次代理再说，
+        # 表现就是「以前好好的，升级后全挂」——其实代理早就换端口了。
+        for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+            if os.environ.get(name):
+                os.environ.pop(name, None)
+        PROXY_INFO.update({"url": "", "source": "直连"})
+        log("proxy: 没有可用的代理，直连")
         return ""
-    os.environ["HTTP_PROXY"] = prox
-    os.environ["HTTPS_PROXY"] = prox
-    # 本机回环千万别走代理：health 探测、预览服务都是 127.0.0.1
-    os.environ.setdefault("NO_PROXY", "127.0.0.1,localhost,::1")
-    os.environ.setdefault("no_proxy", "127.0.0.1,localhost,::1")
-    log("proxy: %s（读取自 Windows 系统代理）" % prox)
-    return prox
+
+    os.environ["HTTP_PROXY"] = chosen
+    os.environ["HTTPS_PROXY"] = chosen
+    # 本机回环 + 国内四家直连：health 探测、预览服务、国内 API 都不该绕这一圈
+    bypass = ",".join(("127.0.0.1", "localhost", "::1") + DOMESTIC_HOSTS)
+    os.environ["NO_PROXY"] = bypass
+    os.environ["no_proxy"] = bypass
+    PROXY_INFO.update({"url": chosen, "source": source})
+    log("proxy: %s（%s）· 国内 %d 个域名直连" % (chosen, source, len(DOMESTIC_HOSTS)))
+    return chosen
 
 
 def looks_like_connect_fail(exc) -> bool:
@@ -2083,12 +2127,15 @@ def net_error_text(pid: str, exc) -> str:
     label = (provider_spec(pid) or {}).get("label", pid)
     if not looks_like_connect_fail(exc):
         return "请求 %s 失败：%s" % (label, exc)
+    state = ("当前代理：%s（%s）" % (PROXY_INFO["url"], PROXY_INFO["source"])
+             if PROXY_INFO["url"] else "当前未使用代理（直连）")
     if pid in ("google", "openai"):
-        return ("连不上 %s：连接超时。%s 在国内需要代理才能连通——"
+        return ("连不上 %s：连接超时。%s 在国内需要代理才能连通。%s。"
                 "在系统里打开代理（Clash / v2ray 开「系统代理」）后重启本程序，"
-                "程序会自动读取 Windows 系统代理。" % (label, label))
-    return ("连不上 %s：连接超时。检查网络或公司防火墙；"
-            "平时要开代理才能上网的话，打开系统代理后重启本程序。" % label)
+                "程序会自动读取 Windows 系统代理。" % (label, label, state))
+    return ("连不上 %s：连接超时。%s。国内服务应当直连，"
+            "如果代理软件开了全局/TUN 模式，请把本程序或这几个域名排除掉。"
+            % (label, state))
 
 
 def verify_key(key: str):
@@ -3895,6 +3942,9 @@ class Handler(BaseHTTPRequestHandler):
                 "catalogError": catalog["error"],
                 "providers": states,
                 "providersReady": [s["id"] for s in ready],
+                # v3.8.18：把代理状态摆出来。用户报「连不上 Google」时，
+                # 打开 http://127.0.0.1:<port>/api/health 就能看到走没走代理。
+                "proxy": PROXY_INFO,
                 "routes": routes,
                 "capabilities": {
                     "textToImage": True,
