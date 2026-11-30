@@ -868,7 +868,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.15"
+APP_VERSION = "3.8.16"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -1969,10 +1969,24 @@ def classify(status: int, body: str):
     if status == 429:
         return "quota", "积分窗口已满或并发超限，请稍后重试或降低并发"
     if status in (400, 404, 422):
+        # Google 的密钥错误走 400（API_KEY_INVALID），不是 401。
+        # 不单独认出来，用户看到的就是「请求被拒绝：API key not valid」——
+        # 知道是 key 的问题，但不知道下一步该干什么。
+        if "api_key_invalid" in low or "api key" in low or "apikey" in low:
+            return "auth", ("密钥无效或已过期（上游明确返回 API key 错误）："
+                            "到控制台重新签发一把，整把复制进来，注意别带首尾空格")
         # 参考图不合规时上游会在 message 里点名 images[0].image_url，
         # 这条比"尺寸不合法"精确得多，必须优先识别。
         if "image_url" in low or "images[" in low:
             return "image", "参考图不合规：" + (detail or "单边 256–4096、比例 ≤3:1、PNG/JPEG/WebP、≤10MB")
+        # 「模型不存在」必须先于「含 image 字样」判断：
+        # 百炼下线模型时回的是「model qwen-image not found」，
+        # 里面带 image，落到下面那条就成了「参考图不可用」——用户拿着图去查格式，
+        # 实际问题却是模型没了。这条在模型换代期间最容易骗人。
+        if "model" in low and any(k in low for k in (
+                "not found", "not_found", "does not exist", "not exist",
+                "invalid model", "unknown model", "no such model")):
+            return "model", "模型名不被接受（可能已下线）：" + (detail or "请换一个模型再试")
         if any(k in low for k in ("size", "width", "height", "resolution", "dimension")):
             return "size", "尺寸不合法：换 1:1 / 16:9，或降低分辨率再试"
         if "image" in low:
@@ -1981,7 +1995,7 @@ def classify(status: int, body: str):
             return "model", "模型名不被接受：" + (detail or "请换一个模型再试")
         return "bad_request", "请求被拒绝：" + (detail or text[:180] or "参数不合法")
     if status >= 500:
-        return "server", "SenseNova 服务异常（%d），稍后重试" % status
+        return "server", "上游服务异常（%d），稍后重试" % status
     return "unknown", "请求失败（HTTP %d）%s" % (status, ("：" + (detail or text[:160])) if (detail or text) else "")
 
 
@@ -3304,7 +3318,9 @@ def probe_provider(pid: str, key: str) -> dict:
                         "message": "Agent Plan 套餐通道已验证（按量通道不认这把 Key）"
                                    " · 含 %d 个套餐语言模型" % len(plan_text)}
         code, message = classify(resp.status_code, resp.text)
-        if code == "auth":
+        # 只对 401/403 做「是不是贴错家」的排查：Google 的无效 Key 走 400，
+        # 挨家试一遍要几十秒，最后也证明不了是别家的钥匙，白等。
+        if code == "auth" and resp.status_code in (401, 403):
             owner = _probe_owner(key, exclude=pid)
             if owner:
                 ospec = provider_spec(owner)

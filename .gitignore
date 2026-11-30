@@ -8,6 +8,7 @@ proto/.env.*
 
 # ---- 构建产物 ----
 proto/dist/
+proto/dist-*/
 proto/build/
 proto/dist-onefile-prev/
 installer/build/

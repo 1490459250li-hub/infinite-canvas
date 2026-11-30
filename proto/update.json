@@ -1,5 +1,5 @@
 {
-  "latest": "3.8.15",
-  "notes": "v3.8.15（模型换代 + 检测 + 用量）：Qwen 图像换到 qwen-image-3.0 Pro / 3.0（文生图与编辑合并，v1 已下线）；Google 文本换到 Gemini 4 四档（Hydrogen / Neon / Argon / Carbon）；OpenAI 文本换到 GPT-6.2 Sol / Astra；新增 Nano Banana 2.1，支持蒙版重绘，1K 约 $0.034/张（比 NB2 便宜一半）。设置页新增「模型检测」，用你自己的 Key 读取账号真实可调模型，标出已下线与账号里的新型号。生成记录里新增 token 用量与成本估算。Gemini 图像新增「细节推理」开关（thinkingLevel）。",
+  "latest": "3.8.16",
+  "notes": "v3.8.16（错误提示修正）：Gemini 的无效密钥走的是 400 而不是 401，原来只显示「请求被拒绝」，现在明确提示密钥无效或已过期、去控制台重签；「模型已下线」不再被误判成「参考图不可用」（上游回 model ... not found 时消息里带 image 字样），现在优先识别模型不存在；上游 5xx 文案不再写死 SenseNova。模型清单与 3.8.15 一致：图像 Nano Banana 2.1 / Pro / 2 / 2 Lite，文本 Gemini 4 Hydrogen / Neon / Argon / Carbon。",
   "url": ""
 }
