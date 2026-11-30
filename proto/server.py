@@ -229,7 +229,7 @@ PROVIDER_SPECS = {
     "sensenova": {
         "label": "SenseNova",
         "tag": "U1.5",
-        "hint": "商汤日日新 · 国内直连，无需代理",
+        "hint": "商汤日日新 · 国内直连，无需代理（U1.6 目前只开源了权重，图像 API 仍只有 U1.5）",
         "base": "https://token.sensenova.cn/v1",
         "key_prefix": "sk-",
         "image": [
@@ -269,30 +269,42 @@ PROVIDER_SPECS = {
              "max_side": 1536, "mask": True, "max_refs": 5,
              "ratios": ["auto", "1:1", "3:2", "2:3", "16:9", "9:16"]},
         ],
+        # 2026-11-17 换代：6.2 分 Astra（旗舰）/ Sol（日常）两档；
+        # 4.1-mini 已于 2026-10-14 进入弃用期（2027-01-14 停服），4o-mini 落后两代，
+        # 两者都删掉，避免用户在设置里选到「明年就死 / 又贵又旧」的模型。
         "text": [
-            {"id": "gpt-4.1-mini", "label": "GPT-4.1 mini", "vision": True},
-            {"id": "gpt-4o-mini", "label": "GPT-4o mini", "vision": True},
+            {"id": "gpt-6.2-sol", "label": "GPT-6.2 Sol", "vision": True},
+            {"id": "gpt-6.2-astra", "label": "GPT-6.2 Astra", "vision": True},
+            {"id": "gpt-6.1-terra", "label": "GPT-6.1 Terra", "vision": True},
+            {"id": "gpt-6-luna", "label": "GPT-6 Luna", "vision": True},
         ],
         "text_dynamic": False,
         "caps": {"sizeAuto": True, "promptExtend": False},
     },
     "google": {
         "label": "Google",
-        "tag": "Nano Banana",
-        "hint": "Nano Banana Pro / 2 / 2 Lite · 最多 14 张参考图，支持到 4K",
+        "tag": "Gemini 4",
+        "hint": "Gemini 4 文本 + Nano Banana 2.1 出图 · 最多 14 张参考图，支持到 4K 与蒙版重绘",
         "base": "https://generativelanguage.googleapis.com/v1beta",
         "key_prefix": "",
         "image": [
             # 2026 换代：gemini-2.5-flash-image 已于 2026-10-02 关停（调了必 404），
             # 现在三档都在 3.x 上。max_side 按各自真实能力写，别再一律 1024 ——
             # 3.x 认 imageConfig.imageSize（"1K"/"2K"/"4K"），选大档是真能出大图。
+            # 2026-10-06 GA 的 2.1 是唯一支持蒙版 / 笔迹编辑的一代（mask=True），
+            # 价格也比 NB2 便宜一半（1K 约 $0.034/张），所以放第一位做默认。
+            {"key": "nano-banana-2.1", "id": "gemini-nano-banana-2.1",
+             "label": "Nano Banana 2.1", "badge": "蒙版",
+             "note": "2026-10 新代 · 支持蒙版 / 笔迹编辑，只重绘涂抹区 · 1K 约 $0.034/张，比 NB2 便宜一半",
+             "max_side": 4096, "mask": True, "max_refs": 14, "think": True,
+             "ratios": ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]},
             {"key": "nano-banana-pro", "id": "gemini-3-pro-image", "label": "Nano Banana Pro",
              "badge": "4K", "note": "指令跟随与文字渲染最强 · 支持 1K/2K/4K · 最多 14 张参考图",
-             "max_side": 4096, "mask": False, "max_refs": 14,
+             "max_side": 4096, "mask": False, "max_refs": 14, "think": True,
              "ratios": ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]},
             {"key": "nano-banana-2", "id": "gemini-3.1-flash-image", "label": "Nano Banana 2",
              "badge": "快", "note": "高并发出图 · 支持 1K/2K/4K · 最多 14 张参考图",
-             "max_side": 4096, "mask": False, "max_refs": 14,
+             "max_side": 4096, "mask": False, "max_refs": 14, "think": True,
              "ratios": ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]},
             {"key": "nano-banana-2-lite", "id": "gemini-3.1-flash-lite-image",
              "label": "Nano Banana 2 Lite", "badge": "1K",
@@ -300,9 +312,17 @@ PROVIDER_SPECS = {
              "max_side": 1024, "mask": False, "max_refs": 1,
              "ratios": ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]},
         ],
+        # 2026-11-30 核对：gemini-2.5-flash / 2.5-flash-lite 已于 2026-10-20 停服，
+        # 12-01 起请求还会被路由到 3.x —— 留着只会让用户以为在用 2.5。
+        # 现在换成 Gemini 4 四档（9/30 Argon、11/12 Hydrogen、11/18 Neon、Carbon）：
+        #   hydrogen 日常写作最快 / neon 分析 · 多步任务 / argon 深度工程 / carbon 最难长任务
+        # 注意 3.x 起 temperature / topK / topP 被忽略（传了不报错但无效），
+        # 润色那侧按模型前缀判断，Gemini 4 不再发 temperature，免得用户以为能调。
         "text": [
-            {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash", "vision": True},
-            {"id": "gemini-2.5-flash-lite", "label": "Gemini 2.5 Flash Lite", "vision": True},
+            {"id": "gemini-4-hydrogen", "label": "Gemini 4 Hydrogen", "vision": True},
+            {"id": "gemini-4-neon", "label": "Gemini 4 Neon", "vision": True},
+            {"id": "gemini-4-argon", "label": "Gemini 4 Argon", "vision": True},
+            {"id": "gemini-4-carbon", "label": "Gemini 4 Carbon", "vision": True},
         ],
         "text_dynamic": False,
         "caps": {"sizeAuto": True, "promptExtend": False},
@@ -371,24 +391,32 @@ PROVIDER_SPECS = {
     },
     "qwen": {
         "label": "Qwen-Image",
-        "tag": "通义千问",
-        "hint": "阿里云百炼 · qwen-image 文生图 / qwen-image-edit 指令编辑",
+        "tag": "3.0",
+        "hint": "阿里云百炼 · qwen-image 3.0 文生图与编辑合并成一个模型 · 最多 3 张参考图、2048×2048",
         "base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
         "base_native": "https://dashscope.aliyuncs.com/api/v1",
         "key_prefix": "sk-",
+        # 2026-11-30 核对百炼「千问-图像生成与编辑」文档：
+        # v1 的 qwen-image / qwen-image-edit 已在 2026-10-10 那批下线里消失，
+        # 3.0（8-05 上线）把文生图与编辑合并成同一个模型，可用参考图 1–3 张、
+        # 单次最多 6 张、总像素 512²–2048²。所以这里只留 3.0 两档，
+        # 渲染侧也不再区分「文生图 / 编辑」两条分支。
         "image": [
-            {"key": "qwen-image", "id": "qwen-image", "label": "Qwen-Image", "badge": "文生图",
-             "note": "通义千问文生图，中文文字渲染最稳", "max_side": 1440, "mask": False,
-             "max_refs": 0,
+            {"key": "qwen-image-3.0-pro", "id": "qwen-image-3.0-pro",
+             "label": "Qwen-Image 3.0 Pro", "badge": "旗舰",
+             "note": "复杂版面 / 小字渲染最强 · 文生图与编辑同一个模型 · 最多 3 张参考图",
+             "max_side": 2048, "mask": False, "max_refs": 3,
              "ratios": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"]},
-            {"key": "qwen-image-edit", "id": "qwen-image-edit", "label": "Qwen-Image Edit",
-             "badge": "多图", "note": "指令式编辑，支持多张输入图", "max_side": 1440,
-             "mask": False, "max_refs": 3,
+            {"key": "qwen-image-3.0", "id": "qwen-image-3.0",
+             "label": "Qwen-Image 3.0", "badge": "快",
+             "note": "同代标准档，速度更快 · 文生图与编辑同一个模型 · 最多 3 张参考图",
+             "max_side": 2048, "mask": False, "max_refs": 3,
              "ratios": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"]},
         ],
+        # qwen-plus 官方已公告 2027-01-19 下线、推荐迁到 qwen3.8-flash，这里直接换掉。
         "text": [
-            {"id": "qwen-flash", "label": "Qwen Flash", "vision": True},
-            {"id": "qwen-plus", "label": "Qwen Plus", "vision": True},
+            {"id": "qwen3.8-flash", "label": "Qwen3.8 Flash", "vision": True},
+            {"id": "qwen3.8-max", "label": "Qwen3.8 Max", "vision": True},
         ],
         "text_dynamic": False,
         "caps": {"sizeAuto": True, "promptExtend": False},
@@ -458,6 +486,12 @@ def model_entry(pid: str, want: str) -> dict:
             "gpt-image-1": "gpt-image-2.6-sunburst",
             # 2026-10 Gemini 2.5 图像模型关停，指到 3.1 Flash（同为快档）
             "nano-banana": "nano-banana-2",
+            # 2026-10-10 百炼下线 v1 的 qwen-image / qwen-image-edit，
+            # 老存档里的这两个名字统一映射到 3.0 Pro（能力只多不少）
+            "qwen-image": "qwen-image-3.0-pro",
+            "qwen-image-edit": "qwen-image-3.0-pro",
+            "qwen-image-2.1-pro": "qwen-image-3.0-pro",
+            "qwen-image-2.1-turbo": "qwen-image-3.0",
             "gemini-2.5-flash-image": "nano-banana-2",
         }
         if name in alias:
@@ -834,7 +868,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.14"
+APP_VERSION = "3.8.15"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -2495,6 +2529,12 @@ def render_google(key, entry, req):
         img_cfg["imageSize"] = _google_image_size(req.get("res"))
     if img_cfg:
         gc["imageConfig"] = img_cfg
+    # 「细节推理」开关：thinkingLevel 只有 3.x 图像模型认，2.1 / Pro / NB2 都支持。
+    # 设成 high 时模型会先推理透视与遮挡再落笔，建筑折线、玻璃网格明显更稳；
+    # 但它也更慢更贵，所以默认不传（= minimal），由用户按任务开。
+    if entry.get("think") and str(req.get("think") or "").lower() in ("high", "minimal", "low", "medium"):
+        gc["thinkingConfig"] = {"thinkingLevel": "high" if str(req["think"]).lower() == "high"
+                                else "minimal"}
     payload["generationConfig"] = gc
 
     url = "%s/models/%s:generateContent" % (base, entry["id"])
@@ -2900,11 +2940,16 @@ def render_seedream(key, entry, req):
 
 
 def _qwen_size(ratio: str, res) -> str:
-    """DashScope 的尺寸写法是「宽*高」（星号），且每边 512–1440。"""
+    """DashScope 的尺寸写法是「宽*高」（星号）。
+
+    3.0 的总像素上限是 2048×2048（v1 是 1440），单边也跟着放宽到 2048。
+    比例选「自动」时返回空串，交给上游按提示词自己推荐 —— 3.0 文档明确支持，
+    硬塞一个 1328×1328 反而会把竖图裁成方图。
+    """
     if not ratio or ratio == "auto":
-        return "1328*1328"
+        return ""
     width, height = pixel_size(ratio, res or 1024)
-    k = min(1.0, 1440.0 / max(width, height))
+    k = min(1.0, 2048.0 / max(width, height))
     width = max(512, int(width * k)) // 2 * 2
     height = max(512, int(height * k)) // 2 * 2
     return "%d*%d" % (width, height)
@@ -2918,7 +2963,7 @@ def render_qwen(key, entry, req):
     if images:
         if int(entry.get("max_refs") or 0) <= 0:
             return {"ok": False, "code": "model",
-                    "error": "%s 只支持文生图，换 Qwen-Image Edit 才能吃参考图" % entry["label"]}
+                    "error": "%s 只支持文生图，不接受参考图；换 Qwen-Image 3.0 系列" % entry["label"]}
         url = spec["base_native"] + "/services/aigc/multimodal-generation/generation"
         content = [{"image": u} for u in images]
         content.append({"text": req["prompt"]})
@@ -2931,8 +2976,13 @@ def render_qwen(key, entry, req):
     else:
         url = spec["base"] + "/images/generations"
         size_asked = _qwen_size(req["ratio"], req["res"])
-        payload = {"model": entry["id"], "prompt": req["prompt"], "size": size_asked,
-                   "n": 1, "response_format": "b64_json"}
+        payload = {"model": entry["id"], "prompt": req["prompt"], "n": 1,
+                   "response_format": "b64_json"}
+        # 3.0 支持「不指定 size 由模型推荐」，空串不能原样发出去
+        if size_asked:
+            payload["size"] = size_asked
+        else:
+            size_asked = "auto"
     resp = requests.post(url, headers=headers, data=json.dumps(payload), timeout=300)
     if resp.status_code >= 400:
         code, message = classify(resp.status_code, resp.text)
@@ -3095,6 +3145,84 @@ def render_minimax(key, entry, req):
             "channel": ("edit" if editing else "gen")}
 
 
+# --------------------------------------------------------------------------
+# 用量与成本（v3.8.15）
+# --------------------------------------------------------------------------
+# 目的不是做财务系统，而是让用户点开「记录」能看到「这一张大概花了多少 / 用了多少 token」。
+# 上游返回的用量字段各家都不一样，这里统一归一；拿不到就老实标 None，
+# 前端显示「—」，绝不用 0 冒充「免费」。
+#
+# 图像按「张 × 档位」计价（Gemini 官方定价页），文本按 token 计价。
+# 价格是 2026-11-30 的牌价，只做到「数量级正确」，界面上一律带「估算」二字。
+GOOGLE_IMAGE_PRICE = {
+    "gemini-nano-banana-2.1": {"1K": 0.0336, "2K": 0.0672, "4K": 0.1134},
+    "gemini-3.1-flash-image": {"1K": 0.067, "2K": 0.101, "4K": 0.151},
+    "gemini-3-pro-image": {"1K": 0.134, "2K": 0.134, "4K": 0.24},
+    "gemini-3.1-flash-lite-image": {"1K": 0.02},
+}
+TEXT_TOKEN_PRICE = {          # (输入, 输出) 美元 / 百万 token
+    "gemini-4-hydrogen": (1.5, 7.5),
+    "gemini-4-neon": (3.0, 15.0),
+    "gemini-4-argon": (2.0, 10.0),
+    "gemini-4-carbon": (2.0, 10.0),
+    "gemini-3.8-flash": (0.3, 1.2),
+    "gpt-6.2-sol": (2.0, 10.0),
+    "gpt-6.2-astra": (8.0, 40.0),
+    "gpt-6.1-terra": (1.0, 5.0),
+    "gpt-6-luna": (0.1, 0.5),
+}
+
+
+def _tier_of_side(side) -> str:
+    try:
+        n = int(side or 0)
+    except (TypeError, ValueError):
+        n = 0
+    if n >= 3000:
+        return "4K"
+    if n >= 1500:
+        return "2K"
+    return "1K"
+
+
+def usage_summary(pid: str, entry: dict, usage: dict, kind: str = "image",
+                  res=None, images_asked: int = 1) -> dict:
+    """把各家 usage 归一成前端能直接显示的一行。
+
+    返回 {promptTokens, outputTokens, totalTokens, images, costUsd, basis}
+    basis 是人类可读的计价依据，比如 "1K × 1 张" / "1.2K in + 0.3K out"。
+    """
+    usage = usage if isinstance(usage, dict) else {}
+    model = str((entry or {}).get("id") or "")
+    prompt_t = int(usage.get("promptTokenCount") or usage.get("input_tokens") or 0)
+    out_t = int(usage.get("candidatesTokenCount") or usage.get("output_tokens") or 0)
+    total_t = int(usage.get("totalTokenCount") or usage.get("total_tokens") or 0)
+    images = int(usage.get("generated_images") or usage.get("image_count") or 0)
+    if not images:
+        # 大多数图像接口不回张数：一次请求就是一张，按 1 算
+        images = max(1, int(images_asked or 1))
+    if not total_t and (prompt_t or out_t):
+        total_t = prompt_t + out_t
+
+    cost, basis = None, ""
+    if pid == "google" and kind == "image":
+        table = GOOGLE_IMAGE_PRICE.get(model) or {}
+        tier = _tier_of_side(res)
+        unit = table.get(tier)
+        if unit:
+            cost = round(unit * images, 4)
+            basis = "%s × %d 张" % (tier, images)
+    elif kind == "text":
+        price = TEXT_TOKEN_PRICE.get(model)
+        if price and (prompt_t or out_t):
+            cost = round(prompt_t / 1e6 * price[0] + out_t / 1e6 * price[1], 6)
+            basis = "%.1fK in + %.1fK out" % (prompt_t / 1000.0, out_t / 1000.0)
+    return {
+        "promptTokens": prompt_t, "outputTokens": out_t, "totalTokens": total_t,
+        "images": images, "costUsd": cost, "basis": basis,
+    }
+
+
 def render_image(pid: str, key: str, entry: dict, req: dict):
     try:
         if pid == "sensenova":
@@ -3239,6 +3367,72 @@ def _probe_owner(key: str, exclude: str = "", timeout: float = 6.0) -> str:
     return ""
 
 
+def check_provider_models(pid: str) -> dict:
+    """用用户自己的 Key 列一遍账号里真实可用的模型，再和软件内置清单对账。
+
+    只读 /models，不出图、不消耗额度。返回三组结果：
+      image / text : 我们登记的模型在这把 Key 下是否能调（available=True/False/None）
+      extra        : 账号里有、我们还没登记的名字（多半是上游新上的型号）
+    这就是「模型检测」按钮的数据源 —— 与其等发版，不如让用户当场知道自己缺了哪代。
+    """
+    spec = provider_spec(pid)
+    if not spec:
+        return {"provider": pid, "ok": False, "message": "未知供应商", "image": [], "text": []}
+    keys = load_keys(pid)
+    if not keys:
+        return {"provider": pid, "label": spec["label"], "configured": False, "ok": False,
+                "message": "还没有配置密钥", "image": [], "text": [], "extra": []}
+
+    probe = probe_provider(pid, keys[0]["key"])
+    listed = set(str(x) for x in (probe.get("models") or []))
+    ok = bool(probe.get("ok"))
+
+    def mark(item):
+        alts = [item.get("id"), item.get("plan_id")]
+        hit = any(a and a in listed for a in alts)
+        return {"id": item.get("id"), "label": item.get("label") or item.get("id"),
+                "available": (hit if ok else None)}
+
+    image = [mark(i) for i in (spec.get("image") or [])]
+    text = [mark(t) for t in (spec.get("text") or [])]
+    known = set()
+    for item in (spec.get("image") or []) + (spec.get("text") or []):
+        known.add(item.get("id"))
+        if item.get("plan_id"):
+            known.add(item.get("plan_id"))
+
+    noise = ("embed", "tts", "whisper", "rerank", "moderation", "guard", "aqa", "learnlm")
+    extra = sorted(x for x in (listed - known)
+                   if not any(n in x.lower() for n in noise)) if ok else []
+
+    return {
+        "provider": pid,
+        "label": spec["label"],
+        "configured": True,
+        "ok": ok,
+        "channel": probe.get("channel") or "standard",
+        "message": "" if ok else (probe.get("message") or "无法读取模型清单"),
+        "listed": len(listed),
+        "image": image,
+        "text": text,
+        "extra": extra[:16],
+        "extraTotal": len(extra),
+    }
+
+
+def check_all_models() -> dict:
+    rows, stamp = [], time.strftime("%Y-%m-%d %H:%M")
+    for pid in PROVIDER_ORDER:
+        try:
+            rows.append(check_provider_models(pid))
+        except Exception as exc:      # 一家挂了不能拖垮整个检测面板
+            log("check_models(%s) failed: %s" % (pid, exc))
+            rows.append({"provider": pid, "label": provider_spec(pid).get("label", pid),
+                         "configured": False, "ok": False, "message": str(exc),
+                         "image": [], "text": [], "extra": []})
+    return {"ok": True, "at": stamp, "rows": rows}
+
+
 def polish_with(pid: str, key: str, model: str, text: str, context: str,
                 images=None, plan=False) -> dict:
     """按供应商润色：Google 走 generateContent，其余走 OpenAI 兼容 chat/completions。
@@ -3260,15 +3454,20 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
 
     if pid == "google":
         base = provider_spec("google")["base"]
-        model = model or "gemini-2.5-flash"
+        model = model or "gemini-4-hydrogen"
         variants = [images, []] if images else [[]]
         resp, used = None, []
         for ims in variants:
+            gen_cfg = {"maxOutputTokens": 1800}
+            # Gemini 3.x 起 temperature / topK / topP 被官方忽略，4.x 更是干脆不认。
+            # 还传只会让用户以为「拉低温度能稳一点」——这代没有这个旋钮。
+            if not (model.startswith("gemini-4") or model.startswith("gemini-3")):
+                gen_cfg["temperature"] = 0.7
             payload = {
                 "contents": [{"role": "user",
                               "parts": polish_google_parts(polish_system(bool(ims)),
                                                            user, ims)}],
-                "generationConfig": {"temperature": 0.7, "maxOutputTokens": 1800},
+                "generationConfig": gen_cfg,
             }
             try:
                 resp = requests.post("%s/models/%s:generateContent" % (base, model),
@@ -3300,10 +3499,13 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
             return {"ok": False, "code": "empty", "message": "模型没有返回正文，换个模型再试"}
         return {"ok": True, "text": out, "model": model,
                 "latencyMs": int((time.time() - started) * 1000),
-                "usage": data.get("usageMetadata") or {}, "imagesUsed": len(used)}
+                "usage": data.get("usageMetadata") or {},
+                "usageSummary": usage_summary(pid, {"id": model},
+                                              data.get("usageMetadata") or {}, "text"),
+                "imagesUsed": len(used)}
 
     spec = provider_spec(pid)
-    default_model = ("doubao-seed-2.1-lite" if pid == "seedream" else "gpt-4.1-mini")
+    default_model = ("doubao-seed-2.1-lite" if pid == "seedream" else "gpt-6.2-sol")
     model = model or default_model
     if pid == "seedream":
         # plan=True 的是套餐模型：先走套餐通道；按量模型反过来。
@@ -3361,7 +3563,10 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
         return {"ok": False, "code": "empty", "message": "模型没有返回正文，换个模型再试"}
     return {"ok": True, "text": out, "model": data.get("model") or model,
             "latencyMs": int((time.time() - started) * 1000),
-            "usage": data.get("usage") or {}, "imagesUsed": len(used),
+            "usage": data.get("usage") or {},
+            "usageSummary": usage_summary(pid, {"id": model},
+                                          data.get("usage") or {}, "text"),
+            "imagesUsed": len(used),
             "channel": "plan" if hit == spec.get("plan_base") else "standard"}
 
 
@@ -3779,6 +3984,9 @@ class Handler(BaseHTTPRequestHandler):
                 key = ks[0]["key"] if ks else primary_key()
             self._json(verify_key(key or ""))
             return
+        if path == "/api/models/check":
+            self._json(check_all_models())
+            return
         if path == "/api/generate":
             self._handle_generate(body)
             return
@@ -4117,6 +4325,8 @@ class Handler(BaseHTTPRequestHandler):
             "mask": mask,
             "extend": extend,
             "size_mode": "auto" if want_auto else "",
+            # v3.8.15 · 「细节推理」：只有 Google 图像模型认，其它家 render 里直接忽略
+            "think": str(body.get("think") or "").strip().lower(),
             "layers": want_layers,
             # v3.7.9：5.5 图层拆分的两项扩展 + 原生 RGBA 背景类型
             "layer_max": body.get("layerMax"),
@@ -4192,6 +4402,8 @@ class Handler(BaseHTTPRequestHandler):
 
         log("generate(%s/%s) ok: %s %s %dms %s key#%s" % (
             pid, entry["id"], real_size, req["ratio"], latency, out_fmt, used.get("slot")))
+        summary = usage_summary(pid, entry, result.get("usage") or {}, "image",
+                                max(out_w, out_h) or req.get("res"), 1)
         self._json({
             "ok": True,
             "b64": b64,
@@ -4210,6 +4422,7 @@ class Handler(BaseHTTPRequestHandler):
             "keyMask": used.get("mask", ""),
             "latencyMs": latency,
             "usage": result.get("usage") or {},
+            "usageSummary": summary,
         })
 
 # --------------------------------------------------------------------------

@@ -55,3 +55,5 @@ D5 Arco *.md
 Thumbs.db
 desktop.ini
 .DS_Store
+# 自检用的桩数据（由 server 现算，不入库）
+mock/*_mock.json

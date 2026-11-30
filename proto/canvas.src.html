@@ -1890,6 +1890,15 @@ html[data-boot="light"] #snc .snc-prog-pct{
   display:flex; flex-wrap:wrap; gap:5px;
 }
 #snc .snc-roster-load{font-size:11px; color:var(--faint);}
+/* v3.8.15 · 模型检测 */
+#snc .snc-ck-body{max-height:320px; overflow-y:auto; padding:2px 8px 8px;}
+#snc .snc-ck-row{display:flex; gap:8px; padding:8px 2px; border-top:1px dashed var(--hover);}
+#snc .snc-ck-row:first-child{border-top:0;}
+#snc .snc-ck-name{flex:0 0 84px; font-size:11px; color:var(--ink2); font-weight:600;}
+#snc .snc-ck-wrap{flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:4px;}
+#snc .snc-ck-note{width:100%; font-size:10.5px; color:var(--faint); line-height:1.55;}
+#snc .snc-model-chip.is-off{opacity:.6; text-decoration:line-through;}
+#snc .snc-model-chip.is-new{color:var(--accent); border-color:var(--accent); background:transparent;}
 #snc .snc-model-chip{
   display:inline-flex; align-items:center; gap:5px; max-width:100%;
   padding:3px 8px; border-radius:20px; font-size:10.5px; color:var(--ink2);
@@ -3176,6 +3185,15 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <label class="snc-opt"><span>模型</span>
         <select id="sncGModel" aria-label="图片模型"></select>
       </label>
+      <!-- v3.8.15 · 细节推理：只有 Gemini 图像模型有 thinkingLevel。
+           深度档会先推理透视 / 遮挡再落笔，建筑折线、玻璃网格更稳，但更慢也更贵。 -->
+      <label class="snc-opt" id="sncGThinkWrap" hidden title="Gemini 图像模型的思考档位：深度会先推理结构再出图，更稳但更慢">
+        <span>细节推理</span>
+        <select id="sncGThink" aria-label="细节推理">
+          <option value="minimal" selected>标准</option>
+          <option value="high">深度</option>
+        </select>
+      </label>
       <!-- v3.7.9 · 原生 RGBA：只有 Seedream 5.5 这类标了 rgba 的模型才显示。
            透明底必须配 PNG，提交时自动把格式锁到 png。 -->
       <label class="snc-opt" id="sncGBgWrap" hidden title="Seedream 5.5 可直出透明背景（RGBA）">
@@ -3392,6 +3410,13 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         <label class="snc-opt"><span>模型</span>
           <select id="sncModel"></select>
         </label>
+        <label class="snc-opt" id="sncThinkWrap" hidden title="Gemini 图像模型的思考档位：深度会先推理结构再出图，更稳但更慢">
+          <span>细节推理</span>
+          <select id="sncThink" aria-label="细节推理">
+            <option value="minimal" selected>标准</option>
+            <option value="high">深度</option>
+          </select>
+        </label>
         <!-- v3.7.9 · 同底部条：仅 RGBA 模型显示（贴纸 / 图标 / 商品素材的透明底提取） -->
         <label class="snc-opt" id="sncBgWrap" hidden title="Seedream 5.5 可直出透明背景（RGBA）">
           <span>背景</span>
@@ -3584,6 +3609,21 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         密钥只写入本机 <code>.env</code>（机器码加密），不会进入页面、不会出现在浏览器存储里。
         每家最多 5 把，出图时轮流使用；一把被拒会自动换下一把。
       </p>
+
+      <!-- v3.8.15 · 模型检测：用用户自己的 Key 读 /models，和内置清单对账 -->
+      <div class="snc-roster" id="sncCheckBox">
+        <div class="snc-roster-h">
+          <span>模型检测 <b id="sncCheckAt">—</b></span>
+          <button type="button" id="sncCheckBtn">用我的 Key 检测</button>
+        </div>
+        <div class="snc-ck-body" id="sncCheckBody">
+          <span class="snc-roster-load">点「用我的 Key 检测」，读取每家账号真实可调的模型。只读清单，不出图、不扣额度。</span>
+        </div>
+        <p class="snc-hint" style="margin:0; padding:4px 10px 9px">
+          划线 = 账号模型清单里没有这一项（部分平台不列全，单张实测仍可能可用，可点卡片上的「测试连接」复核）；
+          描边「新增」= 账号里有、软件还没登记的新型号。
+        </p>
+      </div>
 
       <div class="snc-roster">
         <div class="snc-roster-h">
@@ -4333,6 +4373,8 @@ var root = document.getElementById("snc");
      模块内变量在闭包里，测试没法直接摸到 state.nodes / snapshot。 */
   window.SNC_TEST_API = {
     nodes: function(){ return state.nodes; },
+    /* 自检用：把某张卡设为当前选中，好让图片工具条出现 */
+    select: function(id){ state.sel = new Set([id]); state.userPicked = id; renderAll(); },
     snapshot: snapshot,
     undo: function(){ var b = document.getElementById("sncUndo"); if(b) b.click(); },
     render: renderAll,
@@ -6694,6 +6736,20 @@ var root = document.getElementById("snc");
                           : (v.size ? String(v.size).replace(/\s*[x×]\s*/i, " × ")
                                     : (n.res ? "长边 " + n.res + "px" : "—"));
       var ratio = v.ratio || n.ratio || "自动";
+      /* v3.8.15 · 这一版花了多少：token 数为上游真实返回，成本按 2026-11-30 牌价估算。
+         拿不到就显示 —，不用 0 假装免费。 */
+      var us = v.usageSummary || null;
+      var useTxt = "—", useTip = "";
+      if(us){
+        var bits = [];
+        if(us.totalTokens) bits.push(Number(us.totalTokens).toLocaleString() + " tokens");
+        if(us.costUsd != null){
+          var c = Number(us.costUsd);
+          bits.push("≈$" + (c >= 0.01 ? c.toFixed(3) : c.toFixed(4)));
+        }
+        if(bits.length) useTxt = bits.join(" · ");
+        useTip = us.basis ? ("计价依据：" + us.basis) : "";
+      }
       html += '<article class="snc-hist-item">' +
         '<div class="snc-hist-cap"><b>v' + (i + 1) + '</b><span>' + escHtml(kind) + '</span>' +
           '<i>' + histTime(v.at) + '</i></div>' +
@@ -6703,6 +6759,7 @@ var root = document.getElementById("snc");
           '<div><dt>比例</dt><dd>' + escHtml(ratio) + '</dd></div>' +
           '<div><dt>分辨率</dt><dd>' + escHtml(size) + '</dd></div>' +
           '<div><dt>耗时</dt><dd>' + (v.latencyMs ? (v.latencyMs / 1000).toFixed(1) + " s" : "—") + '</dd></div>' +
+          '<div><dt>用量</dt><dd title="' + escHtml(useTip) + '">' + escHtml(useTxt) + '</dd></div>' +
         '</dl>' +
         '<div class="snc-hist-k">提示词' +
           '<button type="button" class="snc-hist-copy" data-histcopy="' + i + '">复制</button></div>' +
@@ -7529,7 +7586,7 @@ var root = document.getElementById("snc");
             return {provider:p.id, key:rows[j].key, id:rows[j].id, label:rows[j].label,
                     badge:rows[j].badge, maxSide:rows[j].max_side || 4096,
                     mask:!!rows[j].mask, maxRefs:rows[j].max_refs || 5,
-                    providerLabel:p.label};
+                    think:!!rows[j].think, providerLabel:p.label};
           }
         }
       }
@@ -7605,6 +7662,35 @@ var root = document.getElementById("snc");
   }
   window.SNC_SYNC_BG = syncBgUI;
 
+  /* v3.8.15 · 细节推理（Gemini thinkingLevel）
+     只有图像模型自己标了 think 才露出来；隐藏时值恒为 minimal，
+     请求里也就不带这个字段，老模型拿到额外参数会 400 的风险为零。 */
+  function thinkCapFor(modelValue){
+    var row = imageRowOf(modelValue);
+    return !!(row && row.think);
+  }
+  window.SNC_THINK_CAP = thinkCapFor;
+  function syncThinkUI(){
+    [["sncGThinkWrap", "sncGThink", "sncGModel"], ["sncThinkWrap", "sncThink", "sncModel"]].forEach(function(t){
+      var wrap = document.getElementById(t[0]);
+      var sel = document.getElementById(t[1]);
+      var model = document.getElementById(t[2]);
+      if(!wrap || !sel) return;
+      var ok = thinkCapFor(model && model.value);
+      wrap.hidden = !ok;
+      if(!ok) sel.value = "minimal";
+    });
+  }
+  window.SNC_SYNC_THINK = syncThinkUI;
+  function currentThink(){
+    var a = document.getElementById("sncGThink");
+    var b = document.getElementById("sncThink");
+    var va = a ? a.value : "minimal";
+    var vb = b ? b.value : "minimal";
+    return (va === "high" || vb === "high") ? "high" : "minimal";
+  }
+  window.SNC_THINK_NOW = currentThink;
+
   function fillImageSelect(sel, picked){
     if(!sel) return;
     var cur = picked || sel.value;
@@ -7651,6 +7737,67 @@ var root = document.getElementById("snc");
     if(!parts.length) parts.push('<span class="snc-roster-load">还没有配置密钥</span>');
     list.innerHTML = parts.join("");
     if(count) count.textContent = (MODEL.image.length + MODEL.text.length) + " 个";
+  }
+
+  /* v3.8.15 · 模型检测结果：每行一家，绿底=能调、划线=账号清单里没有、描边=账号有但软件没登记 */
+  function renderModelCheck(data){
+    var body = document.getElementById("sncCheckBody");
+    var at = document.getElementById("sncCheckAt");
+    if(!body) return;
+    if(at) at.textContent = (data && data.at) ? ("· " + data.at) : "—";
+    var rows = (data && data.rows) || [];
+    if(!rows.length){ body.innerHTML = '<span class="snc-roster-load">没有可检测的供应商</span>'; return; }
+    var html = "";
+    rows.forEach(function(r){
+      var name = '<div class="snc-ck-name">' + escHtml(r.label || r.provider) + '</div>';
+      if(!r.configured){
+        html += '<div class="snc-ck-row">' + name +
+          '<div class="snc-ck-wrap"><span class="snc-ck-note">未配置密钥，跳过</span></div></div>';
+        return;
+      }
+      if(!r.ok){
+        html += '<div class="snc-ck-row">' + name +
+          '<div class="snc-ck-wrap"><span class="snc-ck-note">读取失败：' +
+          escHtml(r.message || "未知原因") + '</span></div></div>';
+        return;
+      }
+      var chips = "";
+      (r.image || []).forEach(function(m){
+        chips += '<span class="snc-model-chip is-img' + (m.available === false ? " is-off" : "") +
+          '" title="' + escHtml(m.id) + (m.available === false ? " · 账号清单里没有" : "") + '">' +
+          escHtml(m.label) + '</span>';
+      });
+      (r.text || []).slice(0, 6).forEach(function(m){
+        chips += '<span class="snc-model-chip' + (m.available === false ? " is-off" : "") +
+          '" title="' + escHtml(m.id) + '">' + escHtml(m.label) + '</span>';
+      });
+      (r.extra || []).forEach(function(x){
+        chips += '<span class="snc-model-chip is-new" title="账号里有、软件还没登记">新增 · ' +
+          escHtml(x) + '</span>';
+      });
+      var note = "清单 " + (r.listed || 0) + " 个" +
+        (r.channel === "plan" ? " · Agent Plan 套餐通道" : "") +
+        (r.extraTotal > (r.extra || []).length
+          ? " · 另有 " + (r.extraTotal - r.extra.length) + " 个未全部列出" : "");
+      html += '<div class="snc-ck-row">' + name + '<div class="snc-ck-wrap">' + chips +
+        '<span class="snc-ck-note">' + escHtml(note) + '</span></div></div>';
+    });
+    body.innerHTML = html;
+  }
+
+  function runModelCheck(btn){
+    var body = document.getElementById("sncCheckBody");
+    if(body) body.innerHTML = '<span class="snc-roster-load">正在用你的 Key 读取各家模型清单…</span>';
+    if(btn) btn.disabled = true;
+    fetch("/api/models/check", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: "{}"
+    }).then(function(r){ return r.json(); }).then(function(j){
+      renderModelCheck(j);
+    }).catch(function(e){
+      if(body) body.innerHTML = '<span class="snc-roster-load">检测失败：' + escHtml(e && e.message || e) + '</span>';
+    }).then(function(){ if(btn) btn.disabled = false; });
   }
 
   /* 供应商卡片：全部由 /api/providers 渲染，加一家不用改前端 */
@@ -7842,7 +7989,7 @@ var root = document.getElementById("snc");
         imgs.push({provider:p.id, key:m.key, id:m.id, label:m.label, badge:m.badge,
                    maxSide:m.max_side || 4096, mask:!!m.mask, maxRefs:m.max_refs || 5,
                    rgba:!!m.rgba, layersMax:m.layers_max || 0, layerOcr:!!m.layer_ocr,
-                   providerLabel:p.label});
+                   think:!!m.think, providerLabel:p.label});
       });
       (p.text || []).forEach(function(t){
         txt.push({provider:p.id, id:t.id, label:t.label});
@@ -7859,6 +8006,7 @@ var root = document.getElementById("snc");
     renderRoutes();
     /* v3.7.9：供应商清单回来后模型能力（rgba）才知道，背景选择器在这里重判一次 */
     try{ if(window.SNC_SYNC_BG) window.SNC_SYNC_BG(); }catch(e){}
+    try{ if(window.SNC_SYNC_THINK) window.SNC_SYNC_THINK(); }catch(e){}
   }
 
   function loadProviders(){
@@ -7883,9 +8031,11 @@ var root = document.getElementById("snc");
     var el = document.getElementById(id);
     if(el) el.addEventListener("change", function(){
       try{ window.SNC_SYNC_BG(); }catch(e){ /* 主模块未就绪时跳过 */ }
+      try{ window.SNC_SYNC_THINK(); }catch(e){}
     });
   });
   try{ window.SNC_SYNC_BG(); }catch(e){}
+  try{ window.SNC_SYNC_THINK(); }catch(e){}
 
   /* Ask the bridge for a real render. Rejects with a readable message.
      sizeMode="auto" 让上游按输入图比例自己定尺寸（官方 edits 的默认行为），
@@ -7940,6 +8090,13 @@ var root = document.getElementById("snc");
     if(target.provider) body.provider = target.provider;
     if(spec.task) body.task = spec.task;
     if(spec.mask) body.mask = spec.mask;
+    /* v3.8.15 · 细节推理只发给支持的模型（当前是 Gemini 图像三档） */
+    var tRow = null;
+    try{ tRow = imageRowOf(spec.model); }catch(e){}
+    if(tRow && tRow.think && typeof window.SNC_THINK_NOW === "function"){
+      var tl = window.SNC_THINK_NOW();
+      if(tl === "high") body.think = "high";
+    }
     /* v3.7.9 · Seedream 5.5 原生 RGBA：transparent / opaque 才下发，
        auto 等于官方默认，不占请求体。 */
     if(spec.background && spec.background !== "auto") body.background = spec.background;
@@ -8595,6 +8752,11 @@ var root = document.getElementById("snc");
       provBtn.disabled = true;
       refreshProviders().then(function(){ provBtn.disabled = false; });
     });
+  }
+
+  var checkBtn = document.getElementById("sncCheckBtn");
+  if(checkBtn){
+    checkBtn.addEventListener("click", function(){ runModelCheck(checkBtn); });
   }
 
   var rosterBtn = document.getElementById("sncRosterRefresh");
@@ -9598,6 +9760,7 @@ var root = document.getElementById("snc");
         size: res.size || "",
         model: res.model || "",
         usage: res.usage || {},
+        usageSummary: res.usageSummary || null,
         latencyMs: res.latencyMs || (Date.now() - t0),
         prompt: n.prompt || "",
         /* kind 决定「记录」面板里这条显示成生成 / 编辑 / 技能 / 局部重绘 / 增强 / 放大 */
@@ -9656,7 +9819,8 @@ var root = document.getElementById("snc");
       work = regionEdit(srcNode, opts.region).then(function(r){
         return {dataUrl: r.dataUrl, size: r.size,
                 model: r.model || srcNode.modelOpt || "",
-                usage: r.usage || {}, latencyMs: Date.now() - t0, kind: "region"};
+                usage: r.usage || {}, usageSummary: r.usageSummary || null,
+                latencyMs: Date.now() - t0, kind: "region"};
       });
     } else {
       var d = describeRefs(opts.refs);
@@ -9684,6 +9848,7 @@ var root = document.getElementById("snc");
       }).then(function(res){
         return {dataUrl: "data:image/" + (res.format || "png") + ";base64," + res.b64,
                 size: res.size, model: res.model, usage: res.usage || {},
+                usageSummary: res.usageSummary || null,
                 latencyMs: res.latencyMs, kind: "gen"};
       });
     }
@@ -14838,15 +15003,32 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
         if(!src) return;
         var vs = n.versions || [];
         var at = n.createdAt || (vs.length ? vs[0].at : 0) || b.updatedAt || 0;
+        var lastV = vs.length ? vs[vs.length - 1] : null;
+        var ust = lastV && lastV.usageSummary ? lastV.usageSummary : null;
         out.push({
           boardId: b.id, boardName: b.name || "未命名画布", nodeId: n.id,
           src: src, at: at, kind: recordKind(n),
           label: n.label || "图片", prompt: n.prompt || "",
-          size: n.realSize || ""
+          size: n.realSize || "",
+          tokens: ust && ust.totalTokens ? ust.totalTokens : 0,
+          cost: ust && ust.costUsd != null ? Number(ust.costUsd) : null
         });
       });
     });
     return out.sort(function(a, b){ return b.at - a.at; });
+  }
+
+  /* 当前筛选的合计用量：只统计上游真的回了数字的那些，别把「未知」算成 0 元 */
+  function recTotals(rows){
+    var tok = 0, cost = 0, anyCost = false;
+    rows.forEach(function(r){
+      if(r.tokens) tok += r.tokens;
+      if(r.cost != null){ cost += r.cost; anyCost = true; }
+    });
+    var out = "";
+    if(tok) out += " · " + tok.toLocaleString() + " tokens";
+    if(anyCost) out += " · 累计 ≈$" + (cost >= 0.01 ? cost.toFixed(3) : cost.toFixed(4));
+    return out;
   }
 
   function renderRecordsPane(){
@@ -14877,7 +15059,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
           '" data-rs="' + k + '">' + label + "</button>";
       }).join("") +
       '<i style="font-size:10.5px;color:#6f6b64;font-style:normal;margin-left:4px">' +
-      shown.length + " 张</i></div>";
+      shown.length + " 张" + recTotals(shown) + "</i></div>";
 
     if(!shown.length){
       html += '<div class="snc-wb-empty">' + (all.length ? "这个筛选下没有记录" :
@@ -14904,7 +15086,9 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
           '<div class="snc-rec-th"><img src="' + r.src + '" alt="" loading="lazy" />' +
             '<span class="snc-tag">' + (REC_KIND_LABEL[r.kind] || "图片") + "</span></div>" +
           '<div class="snc-rec-b"><div class="snc-rec-n">' + escWB(r.label) + "</div>" +
-            '<div class="snc-rec-m">' + escWB(r.boardName) + " · " + hhmm(r.at) + "</div></div>" +
+            '<div class="snc-rec-m">' + escWB(r.boardName) + " · " + hhmm(r.at) +
+              (r.cost != null ? " · ≈$" + (r.cost >= 0.01 ? r.cost.toFixed(3) : r.cost.toFixed(4)) : "") +
+            "</div></div>" +
           "</div>";
       });
       html += "</div>";
