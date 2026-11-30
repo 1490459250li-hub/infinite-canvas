@@ -780,13 +780,16 @@ html[data-boot="light"] #snc .snc-prog-pct{
 }
 #snc .snc-p-params .snc-opt{flex:0 0 auto;}
 #snc .snc-p-params .snc-opt select{min-width:106px; max-width:138px;}
-#snc .snc-compose-opts .snc-opt select{min-width:88px; max-width:120px;}
-/* 标签不许换行。编辑面板只有 620px、还要并排三个胶囊 + AI 润色 + 发送，
+/* v3.8.17：min-width 88 → 76、胶囊内边距 7 → 6。
+   多出「细节推理」后，四个胶囊要在 800px 面板里跟「还原 / AI 润色 / 生成」并排一行，
+   这两项一共省出 60px；模型下拉仍保留 120px 上限，不会被压得更窄。 */
+#snc .snc-compose-opts .snc-opt select{min-width:76px; max-width:120px;}
+/* 标签不许换行。编辑面板要并排四个胶囊 + 还原 / AI 润色 / 发送，
    原来「分辨率」「模型」被压成竖排两行（宽 25/14px、高 32px），像竖排中文标题。
    靠收紧胶囊内边距把 nowrap 多出来的宽度抵回来，不靠截断。 */
 #snc .snc-opt span{white-space:nowrap;}
 #snc .snc-compose-opts{gap:5px;}
-#snc .snc-compose-opts .snc-opt{padding:5px 7px;}
+#snc .snc-compose-opts .snc-opt{padding:5px 6px;}
 /* v3.7.4 · 比例不再用下拉：空间概念用空间表达。
    六个小方块按真实宽高比画出来，选中的描边亮起；用户不用读「9:16」再在脑子里转成形状。 */
 #snc .snc-ratio-pick{
@@ -1696,7 +1699,10 @@ html[data-boot="light"] #snc .snc-prog-pct{
 
 /* ---------- edit composer ---------- */
 #snc .snc-compose{
-  position:absolute; z-index:37; width:min(620px, calc(100% - var(--rail) - 60px));
+  /* v3.8.17：620 → 800。多出「细节推理 / 背景」两颗胶囊后，620px 里
+     四个胶囊 + AI 润色 + 生成 一行要 690px，原来被裁在发送按钮下面。
+     宽度由 placeCompose() 按视口算，这里只给上限。 */
+  position:absolute; z-index:37; width:min(800px, calc(100% - var(--rail) - 60px));
   padding:0 10px 10px; border-radius:13px;
   background:var(--card); border:1px solid var(--line2);
   box-shadow:0 24px 56px -20px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.05) inset;
@@ -1722,7 +1728,10 @@ html[data-boot="light"] #snc .snc-prog-pct{
 }
 #snc .snc-compose-x:hover{background:var(--line2); color:var(--inkStrong);}
 /* 三段式：① 图片区 → ② 提示词编辑区 → ③ 功能 / 模型 / 尺寸工具条 */
-#snc .snc-compose-opts{display:flex; align-items:center; gap:6px; padding:0; flex:1 1 0%; min-width:0; flex-wrap:nowrap; overflow:hidden;}
+#snc .snc-compose-opts{display:flex; align-items:center; gap:6px; padding:0; flex:1 1 0%; min-width:0; flex-wrap:wrap; row-gap:5px; overflow:visible;}
+/* 胶囊不再被压缩：宽度不够时整颗换到下一行，而不是把 select 挤成锯齿。
+   （细节推理和背景不会同时出现，四个胶囊是上限，800px 下正好一行） */
+#snc .snc-compose-opts .snc-opt{flex:0 0 auto;}
 /* 三段式里发送按钮已经在最右，不需要再把 AI 润色推到右侧的弹性占位 */
 #snc .snc-compose-flex{display:none;}
 
@@ -1757,7 +1766,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
   padding:8px 1px 0; border-top:1px solid var(--line);
 }
 #snc .snc-polish{
-  display:flex; align-items:center; gap:4px; padding:4px 9px; border-radius:7px;
+  display:flex; align-items:center; gap:4px; padding:4px 9px; border-radius:7px; flex:none;
   font-size:11px; color:#d8b98a; background:rgba(201,168,106,.12);
   border:1px solid rgba(201,168,106,.3); white-space:nowrap;
 }
@@ -1766,7 +1775,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
   stroke-linecap:round; stroke-linejoin:round;}
 #snc .snc-polish.is-busy{opacity:.6; pointer-events:none;}
 #snc .snc-polish-undo{
-  padding:3px 7px; border-radius:6px; font-size:10.5px; color:var(--muted);
+  padding:3px 7px; border-radius:6px; font-size:10.5px; color:var(--muted); flex:none;
   border:1px solid var(--line2);
 }
 #snc .snc-polish-undo:hover{color:var(--ink); background:var(--line);}
@@ -1797,9 +1806,9 @@ html[data-boot="light"] #snc .snc-prog-pct{
   display:grid; place-items:center;
 }
 #snc .snc-compose textarea{
-  display:block; width:100%; min-height:50px; background:none; border:0; outline:none; resize:none;
+  display:block; width:100%; min-height:72px; background:none; border:0; outline:none; resize:none;
   color:var(--ink); font:inherit; font-size:12.5px; line-height:1.5;
-  padding:2px 3px; max-height:112px; user-select:text; overflow-y:auto;
+  padding:2px 3px; max-height:168px; user-select:text; overflow-y:auto;
   /* 提示词经常很长，文本框会滚动。系统默认那条粗亮滚动条太跳，
      这里压到 3px 的半透明细线，鼠标进到输入框内才略微提亮。 */
   scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.10) transparent;
@@ -2779,11 +2788,13 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   from{ transform:translate(-3%,-2%) scale(1); }
   to{ transform:translate(3%,2%) scale(1.06); }
 }
-/* 内容列：胶囊 → 提示词两行 → (模型 · 分辨率 · 用时 + 取消)，整体垂直居中 */
+/* 内容列：胶囊 → 提示词两行 → (模型 · 分辨率 · 用时 + 取消)，整体垂直居中
+   v3.8.17：顶部内边距 20 → 34，给左上角「渲染中 · 62.3s」徽标留出一条安全带。
+   短卡片（150px 高）里内容列会被居中顶到徽标上，两者叠成一块。 */
 #snc .snc-gen-center{
   position:absolute; inset:0; z-index:3;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:10px; padding:20px 26px; text-align:center;
+  gap:9px; padding:34px 20px 16px; text-align:center; min-width:0;
 }
 #snc .snc-gen-stagepill{
   position:relative; z-index:2; flex:none;
@@ -2895,19 +2906,39 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 #snc .snc-gen-subrow{
   position:relative; z-index:2;
   display:flex; align-items:center; justify-content:center; gap:10px;
+  max-width:100%; min-width:0;
 }
 #snc .snc-gen-subrow .snc-gen-meta{
   font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;
   font-size:11px; color:var(--muted);
+  /* v3.8.17：窄卡片里 meta 会把「取消」挤成 取/消 两行（32px 高的小圆球）。
+     这里让 meta 自己单行省略，按钮永远拿到完整宽度。 */
+  flex:0 1 auto; min-width:0; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis;
 }
 #snc .snc-gen-cancel{
   border:1px solid var(--line2); background:var(--raise); color:var(--ink2);
   font:inherit; font-family:inherit; font-size:10.5px; line-height:1.4;
   padding:2px 9px; border-radius:999px;
   cursor:pointer; transition:border-color .15s, color .15s, background .15s;
+  flex:none; white-space:nowrap;
 }
 #snc .snc-gen-cancel:hover{
   border-color:var(--err-fg); color:var(--err-fg); background:var(--err-bg);
+}
+
+/* v3.8.17 · 小卡片再收一档：卡片高 ≤180px 时，胶囊 / 提示词 / 元信息都缩一号，
+   保证「渲染中」徽标与居中内容列之间始终留出空隙，不会叠在一起。
+   容器查询不支持时整块被忽略，回落到上面的固定尺寸。 */
+#snc .snc-gen{container-type:size;}
+@container (max-height:180px){
+  #snc .snc-gen-center{gap:5px; padding:32px 12px 8px;}
+  #snc .snc-gen-stagepill{font-size:10.5px; padding:4px 9px; gap:5px;}
+  #snc .snc-gen-stagepill .snc-gen-dot{width:6px; height:6px;}
+  #snc .snc-gen-q{font-size:11px; -webkit-line-clamp:1;}
+  #snc .snc-gen-subrow{gap:6px;}
+  #snc .snc-gen-subrow .snc-gen-meta{font-size:10px;}
+  #snc .snc-gen-cancel{font-size:10px; padding:2px 7px;}
 }
 
 /* ============================================================================
@@ -3427,12 +3458,15 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           </select>
         </label>
         <span class="snc-compose-flex"></span>
-        <button type="button" class="snc-polish" id="sncPolish" title="把文字和参考图一起交给所选模型，扩写成完整提示词（不消耗出图额度）">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M18 15l.9 2.3L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.7z"/></svg>
-          <span>AI 润色</span>
-        </button>
-        <button type="button" class="snc-polish-undo" id="sncPolishUndo" hidden>还原</button>
       </div>
+      <!-- v3.8.17：AI 润色 / 还原 从参数行里挪到参数行外面。
+           它们不是参数，留在里面时「细节推理 / 背景」一露出来就被挤到发送按钮底下压住。
+           现在参数胶囊自己换行，这两个动作永远贴着「生成」在右侧。 -->
+      <button type="button" class="snc-polish" id="sncPolish" title="把文字和参考图一起交给所选模型，扩写成完整提示词（不消耗出图额度）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M18 15l.9 2.3L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.7z"/></svg>
+        <span>AI 润色</span>
+      </button>
+      <button type="button" class="snc-polish-undo" id="sncPolishUndo" hidden>还原</button>
       <!-- 这里原来还有一颗「添加参考图」，和上面那排空位卡完全重复：
            空位卡本来就能点、能拖、能粘贴，留着只是让「生成」前面多一个看不懂的图标。 -->
       <button type="button" class="snc-compose-send" id="sncComposeSend" aria-label="开始生成" title="开始生成">
@@ -3646,7 +3680,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </span>
             <div class="snc-about-id">
               <b>无限画布</b>
-              <span id="sncAboutVer">v3.8.14 · 静谧微光版 · 本地桥接</span>
+              <span id="sncAboutVer">v3.8.17 · 静谧微光版 · 本地桥接</span>
             </div>
           </div>
           <dl class="snc-about-list">
@@ -6197,6 +6231,7 @@ var root = document.getElementById("snc");
     document.getElementById("sncPolishUndo").hidden = true;
     polishPrevText = null;
     renderAtts();
+    autoGrow();                     // 先按内容定高，placeCompose 才能拿到真实高度
     placeCompose(n);
     imgBar.hidden = true;
     if(!silent){
@@ -6204,7 +6239,6 @@ var root = document.getElementById("snc");
       composeInput.setSelectionRange(composeInput.value.length, composeInput.value.length);
       captureComposeBase();
     }
-    autoGrow();
   }
 
   /* discard=true 只在「已经提交生成」或「卡片被删」时用：内容已经落成新卡，
@@ -6234,7 +6268,7 @@ var root = document.getElementById("snc");
     var minX = rail + toolW + 20;
     var maxX = rootW - side - 12;
     var avail = Math.max(280, maxX - minX);
-    var cw = Math.min(660, avail);
+    var cw = Math.min(800, avail);
     if(Math.round(cw) !== Math.round(compose.offsetWidth || 0)) compose.style.width = cw + "px";
     var ch = compose.offsetHeight || 174;
 
@@ -6339,7 +6373,18 @@ var root = document.getElementById("snc");
 
   function autoGrow(){
     composeInput.style.height = "auto";
-    composeInput.style.height = Math.min(112, composeInput.scrollHeight) + "px";
+    /* v3.8.17：上限跟着 CSS 的 max-height 走（112 → 168），一屏能多看四行提示词 */
+    composeInput.style.height = Math.min(168, composeInput.scrollHeight) + "px";
+    /* 变高之后把面板底边收回视口内：润色 / 套技能会一次灌进一大段字，
+       不收敛就会压到下面的输入条上 */
+    if(!compose.hidden){
+      var rb = compose.getBoundingClientRect();
+      var rRoot = root.getBoundingClientRect();
+      var over = Math.round(rb.bottom - (rRoot.bottom - 12));
+      if(over > 0 && compose.style.top){
+        compose.style.top = Math.max(56, (parseFloat(compose.style.top) || 0) - over) + "px";
+      }
+    }
   }
 
   function renderAtts(){

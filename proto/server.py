@@ -868,7 +868,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.16"
+APP_VERSION = "3.8.17"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -2018,6 +2018,79 @@ def resolve_model(value):
                 % (name, MODELS["fast"], MODELS["lite"]))
 
 
+# ---------------------------------------------------------------------------
+# 系统代理：Google / OpenAI 在大陆直连必然 connect timeout。
+# requests 只认 HTTP(S)_PROXY 环境变量，不读 Windows 的「Internet 选项」，
+# 所以用户在系统里开的代理（Clash / v2ray / 公司网关）默认等于没开。
+# 启动时把系统代理搬进环境变量，命令行里显式设过的仍然优先。
+# ---------------------------------------------------------------------------
+def system_proxy() -> str:
+    """读出 HKCU\\...\\Internet Settings 里的代理，返回 http://host:port 或 ""。"""
+    if os.name != "nt":
+        return ""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Internet Settings") as k:
+            enabled, _ = winreg.QueryValueEx(k, "ProxyEnable")
+            server, _ = winreg.QueryValueEx(k, "ProxyServer")
+    except OSError:
+        return ""
+    server = str(server or "").strip()
+    if not enabled or not server:
+        return ""
+    # "http=127.0.0.1:7890;https=127.0.0.1:7890" 这种按协议分开写的，挑 https 那条
+    if "=" in server:
+        parts = {}
+        for seg in server.split(";"):
+            if "=" in seg:
+                name, _, val = seg.partition("=")
+                parts[name.strip().lower()] = val.strip()
+        server = parts.get("https") or parts.get("http") or ""
+    if not server:
+        return ""
+    return server if "://" in server else "http://" + server
+
+
+def apply_system_proxy() -> str:
+    """灌进环境变量；返回生效的代理地址（没读到就是空串）。"""
+    cur = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    if cur:
+        log("proxy: %s（来自环境变量，优先于系统代理）" % cur)
+        return cur
+    prox = system_proxy()
+    if not prox:
+        return ""
+    os.environ["HTTP_PROXY"] = prox
+    os.environ["HTTPS_PROXY"] = prox
+    # 本机回环千万别走代理：health 探测、预览服务都是 127.0.0.1
+    os.environ.setdefault("NO_PROXY", "127.0.0.1,localhost,::1")
+    os.environ.setdefault("no_proxy", "127.0.0.1,localhost,::1")
+    log("proxy: %s（读取自 Windows 系统代理）" % prox)
+    return prox
+
+
+def looks_like_connect_fail(exc) -> bool:
+    if isinstance(exc, (requests.ConnectTimeout, requests.ConnectionError)):
+        return True
+    low = str(exc).lower()
+    return ("timed out" in low or "max retries" in low
+            or "connection refused" in low or "failed to establish" in low)
+
+
+def net_error_text(pid: str, exc) -> str:
+    """连不上时给一句能照着做的话，而不是把 urllib3 的栈甩给用户。"""
+    label = (provider_spec(pid) or {}).get("label", pid)
+    if not looks_like_connect_fail(exc):
+        return "请求 %s 失败：%s" % (label, exc)
+    if pid in ("google", "openai"):
+        return ("连不上 %s：连接超时。%s 在国内需要代理才能连通——"
+                "在系统里打开代理（Clash / v2ray 开「系统代理」）后重启本程序，"
+                "程序会自动读取 Windows 系统代理。" % (label, label))
+    return ("连不上 %s：连接超时。检查网络或公司防火墙；"
+            "平时要开代理才能上网的话，打开系统代理后重启本程序。" % label)
+
+
 def verify_key(key: str):
     """GET /v1/models 校验凭据：不消耗出图积分，错 key 直接 401。"""
     if not key:
@@ -2552,9 +2625,10 @@ def render_google(key, entry, req):
     payload["generationConfig"] = gc
 
     url = "%s/models/%s:generateContent" % (base, entry["id"])
+    # v3.8.17：connect 10s / read 300s。原来只给 300，网络不通时界面要挂五分钟才报错。
     resp = requests.post(url, headers={"x-goog-api-key": key,
                                        "Content-Type": "application/json"},
-                         data=json.dumps(payload), timeout=300)
+                         data=json.dumps(payload), timeout=(10, 300))
     if resp.status_code >= 400:
         code, message = classify(resp.status_code, resp.text)
         if code in ("unknown", "bad_request"):
@@ -3252,8 +3326,7 @@ def render_image(pid: str, key: str, entry: dict, req: dict):
         if pid == "minimax":
             return render_minimax(key, entry, req)
     except requests.RequestException as exc:
-        return {"ok": False, "code": "network", "error": "请求 %s 失败：%s"
-                % (provider_spec(pid).get("label", pid), exc)}
+        return {"ok": False, "code": "network", "error": net_error_text(pid, exc)}
     return {"ok": False, "code": "provider", "error": "未知供应商：%s" % pid}
 
 
@@ -3301,8 +3374,7 @@ def probe_provider(pid: str, key: str) -> dict:
             resp = requests.get(spec["base"] + "/models",
                                 headers={"Authorization": "Bearer " + key}, timeout=12)
     except requests.RequestException as exc:
-        return {"ok": False, "code": "network",
-                "message": "无法连接 %s：%s" % (spec["label"], exc)}
+        return {"ok": False, "code": "network", "message": net_error_text(pid, exc)}
     if resp.status_code != 200:
         # 火山方舟的 Agent Plan 套餐 Key 只认 /api/plan/v3，按量通道的 /models 一定 401。
         # 这种情况改用套餐通道探一次，成功了就别再报「密钥无效」误导用户。
@@ -6156,6 +6228,12 @@ def main(argv=None) -> int:
 
     # 最先做的一件事：让屏幕上有反应。后面读配置、起服务、等 WebView 都在这块框后面进行。
     splash_show()
+
+    # v3.8.17：把 Windows 系统代理搬进环境变量，否则 Google / OpenAI 直连必然超时
+    try:
+        apply_system_proxy()
+    except Exception as exc:      # 读注册表失败不该影响启动
+        log("apply system proxy failed: %s" % exc)
 
     global NATIVE_DIALOG
     NATIVE_DIALOG = not _SAVE_DIALOG_DISABLED
