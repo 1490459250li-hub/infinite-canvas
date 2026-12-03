@@ -869,7 +869,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.23"
+APP_VERSION = "3.8.24"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -3634,6 +3634,7 @@ AGENT_SYSTEM = """你是「无限画布」的绘图助手。用户用自然语�
 - 在问风格、参数、建议、原因、区别 → reply
 - 一轮只做一件事，绝不返回多个工具，也不要说「我帮你生成三张」。
 - nodeId 只能用上下文里出现过的 id；拿不到就改用 generate。
+- 【本次设置】里的比例 / 分辨率是用户已经在下拉里选好的，除非用户这句话明确要别的比例或分辨率，否则 generate / edit 的 args 必须原样返回这两个值。
 - say 用一句自然中文，不复述 JSON，不承诺尚未执行的结果。
 - prompt / instruction 要写得具体可执行：主体、构图、光线、材质、氛围；用户没说的细节按上下文合理补全，但不要改变主体。
 """
@@ -3677,6 +3678,21 @@ def agent_context_text(ctx) -> str:
     one("上一轮产物", ctx.get("last"))
     if not ctx.get("selected") and not ctx.get("last"):
         lines.append("【上下文】没有选中的图，也没有上一轮产物")
+
+    settings = ctx.get("settings") or {}
+    if isinstance(settings, dict) and settings:
+        bits = []
+        if settings.get("model"):
+            bits.append("模型=" + str(settings.get("model"))[:40])
+        if settings.get("ratio"):
+            bits.append("比例=" + str(settings.get("ratio")))
+        if settings.get("res"):
+            bits.append("分辨率=" + str(settings.get("res")))
+        if settings.get("refs"):
+            bits.append("另挂参考图=%s 张" % settings.get("refs"))
+        if bits:
+            lines.append("【本次设置】" + "；".join(bits) +
+                         "（用户没有明确说别的就照这个来）")
     return "\n".join(lines)
 
 
@@ -3758,18 +3774,25 @@ def parse_agent_action(text):
 
 
 def agent_chat(pid: str, key: str, model: str, system: str, user: str,
-               plan=False) -> dict:
+               plan=False, effort="std") -> dict:
     """规划用的文本调用。和 polish_with 分开写：system 完全不同，
-    而且这里不需要图片、不需要 1800 tokens。"""
+    而且这里不需要图片、不需要 1800 tokens。
+    v3.8.24：effort=fast/std/deep 控制输出预算；deep 额外要求模型把细节想全再写。"""
     started = time.time()
     spec = provider_spec(pid)
+    budget = {"fast": 600, "std": 900, "deep": 1500}.get(effort, 900)
+    if effort == "fast":
+        system = system + "\n【思考强度·快速】只做最直接的判断，prompt 精简，不展开解释。"
+    elif effort == "deep":
+        system = system + ("\n【思考强度·深度】先在内部把主体、构图、光线、材质、氛围和必须保留的细节过一遍，"
+                           "再写 prompt；prompt 要具体到可以直接出图。")
 
     if pid == "google":
         base = provider_spec("google")["base"]
         model = model or "gemini-4-hydrogen"
         payload = {
             "contents": [{"role": "user", "parts": [{"text": system + "\n\n" + user}]}],
-            "generationConfig": {"maxOutputTokens": 900},
+            "generationConfig": {"maxOutputTokens": budget},
         }
         try:
             resp = requests.post("%s/models/%s:generateContent" % (base, model),
@@ -3810,7 +3833,7 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
         "model": model,
         "messages": [{"role": "system", "content": system},
                      {"role": "user", "content": user}],
-        "max_tokens": 900,
+        "max_tokens": budget,
         "stream": False,
     }
     resp, hit = None, ""
@@ -4567,6 +4590,9 @@ class Handler(BaseHTTPRequestHandler):
         entry = text_entry(pid, t_model)
         model_id = entry.get("id") or t_model
         plan = bool(entry.get("plan"))
+        effort = str(body.get("effort") or "std").strip().lower()
+        if effort not in ("fast", "std", "deep"):
+            effort = "std"
 
         user = agent_context_text(body.get("context"))
         history = agent_history_text(body.get("messages"))
@@ -4576,7 +4602,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": False, "code": "bad_request", "error": "先写一句话"}, 400)
             return
 
-        result = agent_chat(pid, keys[0]["key"], model_id, AGENT_SYSTEM, user, plan)
+        result = agent_chat(pid, keys[0]["key"], model_id, AGENT_SYSTEM, user, plan, effort)
         if not result.get("ok"):
             log("agent plan failed: %s %s %s" %
                 (pid, result.get("code"), result.get("message")))

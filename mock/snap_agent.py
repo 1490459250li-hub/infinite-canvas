@@ -1,4 +1,4 @@
-"""v3.8.23 自检：助手（Agent P0）
+"""v3.8.24 自检：助手输入整合（比例 / 分辨率 / 模型 / 思考 / 挂图）
    - 面板开关 / --side 让位
    - generate / edit / reply 三种工具
    - 操作卡：改参数、执行、完成回执
@@ -47,6 +47,7 @@ TINY = "data:image/svg+xml;base64," + base64.b64encode(SVG.encode()).decode()
 
 CTX = {"nodeId": ""}
 PLANS = []
+GEN_BODIES = []
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -104,7 +105,7 @@ def main():
                               body=json.dumps(PROVIDERS, ensure_ascii=False))
             elif "/api/health" in url:
                 route.fulfill(status=200, content_type="application/json",
-                              body=json.dumps({"ok": True, "version": "3.8.23", "keyPresent": True,
+                              body=json.dumps({"ok": True, "version": "3.8.24", "keyPresent": True,
                                                "key": "sk-demo", "providersReady": ["sensenova"]}))
             elif "/api/agent/plan" in url:
                 text = ""
@@ -112,11 +113,13 @@ def main():
                     if m.get("role") == "user":
                         text = str(m.get("content") or "")
                         break
-                PLANS.append({"text": text, "context": body.get("context")})
+                PLANS.append({"text": text, "context": body.get("context"),
+                              "effort": body.get("effort"), "model": body.get("model")})
                 status, payload = plan_for(text)
                 route.fulfill(status=status, content_type="application/json",
                               body=json.dumps(payload, ensure_ascii=False))
             elif "/api/generate" in url:
+                GEN_BODIES.append(body)
                 route.fulfill(status=200, content_type="application/json",
                               body=json.dumps({"ok": True, "b64": OUT, "format": "png",
                                                "size": "1280x960", "model": "mock-image",
@@ -147,9 +150,10 @@ def main():
         pg.evaluate("id => SNC_TEST_API.select(id)", ids[0])
         pg.wait_for_timeout(250)
 
-        # 1. 打开面板
-        pg.locator("#sncAgentBtn").click()
-        pg.wait_for_timeout(450)
+        # 1. 打开面板（v3.8.24 起冷启动默认打开，先看状态再决定点不点）
+        if not pg.evaluate("() => document.getElementById('sncAgent').classList.contains('is-on')"):
+            pg.locator("#sncAgentBtn").click()
+            pg.wait_for_timeout(450)
         st = pg.evaluate("""() => {
           const p = document.getElementById("sncAgent");
           const cs = getComputedStyle(document.getElementById("snc"));
@@ -161,6 +165,47 @@ def main():
                   chips: Array.from(document.querySelectorAll("#sncAgChips button")).map(b=>b.textContent)};
         }""")
         print("panel:", json.dumps(st, ensure_ascii=False))
+
+        # 1.1 v3.8.24 输入框参数：生图模型 / 文本模型切换，分辨率与比例跟着显隐
+        params = pg.evaluate("""() => {
+          const sel = document.getElementById("sncAgModel");
+          const groups = Array.from(sel.querySelectorAll("optgroup")).map(g => g.label);
+          const textOpt = sel.querySelector('optgroup[label^="文本"] option');
+          const imgOpt = sel.querySelector('optgroup[label^="生图"] option');
+          const read = () => ({
+            res: document.getElementById("sncAgResWrap").hidden,
+            ratio: document.getElementById("sncGRatioPick").hidden,
+            att: document.getElementById("sncGAttBtn").hidden,
+            effort: !!document.getElementById("sncAgEffortWrap")
+          });
+          const auto = read();
+          sel.value = textOpt ? textOpt.value : "";
+          sel.dispatchEvent(new Event("change", {bubbles:true}));
+          const text = read();
+          sel.value = imgOpt ? imgOpt.value : "";
+          sel.dispatchEvent(new Event("change", {bubbles:true}));
+          const img = read();
+          const p = document.getElementById("sncAgent");
+          const overflow = p.scrollWidth - p.clientWidth;
+          sel.value = "";
+          sel.dispatchEvent(new Event("change", {bubbles:true}));
+          return {groups, auto, text, img, overflow,
+                  modelLabel: sel.options[sel.selectedIndex].text,
+                  effortLabel: document.getElementById("sncAgEffort").selectedOptions[0].text};
+        }""")
+        print("params:", json.dumps(params, ensure_ascii=False))
+
+        # 1.2 v3.8.24 挂图：文件选择器 → 角标 → 发给模型
+        ref = ROOT / "mock" / "shots23" / "ref.png"
+        ref.write_bytes(base64.b64decode(OUT))
+        pg.set_input_files("#sncGFile", str(ref))
+        pg.wait_for_timeout(450)
+        att = pg.evaluate("""() => {
+          const b = document.getElementById("sncGAttCount");
+          return {badge: b ? b.textContent : "", hidden: b ? b.hidden : true,
+                  thumbs: document.querySelectorAll("#sncGAtts .snc-p-att").length};
+        }""")
+        print("att:", json.dumps(att, ensure_ascii=False))
         pg.screenshot(path=str(SHOTS / "panel-open.png"))
 
         # 2. generate：发一句话 → 操作卡
@@ -193,6 +238,8 @@ def main():
                   img: !!document.querySelector(".snc-ag-msg.ai .snc-ag-bub img")};
         }""")
         print("generate run:", before, "->", json.dumps(after, ensure_ascii=False))
+        print("generate images:", len((GEN_BODIES[-1].get("images") or []) if GEN_BODIES else []),
+              "· plan refs:", ((PLANS[0].get("context") or {}).get("settings") or {}).get("refs"))
         pg.screenshot(path=str(SHOTS / "gen-done.png"))
 
         # 3. edit：选回甲图，说「再暖一点」→ 改图卡 → 改参数 → 执行
@@ -277,6 +324,9 @@ def main():
         pg.screenshot(path=str(SHOTS / "fallback-soft.png"))
 
         print("plan calls:", len(PLANS))
+        print("plan meta:", json.dumps({"effort": PLANS[0].get("effort"),
+                                        "settings": (PLANS[0].get("context") or {}).get("settings")},
+                                       ensure_ascii=False))
 
         # 7. 关闭面板 → --side 归零；清空选中 → 上下文与 chips 切换
         pg.locator("#sncAgClose").click()
