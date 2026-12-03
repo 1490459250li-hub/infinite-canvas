@@ -189,7 +189,8 @@ def main():
         # ============ 3. 导出尺寸上限 ============
         print("== 导出尺寸上限 ==")
         lim = pg.evaluate("() => window.SNC_TEST_API.exportLimits()")
-        check("上限常量已定义", lim.get("side") == 16000 and abs(lim.get("area", 0) - 1.5e8) < 1,
+        # v3.8.28：对外成品统一收到 4K
+        check("上限常量已定义", lim.get("side") == 4096 and abs(lim.get("area", 0) - 4096 * 4096) < 1,
               lim)
 
         # 3.1 纵向超长：旧代码 scale 被 0.6 顶住，高度 8 万，直接爆
@@ -200,7 +201,7 @@ def main():
           return {w: cv.width, h: cv.height, scale: cv._scale, clamped: cv._clamped};
         }""")
         check("纵向 4 万高：单边不超限",
-              tall["h"] <= 16000 and tall["w"] <= 16000, tall)
+              tall["h"] <= 4096 and tall["w"] <= 4096, tall)
         check("纵向 4 万高：被主动降 scale", tall["clamped"] is True, tall)
         # 旧实现会算成 scale=2 -> h=80112，这里确认新值远小于那个数
         check("纵向 4 万高：确实缩了（scale < 1）", tall["scale"] < 1, tall["scale"])
@@ -213,10 +214,10 @@ def main():
           ], {pad:56});
           return {w: cv.width, h: cv.height, scale: cv._scale, clamped: cv._clamped};
         }""")
-        check("横向 3 万宽：单边不超限", wide["w"] <= 16000, wide)
-        # 老代码是 0.6 -> 18292；新代码应该尽量保住 0.6 的观感，只在超限时收到上限附近
-        check("横向 3 万宽：贴在安全上限内（不是被压成小图）",
-              wide["w"] > 15000 and wide["w"] <= 16000, wide["w"])
+        check("横向 3 万宽：单边不超限", wide["w"] <= 4096, wide)
+        # v3.8.28：上限收到 4K 后，这里应该贴在新上限内，而不是 1.6 万
+        check("横向 3 万宽：贴在 4K 上限内",
+              wide["w"] > 3800 and wide["w"] <= 4096, wide["w"])
 
         # 3.3 正常尺寸不被误降
         normal = pg.evaluate("""async () => {
@@ -238,11 +239,11 @@ def main():
           ], {pad:56});
           return {w: cv.width, h: cv.height, area: cv.width * cv.height, scale: cv._scale};
         }""")
-        check("2 万见方：面积进安全区", huge["area"] <= 1.5e8 * 1.05, huge["area"])
+        check("2 万见方：面积进安全区", huge["area"] <= 4096 * 4096 * 1.05, huge["area"])
         check("2 万见方：单边不超限",
-              huge["w"] <= 16000 and huge["h"] <= 16000, [huge["w"], huge["h"]])
-        # 回归保护：这张图在旧代码里是 12112，改成"按 2600 目标"后会掉到 2712 —— 那是倒退
-        check("2 万见方：没有退化成 2600 小图", huge["w"] > 10000, huge["w"])
+              huge["w"] <= 4096 and huge["h"] <= 4096, [huge["w"], huge["h"]])
+        # v3.8.28：不再放大到 1.2 万，贴 4K 上限即可
+        check("2 万见方：没有退化成 2600 小图", huge["w"] > 3800, huge["w"])
 
         print()
         print("PASS=%d FAIL=%d" % (PASS, FAIL))

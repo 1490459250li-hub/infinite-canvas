@@ -3968,7 +3968,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </span>
             <div class="snc-about-id">
               <b>无限画布</b>
-              <span id="sncAboutVer">v3.8.27 · 精简画布版 · 本地桥接</span>
+              <span id="sncAboutVer">v3.8.28 · 4K 封顶版 · 本地桥接</span>
             </div>
           </div>
           <dl class="snc-about-list">
@@ -7476,12 +7476,13 @@ var root = document.getElementById("snc");
   }
   if(window.SNC_TEST_API) window.SNC_TEST_API.exportLayers = exportLayers;
 
-  /* 浏览器 canvas 的硬上限：Chrome 单边 16384、总面积约 268M 像素²
-     （Safari 更保守，单边只有 4096–8192）。这里取 16000 / 1.5 亿留一点余量，
-     超限时 canvas 不会报错，只会静默画成空白 —— 那种"导出成功但文件全黑"
-     的报障最难查，所以宁可主动降 scale 并在 toast 里说清楚。 */
-  var EXPORT_MAX_SIDE = 16000;
-  var EXPORT_MAX_AREA = 1.5e8;
+  /* 浏览器 canvas 的硬上限远高于 4K（Chrome 单边 16384），但软件对外成品
+     统一收到 4K：单边 ≤4096、面积 ≤4096²。画布再大也只缩到 4K，
+     不再出现「导出 16000 宽」这种超过所有生图模型能力的产物。
+     超限时 canvas 不会报错，只会静默画成空白，所以宁可主动降 scale
+     并在 toast 里说清楚。 */
+  var EXPORT_MAX_SIDE = 4096;
+  var EXPORT_MAX_AREA = 4096 * 4096;
 
   /* 把一组节点画成一张位图。用 Canvas 手工排版，不依赖 html2canvas。 */
   function composeCanvas(nodes, opts){
