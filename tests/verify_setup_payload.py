@@ -26,6 +26,15 @@ def main():
     names = z.namelist()
     top = "无限画布-v%s-win64/无限画布/" % version
     print("files", len(names), "prefix ok:", all(n.startswith(top) for n in names))
+    # PyInstaller 布局在 _internal\ 下；Nuitka（v3.8.31 起）直接摊在 exe 同目录
+    def locate(inner):
+        if top + inner in names:
+            return top + inner
+        flat = inner.split("/")[-1]
+        if top + flat in names:
+            return top + flat
+        return top + inner
+
     pairs = [("_internal/canvas.html", "canvas.html"),
              ("_internal/splash.dat", "splash.dat"),
              ("_internal/app.ico", "app.ico"),
@@ -33,7 +42,7 @@ def main():
              ("update.json", "update.json")]
     ok = True
     for inner, src in pairs:
-        a = z.read(top + inner)
+        a = z.read(locate(inner))
         b = open(os.path.join(PROTO, src), "rb").read()
         same = a == b
         ok = ok and same

@@ -19,6 +19,7 @@ build_js_check.tmp
 proto/*.bak-*
 
 # ---- 依赖 / 运行杂项 ----
+build/
 tools/node_modules/
 __pycache__/
 *.pyc

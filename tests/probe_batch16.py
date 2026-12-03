@@ -168,7 +168,7 @@ if setups:
     check("载荷里有主程序", any(n.endswith("无限画布.exe") for n in names))
     check("载荷里没有 .env", not any(n.endswith("/.env") or n == ".env" for n in names))
     check("载荷里有内嵌页面",
-          any(n.endswith("_internal/canvas.html") for n in names))
+          any(n.endswith("_internal/canvas.html") or n.endswith("/canvas.html") for n in names))
     check("载荷条目数与发布目录相当", len(names) >= 70, len(names))
 
 stub_src = read(os.path.join(ROOT, "installer", "setup_stub.py"))

@@ -74,12 +74,15 @@ def newest_dist() -> str:
 def guard_freshness(src: str) -> None:
     """拦「拿旧目录出包」：src 里的 canvas.html 必须和 proto/canvas.html 一模一样。
 
-    canvas.html 是 obfuscate.mjs 的产物，PyInstaller 会把它摊到 _internal 下。
+    canvas.html 是 obfuscate.mjs 的产物：PyInstaller 放在 _internal\\ 下，
+    Nuitka（v3.8.31 起）直接放在 exe 同目录。两种布局都要认。
     一旦 src 指向上一次拼好的发布目录，页面就是旧的，装完还看得见已经删掉的 UI。
     直接比对哈希，比事后翻截图可靠。
     """
     built = os.path.join(ROOT, "proto", "canvas.html")
     packed = os.path.join(src, "_internal", "canvas.html")
+    if not os.path.isfile(packed):
+        packed = os.path.join(src, "canvas.html")
     if not (os.path.isfile(built) and os.path.isfile(packed)):
         return
     with open(built, "rb") as fh:
@@ -90,7 +93,7 @@ def guard_freshness(src: str) -> None:
         raise SystemExit(
             "源目录的 canvas.html 与 proto/canvas.html 不一致，说明它是个旧目录：\n"
             "  src : %s\n  proto: %s\n"
-            "先重新跑 PyInstaller（python -m PyInstaller 无限画布.spec），或用 --src 指到 proto/dist/无限画布。"
+            "先重新编译（python tools/build_nuitka.py），或用 --src 指到 proto/dist/无限画布。"
             % (packed, built))
 
 

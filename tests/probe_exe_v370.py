@@ -24,6 +24,9 @@ ROOT = os.path.dirname(HERE)
 SRC = os.path.join(ROOT, "proto", "canvas.html")
 import glob  # noqa: E402
 _cands = glob.glob(os.path.join(ROOT, "proto", "dist", "*", "无限画布", "无限画布.exe"))
+# 最新构建就落在 proto/dist/无限画布（不带版本号），glob 的 * 匹配不到这一层
+_cands.append(os.path.join(ROOT, "proto", "dist", "无限画布", "无限画布.exe"))
+_cands = [p for p in _cands if os.path.isfile(p)]
 EXE = max(_cands, key=os.path.getmtime) if _cands else \
     os.path.join(ROOT, "proto", "dist", "无限画布", "无限画布.exe")
 MANIFEST = os.path.join(os.path.dirname(EXE), "update.json")

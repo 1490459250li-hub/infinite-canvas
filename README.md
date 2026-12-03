@@ -263,7 +263,7 @@ E:\无限画布\
     server.py         本地桥接：静态服务 + SenseNova 转发 + 密钥本机加密 + 窗口
     CONNECT.md        接口与密钥说明
     EULA.md           最终用户许可协议
-    dist\无限画布\     打包产物（exe + _internal\，含混淆版 canvas.html + 方案三 app.ico）
+    dist\无限画布\     打包产物（Nuitka：exe + 依赖，含混淆版 canvas.html + 方案三 app.ico）
   tests\          回归脚本（v20 / v19 / v17 / v16 走存根不花钱，*_real 走真实接口）
   tools\          obfuscate.mjs（JS 混淆）/ gen-arco-assets.mjs + inject-arco-assets.mjs
                   （v2.4 资产层生成与注入）/ 技能配图 / 缩略图合成 / 界面抽查
@@ -290,30 +290,45 @@ python server.py --self-test      # 起窗即关，验证链路
 
 ## 打包
 
+### 1) 前端混淆
+
 ```bash
-# 1) 改完 canvas.src.html 后重新混淆（生成打包用的 canvas.html）
-cd E:\无限画布\tools
+cd E://无限画布//tools
 npm install            # 首次需要，装 terser
 node obfuscate.mjs     # 读 ../proto/canvas.src.html → 写 ../proto/canvas.html
-
-# 2) 打包（v3.7.4 起是 onedir，产物是一个文件夹）
-cd E:\无限画布\proto
-pip install pyinstaller
-python -m PyInstaller --noconfirm --clean 无限画布.spec   # spec 已含 icon + canvas.html + art/
-.\dist\无限画布\无限画布.exe --self-test                   # 退出码 0 表示页面与接口都能起来
 ```
 
-产物是 **`proto\dist\无限画布\`** 整个文件夹（exe 5 MB + `_internal\` 依赖，合计约 29 MB）：
+### 2) 编译后端（v3.8.31 起用 Nuitka）
+
+Nuitka 把 Python 编译成 C 再生成机器码，发布目录里没有 `server.pyc`。
+构建环境是独立的 Python 3.12（3.13 上 Nuitka 禁用 MinGW），只用于编译，不影响运行：
+
+```bash
+# 首次：建构建环境（已经建好可跳过）
+"C://Users//Flish//.workbuddy//binaries//python//312//python.exe" -m venv build\py312
+build\py312\Scripts\pip install pywebview==6.2.1 pythonnet==3.2.1 requests==2.34.2 nuitka
+
+# 每次出包
+cd E://无限画布
+python tools\build_nuitka.py
+.\proto\dist\无限画布\无限画布.exe --self-test   # 退出码 0 表示页面与接口都能起来
+```
+
+首次编译会下载 MinGW（Nuitka 缓存到 `%LOCALAPPDATA%\Nuitka`，之后复用）。
+产物是 **`proto\dist\无限画布\`** 整个文件夹（合计约 45 MB）：
 
 ```
 dist\无限画布\
-  无限画布.exe
-  update.json          ← 从 proto\update.json 复制，缺了「检查更新」会装傻
-  _internal\
-    canvas.html        ← 490 KB
-    art\               ← 23 张预览图
-    python*.dll ...
+  无限画布.exe         ← 24 MB，应用代码编译在 exe 里
+  update.json         ← 从 proto\update.json 复制，缺了「检查更新」会装傻
+  canvas.html         ← 522 KB，混淆版
+  art\                ← 23 张预览图
+  python312.dll / *.pyd ...
+  webview\lib\        ← WebView2 互操作 DLL
 ```
+
+> PyInstaller 版（`proto\无限画布.spec`）仍保留，作为开发期快速出包用；
+> 正式分发走 Nuitka，两者产物目录结构不同，安装器与校验脚本都兼容。
 
 **分发**：把 `proto\update.json` 复制到 `dist\无限画布\`（`/api/update/check` 只认 exe 同目录），再把整个文件夹压成 `无限画布-v3.7.6-win64.zip`。
 **不要把 `.env` 打进 zip** —— 那是加密后的 API Key，随包外发等于给了别人。
@@ -690,7 +705,7 @@ python tests/probe_panel.py             # 探针（不打分）：打印笔刷�
     图片还能吃 7 天浏览器缓存（`Cache-Control: public, max-age=604800`，URL 带 `?v=<版本>`，发版自动失效）。
     服务端只放行 `art/` 下一层的 `jpg/jpeg/png/webp`，并做 `realpath` 前缀校验 ——
     `/art/../server.py`、`/art/..%2fserver.py`、`/art/%2e%2e/server.py`、`/art/....//server.py`
-    四种穿越写法实测全部 404（源码版与 onedir 打包版各验一遍，后者 `art/` 在 `_internal` 下，前缀校验同样成立）。
+    四种穿越写法实测全部 404（源码版与打包版各验一遍：PyInstaller 的 `art/` 在 `_internal` 下，Nuitka 的在 exe 同目录，前缀校验都成立）。
     迁移用 `tools/extract-art.mjs`（幂等，可反复跑），换图用改造后的 `tools/set-skill-art.py`（直接写文件）。
 211. **历史版本落盘压到 1024**。当前版必须是原图（导出、放大、继续编辑都靠它），但「变成历史」的那些
     只是回看的：版本条上是小缩略图，切回去也就是在画布上摆着看。原来只把 PNG 转 JPEG 0.9（长边仍 2048），
@@ -1380,7 +1395,7 @@ python tests/probe_panel.py             # 探针（不打分）：打印笔刷�
   （要用就得连 art 目录一起；打包件已经把 art 打进 `_internal\art\`，不受影响）
 - JS 混淆是「打散变量名 + 压缩」，非运行时加密：能防随手复制，但挡不住下定决心的逆向（EULA 已从
   法律层面声明禁止）；Python 侧保护（Cython / PyArmor）留到下一轮
-- 打包是 onedir，分发是一个约 28 MB 的文件夹；只把 exe 拷出去会因缺 `_internal` 起不来
+- 打包是 onedir，分发是一个约 45 MB 的文件夹（Nuitka 版）；只把 exe 拷出去会因缺依赖 DLL 起不来
 - 密钥加密用的是机器码绑定：换机器 / 换用户名 / 换 CPU 后需重填密钥；同一台机器重装系统也可能失效
 - P0 缩略图只作用于有 `dataUrl` 的生成/导入大图；内置示例照片（走 `photo` 字段）本身已压缩、不再二次压。
   双击放大预览永远读原图（`n.dataUrl`），不受缩略图影响
