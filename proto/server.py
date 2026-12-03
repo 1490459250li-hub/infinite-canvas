@@ -44,6 +44,7 @@ import json
 import math
 import mimetypes
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -868,7 +869,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.22"
+APP_VERSION = "3.8.23"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -3606,6 +3607,250 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
 
 
 # --------------------------------------------------------------------------
+# Agent 规划（v3.8.23）
+# --------------------------------------------------------------------------
+# P0 只做「一轮一件事」：模型在 generate / edit / reply 里选一个，
+# 写操作一律由前端先摆成确认卡，用户点执行才真正跑图。
+# 这里不做多步规划、不存会话、不碰画布状态 —— 上下文由前端每次带上来。
+
+AGENT_SYSTEM = """你是「无限画布」的绘图助手。用户用自然语言让你改图、生成新图，或回答关于画面与参数的问题。
+
+只输出一个 JSON 对象，不要 Markdown、不要代码块、不要任何多余解释。
+
+格式：
+{"tool":"generate|edit|reply","say":"给用户看的一句话","args":{...}}
+
+三个工具：
+1. generate —— 画一张新图
+   args: {"prompt":"完整的中文画面描述","ratio":"auto|1:1|4:3|3:4|16:9|9:16","res":1024|1536|2048|4096}
+2. edit —— 改用户选中的那张图，或改上一轮产物
+   args: {"nodeId":"上下文里给出的 id","instruction":"要改什么、要保留什么","ratio":"auto","res":2048}
+3. reply —— 只回答，不动画布
+   args: {"text":"回答内容"}
+
+判断规则：
+- 出现「这张 / 它 / 这个 / 再暖一点 / 亮一些 / 换掉背景 / 放大」且上下文有图 → edit
+- 出现「画一张 / 生成 / 来一张 / 做个方案」或上下文没有图 → generate
+- 在问风格、参数、建议、原因、区别 → reply
+- 一轮只做一件事，绝不返回多个工具，也不要说「我帮你生成三张」。
+- nodeId 只能用上下文里出现过的 id；拿不到就改用 generate。
+- say 用一句自然中文，不复述 JSON，不承诺尚未执行的结果。
+- prompt / instruction 要写得具体可执行：主体、构图、光线、材质、氛围；用户没说的细节按上下文合理补全，但不要改变主体。
+"""
+
+_AGENT_RATIOS = {"auto", "1:1", "4:3", "3:4", "16:9", "9:16"}
+_AGENT_RES = {1024, 1536, 2048, 4096}
+
+
+def agent_context_text(ctx) -> str:
+    """把前端传来的画布摘要压成几行纯文本，够模型指代就行。"""
+    ctx = ctx if isinstance(ctx, dict) else {}
+    lines = []
+    canvas = ctx.get("canvas") or {}
+    if canvas:
+        bits = []
+        if canvas.get("count") is not None:
+            bits.append("画布上共 %s 张图" % canvas.get("count"))
+        models = [str(x) for x in (canvas.get("models") or []) if x][:6]
+        if models:
+            bits.append("可用出图模型：" + " / ".join(models))
+        if bits:
+            lines.append("【画布】" + "；".join(bits))
+
+    def one(tag, item):
+        if not isinstance(item, dict) or not item.get("id"):
+            return
+        bits = ["id=" + str(item.get("id"))]
+        if item.get("label"):
+            bits.append("标签=" + str(item.get("label"))[:60])
+        if item.get("size"):
+            bits.append("尺寸=" + str(item.get("size"))[:24])
+        if item.get("model"):
+            bits.append("模型=" + str(item.get("model"))[:40])
+        if item.get("marked"):
+            bits.append("已标记")
+        if item.get("prompt"):
+            bits.append("原提示词=" + str(item.get("prompt"))[:300])
+        lines.append("【%s】%s" % (tag, "；".join(bits)))
+
+    one("当前选中", ctx.get("selected"))
+    one("上一轮产物", ctx.get("last"))
+    if not ctx.get("selected") and not ctx.get("last"):
+        lines.append("【上下文】没有选中的图，也没有上一轮产物")
+    return "\n".join(lines)
+
+
+def agent_history_text(messages) -> str:
+    """只带最近几轮，避免把整段会话塞进每次请求。"""
+    rows = []
+    for m in (messages or [])[-8:]:
+        if not isinstance(m, dict):
+            continue
+        role = "用户" if m.get("role") == "user" else "助手"
+        text = str(m.get("content") or "").strip()
+        if text:
+            rows.append("%s：%s" % (role, text[:1200]))
+    return "\n".join(rows)
+
+
+def parse_agent_action(text):
+    """从模型输出里抠出 action。容忍 ```json 围栏和前后废话。"""
+    s = str(text or "").strip()
+    if not s:
+        return None
+    if s.startswith("```"):
+        s = re.sub(r"^```[a-zA-Z]*\s*", "", s)
+        s = re.sub(r"\s*```$", "", s).strip()
+    i, j = s.find("{"), s.rfind("}")
+    if i >= 0 and j > i:
+        s = s[i:j + 1]
+    try:
+        obj = json.loads(s)
+    except ValueError:
+        return None
+    if not isinstance(obj, dict):
+        return None
+
+    tool = str(obj.get("tool") or "").strip().lower()
+    if tool not in ("generate", "edit", "reply"):
+        return None
+    args = obj.get("args") if isinstance(obj.get("args"), dict) else {}
+    say = str(obj.get("say") or "").strip()[:240]
+
+    if tool == "generate":
+        prompt = str(args.get("prompt") or "").strip()
+        if not prompt:
+            return None
+        ratio = str(args.get("ratio") or "auto").strip()
+        if ratio not in _AGENT_RATIOS:
+            ratio = "auto"
+        try:
+            res = int(args.get("res") or 2048)
+        except (TypeError, ValueError):
+            res = 2048
+        if res not in _AGENT_RES:
+            res = 2048
+        return {"tool": tool, "say": say,
+                "args": {"prompt": prompt[:2000], "ratio": ratio, "res": res}}
+
+    if tool == "edit":
+        node_id = str(args.get("nodeId") or "").strip()
+        instruction = str(args.get("instruction") or "").strip()
+        if not node_id or not instruction:
+            return None
+        ratio = str(args.get("ratio") or "auto").strip()
+        if ratio not in _AGENT_RATIOS:
+            ratio = "auto"
+        try:
+            res = int(args.get("res") or 0)
+        except (TypeError, ValueError):
+            res = 0
+        if res not in _AGENT_RES:
+            res = 0
+        return {"tool": tool, "say": say,
+                "args": {"nodeId": node_id[:64], "instruction": instruction[:2000],
+                         "ratio": ratio, "res": res}}
+
+    body = str(args.get("text") or "").strip()
+    if not body:
+        return None
+    return {"tool": "reply", "say": "", "args": {"text": body[:2400]}}
+
+
+def agent_chat(pid: str, key: str, model: str, system: str, user: str,
+               plan=False) -> dict:
+    """规划用的文本调用。和 polish_with 分开写：system 完全不同，
+    而且这里不需要图片、不需要 1800 tokens。"""
+    started = time.time()
+    spec = provider_spec(pid)
+
+    if pid == "google":
+        base = provider_spec("google")["base"]
+        model = model or "gemini-4-hydrogen"
+        payload = {
+            "contents": [{"role": "user", "parts": [{"text": system + "\n\n" + user}]}],
+            "generationConfig": {"maxOutputTokens": 900},
+        }
+        try:
+            resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                 headers={"x-goog-api-key": key,
+                                          "Content-Type": "application/json"},
+                                 data=json.dumps(payload), timeout=(10, 90))
+        except requests.RequestException as exc:
+            return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc}
+        if resp.status_code >= 400:
+            code, message = classify(resp.status_code, resp.text)
+            return {"ok": False, "code": code, "message": message,
+                    "status": resp.status_code}
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+        out = ""
+        for cand in data.get("candidates") or []:
+            for part in ((cand.get("content") or {}).get("parts") or []):
+                if part.get("text"):
+                    out += str(part["text"])
+        if not out.strip():
+            return {"ok": False, "code": "empty", "message": "模型没有返回内容"}
+        return {"ok": True, "text": out.strip(), "model": model,
+                "latencyMs": int((time.time() - started) * 1000),
+                "usage": data.get("usageMetadata") or {}}
+
+    default_model = ("doubao-seed-2.1-lite" if pid == "seedream" else "gpt-6.2-sol")
+    model = model or default_model
+    if pid == "seedream":
+        first = spec.get("plan_base") if plan else spec["base"]
+        second = spec["base"] if plan else spec.get("plan_base")
+        bases = [b for b in (first, second) if b]
+    else:
+        bases = [spec["base"]]
+
+    payload = {
+        "model": model,
+        "messages": [{"role": "system", "content": system},
+                     {"role": "user", "content": user}],
+        "max_tokens": 900,
+        "stream": False,
+    }
+    resp, hit = None, ""
+    for base in bases:
+        try:
+            resp = requests.post(base + "/chat/completions",
+                                 headers={"Authorization": "Bearer " + key,
+                                          "Content-Type": "application/json"},
+                                 data=json.dumps(payload),
+                                 timeout=(10, 90) if pid in ("google", "openai") else 90)
+        except requests.RequestException as exc:
+            return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc}
+        if resp.status_code < 400:
+            hit = base
+            break
+        if resp.status_code in (401, 403, 404):
+            log("agent: channel %s rejected (%s), trying next" % (base, resp.status_code))
+            continue
+        break
+    if not hit or resp is None or resp.status_code >= 400:
+        code, message = classify(resp.status_code, resp.text) if resp is not None \
+            else ("network", "没有可用的文本通道")
+        return {"ok": False, "code": code, "message": message,
+                "status": getattr(resp, "status_code", 0)}
+
+    try:
+        data = resp.json()
+    except ValueError:
+        return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+    choice = (data.get("choices") or [{}])[0]
+    out = _message_text((choice.get("message") or {}).get("content")).strip()
+    if not out:
+        return {"ok": False, "code": "empty", "message": "模型没有返回内容"}
+    return {"ok": True, "text": out, "model": data.get("model") or model,
+            "latencyMs": int((time.time() - started) * 1000),
+            "usage": data.get("usage") or {},
+            "channel": "plan" if hit == spec.get("plan_base") else "standard"}
+
+
+# --------------------------------------------------------------------------
 # HTTP
 # --------------------------------------------------------------------------
 # 静态资源白名单：路径 -> 包内文件名。只放行前端页面和图标，其余一律 404。
@@ -4028,6 +4273,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/polish":
             self._handle_polish(body)
             return
+        if path == "/api/agent/plan":
+            self._handle_agent_plan(body)
+            return
 
         self._json({"ok": False, "error": "not found"}, 404)
 
@@ -4284,6 +4532,76 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"ok": False, "code": result.get("code", "unknown"),
                     "provider": pid,
                     "error": result.get("message") or "润色失败"}, 200)
+
+    # ---- Agent 规划 ----
+    def _handle_agent_plan(self, body):
+        env = env_map()
+        routes = load_routes(env)
+        target = routes.get("polish") or DEFAULT_ROUTES["polish"]
+        pid, t_model = (str(target).split(":", 1) + [""])[:2]
+
+        # 前端可以指定规划模型（"provider:model"），也可以只给 model id
+        want = str(body.get("model") or "").strip()
+        if ":" in want:
+            wp, wm = want.split(":", 1)
+            if wp in PROVIDER_SPECS:
+                pid, t_model = wp, wm
+        elif want:
+            t_model = want
+
+        keys = load_keys(pid, env)
+        if not keys:
+            for fallback in PROVIDER_ORDER:
+                if fallback == pid:
+                    continue
+                keys = load_keys(fallback, env)
+                if keys:
+                    pid = fallback
+                    t_model = (provider_spec(pid).get("text") or [{}])[0].get("id", "")
+                    break
+        if not keys:
+            self._json({"ok": False, "code": "missing",
+                        "error": "尚未配置任何密钥：设置 → 大模型调用 里填一把"}, 400)
+            return
+
+        entry = text_entry(pid, t_model)
+        model_id = entry.get("id") or t_model
+        plan = bool(entry.get("plan"))
+
+        user = agent_context_text(body.get("context"))
+        history = agent_history_text(body.get("messages"))
+        if history:
+            user = user + "\n\n【对话】\n" + history if user else "【对话】\n" + history
+        if not user.strip():
+            self._json({"ok": False, "code": "bad_request", "error": "先写一句话"}, 400)
+            return
+
+        result = agent_chat(pid, keys[0]["key"], model_id, AGENT_SYSTEM, user, plan)
+        if not result.get("ok"):
+            log("agent plan failed: %s %s %s" %
+                (pid, result.get("code"), result.get("message")))
+            self._json({"ok": False, "code": result.get("code", "unknown"),
+                        "provider": pid,
+                        "error": result.get("message") or "规划失败"}, 200)
+            return
+
+        action = parse_agent_action(result.get("text"))
+        if not action:
+            log("agent plan unparsable: %s" % str(result.get("text"))[:160])
+            self._json({"ok": False, "code": "parse", "provider": pid,
+                        "error": "没能理解这句话，按原话直接生成",
+                        "raw": str(result.get("text"))[:400]}, 200)
+            return
+
+        log("agent plan ok: %s/%s %dms tool=%s" %
+            (pid, result.get("model"), result.get("latencyMs", 0), action.get("tool")))
+        self._json({
+            "ok": True, "action": action, "provider": pid,
+            "model": result.get("model"),
+            "latencyMs": result.get("latencyMs", 0),
+            "usageSummary": usage_summary(pid, {"id": result.get("model")},
+                                          result.get("usage") or {}, "text"),
+        })
 
     # ---- 生成 ----
     def _handle_generate(self, body):
