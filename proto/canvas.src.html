@@ -242,7 +242,6 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
 }
 #snc *{box-sizing:border-box;}
 #snc [hidden]{display:none!important;}
-#snc .snc-note-chips[hidden]{display:none;}
 #snc button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;}
 
 /* ---------- stage ---------- */
@@ -313,31 +312,6 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
 #snc .snc-node-body{position:absolute; inset:0; overflow:hidden; border-radius:14px;}
 #snc .snc-node[data-type="gen"] .snc-node-body{box-shadow:0 10px 30px -14px rgba(0,0,0,.85);}
 #snc .snc-node-body svg{display:block; width:100%; height:100%;}
-
-/* note */
-#snc .snc-note{position:absolute; inset:0; padding:15px 16px 14px; display:flex; flex-direction:column; gap:7px;}
-#snc .snc-note{
-  background:var(--panel); border:0; border-radius:12px;
-  box-shadow:0 0 0 1px var(--line) inset;
-}
-#snc .snc-note-t{font-size:13px; font-weight:600; letter-spacing:-.01em; color:var(--ink);}
-#snc .snc-note-chips{display:flex; flex-wrap:wrap; gap:4px; margin-top:auto;}
-#snc .snc-chip{
-  font-size:10.5px; color:var(--muted); padding:3px 9px; border-radius:999px;
-  background:var(--raise); border:0; white-space:nowrap;
-}
-#snc .snc-note-m{
-  padding-top:7px; font-size:10.5px; color:var(--faint);
-  letter-spacing:.02em; border-top:1px solid var(--raise);
-}
-#snc .snc-note-x{
-  font-size:12.5px; color:var(--ink3); line-height:1.6;
-  user-select:text; overflow:hidden;
-  /* 4 行 + 整数行高：卡片正文区高度大约就这么多，写 5 行会被裁成半行字（截图里那条虚线就是被裁的最后一笔） */
-  max-height:calc(1.6em * 4);
-  display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical;
-  flex:0 1 auto; min-height:0;
-}
 
 /* generation card */
 #snc .snc-gen{position:absolute; inset:0; display:flex; flex-direction:column; overflow:hidden; border-radius:3px;}
@@ -3272,7 +3246,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <div class="snc-guides" id="sncGuides" aria-hidden="true"><i class="v"></i><i class="h"></i></div>
     <div class="snc-empty" id="sncEmpty" hidden>
       <p class="snc-empty-t">拖一张图进来，或说一句话</p>
-      <p class="snc-empty-s">双击空白新建笔记 · 直接拖入 / 粘贴图片 · 选中卡片可继续编辑</p>
+      <p class="snc-empty-s">直接拖入 / 粘贴图片 · 选中卡片可继续编辑或喂给助手</p>
       <div class="snc-empty-chips" role="group" aria-label="示例提示词">
         <button type="button" class="snc-empty-chip" data-p="整段街区的高空鸟瞰，约 55° 俯角，傍晚刚亮灯，暖色路灯与窗光为主光源，天空留一抹暮色">出个鸟瞰</button>
         <button type="button" class="snc-empty-chip" data-p="把场景换成夜景：暖色路灯与室内窗光为主光源，天空深蓝，地面反射灯光，暗部保留细节">换到夜景</button>
@@ -3407,9 +3381,6 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V6.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V12m0-1a1.5 1.5 0 013 0v5a5 5 0 01-5 5h-2a5 5 0 01-5-5v-3l-1.2-2.2a1.4 1.4 0 012.3-1.5L9 12"/></svg>
     </button>
     <span class="snc-rail-sep" aria-hidden="true"></span>
-    <button type="button" class="snc-tool" id="sncAddText" title="新建笔记 (T)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v13"/></svg>
-    </button>
     <button type="button" class="snc-tool" id="sncAddImage" title="导入图片（也可直接拖入窗口或 Ctrl+V 粘贴）">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.8-4.6L13 16l2.6-2.2 3.9 3.2"/></svg>
     </button>
@@ -3997,7 +3968,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </span>
             <div class="snc-about-id">
               <b>无限画布</b>
-              <span id="sncAboutVer">v3.8.26 · 对话留存版 · 本地桥接</span>
+              <span id="sncAboutVer">v3.8.27 · 精简画布版 · 本地桥接</span>
             </div>
           </div>
           <dl class="snc-about-list">
@@ -4377,8 +4348,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             <div><dt><kbd>H</kbd></dt><dd>抓手工具</dd></div>
             <div><dt><kbd>空格</kbd></dt><dd>按住临时拖拽画面</dd></div>
             <div><dt><kbd>滚轮</kbd></dt><dd>以指针为中心缩放</dd></div>
-            <div><dt><kbd>双击</kbd></dt><dd>空白处新建笔记</dd></div>
-            <div><dt><kbd>T</kbd></dt><dd>新建笔记</dd></div>
+            <div><dt><kbd>双击</kbd></dt><dd>放大预览图片</dd></div>
             <div><dt><kbd>Delete</kbd></dt><dd>删除选中卡片</dd></div>
             <div><dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>撤销</dd></div>
           </dl>
@@ -5539,7 +5509,11 @@ var root = document.getElementById("snc");
     /* 切换画布时不掐断正在跑的生成：额度已经花出去了，图不该因为切了个页签就丢掉。
        任务自己记着归属的画布，完成后存回那一张（见 finish 里的 boardOf）。 */
     activeId = id;
-    state.nodes = Array.isArray(b.nodes) ? b.nodes : [];
+    /* v3.8.27：便签下线。老工程里的 note 节点在加载时直接剔掉，
+       否则会渲染成没有内容的空卡；下一次保存就把它们从工程里清走。 */
+    state.nodes = (Array.isArray(b.nodes) ? b.nodes : []).filter(function(n){
+      return n && n.type !== "note";
+    });
 
     // 上次关窗时还在排队/生成中的任务不该永远转圈
     state.nodes.forEach(function(n){
@@ -5921,25 +5895,7 @@ var root = document.getElementById("snc");
       var badge = el("span", "snc-sizebadge", "");
       d.appendChild(badge);
     }
-    if(n.type === "note"){
-      var lb = el("div", "snc-node-label", "");
-      lb.textContent = n.title || "笔记";
-      d.appendChild(lb);
-      d.appendChild(el("div", "snc-node-body",
-        '<div class="snc-note"><div class="snc-note-t"></div>' +
-        '<div class="snc-note-x"></div><div class="snc-note-chips"></div>' +
-        '<div class="snc-note-m"></div></div>'));
-      d.querySelector(".snc-note-t").textContent = n.title || "笔记";
-      d.querySelector(".snc-note-x").textContent = n.text || "";
-      var chips = d.querySelector(".snc-note-chips");
-      (n.chips || []).forEach(function(t){
-        var c = document.createElement("span");
-        c.className = "snc-chip"; c.textContent = t;
-        chips.appendChild(c);
-      });
-      chips.hidden = !(n.chips && n.chips.length);
-      d.querySelector(".snc-note-m").textContent = n.meta || "刚刚 · 我";
-    } else if(n.type === "gen"){
+    if(n.type === "gen"){
       d.appendChild(el("div", "snc-node-label", n.label || "生成"));
       d.appendChild(el("div", "snc-node-body"));
       var strip = el("div", "snc-vstrip");
@@ -6279,99 +6235,9 @@ var root = document.getElementById("snc");
   function syncInspector(){
     try{ if(window.SNC_AGENT_SYNC) window.SNC_AGENT_SYNC(); }catch(e){ /* 助手未挂载 */ }
     syncHistoryFollow();          // 记录面板开着时跟着当前选中的图走
-    if(state.sel.size !== 1){ insp.hidden = true; root.classList.remove("has-insp"); return; }
-    var id = Array.from(state.sel)[0];
-    var n = state.nodes.find(function(x){ return x.id === id; });
-    if(!n){ insp.hidden = true; root.classList.remove("has-insp"); return; }
-    // 图片选中时由浮动工具条承担全部操作，侧栏不再抢占画布宽度
-    if(n.type === "gen"){ insp.hidden = true; root.classList.remove("has-insp"); return; }
-
-    insp.hidden = false;
-    root.classList.add("has-insp");
-    if(n.type === "note"){
-      insp.innerHTML =
-        '<div class="snc-insp-k">笔记</div>' +
-        '<div class="snc-insp-v"></div>' +
-        '<div class="snc-insp-k">尺寸</div>' +
-        '<div class="snc-insp-v num">' + Math.round(n.w) + ' × ' + Math.round(n.h) + '</div>' +
-        '<div class="snc-insp-r"><button type="button" data-act="dup">复制</button>' +
-        '<button type="button" class="danger" data-act="del">删除</button></div>';
-      insp.querySelector(".snc-insp-v").textContent = (n.title || "") + " — " + (n.text || "");
-    } else {
-      var statusTxt = n.status === "done" ? "已完成" :
-                      n.status === "failed" ? "失败" :
-                      n.status === "waiting" ? "生成中 " + Math.round(n.progress||0) + "%" : "—";
-      var acts = n.status === "failed"
-        ? '<button type="button" data-act="retry">重试</button>' : "";
-
-      /* 模型与用量都取真实回包：以前这里写死 "sensenova-u1.5-fast · 示例"，
-         不管实际用了哪个模型、烧了多少积分都显示同一行。 */
-      var v = currentVersion(n);
-      var used = (v && v.usage) || {};
-      var modelLine = (v && v.model) ? v.model : "—";
-      var usageBits = [];
-      if(used.total_tokens) usageBits.push(Number(used.total_tokens).toLocaleString() + " tokens");
-      if(used.input_tokens_details && used.input_tokens_details.image_tokens)
-        usageBits.push("图 " + Number(used.input_tokens_details.image_tokens).toLocaleString());
-      if(used.output_image_type) usageBits.push(used.output_image_type);
-      var usageLine = usageBits.length ? usageBits.join(" · ") : "尚未生成";
-
-      insp.innerHTML =
-        '<div class="snc-insp-k">生成参数</div>' +
-        '<div class="snc-insp-q"></div>' +
-        '<div class="snc-insp-k">模型</div><div class="snc-insp-v">' + modelLine + '</div>' +
-        '<div class="snc-insp-k">用量</div><div class="snc-insp-v num">' + usageLine + '</div>' +
-        '<div class="snc-insp-k">状态</div><div class="snc-insp-v num" data-status>' + statusTxt + '</div>' +
-        '<div class="snc-insp-k">尺寸</div><div class="snc-insp-v num">' +
-          (n.realSize ? String(n.realSize).replace(/\s*[x×]\s*/i, " × ") :
-           Math.round(n.w) + " × " + Math.round(n.h)) + '</div>' +
-        '<div class="snc-insp-k">来源</div><div class="snc-insp-v">' +
-          (n.from && n.from.length ? n.from.length + " 个参考节点" : "纯文本生成") + '</div>' +
-        '<div class="snc-insp-r">' + acts +
-        '<button type="button" class="danger" data-act="del">删除</button></div>';
-      insp.querySelector(".snc-insp-q").textContent = n.prompt || "";
-    }
-
-    // Rebuilt innerHTML wipes children, so the close control is (re)created last.
-    var xb = document.createElement("button");
-    xb.type = "button"; xb.className = "snc-insp-x";
-    xb.setAttribute("aria-label", "关闭详情");
-    xb.textContent = "×";
-    xb.addEventListener("click", function(){
-      state.sel.clear();
-      world.querySelectorAll(".snc-node").forEach(function(x){ x.classList.remove("is-sel"); });
-      renderAll(); toast("已取消选中");
-    });
-    insp.appendChild(xb);
+    // 画布上只剩生成卡：操作全在浮动工具条上，侧栏详情不再抢占画布宽度
+    insp.hidden = true; root.classList.remove("has-insp");
   }
-
-  insp.addEventListener("click", function(e){
-    var b = e.target.closest("button[data-act]");
-    if(!b) return;
-    var id = Array.from(state.sel)[0];
-    var n = state.nodes.find(function(x){ return x.id === id; });
-    if(!n) return;
-    var act = b.dataset.act;
-    if(act === "del"){
-      snapshot();
-      cancelJob(n);
-      if(state.editingId === id) closeCompose(true);
-      if(state.compareId === id) state.compareId = null;
-      state.nodes = state.nodes.filter(function(x){ return x.id !== id; });
-      state.sel.delete(id);
-      renderAll(); toast("已删除");
-    } else if(act === "dup"){
-      snapshot();
-      var copy = JSON.parse(JSON.stringify(n));
-      copy.id = nid("n"); copy.x = n.x + 28; copy.y = n.y + 28;
-      state.nodes.push(copy);
-      state.sel = new Set([copy.id]);
-      renderAll(); toast("已复制");
-    } else if(act === "retry"){
-      // 状态交给 runJob 设，这里先置 waiting 会被自己的防重判成「已经在跑」
-      renderAll(); runJob(n, retryOpts(n));
-    }
-  });
 
   /* inline retry on a failed card */
   world.addEventListener("click", function(e){
@@ -7707,19 +7573,6 @@ var root = document.getElementById("snc");
     }
 
     var jobs = list.map(function(n){
-      if(n.type === "note"){
-        ctx.fillStyle = "#1e2228";
-        roundRect(n.x, n.y, n.w, n.h, 10); ctx.fill();
-        ctx.fillStyle = "#e9e7e2";
-        ctx.font = "600 13px 'PingFang SC','Microsoft YaHei',sans-serif";
-        ctx.fillText(n.title || "笔记", n.x + 14, n.y + 26);
-        ctx.fillStyle = "#a8a49c";
-        ctx.font = "12px 'PingFang SC','Microsoft YaHei',sans-serif";
-        wrap(n.text || "", n.w - 28, 12).forEach(function(line, i){
-          ctx.fillText(line, n.x + 14, n.y + 50 + i * 19);
-        });
-        return Promise.resolve();
-      }
       var src = n.dataUrl || photoURL(n.photo);
       if(!src) return Promise.resolve();
       return loadImage(src).then(function(im){
@@ -12536,7 +12389,6 @@ var root = document.getElementById("snc");
     });
   }
 
-  document.getElementById("sncAddText").addEventListener("click", addNote);
 
   /* 拖拽是主路径，但内嵌 WebView 对"从资源管理器拖文件进来"支持不一致，
      所以留一个明确的按钮入口，保证任何环境都能导入。 */
@@ -12614,38 +12466,11 @@ var root = document.getElementById("snc");
   document.getElementById("sncUndo").addEventListener("click", function(){
     if(!undoStack.length){ toast("没有可撤销的操作"); return; }
     var rec = undoStack.pop();
-    state.nodes = snapIn(JSON.parse(rec.snap));
+    state.nodes = snapIn(JSON.parse(rec.snap)).filter(function(n){ return n && n.type !== "note"; });
     artDrop(rec);                 // 这一层没人引用了，图该放的就放
     state.sel.clear();
     renderAll(); toast("已撤销");
   });
-
-  /* ---------------- notes ---------------- */
-  var NOTE_TITLES = ["风格关键词", "客户反馈", "参考方向"];
-  var NOTE_BODIES = [
-    "低饱和、纸感、大量留白。避免高对比渐变。",
-    "想要更“手工”一点，不要看起来像模板生成的。",
-    "三张参考图里，取第 2 张的光影和第 3 张的色调。"
-  ];
-  var noteCount = 0;
-
-  function addNote(at){
-    snapshot();
-    var i = noteCount % NOTE_TITLES.length;
-    noteCount += 1;
-    var n = {
-      id: nid("t"), type: "note",
-      title: NOTE_TITLES[i], text: NOTE_BODIES[i],
-      w: 196, h: 124,
-      x: at ? at.x : (-state.view.x + 300) / state.view.k,
-      y: at ? at.y : (-state.view.y + 140) / state.view.k
-    };
-    state.nodes.push(n);
-    state.sel = new Set([n.id]);
-    renderAll();
-    toast("已新建笔记");
-    return n;
-  }
 
   /* ---------------- pan / zoom ---------------- */
   var drag = null;
@@ -12822,14 +12647,6 @@ var root = document.getElementById("snc");
     }
   }, true);
 
-  stage.addEventListener("dblclick", function(e){
-    if(viewerOpen()) return;   // 预览层开着时别在背后偷偷建笔记
-    if(e.target.closest(".snc-node")) return;
-    if(e.target.closest(".snc-insp, .snc-top, .snc-rail, .snc-zoomer, .snc-agent")) return;
-    var p = toWorld(e.clientX, e.clientY);
-    addNote({x:p.x, y:p.y});
-  });
-
   stage.addEventListener("wheel", function(e){
     if(e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0){
       e.preventDefault();
@@ -12981,10 +12798,8 @@ var root = document.getElementById("snc");
       state.nodes = state.nodes.filter(function(n){ return !state.sel.has(n.id); });
       state.sel.clear(); renderAll(); toast("已删除");
     }
-    /* 单键快捷必须排除 Ctrl/⌘ —— 否则 Ctrl+T（浏览器新标签）、
-       Ctrl+V（粘贴图片）都会顺带触发一次"新建笔记"。 */
+    /* 单键快捷必须排除 Ctrl/⌘ —— 否则 Ctrl+V（粘贴图片）会顺带切工具。 */
     var bare = !e.ctrlKey && !e.metaKey && !e.altKey;
-    if(bare && (e.key === "t" || e.key === "T")){ e.preventDefault(); addNote(); }
     if(bare && (e.key === "v" || e.key === "V")){ e.preventDefault(); setTool("select"); }
     if(bare && (e.key === "h" || e.key === "H")){ e.preventDefault(); setTool("hand"); }
     if(bare && (e.key === "m" || e.key === "M")){ e.preventDefault(); toggleMarkSel(); }
@@ -16693,12 +16508,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
          courtyard 1420x919  (1.55:1, garden render)
          aerial    1024x554  (1.85:1, cherry-blossom community) */
     var R1 = {x: 0,   y: 0},   R2 = {x: 0,   y: 232};
-    var C1 = 212, C2 = 444, W = 196;
-
-    var n1 = {id:nid("t"), type:"note", title:"视觉方向",
-              text:"自然光、饱和但不俗的绿。像编辑过的杂志页，不要模板感。",
-              meta:"2 小时前 · Y", chips:["自然光","高绿","留白"],
-              w:176, h:196, x:R1.x, y:R1.y};
+    var C1 = 0, C2 = 232, W = 196;
 
     var p1 = {id:nid("g"), type:"gen", status:"done",
               prompt:"庭院景观 · 日景原片",
@@ -16713,11 +16523,6 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
               seed:"p2", variant:0, res:2048,
               w:W, h:106, x:C2, y:R1.y, from:[], label:"图片 2",
               createdAt: Date.now() - 2.4 * 3600e3};
-
-    var n2 = {id:nid("t"), type:"note", title:"客户反馈",
-              text:"第二版更接近了，但构图太“摆拍”，希望再随意一点，光可以更硬。",
-              meta:"刚刚 · L", chips:["太摆拍","光更硬"],
-              w:176, h:196, x:R2.x, y:R2.y};
 
     var p3 = {id:nid("g"), type:"gen", status:"failed",
               error:"请求超时 · 90s 未返回，可重试",
@@ -16734,7 +16539,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
               w:W, h:126, x:C2, y:R2.y, from:[p1.id], label:"图片 4",
               createdAt: Date.now() - 35 * 60e3};
 
-    state.nodes = [n1, p1, p2, n2, p3, p4];
+    state.nodes = [p1, p2, p3, p4];
     state.sel.clear();
     renderAll();
     fit();
@@ -16969,7 +16774,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     var n = vwList[vwIdx];
     viewerReset();
     vwImg.src = viewerSrc(n);
-    vwTitle.textContent = n.label || (n.type === "note" ? "笔记" : "生成图片");
+    vwTitle.textContent = n.label || "生成图片";
     vwInfo.textContent = "载入中…";
     vwCount.textContent = (vwIdx + 1) + " / " + vwList.length;
     vwPrev.disabled = vwList.length < 2;
@@ -17054,7 +16859,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
   if(vw){
     /* 用捕获阶段监听 + elementFromPoint 兜底：节点拖动会给 stage 设 pointer
        capture，个别情况下 dblclick 的 target 会被重定向，只看 e.target 会漏。
-       stopPropagation 同时挡掉 stage 上"双击空白新建笔记"的冒泡监听。 */
+       stopImmediatePropagation 顺便收住同一元素上的其它双击监听。 */
     stage.addEventListener("dblclick", function(e){
       // 卡片上的按钮（版本条 / 重试等）有自己的点击语义，双击别抢
       if(e.target && e.target.closest && e.target.closest("button, input, select, textarea")) return;
@@ -17065,8 +16870,8 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       }
       if(!host || !host.querySelector(".snc-photo")) return;
       e.preventDefault();
-      // target 被 pointer capture 重定向到 stage 时，同一元素上"双击空白新建笔记"
-      // 的冒泡监听仍会跑，所以要用 stopImmediatePropagation 彻底收住
+      // target 被 pointer capture 重定向到 stage 时，其它冒泡监听仍会跑，
+      // 所以要用 stopImmediatePropagation 彻底收住
       e.stopImmediatePropagation();
       openViewer(host.dataset.id);
     }, true);
