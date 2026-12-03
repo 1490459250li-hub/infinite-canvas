@@ -56,6 +56,7 @@ body{ position:fixed; inset:0; }
 #snc, #sncWinFrame{
   --rail:248px;
   --side:0px;
+  --agw:380px;            /* v3.8.26：助手面板宽度，左边缘可拖 320–520 */
   --prompt-h:16px;        /* v3.8.24：底部输入条已并入助手面板，只留贴边留白 */
   /* ---- 主题色板：三套，基础块 = warm（暖灰 + 橙，默认） ----
      [data-theme="dark"]  中性冷灰 + 蓝紫（即梦暗色）
@@ -261,6 +262,12 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
 #snc .snc-edges{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none;}
 #snc .snc-edges path{fill:none; stroke:var(--edge); stroke-width:1; stroke-dasharray:none;}
 #snc .snc-edges path.is-hot{stroke:var(--accent); stroke-width:1.5;}
+/* v3.8.26 · 拖卡对齐参考线：挂在 stage 上，用屏幕坐标画，缩放时粗细不变 */
+#snc .snc-guides{position:absolute; left:0; top:0; right:0; bottom:0; z-index:36;
+  pointer-events:none;}
+#snc .snc-guides i{position:absolute; background:var(--accent); opacity:.3; display:none;}
+#snc .snc-guides i.v{width:1px; top:0; bottom:0;}
+#snc .snc-guides i.h{height:1px; left:0; right:0;}
 
 /* ---------- node ---------- */
 #snc .snc-node{
@@ -1859,10 +1866,10 @@ html[data-boot="light"] #snc .snc-prog-pct{
 /* ---------- v3.8.23 · 助手（Agent P0） ----------
    右侧 380px 抽屉。打开时改 --side，画布和底部输入条一起收窄；
    窄屏（<760）改成整幅覆盖，由媒体查询把 --side 收回 0。 */
-#snc.has-agent{ --side:380px; }
-#snc.has-insp.has-agent{ --side:380px; }
+#snc.has-agent{ --side:var(--agw); }
+#snc.has-insp.has-agent{ --side:var(--agw); }
 #snc .snc-agent{
-  position:absolute; top:0; right:0; bottom:0; width:380px; z-index:54;
+  position:absolute; top:0; right:0; bottom:0; width:var(--agw); z-index:54;
   display:flex; flex-direction:column; min-height:0;
   background:var(--panel);
   border-left:1px solid var(--line);
@@ -1871,6 +1878,12 @@ html[data-boot="light"] #snc .snc-prog-pct{
   transition:transform .2s cubic-bezier(.22,.61,.36,1), opacity .18s ease;
 }
 #snc .snc-agent.is-on{transform:none; opacity:1; pointer-events:auto;}
+/* 左边缘拖宽：命中区 8px，视觉上只有 hover 时的一条细线 */
+#snc .snc-ag-grip{position:absolute; left:-4px; top:0; bottom:0; width:8px; z-index:2;
+  cursor:ew-resize; background:transparent;}
+#snc .snc-ag-grip::after{content:""; position:absolute; left:3px; top:0; bottom:0; width:1px;
+  background:var(--accent); opacity:0; transition:opacity .12s;}
+#snc .snc-ag-grip:hover::after, #snc .snc-ag-grip.is-drag::after{opacity:.55;}
 #snc .snc-tool-agent{color:var(--accent);}
 #snc .snc-tool-agent:hover{background:var(--accent-wash); color:var(--accent-bright);}
 #snc .snc-tool-agent.is-on{background:var(--accent-soft); color:var(--accent-bright);}
@@ -1902,6 +1915,10 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-ag-bub img{display:block; width:100%; max-width:200px; margin-top:7px; border-radius:6px;}
 
 #snc .snc-ag-sysline{text-align:center; font-size:10.5px; color:var(--faint); padding:10px 16px 2px;}
+#snc .snc-ag-sysline.snc-ag-warn{color:var(--warn-fg);}
+#snc .snc-ag-link{color:var(--accent); font-size:10.5px; padding:0 2px; text-decoration:underline;
+  text-underline-offset:2px;}
+#snc .snc-ag-link:hover{color:var(--accent-bright);}
 #snc .snc-ag-typing{display:inline-flex; gap:3px; padding:3px 0;}
 #snc .snc-ag-typing i{width:4px;height:4px;border-radius:50%;background:var(--faint);
   animation:sncAgDot 1.1s infinite;}
@@ -1992,6 +2009,10 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-ag-send:disabled{opacity:.5; cursor:default;}
 #snc .snc-ag-send svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;
   stroke-linecap:round; stroke-linejoin:round;}
+/* 规划中：同一颗按钮变「停止」，不是禁用 —— 一直转圈没有出口最难受 */
+#snc .snc-ag-send.is-stop{background:var(--raise); color:var(--ink2);}
+#snc .snc-ag-send.is-stop:hover{background:var(--hover); color:var(--inkStrong);}
+#snc .snc-ag-send.is-stop svg{fill:currentColor; stroke:none;}
 #snc .snc-ag-ratioRow{display:flex; align-items:center; gap:6px; padding:8px 2px 0;}
 #snc .snc-ag-ratioRow[hidden]{display:none;}
 #snc .snc-ag-rbtn{display:flex; align-items:center; gap:5px; height:28px; padding:0 9px;
@@ -2461,6 +2482,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
   #snc.has-agent{ --side:0px; }
   #snc.has-insp.has-agent{ --side:0px; }
   #snc .snc-agent{ width:100%; }
+  #snc .snc-ag-grip{display:none;}
   #snc .snc-zoomer{display:none;}
   #snc{ --rail:0px; }
   #snc .snc-doc{display:none;}
@@ -3247,6 +3269,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <svg class="snc-edges" id="sncEdges" aria-hidden="true"></svg>
     </div>
     <div class="snc-marquee" id="sncMarquee" hidden></div>
+    <div class="snc-guides" id="sncGuides" aria-hidden="true"><i class="v"></i><i class="h"></i></div>
     <div class="snc-empty" id="sncEmpty" hidden>
       <p class="snc-empty-t">拖一张图进来，或说一句话</p>
       <p class="snc-empty-s">双击空白新建笔记 · 直接拖入 / 粘贴图片 · 选中卡片可继续编辑</p>
@@ -3277,6 +3300,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <button type="button" data-wb="records">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3 1.9"/></svg>
         <span>记录</span><b id="sncNavRec">0</b>
+      </button>
+      <!-- v3.8.26：助手入口从只有图标的小浮条挪到侧栏，和「记录」同一套行高 -->
+      <button type="button" id="sncNavAgent" aria-pressed="false"
+              title="打开助手：说一句话就能改图或画新图">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M18.5 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>
+        <span>助手</span>
       </button>
     </nav>
 
@@ -3538,7 +3567,6 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <div class="snc-upmenu-h snc-upmenu-h2">重绘到</div>
     <button type="button" role="menuitem" data-up="2048"><b>2K</b><span>长边 2048 · 快</span></button>
     <button type="button" role="menuitem" data-up="4096"><b>4K</b><span>长边 4096 · 上游上限</span></button>
-    <button type="button" role="menuitem" data-up="8192"><b>8K</b><span>4K 重绘 + 本地 2× 超采样</span></button>
   </div>
 
   <!-- v3.7：技能子选项并入技能工作台的下拉，这里不再单独有一层菜单 -->
@@ -3546,6 +3574,8 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   <!-- v3.8.23 · 助手（Agent P0）：对话即操作，写操作先出确认卡
        v3.8.24：底部文生图条并入这里 —— 挂图 / 模型 / 思考强度 / 比例 / 分辨率都在输入框上方 -->
   <aside class="snc-agent" id="sncAgent" aria-label="助手" aria-hidden="true">
+    <div class="snc-ag-grip" id="sncAgGrip" role="separator" aria-orientation="vertical"
+         aria-label="拖动调整助手面板宽度" title="拖动调整宽度"></div>
     <header class="snc-ag-hd">
       <span class="snc-ag-mark" aria-hidden="true">✦</span>
       <b>助手</b>
@@ -3967,12 +3997,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </span>
             <div class="snc-about-id">
               <b>无限画布</b>
-              <span id="sncAboutVer">v3.8.25 · 引用联动版 · 本地桥接</span>
+              <span id="sncAboutVer">v3.8.26 · 对话留存版 · 本地桥接</span>
             </div>
           </div>
           <dl class="snc-about-list">
             <div><dt>图像生成</dt><dd>SenseNova U1.5 · OpenAI GPT Image · Google Nano Banana · Seedream 4.0 / 5.0 · Qwen-Image（五家可选）</dd></div>
-            <div><dt>图片能力</dt><dd>文生图 · 参考图编辑 · 局部重绘 · 增强 · 放大 2K/4K/8K · 通道图</dd></div>
+            <div><dt>图片能力</dt><dd>文生图 · 参考图编辑 · 局部重绘 · 增强 · 放大 2K/4K · 通道图</dd></div>
             <div><dt>内置技能</dt><dd>21 条（通用 14 / 专项 7），可自己添加与导入</dd></div>
             <div><dt>文本能力</dt><dd>提示词润色（读文字 + 参考图，不消耗出图额度）</dd></div>
             <div><dt>本地服务</dt><dd id="sncAboutPort">127.0.0.1:8000</dd></div>
@@ -7304,7 +7334,6 @@ var root = document.getElementById("snc");
       ratio: opts.ratio || "auto",
       res: opts.res || parent.res || 2048,
       model: opts.model || parent.modelOpt,
-      postScale: opts.postScale || 0,
       jobKind: opts.origin || "gen"       // 记录面板按它标「增强 / 放大 / 技能」
     });
     return child;
@@ -7322,10 +7351,9 @@ var root = document.getElementById("snc");
   }
 
   /* ---------------- 放大 ----------------
-     真实约束：上游单边上限 4096（超过直接 400），所以 4K 是模型能做的天花板。
-     8K 走"4K 重绘 + 本地 2× 超采样"，像素确实到 8K，但多出来的细节是插值不是新信息，
-     界面里如实写着，不假装是模型原生 8K。 */
-  var UP_TARGET = {2048: "2K", 4096: "4K", 8192: "8K"};
+     v3.8.26：不再提供 8K。上游单边上限就是 4096，8K 只能靠本地插值补点，
+     多出来的像素没有新细节，干脆收到 4K 为止。 */
+  var UP_TARGET = {2048: "2K", 4096: "4K"};
   var upMenu = document.getElementById("sncUpMenu");
   var upTargetNode = null;
 
@@ -7374,21 +7402,6 @@ var root = document.getElementById("snc");
     if(n) upscaleTo(n, parseInt(b.dataset.up, 10));
   });
 
-  /* 结果图按 2 倍重采样（高保真 drawImage + 轻微锐化），用于 8K */
-  function supersample(dataUrl, factor){
-    return loadImage(dataUrl).then(function(img){
-      var W = Math.round((img.naturalWidth || img.width) * factor);
-      var H = Math.round((img.naturalHeight || img.height) * factor);
-      var cv = document.createElement("canvas");
-      cv.width = W; cv.height = H;
-      var cx = cv.getContext("2d");
-      cx.imageSmoothingEnabled = true;
-      cx.imageSmoothingQuality = "high";
-      cx.drawImage(img, 0, 0, W, H);
-      return {dataUrl: cv.toDataURL("image/jpeg", 0.94), size: W + "x" + H};
-    });
-  }
-
   function upscaleTo(n, target){
     if(n.status !== "done"){ toast("等这张图出完再放大"); return; }
     var m = /^(\d+)\s*[x×]\s*(\d+)$/i.exec(String(n.realSize || ""));
@@ -7407,16 +7420,13 @@ var root = document.getElementById("snc");
     snapshot();
     var child = deriveRun(n, {
       tag: UP_TARGET[target] || (target + "px"), origin: "upscale", prompt: UPSCALE_PROMPT,
-      ratio: ratio, res: res, model: pickedModel,
-      postScale: target > 4096 ? 2 : 0
+      ratio: ratio, res: res, model: pickedModel
     });
     state.sel = new Set([child.id]);
     state.userPicked = child.id;
     renderAll();
     ensureVisible(child);
-    toast(target > 4096
-      ? "正在重绘到 4K 再本地放大 2×（8K 为插值补点，不是新细节）· 原图保留"
-      : "正在以 " + UP_TARGET[target] + " 重绘 · 构图不变，细节补全 · 原图保留");
+    toast("正在以 " + UP_TARGET[target] + " 重绘 · 构图不变，细节补全 · 原图保留");
   }
 
   /* ---------------- 导出 ----------------
@@ -7941,7 +7951,7 @@ var root = document.getElementById("snc");
 
   /* ---------------- 参考图规范化 ----------------
      上游 /images/edits 对输入图有硬约束：PNG/JPEG/WebP、≤10MB、单边 256–4096、
-     比例 ≤3:1。4K / 8K 放大派生出来的卡往往是 4096+ 的大 PNG（十几 MB），
+     比例 ≤3:1。4K 放大派生出来的卡往往是 4096+ 的大 PNG（十几 MB），
      拿它当主编辑图会被 400 拒掉——界面上就表现成「编辑/技能没派生，变成了重新生成」。
      这里在发请求前把不合规的参考图压成合规 JPEG：等比缩到 ≤4096，
      比例超 3:1 时补边（不裁内容），再按质量逐级降体积。
@@ -10387,14 +10397,6 @@ var root = document.getElementById("snc");
       });
     }
 
-    /* 8K：模型最多 4K，多出来的一倍在本地做。像素是真的，细节是插值，界面里写清楚。 */
-    if(opts.postScale && opts.postScale > 1){
-      work = work.then(function(r){
-        return supersample(r.dataUrl, opts.postScale).then(function(up){
-          return Object.assign({}, r, {dataUrl: up.dataUrl, size: up.size});
-        });
-      });
-    }
     /* v2.9：描述重绘选了 2K / 4K 时，把成品再收口到目标长边。
        上游按比例取整会差几个像素（2048x1152 → 2040x1147 之类），
        用户选了 4K 就该拿到 4K，不能只在提示词里说说。 */
@@ -10768,7 +10770,7 @@ var root = document.getElementById("snc");
     dest.h = Math.min(y0 + ch, Math.ceil((r.y + r.h) * H) + 4) - dest.y;
     if(dest.w < 8 || dest.h < 8) return Promise.resolve();
 
-    // 原图可能是 4K/8K 放大的大图，直接当参考图会被上游 400 拒；先规范化
+    // 原图可能是 4K 放大的大图，直接当参考图会被上游 400 拒；先规范化
     var refList = [crop.toDataURL("image/png"), full.toDataURL("image/jpeg", 0.88)]
       .concat((region.refs || []).slice(0, window.SNC_REF_HARD_MAX || 10));
     return normalizeRefURLs(refList)
@@ -11385,6 +11387,8 @@ var root = document.getElementById("snc");
      会话只在内存里：关窗即散，不落存档。 */
   var agPanel = document.getElementById("sncAgent");
   var agBtn = document.getElementById("sncAgentBtn");
+  var agNavBtn = document.getElementById("sncNavAgent");
+  var agGrip = document.getElementById("sncAgGrip");
   var agThread = document.getElementById("sncAgThread");
   var agInput = document.getElementById("sncAgInput");
   var agModelSel = document.getElementById("sncAgModel");
@@ -11415,8 +11419,102 @@ var root = document.getElementById("snc");
     lastId: null,     // 上一轮产物
     pending: {},      // 助手发起、等待完成的卡
     seeded: false,
-    model: ""         // "" = 自动；生图模型 = provider:key；文本模型 = provider:id
+    model: "",        // "" = 自动；生图模型 = provider:key；文本模型 = provider:id
+    abort: null       // 规划中的 AbortController，供「停止」用
   };
+
+  /* v3.8.26 · 对话落盘：只存 role + 纯文本，不存操作卡（卡里的参数一轮就失效）。
+     上限 300 条，超出从最早的开始丢；270 条时提示一次，并给「清空」出口。
+     用 localStorage 而不是 IndexedDB：300 条纯文本最多几十 KB，
+     犯不上为它再开一次事务。 */
+  var AG_HIST_MAX = 300;
+  var AG_HIST_WARN = 270;
+  var AG_HIST_LS = "snc.agent.hist.v1";
+
+  function agHistLoad(){
+    try{
+      var raw = localStorage.getItem(AG_HIST_LS);
+      if(!raw) return [];
+      var o = JSON.parse(raw);
+      var list = Array.isArray(o) ? o : (o && o.msgs);
+      if(!Array.isArray(list)) return [];
+      return list.filter(function(m){
+        return m && (m.role === "user" || m.role === "assistant") && m.content;
+      }).slice(-AG_HIST_MAX);
+    }catch(e){ return []; }
+  }
+
+  function agHistSave(){
+    try{
+      localStorage.setItem(AG_HIST_LS, JSON.stringify({v: 1, at: Date.now(), msgs: AG.history}));
+    }catch(e){ /* 隐私模式 / 配额满：只留内存，不打断对话 */ }
+  }
+
+  /* 所有入历史的地方都走这里，顺手做裁剪、告警、落盘 */
+  function agHistAdd(role, content){
+    var txt = String(content || "").trim();
+    if(!txt) return;
+    AG.history.push({role: role, content: txt});
+    var over = AG.history.length - AG_HIST_MAX;
+    if(over > 0){
+      AG.history.splice(0, over);
+      if(AG.open) agSys("对话到 " + AG_HIST_MAX + " 条上限，已自动丢掉最早的 " + over + " 条。");
+    }else if(AG.history.length === AG_HIST_WARN && AG.open){
+      agHistWarn();
+    }
+    agHistSave();
+  }
+
+  function agHistWarn(){
+    var d = document.createElement("div");
+    d.className = "snc-ag-sysline snc-ag-warn";
+    d.innerHTML = "对话已存 " + AG_HIST_WARN + " 条，到 " + AG_HIST_MAX +
+      " 条会从最早的开始清理 · " +
+      '<button type="button" class="snc-ag-link" data-ag="clearhist">清空对话</button>';
+    agThread.appendChild(d);
+    agThread.scrollTop = agThread.scrollHeight;
+  }
+
+  function agHistClear(){
+    AG.history = [];
+    agHistSave();
+    agThread.innerHTML = "";
+    agPush("ai", "对话已清空。选中一张图，我可以帮你改；什么都不选，我就按你说的画一张。");
+    agInput.focus();
+  }
+
+  /* 复现上次对话：只还原气泡，操作卡不还原（那一步已经过去了） */
+  function agHistRestore(){
+    var list = agHistLoad();
+    if(!list.length) return false;
+    AG.history = list;
+    agSys("上次的对话 · " + list.length + " 条（操作卡不恢复）");
+    list.forEach(function(m){
+      agPush(m.role === "user" ? "me" : "ai", escHtml(m.content));
+    });
+    if(list.length >= AG_HIST_WARN) agHistWarn();
+    return true;
+  }
+
+  /* v3.8.26 · 面板宽度：左边缘可拖，320–520，记 localStorage。
+     只改 --agw，has-agent 那边用 var(--agw) 同步 --side，不用两处写死。 */
+  var AG_W_MIN = 320, AG_W_MAX = 520, AG_W_LS = "snc.agent.w";
+  function agApplyWidth(w){
+    var n = Math.max(AG_W_MIN, Math.min(AG_W_MAX, Math.round(w || 0)));
+    /* 窗口本身不宽时别把画布挤没：给画布至少留 240px */
+    try{
+      var rail = parseFloat(getComputedStyle(root).getPropertyValue("--rail")) || 248;
+      var room = window.innerWidth - rail - 240;
+      if(room > AG_W_MIN) n = Math.min(n, room);
+    }catch(e){}
+    root.style.setProperty("--agw", n + "px");
+    return n;
+  }
+  function agLoadWidth(){
+    var w = 0;
+    try{ w = parseInt(localStorage.getItem(AG_W_LS), 10) || 0; }catch(e){}
+    if(w) agApplyWidth(w);
+  }
 
   function agOpen(on){
     AG.open = !!on;
@@ -11425,14 +11523,24 @@ var root = document.getElementById("snc");
     root.classList.toggle("has-agent", AG.open);
     agBtn.classList.toggle("is-on", AG.open);
     agBtn.setAttribute("aria-pressed", AG.open ? "true" : "false");
+    if(agNavBtn){
+      agNavBtn.classList.toggle("is-on", AG.open);
+      agNavBtn.setAttribute("aria-pressed", AG.open ? "true" : "false");
+    }
+    /* 工作台（技能/链接/记录）和助手占同一块画布区域，开一个就收另一个 */
+    if(AG.open && typeof wb !== "undefined" && wb && wb.open){
+      try{ closeWb(); }catch(e){}
+    }
     if(!AG.open){
       setTimeout(function(){ try{ placeImgBar(); }catch(e){} }, 220);
       return;
     }
     if(!AG.seeded){
       AG.seeded = true;
-      agPush("ai", "选中一张图，我可以帮你改；什么都不选，我就按你说的画一张。" +
-        "<br>我会先把动作摆成一张卡，你点执行我再跑。");
+      if(!agHistRestore()){
+        agPush("ai", "选中一张图，我可以帮你改；什么都不选，我就按你说的画一张。" +
+          "<br>我会先把动作摆成一张卡，你点执行我再跑。");
+      }
     }
     agFillModels();
     agSyncCtx();
@@ -11847,7 +11955,7 @@ var root = document.getElementById("snc");
       var txt = action.args.text || "";
       if(action.say && action.say !== txt) agPush("ai", escHtml(action.say));
       if(txt) agPush("ai", escHtml(txt));
-      AG.history.push({role: "assistant", content: txt || action.say || ""});
+      agHistAdd("assistant", txt || action.say || "");
       return;
     }
 
@@ -11857,20 +11965,20 @@ var root = document.getElementById("snc");
         agPush("ai", "我没找到那张图，那就按你的描述生成一张新的。");
         agOpCard({tool: "generate", say: "",
                   args: {prompt: action.args.instruction, ratio: "auto", res: 2048}}, null, carry);
-        AG.history.push({role: "assistant", content: "按描述生成：" + action.args.instruction});
+        agHistAdd("assistant", "按描述生成：" + action.args.instruction);
         return;
       }
       if(action.say) agPush("ai", escHtml(action.say));
       agOpCard(action, parent, carry);
-      AG.history.push({role: "assistant",
-                       content: (action.say ? action.say + " " : "") + "改图：" + action.args.instruction});
+      agHistAdd("assistant",
+        (action.say ? action.say + " " : "") + "改图：" + action.args.instruction);
       return;
     }
 
     if(action.say) agPush("ai", escHtml(action.say));
     agOpCard(action, null, carry);
-    AG.history.push({role: "assistant",
-                     content: (action.say ? action.say + " " : "") + "生成：" + action.args.prompt});
+    agHistAdd("assistant",
+      (action.say ? action.say + " " : "") + "生成：" + action.args.prompt);
   }
 
   function agFallback(text, why, carry){
@@ -11950,15 +12058,17 @@ var root = document.getElementById("snc");
     };
     var keep = effort === "fast" ? 2 : effort === "deep" ? 14 : 8;
     var msgs = AG.history.slice(-keep).concat([{role: "user", content: text}]);
-    AG.history.push({role: "user", content: text});
+    agHistAdd("user", text);
 
     AG.planning = true;
-    agSendBtn.disabled = true;
+    agSyncSend();
     var typing = agTyping();
+    AG.abort = (typeof AbortController === "function") ? new AbortController() : null;
 
     fetch("/api/agent/plan", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
+      signal: AG.abort ? AG.abort.signal : undefined,
       body: JSON.stringify({
         messages: msgs, context: ctx,
         model: textRow ? AG.model : "",   // 生图模型不能规划，交给设置里的文本通道
@@ -11966,8 +12076,8 @@ var root = document.getElementById("snc");
       })
     }).then(function(r){ return r.json(); }).then(function(j){
       typing.remove();
-      AG.planning = false;
-      agSendBtn.disabled = false;
+      AG.planning = false; AG.abort = null;
+      agSyncSend();
       if(j && j.ok && j.action){
         if(textRow && j.action.tool !== "reply"){
           agPush("ai", "当前选的是文本模型「" + escHtml(textRow.label || textRow.id) +
@@ -11978,12 +12088,30 @@ var root = document.getElementById("snc");
       }else{
         agFallback(text, (j && j.error) || "", carry);
       }
-    }).catch(function(){
+    }).catch(function(err){
       typing.remove();
-      AG.planning = false;
-      agSendBtn.disabled = false;
+      AG.planning = false; AG.abort = null;
+      agSyncSend();
+      if(err && (err.name === "AbortError" || err.code === 20)){
+        agSys("已停止这次规划");
+        return;
+      }
       agFallback(text, "网络请求失败", carry);
     });
+  }
+
+  /* 发送 / 停止是同一颗按钮：规划中换成方块，再点一次就断掉请求 */
+  function agSyncSend(){
+    if(!agSendBtn) return;
+    var stop = AG.planning;
+    agSendBtn.classList.toggle("is-stop", stop);
+    agSendBtn.classList.toggle("idle", !stop && !agInput.value.trim());
+    agSendBtn.disabled = false;
+    agSendBtn.setAttribute("aria-label", stop ? "停止" : "发送");
+    agSendBtn.title = stop ? "停止这次规划" : "发送 (Enter)";
+    agSendBtn.innerHTML = stop
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.4"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   }
 
   /* 出图完成/失败：只有助手自己发起的卡才回执，手动生成的卡不打扰对话 */
@@ -12010,8 +12138,45 @@ var root = document.getElementById("snc");
   window.SNC_AGENT_MODELS = agFillModels;
 
   agBtn.addEventListener("click", function(){ agOpen(!AG.open); });
+  if(agNavBtn) agNavBtn.addEventListener("click", function(){ agOpen(!AG.open); });
   document.getElementById("sncAgClose").addEventListener("click", function(){ agOpen(false); });
-  agSendBtn.addEventListener("click", agSend);
+  agSendBtn.addEventListener("click", function(){
+    if(AG.planning){ if(AG.abort) try{ AG.abort.abort(); }catch(e){} return; }
+    agSend();
+  });
+  /* 清空对话：只在 270 条那条系统提示里出现 */
+  agThread.addEventListener("click", function(e){
+    var b = e.target.closest('button[data-ag="clearhist"]');
+    if(b) agHistClear();
+  });
+  agLoadWidth();
+  if(agGrip){
+    agGrip.addEventListener("pointerdown", function(e){
+      if(e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      var sx = e.clientX, sw = agPanel.getBoundingClientRect().width;
+      agGrip.classList.add("is-drag");
+      try{ agGrip.setPointerCapture(e.pointerId); }catch(err){}
+      function mv(ev){
+        agApplyWidth(sw - (ev.clientX - sx));
+        try{ placeImgBar(); }catch(err){}
+      }
+      function up(){
+        agGrip.classList.remove("is-drag");
+        agGrip.removeEventListener("pointermove", mv);
+        agGrip.removeEventListener("pointerup", up);
+        agGrip.removeEventListener("pointercancel", up);
+        try{
+          localStorage.setItem(AG_W_LS,
+            String(Math.round(agPanel.getBoundingClientRect().width)));
+        }catch(err){}
+        try{ placeImgBar(); }catch(err){}
+      }
+      agGrip.addEventListener("pointermove", mv);
+      agGrip.addEventListener("pointerup", up);
+      agGrip.addEventListener("pointercancel", up);
+    });
+  }
   agInput.addEventListener("keydown", function(e){
     if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); agSend(); }
   });
@@ -12123,7 +12288,7 @@ var root = document.getElementById("snc");
     try{ if(window.SNC_SYNC_THINK) window.SNC_SYNC_THINK(); }catch(_e){}
   });
   function agSyncSendIdle(){
-    if(agSendBtn) agSendBtn.classList.toggle("idle", !agInput.value.trim());
+    if(agSendBtn) agSendBtn.classList.toggle("idle", !AG.planning && !agInput.value.trim());
   }
   agSyncSendIdle();
   /* ---------------- 输入框 · 插入图片 ----------------
@@ -12484,6 +12649,71 @@ var root = document.getElementById("snc");
 
   /* ---------------- pan / zoom ---------------- */
   var drag = null;
+  var guidesEl = document.getElementById("sncGuides");
+
+  /* v3.8.26 · 拖卡吸附：拖动组的三条竖线（左/中/右）对其它卡的三条竖线，
+     6px 屏幕内吸过去，并在命中位置画一条参考线；横轴同理。
+     阈值除以缩放，保证任何比例下手感一致。 */
+  function dragBox(ids, dx, dy){
+    var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    ids.forEach(function(id){
+      var n = state.nodes.find(function(x){ return x.id === id; });
+      var st = drag.start[id];
+      if(!n || !st) return;
+      x1 = Math.min(x1, st.x + dx); y1 = Math.min(y1, st.y + dy);
+      x2 = Math.max(x2, st.x + dx + n.w); y2 = Math.max(y2, st.y + dy + n.h);
+    });
+    return isFinite(x1) ? {x1: x1, y1: y1, x2: x2, y2: y2} : null;
+  }
+
+  function snapDrag(ids, dx, dy){
+    var b = dragBox(ids, dx, dy);
+    if(!b) return {dx: dx, dy: dy, gx: null, gy: null};
+    var tol = 6 / state.view.k;
+    var mx = [b.x1, (b.x1 + b.x2) / 2, b.x2];
+    var my = [b.y1, (b.y1 + b.y2) / 2, b.y2];
+    var bx = null, by = null;
+    state.nodes.forEach(function(n){
+      if(ids.indexOf(n.id) >= 0) return;
+      var xs = [n.x, n.x + n.w / 2, n.x + n.w];
+      var ys = [n.y, n.y + n.h / 2, n.y + n.h];
+      xs.forEach(function(t){
+        mx.forEach(function(m){
+          var d = t - m;
+          if(Math.abs(d) <= tol && (!bx || Math.abs(d) < Math.abs(bx.d))) bx = {d: d, at: t};
+        });
+      });
+      ys.forEach(function(t){
+        my.forEach(function(m){
+          var d = t - m;
+          if(Math.abs(d) <= tol && (!by || Math.abs(d) < Math.abs(by.d))) by = {d: d, at: t};
+        });
+      });
+    });
+    return {dx: dx + (bx ? bx.d : 0), dy: dy + (by ? by.d : 0),
+            gx: bx ? bx.at : null, gy: by ? by.at : null};
+  }
+
+  function showGuides(gx, gy){
+    if(!guidesEl) return;
+    var v = guidesEl.querySelector("i.v"), h = guidesEl.querySelector("i.h");
+    if(v){
+      if(gx == null){ v.style.display = "none"; }
+      else{
+        v.style.display = "block";
+        v.style.left = Math.round(state.view.x + gx * state.view.k) + "px";
+      }
+    }
+    if(h){
+      if(gy == null){ h.style.display = "none"; }
+      else{
+        h.style.display = "block";
+        h.style.top = Math.round(state.view.y + gy * state.view.k) + "px";
+      }
+    }
+  }
+
+  function hideGuides(){ showGuides(null, null); }
   // setPointerCapture throws when the pointer id is not active (synthetic events,
   // or a pointer released mid-drag). Treat capture as best-effort.
   function capture(ev){
@@ -12492,7 +12722,7 @@ var root = document.getElementById("snc");
   var spaceHeld = false;
   document.addEventListener("keydown", function(e){ if(e.code === "Space") spaceHeld = true; });
   document.addEventListener("keyup",   function(e){ if(e.code === "Space") spaceHeld = false; });
-  window.addEventListener("blur",      function(){ spaceHeld = false; });
+  window.addEventListener("blur",      function(){ spaceHeld = false; hideGuides(); });
 
   stage.addEventListener("pointerdown", function(e){
     if(e.target.closest(".snc-node")) return;
@@ -12502,6 +12732,7 @@ var root = document.getElementById("snc");
        这和 v2.9 修卡片按钮是同一个坑（见 world 的 pointerdown 里的注释）。 */
     if(e.target.closest(".snc-insp, .snc-top, .snc-rail, .snc-zoomer, .snc-agent, .snc-empty")) return;
 
+    hideGuides();
     var pan = state.tool === "hand" || e.button === 1 || spaceHeld;
     if(pan){
       state.genAnchor = null; endSeries();   // camera moved by hand
@@ -12545,6 +12776,9 @@ var root = document.getElementById("snc");
     if(drag.mode === "node"){
       var dx = (e.clientX - drag.sx) / state.view.k;
       var dy = (e.clientY - drag.sy) / state.view.k;
+      var snap = snapDrag(drag.ids, dx, dy);
+      dx = snap.dx; dy = snap.dy;
+      showGuides(snap.gx, snap.gy);
       drag.ids.forEach(function(id){
         var n = state.nodes.find(function(x){ return x.id === id; });
         if(!n) return;
@@ -12557,6 +12791,7 @@ var root = document.getElementById("snc");
     }
   });
 
+  stage.addEventListener("pointercancel", hideGuides);
   stage.addEventListener("pointerup", function(e){
     if(!drag) return;
     if(drag.mode === "marquee"){
@@ -12576,6 +12811,7 @@ var root = document.getElementById("snc");
     if(drag.mode === "node"){
       drawEdges(); syncInspector();
     }
+    hideGuides();
     root.classList.remove("is-panning");
     drag = null;
   });
@@ -14533,16 +14769,6 @@ var SNC_ARCO = {
         "v": "4k",
         "l": "4K",
         "p": "4K 放大"
-      },
-      {
-        "v": "6k",
-        "l": "6K",
-        "p": "6K 放大"
-      },
-      {
-        "v": "8k",
-        "l": "8K",
-        "p": "8K 放大"
       }
     ],
     "motion": [
@@ -14730,7 +14956,7 @@ var SNC_ARCO = {
     {
       "k": "upscale",
       "t": "放大档位",
-      "hint": "4K / 6K / 8K"
+      "hint": "最高 4K"
     },
     {
       "k": "motion",
@@ -15726,7 +15952,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       b.classList.toggle("is-on", b.dataset.wb === tab);
       b.setAttribute("aria-selected", b.dataset.wb === tab ? "true" : "false");
     });
-    Array.prototype.forEach.call(docNavEl.querySelectorAll("button"), function(b){
+    Array.prototype.forEach.call(docNavEl.querySelectorAll("button[data-wb]"), function(b){
       b.classList.toggle("is-on", b.dataset.wb === tab && wb.open);
     });
     Object.keys(wbPanes).forEach(function(k){ wbPanes[k].hidden = (k !== tab); });
@@ -15740,6 +15966,8 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
 
   function openWb(tab){
     if(state.editingId) closeCompose();
+    /* 助手和记录/技能同区，打开工作台就先收助手，避免面板压在列表上 */
+    try{ if(typeof AG !== "undefined" && AG.open) agOpen(false); }catch(e){}
     wb.open = true;
     wbEl.hidden = false;
     root.classList.add("is-wb");
@@ -15753,7 +15981,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     wb.open = false;
     wbEl.hidden = true;
     root.classList.remove("is-wb");
-    Array.prototype.forEach.call(docNavEl.querySelectorAll("button"), function(b){
+    Array.prototype.forEach.call(docNavEl.querySelectorAll("button[data-wb]"), function(b){
       b.classList.remove("is-on");
     });
     placeImgBar();
