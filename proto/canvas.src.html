@@ -279,6 +279,39 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
   letter-spacing:.02em; pointer-events:none; padding:0; border:0; background:none;
 }
 #snc .snc-node.is-sel{box-shadow:0 0 0 2px var(--accent);}
+/* v3.8.21 · 已标记：金色描边 + 柔和外发光 + 3.2s 呼吸，顶部一个小书签。
+   只加在一张张卡上，不动全画布 filter；关掉动效偏好时退化成静态描边。 */
+/* 标记的金光全部交给伪元素：选中态（橙色 2px）照旧由 .is-sel 的 box-shadow 画，
+   两者互不覆盖。呼吸只改 opacity，走合成层，不每帧重算盒阴影。 */
+/* 关键：.snc-node 默认 content-visibility:auto，隐含 paint containment，
+   会把伪元素溢出的光晕整块裁掉（实测完全看不见）。标记卡取消这一条；
+   标记是人工挑过的少数卡，不走离屏跳过不影响整体。 */
+#snc .snc-node.is-marked{
+  content-visibility:visible;
+  contain:layout style;
+}
+#snc .snc-node.is-marked::after{
+  content:""; position:absolute; inset:-5px; border-radius:17px;
+  pointer-events:none;
+  border:1px solid rgba(214,180,120,.5);
+  box-shadow:0 0 30px 1px rgba(233,196,133,.42),
+             0 0 10px -2px rgba(233,196,133,.28),
+             inset 0 0 20px rgba(233,196,133,.12);
+  animation:sncMarkGlow 3s ease-in-out infinite;
+}
+#snc .snc-node.is-marked::before{
+  content:""; position:absolute; left:50%; top:-9px; transform:translateX(-50%);
+  width:30px; height:10px; border-radius:4px 4px 0 0; z-index:3; pointer-events:none;
+  background:linear-gradient(180deg, #f7e3bb, #d3b073);
+  box-shadow:0 0 18px rgba(240,205,142,.85), 0 1px 0 rgba(0,0,0,.35);
+}
+@keyframes sncMarkGlow{
+  0%,100%{ opacity:.55; }
+  50%    { opacity:.95; }
+}
+@media (prefers-reduced-motion: reduce){
+  #snc .snc-node.is-marked::after{ animation:none; opacity:.72; }
+}
 #snc .snc-node.is-sel .snc-node-label{color:var(--accent);}
 #snc .snc-node-body{position:absolute; inset:0; overflow:hidden; border-radius:14px;}
 #snc .snc-node[data-type="gen"] .snc-node-body{box-shadow:0 10px 30px -14px rgba(0,0,0,.85);}
@@ -1632,6 +1665,22 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-att-role.is-main{background:var(--accent); color:#fff;}
 
 /* ---------- floating image toolbar ---------- */
+/* 图片右键菜单：跟顶栏导出菜单同一套观感 */
+#snc .snc-imenu{
+  position:absolute; z-index:78; min-width:132px; padding:4px; border-radius:9px;
+  background:var(--card); border:1px solid var(--line2);
+  box-shadow:0 18px 44px -18px rgba(0,0,0,.96); animation:sncPop .1s ease-out;
+}
+#snc .snc-imenu[hidden]{display:none;}
+#snc .snc-imenu button{
+  display:block; width:100%; text-align:left; padding:6px 9px; border-radius:6px;
+  font-size:11.5px; color:var(--ink2); background:none; border:0; cursor:pointer;
+}
+#snc .snc-imenu button:hover{background:var(--hover); color:var(--ink);}
+#snc .snc-imenu button.danger{color:#e0704f;}
+#snc .snc-imenu button.danger:hover{background:#241a17;}
+#snc .snc-imenu-sep{display:block; height:1px; margin:4px 6px; background:var(--line2);}
+
 /* ---------- 生成记录面板（工具条「记录」滑出） ---------- */
 #snc .snc-hist{
   position:absolute; top:0; right:0; bottom:0; width:min(384px, 94vw);
@@ -2234,6 +2283,10 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-rec-b{padding:7px 9px 9px;}
 #snc .snc-rec-n{
   font-size:11.5px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#snc .snc-rec-mark{
+  display:inline-block; margin-right:4px; color:#c9a86a; font-style:normal;
+  font-size:10.5px; text-shadow:0 0 8px rgba(201,168,106,.55);
 }
 #snc .snc-rec-m{
   margin-top:2px; font-size:10px; color:var(--faint); overflow:hidden; text-overflow:ellipsis;
@@ -3173,6 +3226,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         <div class="snc-menu" id="sncExportMenu" hidden role="menu">
           <button type="button" role="menuitem" data-exp="board">整板导出 PNG</button>
           <button type="button" role="menuitem" data-exp="sel">选区导出 PNG</button>
+          <button type="button" role="menuitem" data-exp="marked" title="只把标记过的图按画布排布导成一张 PNG">已标记的图 · PNG</button>
           <button type="button" role="menuitem" data-exp="node" title="原样导出这张图的 PNG">当前图 · 原图 PNG</button>
           <button type="button" role="menuitem" data-exp="layers" title="调用 Seedream 5.5 图层拆分，导出 1 张底图 + 最多 99 个透明 PNG 图层（含文字图层 OCR 清单）的 ZIP 素材包">当前图 · 拆分图层 ZIP</button>
         </div>
@@ -3305,7 +3359,16 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <button type="button" data-act="enhance" title="调用模型按原构图重绘一遍，只强化质感与细节（1 次出图额度）：派生新卡，原图保留"><svg viewBox="0 0 24 24"><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle cx="12" cy="12" r="3.2"/></svg><span>增强</span></button>
     <button type="button" data-act="upscale" aria-haspopup="true" aria-expanded="false" title="按指定分辨率重绘一遍补细节：派生新卡，原图保留"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5"/><path d="M4 4l5 5M20 20l-5-5"/></svg><span>放大</span></button>
     <button type="button" data-act="history" title="看这张图的生成记录：每次用了什么修改方式、什么提示词、什么模型与尺寸"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.4v5l3.2 1.9"/></svg><span>记录</span></button>
+    <button type="button" data-act="mark" aria-pressed="false" title="标记这张图（M）：标记后卡片带金色呼吸光，记录里可以按「已标记」筛出来"><svg viewBox="0 0 24 24"><path d="M7 4h10v17l-5-3.4L7 21z"/></svg><span>标记</span></button>
     <button type="button" data-act="export" title="把这张图导出成 PNG 存到本机"><svg viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M5 20h14"/></svg><span>导出</span></button>
+  </div>
+
+  <!-- 图片右键：标记 / 记录 / 删除（右键不再弹浏览器菜单） -->
+  <div class="snc-imenu" id="sncIMenu" hidden role="menu" aria-label="图片操作">
+    <button type="button" role="menuitem" data-im="mark">标记</button>
+    <button type="button" role="menuitem" data-im="history">生成记录</button>
+    <span class="snc-imenu-sep"></span>
+    <button type="button" role="menuitem" class="danger" data-im="del">删除</button>
   </div>
 
   <!-- 跨节点对比：把画布上任意两张已完成的图装进同一个舞台左右对照。
@@ -3727,7 +3790,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </span>
             <div class="snc-about-id">
               <b>无限画布</b>
-              <span id="sncAboutVer">v3.8.20 · 静谧微光版 · 本地桥接</span>
+              <span id="sncAboutVer">v3.8.21 · 静谧微光版 · 本地桥接</span>
             </div>
           </div>
           <dl class="snc-about-list">
@@ -5639,6 +5702,7 @@ var root = document.getElementById("snc");
   function nodeEl(n){
     var d = el("div", "snc-node");
     d.dataset.id = n.id;
+    if(n.marked) d.classList.add("is-marked");
     d.style.width  = n.w + "px";
     d.style.height = n.h + "px";
     d.style.transform = "translate(" + n.x + "px," + n.y + "px)";
@@ -6791,12 +6855,90 @@ var root = document.getElementById("snc");
     toast(hadDraft ? "已恢复上次未提交的编辑内容" : "已回填当时的文字和参考图，改完再发送");
   }
 
+  /* ---------------- 标记 ----------------
+     标记是「挑过的图」这一层组织状态：不进版本树、不改像素，只跟着画布存档。
+     多选时批量切换，判据是「是否全都已标记」——全标了再点就整批取消。 */
+  function selectedGens(){
+    return state.nodes.filter(function(n){
+      return state.sel.has(n.id) && n.type === "gen" && n.status === "done";
+    });
+  }
+  function toggleMarkSel(){
+    var list = selectedGens();
+    if(!list.length){ toast("先选中一张已完成的图"); return false; }
+    var on = !list.every(function(n){ return n.marked; });
+    snapshot();
+    var at = Date.now();
+    list.forEach(function(n){
+      n.marked = on;
+      n.markedAt = on ? at : 0;
+      paintNode(n);
+    });
+    if(typeof scheduleSave === "function") scheduleSave();
+    toast(on ? "已标记 " + list.length + " 张 · 记录里可按「已标记」筛出来"
+             : "已取消 " + list.length + " 张标记");
+    return true;
+  }
+  window.SNC_TOGGLE_MARK = toggleMarkSel;
+
+  /* ---------------- 图片右键菜单 ---------------- */
+  var imenu = document.getElementById("sncIMenu");
+  var imenuNode = null;
+  function closeIMenu(){ if(imenu) imenu.hidden = true; imenuNode = null; }
+  if(imenu){
+    world.addEventListener("contextmenu", function(e){
+      var host = e.target.closest(".snc-node");
+      if(!host) return;
+      var n = state.nodes.find(function(x){ return x.id === host.dataset.id; });
+      if(!n || n.type !== "gen" || n.status !== "done") return;
+      e.preventDefault();
+      if(!state.sel.has(n.id)){ state.sel = new Set([n.id]); state.userPicked = n.id; renderAll(); }
+      imenuNode = n;
+      var mb = imenu.querySelector('[data-im="mark"]');
+      if(mb) mb.textContent = n.marked ? "取消标记" : "标记";
+      var rr = root.getBoundingClientRect();
+      imenu.hidden = false;
+      var w = imenu.offsetWidth || 132, h = imenu.offsetHeight || 92;
+      imenu.style.left = Math.max(8, Math.min(e.clientX - rr.left, rr.width - w - 8)) + "px";
+      imenu.style.top = Math.max(8, Math.min(e.clientY - rr.top, rr.height - h - 8)) + "px";
+    });
+    imenu.addEventListener("click", function(e){
+      var b = e.target.closest("button[data-im]");
+      if(!b) return;
+      var n = imenuNode;
+      var k = b.dataset.im;
+      closeIMenu();
+      if(!n) return;
+      if(k === "mark") toggleMarkSel();
+      else if(k === "history") openHistory(n);
+      else if(k === "del"){
+        snapshot();
+        cancelJob(n);
+        state.nodes = state.nodes.filter(function(x){ return x.id !== n.id; });
+        state.sel.clear(); renderAll();
+        if(typeof scheduleSave === "function") scheduleSave();
+        toast("已删除");
+      }
+    });
+    document.addEventListener("pointerdown", function(e){
+      if(!imenu.hidden && !e.target.closest("#sncIMenu")) closeIMenu();
+    });
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeIMenu(); });
+  }
+
   imgBar.addEventListener("click", function(e){
     var btn = e.target.closest("button[data-act]");
     if(!btn) return;
     var n = selectedGen();
-    if(!n) return;
     var act = btn.dataset.act;
+    /* 标记可以多选批量：单选走下面的通用分支，多选在这里直接处理 */
+    if(act === "mark"){
+      if(state.sel.size > 1){ toggleMarkSel(); return; }
+      if(!n) return;
+      toggleMarkSel();
+      return;
+    }
+    if(!n) return;
 
     if(act === "regen"){
       regenToCompose(n);
@@ -7437,12 +7579,18 @@ var root = document.getElementById("snc");
   function exportBoard(kind){
     var nodes = (kind === "sel"
       ? state.nodes.filter(function(n){ return state.sel.has(n.id); })
-      : state.nodes).filter(function(n){ return !n.hidden; });   // 图层里隐藏的不进导出
+      : kind === "marked"
+        ? state.nodes.filter(function(n){ return n.marked; })
+        : state.nodes).filter(function(n){ return !n.hidden; });   // 图层里隐藏的不进导出
     if(!nodes.length){
-      toast(kind === "sel" ? "先框选要导出的内容" : "这块画布还是空的");
+      toast(kind === "sel" ? "先框选要导出的内容"
+        : kind === "marked" ? "当前画布还没有标记过的图（选中按 M 标记）"
+        : "这块画布还是空的");
       return;
     }
-    toast(kind === "sel" ? "正在导出选区…" : "正在导出整板…");
+    toast(kind === "sel" ? "正在导出选区…"
+      : kind === "marked" ? "正在导出 " + nodes.length + " 张已标记的图…"
+      : "正在导出整板…");
     readAllFonts().then(function(){
       return composeCanvas(nodes, {pad: 56});
     }).then(function(cv){
@@ -7457,7 +7605,8 @@ var root = document.getElementById("snc");
         var url = URL.createObjectURL(blob);
         var b = activeBoard();
         var fname = ((b && b.name) || "画布").replace(/[\\/:*?"<>|]+/g, "-") +
-          (kind === "sel" ? "-选区" : "-整板") + "-" + stamp() + ".png";
+          (kind === "sel" ? "-选区" : kind === "marked" ? "-已标记" : "-整板") +
+          "-" + stamp() + ".png";
         systemSave(url, fname, "png", "PNG 图片").then(function(){
           setTimeout(function(){ URL.revokeObjectURL(url); }, 12000);
         });
@@ -7501,6 +7650,7 @@ var root = document.getElementById("snc");
       var k = b.dataset.exp;
       if(k === "board") exportBoard("board");
       else if(k === "sel") exportBoard("sel");
+      else if(k === "marked") exportBoard("marked");
       else {
         var n = selectedGen() || state.nodes.filter(function(x){ return x.type === "gen" && x.status === "done"; }).pop();
         if(!n){ toast("还没有可导出的图片"); return; }
@@ -9556,6 +9706,7 @@ var root = document.getElementById("snc");
     if(cpoIsOpen() && (cpo.a === n.id || cpo.b === n.id)) cpoPaint();
     var host = world.querySelector('[data-id="' + n.id + '"]');
     if(!host) return;
+    host.classList.toggle("is-marked", !!n.marked);   // 标记只在 paint 时变，不重建节点
     if(state.compareId === n.id && comparePair(n)) paintCompare(n);
     else paintGen(host, n);
     paintVStrip(host, n);
@@ -11699,6 +11850,7 @@ var root = document.getElementById("snc");
     if(bare && (e.key === "t" || e.key === "T")){ e.preventDefault(); addNote(); }
     if(bare && (e.key === "v" || e.key === "V")){ e.preventDefault(); setTool("select"); }
     if(bare && (e.key === "h" || e.key === "H")){ e.preventDefault(); setTool("hand"); }
+    if(bare && (e.key === "m" || e.key === "M")){ e.preventDefault(); toggleMarkSel(); }
     if(e.code === "Space" && !(t && t.tagName === "BUTTON")){ e.preventDefault(); }
     if((e.metaKey || e.ctrlKey) && e.key === "z"){
       e.preventDefault();
@@ -15214,7 +15366,8 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
           label: n.label || "图片", prompt: n.prompt || "",
           size: n.realSize || "",
           tokens: ust && ust.totalTokens ? ust.totalTokens : 0,
-          cost: ust && ust.costUsd != null ? Number(ust.costUsd) : null
+          cost: ust && ust.costUsd != null ? Number(ust.costUsd) : null,
+          marked: !!n.marked
         });
       });
     });
@@ -15242,6 +15395,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       if(wb.recKind === "gen" && r.kind !== "gen") return false;
       if(wb.recKind === "derive" && (r.kind === "gen" || r.kind === "import")) return false;
       if(wb.recKind === "import" && r.kind !== "import") return false;
+      if(wb.recKind === "marked" && !r.marked) return false;
       if(!q) return true;
       return (r.label + " " + r.prompt + " " + r.boardName).toLowerCase().indexOf(q) >= 0;
     });
@@ -15250,7 +15404,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       "<p>所有画布里出过的图都在这里，按时间归档。点一张就跳回它所在的画布和位置。</p></div>";
 
     html += '<div class="snc-rec-bar">' +
-      ["all|全部", "gen|生成", "derive|派生", "import|导入"].map(function(pair){
+      ["all|全部", "gen|生成", "derive|派生", "import|导入", "marked|已标记"].map(function(pair){
         var k = pair.split("|")[0], label = pair.split("|")[1];
         return '<button type="button" class="snc-chip' + (wb.recKind === k ? " is-on" : "") +
           '" data-rk="' + k + '">' + label + "</button>";
@@ -15265,8 +15419,10 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       shown.length + " 张" + recTotals(shown) + "</i></div>";
 
     if(!shown.length){
-      html += '<div class="snc-wb-empty">' + (all.length ? "这个筛选下没有记录" :
-        "<b>还没有出图记录。</b>在画布里生成或导入图片后，这里会自动归档。") + "</div>";
+      html += '<div class="snc-wb-empty">' + (wb.recKind === "marked"
+        ? "还没有标记过的图。选中图片按 M，或在图片工具条点「标记」。"
+        : (all.length ? "这个筛选下没有记录" :
+        "<b>还没有出图记录。</b>在画布里生成或导入图片后，这里会自动归档。")) + "</div>";
       wbPanes.records.innerHTML = html;
       return;
     }
@@ -15291,7 +15447,9 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
             (r.size ? '<span class="snc-rec-size">' +
               escWB(String(r.size).replace(/\s*[x×]\s*/i, "×")) + "</span>" : "") +
           "</div>" +
-          '<div class="snc-rec-b"><div class="snc-rec-n">' + escWB(r.label) + "</div>" +
+          '<div class="snc-rec-b"><div class="snc-rec-n">' +
+            (r.marked ? '<i class="snc-rec-mark" title="已标记">★</i>' : "") +
+            escWB(r.label) + "</div>" +
             '<div class="snc-rec-m">' + escWB(r.boardName) + " · " + hhmm(r.at) +
               (r.cost != null ? " · ≈$" + (r.cost >= 0.01 ? r.cost.toFixed(3) : r.cost.toFixed(4)) : "") +
             "</div></div>" +
