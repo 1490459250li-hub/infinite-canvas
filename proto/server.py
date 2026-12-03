@@ -869,7 +869,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.28"
+APP_VERSION = "3.8.29"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -3622,9 +3622,9 @@ AGENT_SYSTEM = """你是「无限画布」的绘图助手。用户用自然语�
 
 三个工具：
 1. generate —— 画一张新图
-   args: {"prompt":"完整的中文画面描述","ratio":"auto|1:1|4:3|3:4|16:9|9:16","res":1024|1536|2048|4096}
+   args: {"prompt":"完整的中文画面描述","ratio":"auto|1:1|4:3|3:4|16:9|9:16","res":1024|1536|2048|4096,"background":"auto|transparent|opaque"}
 2. edit —— 改用户选中的那张图，或改上一轮产物
-   args: {"nodeId":"上下文里给出的 id","instruction":"要改什么、要保留什么","ratio":"auto","res":2048}
+   args: {"nodeId":"上下文里给出的 id","instruction":"要改什么、要保留什么","ratio":"auto","res":2048,"background":"auto|transparent|opaque"}
 3. reply —— 只回答，不动画布
    args: {"text":"回答内容"}
 
@@ -3635,12 +3635,14 @@ AGENT_SYSTEM = """你是「无限画布」的绘图助手。用户用自然语�
 - 一轮只做一件事，绝不返回多个工具，也不要说「我帮你生成三张」。
 - nodeId 只能用上下文里出现过的 id；拿不到就改用 generate。
 - 【本次设置】里的比例 / 分辨率是用户已经在下拉里选好的，除非用户这句话明确要别的比例或分辨率，否则 generate / edit 的 args 必须原样返回这两个值。
+- 背景不设控件，只看用户这句话：说「透明底 / 去背景 / 抠图 / 不要背景」→ background="transparent"；说「白底 / 不透明 / 实色背景」→ background="opaque"；没说就不带或返回 "auto"。背景要求同时写进 prompt，别只放在参数里。只有【本次设置】里「模型支持透明底」为「是」时才用 transparent / opaque，否则一律 "auto"。
 - say 用一句自然中文，不复述 JSON，不承诺尚未执行的结果。
 - prompt / instruction 要写得具体可执行：主体、构图、光线、材质、氛围；用户没说的细节按上下文合理补全，但不要改变主体。
 """
 
 _AGENT_RATIOS = {"auto", "1:1", "4:3", "3:4", "16:9", "9:16"}
 _AGENT_RES = {1024, 1536, 2048, 4096}
+_AGENT_BG = {"auto", "transparent", "opaque"}
 
 
 def agent_context_text(ctx) -> str:
@@ -3690,6 +3692,10 @@ def agent_context_text(ctx) -> str:
             bits.append("分辨率=" + str(settings.get("res")))
         if settings.get("refs"):
             bits.append("另挂参考图=%s 张" % settings.get("refs"))
+        bg = str(settings.get("background") or "auto").strip().lower()
+        if bg in ("transparent", "opaque"):
+            bits.append("用户这句话要的背景=" + bg)
+        bits.append("模型支持透明底=" + ("是" if settings.get("bgCap") else "否"))
         if bits:
             lines.append("【本次设置】" + "；".join(bits) +
                          "（用户没有明确说别的就照这个来）")
@@ -3746,8 +3752,12 @@ def parse_agent_action(text):
             res = 2048
         if res not in _AGENT_RES:
             res = 2048
+        bg = str(args.get("background") or "auto").strip().lower()
+        if bg not in _AGENT_BG:
+            bg = "auto"
         return {"tool": tool, "say": say,
-                "args": {"prompt": prompt[:2000], "ratio": ratio, "res": res}}
+                "args": {"prompt": prompt[:2000], "ratio": ratio, "res": res,
+                         "background": bg}}
 
     if tool == "edit":
         node_id = str(args.get("nodeId") or "").strip()
@@ -3763,9 +3773,12 @@ def parse_agent_action(text):
             res = 0
         if res not in _AGENT_RES:
             res = 0
+        bg = str(args.get("background") or "auto").strip().lower()
+        if bg not in _AGENT_BG:
+            bg = "auto"
         return {"tool": tool, "say": say,
                 "args": {"nodeId": node_id[:64], "instruction": instruction[:2000],
-                         "ratio": ratio, "res": res}}
+                         "ratio": ratio, "res": res, "background": bg}}
 
     body = str(args.get("text") or "").strip()
     if not body:

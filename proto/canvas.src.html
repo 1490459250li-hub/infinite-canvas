@@ -488,13 +488,15 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-top{
   position:absolute; left:var(--rail); right:var(--side); top:0; height:52px; z-index:30;
   display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:0 calc(14px + var(--side)) 0 16px;
+  /* v3.8.29：right 已经让出助手面板，这里不能再加一遍 --side，
+     否则窗口一窄就把右侧按钮挤到「已连接」胶囊上（重叠）。 */
+  padding:0 14px 0 16px;
   background:var(--panel); box-shadow:0 1px 0 var(--line);
-  transition:padding-right .16s ease;
   pointer-events:none;
 }
 #snc .snc-top > *{pointer-events:auto;}
-#snc .snc-brand{display:flex; align-items:center; gap:8px; min-width:0;}
+#snc .snc-brand{display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto;
+  overflow:hidden;}
 /* v3.7.6：左上角换成项目 logo（/app.ico），并做成「文件菜单」按钮 */
 /* v3.8.14：logo 从横幅换成方形图标，尺寸同步改方，否则 img 会被 object-fit 留白/压扁 */
 #snc .snc-mark{width:20px; height:20px; display:block; flex:none; color:var(--ink);
@@ -529,9 +531,11 @@ html[data-boot="light"] #snc .snc-prog-pct{
   font:inherit; font-size:10px; color:var(--muted, #9a9a96); white-space:nowrap;
 }
 .snc-brandmenu button.is-danger{color:var(--err-fg, #e88);}
-#snc .snc-title{font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#snc .snc-title{font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  min-width:0; flex:0 1 auto;}
 #snc .snc-mode{
-  flex:none; font-size:10px; letter-spacing:.03em; padding:1px 7px; border-radius:20px;
+  flex:0 1 auto; min-width:0; max-width:210px; overflow:hidden; text-overflow:ellipsis;
+  font-size:10px; letter-spacing:.03em; padding:1px 7px; border-radius:20px;
   border:1px solid var(--line); color:var(--muted); background:var(--card); white-space:nowrap;
 }
 #snc .snc-mode[data-mode="live"]{
@@ -573,7 +577,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-quit-b:hover{color:var(--ink);}
 #snc .snc-quit-b.is-primary{background:var(--accent); border-color:var(--accent); color:#fff;}
 #snc .snc-quit-b.is-busy{opacity:.55; pointer-events:none;}
-#snc .snc-top-r{display:flex; align-items:center; gap:10px;}
+#snc .snc-top-r{display:flex; align-items:center; gap:10px; flex:none;}
 #snc .snc-queue{
   font-size:10.5px; color:var(--ink3); white-space:nowrap; font-variant-numeric:tabular-nums;
   background:var(--card); border:1px solid var(--line); border-radius:20px; padding:2px 9px;
@@ -750,11 +754,12 @@ html[data-boot="light"] #snc .snc-prog-pct{
 /* ---------- zoomer ---------- */
 #snc .snc-zoomer{
   /* 输入条高度是变量（参数行换行时会变高）；这里始终抬到它上方，窄窗口也不会被压住 */
-  position:absolute; right:16px; bottom:calc(var(--prompt-h) + 26px); z-index:31;
+  position:absolute; right:calc(var(--side) + 16px); bottom:calc(var(--prompt-h) + 26px); z-index:31;
   display:flex; align-items:center; gap:1px; padding:3px 6px 3px 3px;
   background:var(--glass); border:0; border-radius:12px;
   box-shadow:0 8px 24px -14px rgba(0,0,0,.8), 0 0 0 1px var(--line) inset;
   font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums;
+  transition:right .16s ease;
 }
 #snc .snc-zoomer button{min-width:26px; height:24px; border-radius:8px; display:grid; place-items:center;}
 #snc .snc-zoomer button:hover{background:var(--hover); color:var(--ink);}
@@ -1887,6 +1892,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
   color:var(--ink2); user-select:text; word-break:break-word;}
 #snc .snc-ag-msg.me .snc-ag-bub{background:var(--accent); border-color:transparent; color:#fff;}
 #snc .snc-ag-bub img{display:block; width:100%; max-width:200px; margin-top:7px; border-radius:6px;}
+#snc .snc-ag-gone{display:block; margin-top:6px; font-size:11px; color:var(--faint);}
 
 #snc .snc-ag-sysline{text-align:center; font-size:10.5px; color:var(--faint); padding:10px 16px 2px;}
 #snc .snc-ag-sysline.snc-ag-warn{color:var(--warn-fg);}
@@ -2020,6 +2026,14 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-ag-seg button:hover{background:var(--hover); color:var(--ink2);}
 #snc .snc-ag-seg button.on{background:var(--accent-soft); border-color:var(--accent-line);
   color:var(--accent-bright);}
+/* v3.8.29 · 当前模型没有思考能力时整行灰掉，不可点 */
+#snc .snc-ag-seg.is-off button,
+#snc .snc-ag-seg button:disabled{opacity:.34; cursor:not-allowed;}
+#snc .snc-ag-seg.is-off button:hover,
+#snc .snc-ag-seg button:disabled:hover{background:transparent; color:var(--muted);}
+#snc .snc-ag-seg.is-off button.on,
+#snc .snc-ag-seg button.on:disabled{background:transparent; border-color:var(--line2);
+  color:var(--muted);}
 #snc .snc-ag-mhead{padding:6px 9px 4px; font-size:10px; letter-spacing:.06em; color:var(--faint);}
 #snc .snc-ag-rrow{display:flex; align-items:center; gap:9px; width:100%; padding:6px 9px;
   border:0; border-radius:7px; background:transparent; color:var(--muted);
@@ -2450,6 +2464,10 @@ html[data-boot="light"] #snc .snc-prog-pct{
 @media (max-width:1180px){
   #snc{ --rail:198px; }
   #snc .snc-doc{padding:12px 8px 10px;}
+  /* v3.8.29 · 窗口变窄先收顶栏：连接状态让位给右侧按钮，避免压在一起 */
+  #snc .snc-mode{max-width:120px;}
+  #snc .snc-top-r{gap:6px;}
+  #snc .snc-toolbtn{padding:0 9px; font-size:11px;}
 }
 @media (max-width:760px){
   #snc.has-insp{ --side:0px; }
@@ -2665,9 +2683,11 @@ html[data-boot="light"] #snc .snc-prog-pct{
 
 /* ---------- v2.6 · B4 小地图 / 整理画布 / 图层 ---------- */
 #snc .snc-mini{
-  position:absolute; right:14px; bottom:calc(var(--prompt-h) + 62px); width:190px; height:132px; z-index:22;
+  position:absolute; right:calc(var(--side) + 14px); bottom:calc(var(--prompt-h) + 62px);
+  width:190px; height:132px; z-index:22;
   border-radius:10px; border:1px solid var(--line2); background:var(--card);
   box-shadow:0 6px 22px rgba(0,0,0,.28); overflow:hidden; cursor:crosshair;
+  transition:right .16s ease;
 }
 #snc .snc-mini[hidden]{display:none;}
 #snc .snc-mini canvas{display:block; width:100%; height:100%;}
@@ -3557,11 +3577,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <div class="snc-ag-thread" id="sncAgThread" role="log" aria-live="polite"></div>
     <!-- v3.8.25 · 输入区按 Gemini 三段式收成两行：
          第一行 ＋ / 引用缩略图 / 输入 / 模型 / 发送；生图模式才多一行「长宽比 · 清晰度」。
-         比例、清晰度、模型、背景、思考全部上拉，不再平铺一排控件。 -->
+         比例、清晰度、模型、思考全部上拉，不再平铺一排控件。
+         v3.8.29 · 背景（透明/不透明）不设控件，交给对话说「透明底 / 白底」即可。 -->
     <div class="snc-ag-dock" id="sncAgDock">
       <div class="snc-ag-pill" id="sncAgPill">
         <button type="button" class="snc-ag-plus" id="sncGPlus"
-                aria-label="添加与设置" aria-expanded="false" title="上传参考图 · 引用画布 · 背景 · 思考">
+                aria-label="添加与设置" aria-expanded="false" title="上传参考图 · 引用画布 · 思考">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span class="snc-ag-attn" id="sncGAttCount" hidden></span>
         </button>
@@ -3609,13 +3630,6 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             <button type="button" data-v="deep">深度</button>
           </div>
         </div>
-        <div class="snc-ag-row" id="sncAgBgRow" hidden><span>背景</span>
-          <div class="snc-ag-seg" id="sncAgBgSeg">
-            <button type="button" data-v="auto" class="on">自动</button>
-            <button type="button" data-v="transparent">透明</button>
-            <button type="button" data-v="opaque">不透明</button>
-          </div>
-        </div>
       </div>
 
       <!-- 长宽比：上拉 -->
@@ -3658,13 +3672,6 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         <option value="2048" selected>2K</option>
         <option value="4096">4K</option>
       </select>
-      <label class="snc-opt" id="sncAgBgWrap" hidden><span>背景</span>
-        <select id="sncGBg" aria-label="背景类型">
-          <option value="auto" selected>自动</option>
-          <option value="transparent">透明底</option>
-          <option value="opaque">不透明</option>
-        </select>
-      </label>
       <select id="sncGModel" hidden aria-hidden="true" tabindex="-1"></select>
       <input type="file" id="sncGFile" accept="image/*" multiple hidden>
     </div>
@@ -3968,7 +3975,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </span>
             <div class="snc-about-id">
               <b>无限画布</b>
-              <span id="sncAboutVer">v3.8.28 · 4K 封顶版 · 本地桥接</span>
+              <span id="sncAboutVer">v3.8.29 · 对话控背景 · 本地桥接</span>
             </div>
           </div>
           <dl class="snc-about-list">
@@ -4112,6 +4119,15 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <h4>模型</h4>
       <select class="snc-inp-model" id="sncInpModel" aria-label="局部重绘模型"></select>
       <p class="snc-inp-note">默认跟设置里「局部」那条分流；在这里换只影响这一次，不改设置。</p>
+    </div>
+
+    <div class="snc-inp-sec" id="sncInpSecThink" hidden>
+      <h4>细节推理</h4>
+      <div class="snc-inp-chips" data-group="think">
+        <button type="button" data-v="minimal" class="is-on" title="直接重绘，最快">标准</button>
+        <button type="button" data-v="high" title="先推理结构与材质再重绘，更稳更慢">深度</button>
+      </div>
+      <p class="snc-inp-note">当前模型支持思考；只有 Google 图像模型会显示这一项。</p>
     </div>
 
     <div class="snc-inp-sec">
@@ -6185,12 +6201,29 @@ var root = document.getElementById("snc");
   function drawEdges(){
     var byId = {};
     state.nodes.forEach(function(n){ byId[n.id] = n; });
+    /* v3.8.29 · 同一父节点派生出多张时，连线不能都从父的同一个点出发，
+       否则靠近父的那一段会完全重合，看起来只有一条线。按子节点的水平顺序
+       把锚点摊开在父的底边 / 右边上（单子仍是原来的中点，视觉不变）。 */
+    var groups = {}, rank = {};
+    state.nodes.forEach(function(n){
+      (n.from || []).forEach(function(pid){
+        (groups[pid] = groups[pid] || []).push(n);
+      });
+    });
+    Object.keys(groups).forEach(function(pid){
+      groups[pid].sort(function(a, b){ return (a.x + a.w / 2) - (b.x + b.w / 2); });
+      groups[pid].forEach(function(n, i){
+        rank[pid + "|" + n.id] = {i: i, k: groups[pid].length};
+      });
+    });
     var parts = [];
     state.nodes.forEach(function(n){
       (n.from || []).forEach(function(pid){
         var p = byId[pid];
         if(!p) return;
         var hot = state.sel.has(n.id) || state.sel.has(pid);
+        var rk = rank[pid + "|" + n.id];
+        var frac = rk && rk.k > 1 ? rk.i / (rk.k - 1) : 0.5;   // 0..1，单子固定 0.5
         var d;
         var gap = n.x - (p.x + p.w);
         var vgap = n.y - (p.y + p.h);
@@ -6201,7 +6234,7 @@ var root = document.getElementById("snc");
           return;
         } else if(sameRow && n.x > p.x + p.w - 6){
           // side-by-side: a short horizontal link, not a loop over the top
-          var ax0 = p.x + p.w, ay0 = p.y + p.h/2;
+          var ax0 = p.x + p.w, ay0 = p.y + p.h * (0.5 + (frac - 0.5) * 0.56);
           var bx0 = n.x,       by0 = n.y + n.h/2;
           var hx = Math.max(10, (bx0 - ax0) * 0.5);
           d = "M" + ax0 + " " + ay0 + " C" + (ax0+hx) + " " + ay0 + ", " +
@@ -6211,14 +6244,14 @@ var root = document.getElementById("snc");
           d = "M" + cx0 + " " + (p.y + p.h) + " L" + ex0 + " " + n.y;
         } else if(gap > 24){
           // target sits to the right: horizontal S-curve
-          var ax = p.x + p.w, ay = p.y + p.h/2;
+          var ax = p.x + p.w, ay = p.y + p.h * (0.5 + (frac - 0.5) * 0.56);
           var bx = n.x,       by = n.y + n.h/2;
           var dx = Math.max(28, gap * 0.55);
           d = "M" + ax + " " + ay + " C" + (ax+dx) + " " + ay + ", " + (bx-dx) + " " + by + ", " + bx + " " + by;
         } else {
           // Target is left, above or overlapping: route vertically between the cards.
           // Offset toward each card's right side so the line clears the label pill at left:0.
-          var cx = p.x + p.w * 0.66, cy = p.y + p.h;
+          var cx = p.x + p.w * (0.66 + (frac - 0.5) * 0.40), cy = p.y + p.h;
           var ex = n.x + n.w * 0.66, ey = n.y;
           var dy = Math.max(26, Math.abs(ey - cy) * 0.45);
           d = "M" + cx + " " + cy + " C" + cx + " " + (cy+dy) + ", " + ex + " " + (ey-dy) + ", " + ex + " " + ey;
@@ -8007,19 +8040,19 @@ var root = document.getElementById("snc");
     return !!(row && row.rgba);
   }
   window.SNC_BG_CAP = bgCapFor;
+  /* v3.8.29 · 助手面板不再有背景控件：透明底 / 不透明底改由对话里的
+     「透明底、抠图、白底」等说法驱动（agent 的 background 参数），
+     这里只负责工作台那颗背景选择器。 */
   function syncBgUI(){
-    [["sncAgBgWrap", "sncGBg", "sncAgModel"], ["sncBgWrap", "sncBg", "sncModel"]].forEach(function(t){
-      var wrap = document.getElementById(t[0]);
-      var sel = document.getElementById(t[1]);
-      var model = document.getElementById(t[2]);
-      if(!wrap || !sel) return;
-      var mv = model && model.value;
-      /* 「自动」时按设置里的文生图分流判断，别把透明底选项藏掉 */
-      if(!mv && t[0] === "sncAgBgWrap") mv = (MODEL.routes && MODEL.routes.text2img) || "";
-      var ok = bgCapFor(mv);
-      wrap.hidden = !ok;
-      if(!ok) sel.value = "auto";
-    });
+    var wrap = document.getElementById("sncBgWrap");
+    var sel = document.getElementById("sncBg");
+    var model = document.getElementById("sncModel");
+    if(!wrap || !sel) return;
+    /* 「自动」时按设置里的文生图分流判断，别把透明底选项藏掉 */
+    var mv = (model && model.value) || (MODEL.routes && MODEL.routes.text2img) || "";
+    var ok = bgCapFor(mv);
+    wrap.hidden = !ok;
+    if(!ok) sel.value = "auto";
   }
   window.SNC_SYNC_BG = syncBgUI;
 
@@ -8466,11 +8499,13 @@ var root = document.getElementById("snc");
     if(target.provider) body.provider = target.provider;
     if(spec.task) body.task = spec.task;
     if(spec.mask) body.mask = spec.mask;
-    /* v3.8.15 · 细节推理只发给支持的模型（当前是 Gemini 图像三档） */
+    /* v3.8.15 · 细节推理只发给支持的模型（当前是 Gemini 图像三档）。
+       v3.8.29：调用方可以显式给 spec.think（局部重绘面板），否则沿用全局开关。 */
     var tRow = null;
     try{ tRow = imageRowOf(spec.model); }catch(e){}
-    if(tRow && tRow.think && typeof window.SNC_THINK_NOW === "function"){
-      var tl = window.SNC_THINK_NOW();
+    if(tRow && tRow.think){
+      var tl = spec.think;
+      if(!tl && typeof window.SNC_THINK_NOW === "function") tl = window.SNC_THINK_NOW();
       if(tl === "high") body.think = "high";
     }
     /* v3.7.9 · Seedream 5.5 原生 RGBA：transparent / opaque 才下发，
@@ -10240,6 +10275,7 @@ var root = document.getElementById("snc");
           format: "png",
           promptExtend: true,
           background: opts.background || "auto",
+          think: opts.think || "",
           nodeId: n.id,
           signal: signal
         });
@@ -10361,7 +10397,8 @@ var root = document.getElementById("snc");
         model: srcNode.modelOpt || "fast",
         task: "inpaint", images: urls,
         format: "png", promptExtend: false,
-        nodeId: region.nodeId
+        nodeId: region.nodeId,
+        think: region.think || ""
       });
     }).then(function(res){
       if(res.model && meta) meta.model = res.model;
@@ -10497,6 +10534,7 @@ var root = document.getElementById("snc");
           task: "inpaint",
           images: urls,
           nodeId: region.nodeId,
+          think: region.think || "",
           mask: mask.toDataURL("image/png"),
           format: "png",
         promptExtend: false
@@ -10643,6 +10681,7 @@ var root = document.getElementById("snc");
           task: "inpaint",
           images: urls,
           nodeId: region.nodeId,
+          think: region.think || "",
           // 中间产物只是过一遍再贴回原图，用 jpeg：同样是 2.5K 级别，
           // PNG 要 6MB 上下，jpeg 只有 2MB 出头，传输和 IndexedDB 都轻松
           format: "jpeg",
@@ -11262,8 +11301,6 @@ var root = document.getElementById("snc");
   var agResPop = document.getElementById("sncAgResPop");
   var agGRes = document.getElementById("sncGRes");
   var agGRatio = document.getElementById("sncGRatio");
-  var agBgSeg = document.getElementById("sncAgBgSeg");
-  var agBgRow = document.getElementById("sncAgBgRow");
   var agEffSeg = document.getElementById("sncAgEffSeg");
 
   var AG = {
@@ -11274,7 +11311,8 @@ var root = document.getElementById("snc");
     pending: {},      // 助手发起、等待完成的卡
     seeded: false,
     model: "",        // "" = 自动；生图模型 = provider:key；文本模型 = provider:id
-    abort: null       // 规划中的 AbortController，供「停止」用
+    abort: null,      // 规划中的 AbortController，供「停止」用
+    lastBg: ""        // 这一轮原话里带的背景要求，规划没给时兜底
   };
 
   /* v3.8.26 · 对话落盘：只存 role + 纯文本，不存操作卡（卡里的参数一轮就失效）。
@@ -11304,11 +11342,15 @@ var root = document.getElementById("snc");
     }catch(e){ /* 隐私模式 / 配额满：只留内存，不打断对话 */ }
   }
 
-  /* 所有入历史的地方都走这里，顺手做裁剪、告警、落盘 */
-  function agHistAdd(role, content){
+  /* 所有入历史的地方都走这里，顺手做裁剪、告警、落盘。
+     v3.8.29：生成完成的回执带 nodeId 落盘 —— 只存 id 不存图片，
+     重开软件时按 id 回画布取缩略图，既不撑爆 localStorage，也不会丢回复。 */
+  function agHistAdd(role, content, extra){
     var txt = String(content || "").trim();
     if(!txt) return;
-    AG.history.push({role: role, content: txt});
+    var item = {role: role, content: txt};
+    if(extra && extra.nodeId) item.nodeId = String(extra.nodeId);
+    AG.history.push(item);
     var over = AG.history.length - AG_HIST_MAX;
     if(over > 0){
       AG.history.splice(0, over);
@@ -11337,16 +11379,60 @@ var root = document.getElementById("snc");
     agInput.focus();
   }
 
-  /* 复现上次对话：只还原气泡，操作卡不还原（那一步已经过去了） */
+  /* v3.8.29 · 冷启动总是落在一张新的空白画布（v3.7.5 的设计），
+     生成的那张图在「文档」里的旧画布上。所以历史回执不能只看当前画布，
+     要扫一遍所有 board，否则重开软件后就只剩一句「好了」没有图。 */
+  function agHistNode(id){
+    var n = state.nodes.find(function(x){ return x.id === id; });
+    if(n) return n;
+    for(var i = 0; i < boards.length; i++){
+      var arr = (boards[i] && boards[i].nodes) || [];
+      for(var j = 0; j < arr.length; j++){
+        if(arr[j] && arr[j].id === id) return arr[j];
+      }
+    }
+    return null;
+  }
+  function agHistThumb(n){
+    if(!n) return "";
+    return cachedThumb(n) || n.thumb || n.dataUrl || "";
+  }
+  /* 历史里的图片先按 nodeId 找画布；画布还没恢复完就留个占位，稍后回填 */
+  function agHistImgHTML(nodeId){
+    var src = agHistThumb(agHistNode(nodeId));
+    if(src) return '<img src="' + src + '" alt="">';
+    return '<span class="snc-ag-gone" data-hist-node="' + escHtml(nodeId) +
+      '">（正在同步画布…）</span>';
+  }
+  function agHistPatchImgs(){
+    Array.prototype.forEach.call(agThread.querySelectorAll("[data-hist-node]"), function(el){
+      var src = agHistThumb(agHistNode(el.getAttribute("data-hist-node")));
+      if(src){
+        var img = document.createElement("img");
+        img.src = src; img.alt = "";
+        if(el.parentNode) el.parentNode.replaceChild(img, el);
+      }else{
+        el.textContent = "（这张图已不在画布上）";
+      }
+    });
+  }
+
+  /* 复现上次对话：气泡还原，操作卡不还原（那一步已经过去了）。
+     生成结果的回执按 nodeId 回画布取缩略图；图被删了就明确说一声，不留空白。 */
   function agHistRestore(){
     var list = agHistLoad();
     if(!list.length) return false;
     AG.history = list;
     agSys("上次的对话 · " + list.length + " 条（操作卡不恢复）");
     list.forEach(function(m){
-      agPush(m.role === "user" ? "me" : "ai", escHtml(m.content));
+      var html = escHtml(m.content);
+      if(m.nodeId) html += agHistImgHTML(m.nodeId);
+      agPush(m.role === "user" ? "me" : "ai", html);
     });
     if(list.length >= AG_HIST_WARN) agHistWarn();
+    /* 冷启动时画布可能还在 IndexedDB 里读，稍后再补一次图 */
+    setTimeout(agHistPatchImgs, 900);
+    setTimeout(agHistPatchImgs, 2200);
     return true;
   }
 
@@ -11461,12 +11547,23 @@ var root = document.getElementById("snc");
     if(agEffSeg) Array.prototype.forEach.call(agEffSeg.querySelectorAll("[data-v]"), function(b){
       b.classList.toggle("on", !!agEffortSel && b.dataset.v === agEffortSel.value);
     });
-    if(agBgSeg){
-      var bg = document.getElementById("sncGBg");
-      Array.prototype.forEach.call(agBgSeg.querySelectorAll("[data-v]"), function(b){
-        b.classList.toggle("on", !!bg && b.dataset.v === bg.value);
-      });
-    }
+  }
+
+  /* v3.8.29 · 「思考」只对能规划的文本模型开放：生图模型（如 Seedream 5.5）
+     本身不做推理，档位灰掉不可选，避免看起来调了却没用。 */
+  function agThinkCap(){
+    return !!agTextRow(agModelSel ? agModelSel.value : "");
+  }
+  function agSyncEffUI(){
+    if(!agEffSeg) return;
+    var ok = agThinkCap();
+    agEffSeg.classList.toggle("is-off", !ok);
+    Array.prototype.forEach.call(agEffSeg.querySelectorAll("[data-v]"), function(b){
+      b.disabled = !ok;
+      b.setAttribute("aria-disabled", ok ? "false" : "true");
+    });
+    if(!ok && agEffortSel && agEffortSel.value !== "std") agEffortSel.value = "std";
+    agSyncParamLabels();
   }
 
   function agSyncGenUI(){
@@ -11478,7 +11575,7 @@ var root = document.getElementById("snc");
     if(agRatioRow) agRatioRow.hidden = !showImg;
     if(agModelName) agModelName.textContent = agModelLabel();
     if(agPlusBtn) agPlusBtn.title = showImg
-      ? "上传参考图 · 引用画布 · 背景 · 思考"
+      ? "上传参考图 · 引用画布 · 思考"
       : "当前是文本模型，只聊不画";
 
     var gSel = document.getElementById("sncGModel");
@@ -11501,12 +11598,10 @@ var root = document.getElementById("snc");
         }).join("");
       }
       agFillResPop();
-      try{ if(window.SNC_SYNC_BG) window.SNC_SYNC_BG(); }catch(e){}
-    }else if(agBgRow){
-      agBgRow.hidden = true;
     }
     try{ if(window.SNC_SYNC_THINK) window.SNC_SYNC_THINK(); }catch(e){}
     try{ syncPromptParams(); }catch(e){}
+    agSyncEffUI();
     agSyncParamLabels();
     agFillModelPop();
     var upMi = agPlusPop && agPlusPop.querySelector('[data-ag="upload"]');
@@ -11668,6 +11763,16 @@ var root = document.getElementById("snc");
     return res >= 4096 ? "4K" : res >= 2048 ? "2K" : res >= 1536 ? "1.5K" : "1K";
   }
 
+  /* v3.8.29 · 助手没有背景控件了，透明/不透明由这句话本身决定。
+     模型规划失败时也能认出来，不至于说了「透明底」却出白底。 */
+  function agBgFromText(txt){
+    var s = String(txt || "");
+    /* 「不透明」里含「透明」，先判它 */
+    if(/不透明|白底|白色背景|实色背景|纯色背景|满版背景/.test(s)) return "opaque";
+    if(/透明底|透明背景|背景透明|去背|抠图|无背景|去掉背景|不要背景/.test(s)) return "transparent";
+    return "";
+  }
+
   function agOpCard(action, target, carry){
     var isEdit = action.tool === "edit";
     var prompt = isEdit ? action.args.instruction : action.args.prompt;
@@ -11684,6 +11789,12 @@ var root = document.getElementById("snc");
       : (pickedModel || state.gModel || "fast"));
     var row = imageRowOf(modelVal);
     var modelLabel = (row && row.label) || modelVal || "跟随设置";
+    /* v3.8.29 · 背景不设控件，由对话里的「透明底 / 白底」决定；
+       模型不支持原生 RGBA 时降级为自动，避免把 background 发给会 400 的模型。 */
+    var bg = String(action.args.background || AG.lastBg || "").toLowerCase();
+    if(bg !== "transparent" && bg !== "opaque") bg = "auto";
+    if(bg !== "auto" && !bgCapFor(modelVal)) bg = "auto";
+    var bgLabel = bg === "transparent" ? " · 透明底" : bg === "opaque" ? " · 不透明" : "";
 
     var card = document.createElement("div");
     card.className = "snc-ag-op";
@@ -11692,7 +11803,7 @@ var root = document.getElementById("snc");
         '<span class="snc-ag-tag">' + (isEdit ? "改图" : "生成") + "</span>" +
         "<b>" + escHtml(isEdit ? ((target && target.label) || "这张图") : "新卡") + "</b>" +
         '<span class="snc-ag-op-meta">' + escHtml(modelLabel) + " · " +
-          escHtml(agRatioLabel(ratio, isEdit)) + "</span>" +
+          escHtml(agRatioLabel(ratio, isEdit)) + escHtml(bgLabel) + "</span>" +
       "</div>" +
       '<p class="snc-ag-op-p">' + escHtml(prompt) + "</p>" +
       '<div class="snc-ag-op-f">' +
@@ -11731,6 +11842,7 @@ var root = document.getElementById("snc");
         ratio: card.querySelector("[data-op-ratio]").value || ratio,
         res: parseInt(card.querySelector("[data-op-res]").value, 10) || res,
         model: modelVal,
+        background: bg,
         refs: carry || null
       };
       btn.disabled = true;
@@ -11767,7 +11879,8 @@ var root = document.getElementById("snc");
     var made = spawnGenerations(opts.prompt, agCarryRefs(opts.refs), 1, at, {
       ratio: opts.ratio || "auto",
       res: opts.res || 2048,
-      model: opts.model || state.gModel || "fast"
+      model: opts.model || state.gModel || "fast",
+      background: opts.background || "auto"
     });
     var n = made && made[0];
     if(n){
@@ -11797,7 +11910,8 @@ var root = document.getElementById("snc");
     /* 输入框里挂的图作为风格参考接在原图后面，顺序即语义 */
     var refs = [self].concat(agCarryRefs(opts.refs));
     runJob(child, {refs: refs, ratio: ratio, res: res, model: model,
-                   prompt: opts.prompt, jobKind: "edit"});
+                   prompt: opts.prompt, jobKind: "edit",
+                   background: opts.background || "auto"});
     AG.lastId = child.id;
     AG.pending[child.id] = true;
     agSyncCtx();
@@ -11818,7 +11932,8 @@ var root = document.getElementById("snc");
       if(!parent || parent.status !== "done"){
         agPush("ai", "我没找到那张图，那就按你的描述生成一张新的。");
         agOpCard({tool: "generate", say: "",
-                  args: {prompt: action.args.instruction, ratio: "auto", res: 2048}}, null, carry);
+                  args: {prompt: action.args.instruction, ratio: "auto", res: 2048,
+                         background: action.args.background || "auto"}}, null, carry);
         agHistAdd("assistant", "按描述生成：" + action.args.instruction);
         return;
       }
@@ -11855,14 +11970,16 @@ var root = document.getElementById("snc");
     var cur = agCtxNode();
     var asGen = /画|生成|来一张|出一张|新图|做一张/.test(text) &&
                 !/改|换|调|暖|亮|暗/.test(text);
+    var bg = agBgFromText(text) || "auto";
     agPush("ai", "这次没接上规划模型" + (note ? "（" + escHtml(note) + "）" : "") +
       "，先按你的原话摆一张卡，你确认后我再跑。");
     if(cur && cur.node && !asGen){
       agOpCard({tool: "edit", say: "",
-                args: {nodeId: cur.node.id, instruction: text, ratio: "auto", res: 0}}, cur.node, carry);
+                args: {nodeId: cur.node.id, instruction: text, ratio: "auto", res: 0,
+                       background: bg}}, cur.node, carry);
     }else{
       agOpCard({tool: "generate", say: "",
-                args: {prompt: text, ratio: "auto", res: 2048}}, null, carry);
+                args: {prompt: text, ratio: "auto", res: 2048, background: bg}}, null, carry);
     }
   }
 
@@ -11893,6 +12010,7 @@ var root = document.getElementById("snc");
     agInput.value = "";
     agGrow();
     agPush("me", escHtml(text));
+    AG.lastBg = agBgFromText(text);
 
     var cur = agCtxNode();
     var ctx = {
@@ -11907,7 +12025,11 @@ var root = document.getElementById("snc");
         res: pickRes,
         model: agImageRow(AG.model) ? ((agImageRow(AG.model) || {}).label || AG.model) : "自动（跟设置）",
         effort: effort,
-        refs: carry.atts.length
+        refs: carry.atts.length,
+        /* v3.8.29 · 本次说法里的背景 + 当前模型能不能出透明底，规划时直接给结论 */
+        background: agBgFromText(text) || "auto",
+        bgCap: bgCapFor(agImageRow(AG.model) ? AG.model
+                        : ((MODEL.routes && MODEL.routes.text2img) || ""))
       }
     };
     var keep = effort === "fast" ? 2 : effort === "deep" ? 14 : 8;
@@ -11977,6 +12099,8 @@ var root = document.getElementById("snc");
     var src = cachedThumb(n) || n.dataUrl || "";
     agPush("ai", "好了" + (v.size ? " · " + escHtml(v.size) : "") +
       (src ? '<img src="' + src + '" alt="">' : ""));
+    /* 回执也进历史，重开软件时按 nodeId 把图片再取回来 */
+    agHistAdd("assistant", "好了" + (v.size ? " · " + v.size : ""), {nodeId: n.id});
     agSyncCtx();
   }
 
@@ -12126,13 +12250,6 @@ var root = document.getElementById("snc");
     agModelSel.value = b.dataset.v || "";
     agModelSel.dispatchEvent(new Event("change"));
     agClosePops();
-  });
-  if(agBgSeg) agBgSeg.addEventListener("click", function(e){
-    var b = e.target.closest("[data-v]");
-    if(!b) return;
-    var bg = document.getElementById("sncGBg");
-    if(bg) bg.value = b.dataset.v;
-    agSyncParamLabels();
   });
   if(agEffSeg) agEffSeg.addEventListener("click", function(e){
     var b = e.target.closest("[data-v]");
@@ -17113,6 +17230,7 @@ var v26Inp = {
   pending: null, cursor: null, hover: null,
   refs: [],
   model: "",              // 本次局部重绘用哪个模型（默认取设置里的「局部」分流）
+  think: "minimal",       // 细节推理：只有模型标了 think 才显示这一项
   viewW: 0, viewH: 0
 };
 window.SNC_V26_INPAINT = v26Inp;
@@ -17420,6 +17538,18 @@ function v26FillModel(prefer){
   if(typeof fillImageSelect === "function") fillImageSelect(sel, want);
   v26Inp.model = sel.value || "";
   v26ResBuild(v26Inp.model);      // 分辨率档位要按所选模型的最长边重算
+  v26SyncThink();
+}
+/* v3.8.29 · 局部重绘也支持「细节推理」：模型标了 think（Google 三档图像模型）才露出来，
+   换到不支持的模型时藏起来并回到标准，避免把 think 发出去被 400。 */
+function v26SyncThink(){
+  var sec = v26El("sncInpSecThink");
+  if(!sec) return;
+  var cap = false;
+  try{ cap = !!(window.SNC_THINK_CAP && window.SNC_THINK_CAP(v26Inp.model)); }catch(e){}
+  sec.hidden = !cap;
+  if(!cap) v26Inp.think = "minimal";
+  v26InpChipsSet("think", v26Inp.think);
 }
 function v26OpenInpaint(n){
   if(!n || n.status !== "done"){ toast("等这张图生成完再局部重绘"); return; }
@@ -17431,6 +17561,7 @@ function v26OpenInpaint(n){
   v26Inp.pending = null; v26Inp.cursor = null; v26Inp.hover = null;
   v26Inp.zoom = 1; v26Inp.panX = 0; v26Inp.panY = 0; v26Inp.nav = "draw";
   v26Inp.res = 0; v26Inp.ratio = "auto"; v26Inp.mode = "select"; v26Inp.tool = "lasso";
+  v26Inp.think = "minimal";
   v26Inp.refs = [];
   v26El("sncInpScrim").hidden = false;
   v26El("sncInp").hidden = false;
@@ -17777,6 +17908,7 @@ function v26SubmitInpaint(){
       ratio: v26Inp.ratio === "auto" ? "auto" : v26Inp.ratio,
       res: wantLong || 2048,
       model: pickedModel,
+      think: v26Inp.think,
       postLongSide: wantLong,        // 成品再收口一次，保证尺寸就是所选档位
       struct: null
     });
@@ -17784,7 +17916,7 @@ function v26SubmitInpaint(){
     runJob(child, {region: {
       rects: rects, text: text, mode: v26Inp.mode,
       res: v26Inp.res, ratio: v26Inp.ratio, refs: refs,
-      marks: marks, nodeId: child.id
+      marks: marks, nodeId: child.id, think: v26Inp.think
     }, src: srcNode});
   }
   placeImgBar();
@@ -17803,6 +17935,7 @@ function v26SubmitInpaint(){
     inpModelSel.addEventListener("change", function(){
       v26Inp.model = this.value || "";
       v26ResBuild(this.value);      // 模型换了，可选档位跟着换（越界的档位会自动退回原图）
+      v26SyncThink();               // 换到不支持的模型就把「细节推理」收起
     });
   }
   v26El("sncInpScrim").addEventListener("click", v26CloseInpaint);
@@ -17861,6 +17994,7 @@ function v26SubmitInpaint(){
         v26ResNote();
       }
       else if(group === "ratio"){ v26Inp.ratio = v; v26InpChipsSet("ratio", v); }
+      else if(group === "think"){ v26Inp.think = v; v26InpChipsSet("think", v); }
       else if(group === "mode"){
         v26Inp.mode = v; v26InpChipsSet("mode", v);
         v26ApplyMode();          // 描述重绘要把选区三块藏起来
