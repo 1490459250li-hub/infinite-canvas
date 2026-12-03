@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>助手输入区 · Gemini 式方案</title>
+<style>
+  :root{
+    --paper:#0d0e10; --panel:#141619; --card:#1a1d21; --raise:#1f2329; --hover:#242830;
+    --line:#262b32; --line2:#2e333a; --line3:#3a4149;
+    --ink:#e9e7e2; --inkStrong:#f3efe8; --ink2:#c9c5bd; --ink3:#a8a49c;
+    --muted:#8f8c85; --faint:#6f6b64;
+    --glass:rgba(26,29,33,.96);
+    --accent:#e0603a; --accent-strong:#c9532f; --accent-soft:rgba(224,96,58,.16);
+    --accent-line:rgba(224,96,58,.32);
+    --ok:#8fc9a8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:#08090a; color:var(--ink);
+    font:14px/1.45 ui-sans-serif,system-ui,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+
+  /* ---------- 顶部说明条 ---------- */
+  .top{
+    flex:none; display:flex; align-items:center; gap:18px;
+    padding:14px 22px; background:#101215; border-bottom:1px solid var(--line);
+  }
+  .top h1{font-size:14px; font-weight:600; letter-spacing:.2px;}
+  .top h1 span{color:var(--faint); font-weight:400; margin-left:8px; font-size:12px;}
+  .tabs{display:flex; gap:4px; padding:3px; background:#0a0b0d; border:1px solid var(--line); border-radius:9px;}
+  .tabs button{
+    appearance:none; border:0; background:none; color:var(--muted);
+    font:inherit; font-size:12.5px; padding:5px 13px; border-radius:6px; cursor:pointer;
+    transition:background .14s, color .14s;
+  }
+  .tabs button:hover{color:var(--ink2);}
+  .tabs button.on{background:var(--raise); color:var(--inkStrong);}
+  .top .hint{margin-left:auto; font-size:12px; color:var(--faint);}
+  .top .hint b{color:var(--ink3); font-weight:500;}
+
+  /* ---------- 舞台：画布 + 面板 ---------- */
+  .stage{
+    flex:1; min-height:0; display:flex; position:relative; overflow:hidden;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,.055) 1px, transparent 0) 0 0/22px 22px,
+      var(--paper);
+  }
+  .canvas{flex:1; min-width:0; position:relative; display:grid; place-items:center;}
+  .canvas .ghost{
+    width:300px; height:190px; border-radius:12px;
+    background:linear-gradient(150deg,#23272d,#161a1e 60%);
+    border:1px solid #2a2f36; box-shadow:0 24px 60px -30px #000;
+    display:grid; place-items:center; color:#3d444c; font-size:12px; letter-spacing:1px;
+  }
+
+  .panel{
+    flex:none; width:380px; display:flex; flex-direction:column; min-height:0;
+    background:var(--glass); border-left:1px solid var(--line);
+  }
+  .p-hd{
+    flex:none; display:flex; align-items:center; gap:8px;
+    padding:12px 14px 10px; border-bottom:1px solid rgba(255,255,255,.04);
+  }
+  .p-hd .mark{color:var(--accent); font-size:13px;}
+  .p-hd b{font-size:13.5px; font-weight:600;}
+  .p-hd .sub{font-size:11.5px; color:var(--faint);}
+  .p-hd .sp{flex:1;}
+
+  .p-ctx{
+    flex:none; display:flex; align-items:center; gap:8px;
+    margin:10px 14px 0; padding:7px 10px; border-radius:9px;
+    background:#15181c; border:1px solid var(--line); font-size:11.5px; color:var(--ink3);
+  }
+  .p-ctx .dot{width:5px; height:5px; border-radius:50%; background:var(--accent);}
+  .p-ctx .sz{margin-left:auto; color:var(--faint); font-size:10.5px;}
+
+  .p-thread{
+    flex:1; min-height:0; overflow:auto; padding:16px 14px 8px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .msg{max-width:88%; font-size:12.5px; line-height:1.6; padding:8px 11px; border-radius:11px;}
+  .msg.ai{align-self:flex-start; background:#1b1f24; color:var(--ink2); border-bottom-left-radius:4px;}
+  .msg.me{align-self:flex-end; background:var(--accent-soft); color:#f0cfc5; border:1px solid var(--accent-line); border-bottom-right-radius:4px;}
+
+  /* ---------- 三种方案容器 ---------- */
+  .dock{flex:none; padding:0 12px 12px; position:relative;}
+  .var{display:none;}
+  .var.on{display:block;}
+
+  /* ==== A / B 共用的胶囊 ==== */
+  .pill{
+    display:block;
+    padding:6px 7px; border-radius:26px;
+    background:var(--card); border:1px solid var(--line2);
+    box-shadow:0 14px 34px -22px #000, inset 0 1px 0 rgba(255,255,255,.045);
+    transition:border-color .16s;
+  }
+  .prow1{display:flex; align-items:center; gap:4px;}
+
+  /* 生图工具 chip：从 ＋ 菜单选「制作图片」后出现 */
+  .chip{
+    display:none; flex:none; align-items:center; gap:5px; height:30px;
+    padding:0 4px 0 9px; border-radius:15px;
+    background:var(--raise); border:1px solid var(--line3);
+    color:var(--ink2); font-size:12px; white-space:nowrap;
+  }
+  .chip.on{display:inline-flex;}
+  .chip svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.7;
+    stroke-linecap:round; stroke-linejoin:round; opacity:.85;}
+  .chip-x{
+    width:19px; height:19px; border:0; border-radius:50%; background:transparent;
+    color:var(--muted); font-size:9.5px; line-height:1; cursor:pointer;
+    display:grid; place-items:center;
+  }
+  .chip-x:hover{background:var(--hover); color:var(--ink);}
+
+  /* 第二行：长宽比（仅生图工具激活时出现） */
+  .ratioRow{display:none; padding:6px 1px 1px;}
+  .ratioRow.on{display:flex;}
+  .ratioBtn{
+    display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 11px;
+    border-radius:15px; border:1px solid var(--line2); background:#15181c;
+    color:var(--ink3); font:inherit; font-size:11.5px; cursor:pointer;
+    transition:background .14s, color .14s, border-color .14s;
+  }
+  .ratioBtn:hover{background:var(--hover); color:var(--ink2); border-color:var(--line3);}
+  .ratioBtn svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.7;
+    stroke-linecap:round; stroke-linejoin:round; opacity:.8;}
+  .ratioBtn .cv{width:10px; height:10px; opacity:.55;}
+
+  /* 长宽比竖排上拉 */
+  .rpop{left:12px; width:196px; min-width:0; padding:5px;}
+  .rrow{
+    display:flex; align-items:center; gap:11px; width:100%;
+    padding:8px 11px; border:0; border-radius:8px; background:none;
+    color:var(--ink3); font:inherit; font-size:12.5px; cursor:pointer; text-align:left;
+    transition:background .12s, color .12s;
+  }
+  .rrow i{display:block; flex:none; border:1.6px solid currentColor; border-radius:3px;}
+  .rrow:hover{background:var(--hover); color:var(--ink2);}
+  .rrow.on{background:var(--raise); color:var(--inkStrong);}
+  .rrow i.rt{border:0; border-radius:50%; background:currentColor; opacity:.45;}
+  .rrow.on i.rt{opacity:.9;}
+  .pill:focus-within{border-color:var(--line3);}
+  .plus{
+    flex:none; width:34px; height:34px; border-radius:50%; border:0; background:transparent;
+    color:var(--ink2); display:grid; place-items:center; cursor:pointer;
+    transition:background .14s, color .14s, transform .14s;
+  }
+  .plus:hover{background:var(--hover); color:var(--inkStrong);}
+  .plus:active{transform:scale(.93);}
+  .plus.on{background:var(--raise); color:var(--inkStrong); transform:rotate(45deg);}
+  .plus svg{width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round;}
+
+  .inp{
+    flex:1 1 auto; min-width:0; height:34px; max-height:104px;
+    background:none; border:0; outline:none; resize:none; color:var(--inkStrong);
+    font:inherit; font-size:13px; line-height:34px; padding:0 2px;
+  }
+  .inp::placeholder{color:var(--faint);}
+
+  .mid{
+    flex:none; display:inline-flex; align-items:center; gap:3px;
+    height:30px; padding:0 9px 0 10px; border:0; border-radius:15px;
+    background:transparent; color:var(--ink2); font:inherit; font-size:12px; cursor:pointer;
+    max-width:132px; transition:background .14s, color .14s;
+  }
+  .mid:hover{background:var(--hover); color:var(--inkStrong);}
+  .mid .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mid svg{width:11px; height:11px; fill:none; stroke:currentColor; stroke-width:2; flex:none; opacity:.7;}
+
+  .go{
+    flex:none; width:32px; height:32px; border-radius:50%; border:0; cursor:pointer;
+    background:var(--accent); color:#fff; display:grid; place-items:center;
+    transition:filter .14s, transform .14s, background .14s;
+  }
+  .go:hover{filter:brightness(1.1);}
+  .go:active{transform:scale(.93);}
+  .go svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round;}
+  .go.idle{background:#2a2f36; color:#6f757d;}
+
+  /* 挂图缩略图：胶囊外面上方 */
+  .atts{display:flex; gap:6px; padding:0 4px 8px; flex-wrap:wrap;}
+  .atts:empty{display:none;}
+  .att{
+    position:relative; width:44px; height:44px; border-radius:9px; overflow:hidden;
+    border:1px solid var(--line3); background:#101215;
+  }
+  .att img{width:100%; height:100%; object-fit:cover; display:block;}
+  .att .x{
+    position:absolute; right:1px; top:1px; width:14px; height:14px; border-radius:50%;
+    border:0; background:rgba(0,0,0,.66); color:#ddd; font-size:10px; line-height:1;
+    cursor:pointer; display:grid; place-items:center; backdrop-filter:blur(4px);
+  }
+
+  /* ==== B 的参数摘要 ==== */
+  .sumwrap{position:relative; flex:none;}
+  .sum{
+    height:28px; padding:0 9px; border:0; border-radius:14px; background:transparent;
+    color:var(--muted); font:inherit; font-size:11.5px; cursor:pointer; white-space:nowrap;
+    display:inline-flex; align-items:center; gap:5px; transition:background .14s, color .14s;
+  }
+  .sum:hover{background:var(--hover); color:var(--ink2);}
+  .sum .sep{color:#3a4048;}
+
+  /* ---------- 弹层（向上） ---------- */
+  .pop{
+    position:absolute; bottom:calc(100% + 8px); z-index:40;
+    min-width:252px; padding:5px; border-radius:13px;
+    background:var(--glass); border:1px solid var(--line2);
+    box-shadow:0 26px 60px -22px #000, 0 0 0 1px rgba(0,0,0,.35);
+    backdrop-filter:blur(20px);
+    opacity:0; transform:translateY(6px) scale(.985); pointer-events:none;
+    transition:opacity .15s ease, transform .15s cubic-bezier(.22,.61,.36,1);
+  }
+  .pop.on{opacity:1; transform:none; pointer-events:auto;}
+  .pop.left{left:12px;}
+  .pop.right{right:12px;}
+
+  .mi{
+    display:flex; align-items:center; gap:10px; width:100%;
+    padding:8px 10px; border:0; border-radius:8px; background:none;
+    color:var(--ink2); font:inherit; font-size:12.5px; text-align:left; cursor:pointer;
+    position:relative;
+  }
+  .mi:hover, .mi.hot{background:var(--hover); color:var(--inkStrong);}
+  .mi svg{width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:.85;}
+  .mi .val{margin-left:auto; color:var(--faint); font-size:11.5px;}
+  .mi .chev{margin-left:auto; width:11px; height:11px; opacity:.5;}
+  .mi.lock{opacity:.55;}
+  .sep-line{height:1px; margin:5px 8px; background:var(--line);}
+
+  /* 菜单内的扁平参数行 */
+  .prow{display:flex; align-items:center; gap:9px; padding:6px 10px 6px 9px;}
+  .plabel{width:52px; flex:none; font-size:11.5px; color:var(--faint);}
+  .ratios.mini{display:flex; gap:3px;}
+  .ratios.mini button{
+    width:28px; height:26px; padding:0; border-radius:6px;
+    border:1px solid transparent; background:#14171b; color:var(--muted);
+    display:grid; place-items:center; cursor:pointer; flex-direction:row; gap:0;
+  }
+  .ratios.mini button:hover{background:var(--hover); color:var(--ink2);}
+  .ratios.mini button.on{background:var(--accent-soft); border-color:var(--accent-line); color:#f0c0b0;}
+  .ratios.mini i{display:block; border:1.4px solid currentColor; border-radius:2px;}
+  .seg{display:flex; gap:3px; flex:1; min-width:0;}
+  .seg button{
+    flex:1; min-width:0; height:26px; padding:0 2px; border-radius:6px;
+    border:1px solid var(--line2); background:#14171b; color:var(--muted);
+    font:inherit; font-size:11px; cursor:pointer; white-space:nowrap;
+  }
+  .seg button:hover{background:var(--hover); color:var(--ink2);}
+  .seg button.on{background:var(--accent-soft); border-color:var(--accent-line); color:#f0c0b0;}
+
+  /* 二级：比例 */
+  .subpop{
+    position:absolute; left:calc(100% + 8px); bottom:-6px; width:186px;
+    padding:6px; border-radius:12px; background:var(--glass);
+    border:1px solid var(--line2); box-shadow:0 26px 60px -22px #000;
+    opacity:0; transform:translateX(-4px); pointer-events:none; transition:opacity .13s, transform .13s;
+  }
+  .mi:hover .subpop, .subpop.on{opacity:1; transform:none; pointer-events:auto;}
+  .ratios{display:grid; grid-template-columns:repeat(3,1fr); gap:5px; padding:2px;}
+  .ratios button{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+    height:52px; border:1px solid transparent; border-radius:8px; background:#14171b;
+    color:var(--ink3); font:inherit; font-size:10.5px; cursor:pointer;
+  }
+  .ratios button:hover{background:var(--hover);}
+  .ratios button.on{border-color:var(--accent-line); background:var(--accent-soft); color:#f2c8ba;}
+  .ratios i{display:block; border:1.5px solid currentColor; border-radius:2.5px;}
+
+  /* 模型面板 */
+  .mhead{padding:8px 11px 5px; font-size:10.5px; letter-spacing:.6px; color:var(--faint); text-transform:uppercase;}
+  .mrow{display:flex; align-items:flex-start; gap:9px; width:100%; padding:8px 10px; border:0; border-radius:8px;
+    background:none; color:var(--ink2); font:inherit; text-align:left; cursor:pointer;}
+  .mrow:hover{background:var(--hover);}
+  .mrow .txt{flex:1; min-width:0;}
+  .mrow .n{font-size:12.5px; color:var(--ink); display:flex; align-items:center; gap:6px;}
+  .mrow .d{font-size:11px; color:var(--faint); margin-top:2px;}
+  .mrow .ck{flex:none; width:13px; height:13px; margin-top:2px; color:var(--accent); opacity:0;}
+  .mrow.on .ck{opacity:1;}
+  .mrow.on .n{color:var(--inkStrong);}
+  .tag{font-size:9.5px; padding:1px 5px; border-radius:4px; background:#22272d; color:var(--faint); font-weight:400;}
+  .tag.img{background:rgba(224,96,58,.13); color:#d98a70;}
+
+  /* 思考三档 */
+  .effort{display:flex; gap:4px; padding:4px 6px 6px;}
+  .effort button{
+    flex:1; height:28px; border:1px solid var(--line2); border-radius:7px; background:#14171b;
+    color:var(--muted); font:inherit; font-size:11.5px; cursor:pointer;
+  }
+  .effort button:hover{background:var(--hover); color:var(--ink2);}
+  .effort button.on{background:var(--accent-soft); border-color:var(--accent-line); color:#f0c0b0;}
+
+  /* 标注 */
+  .notes{
+    position:absolute; left:24px; top:26px; max-width:330px;
+    font-size:12px; line-height:1.85; color:var(--faint);
+  }
+  .notes b{color:var(--ink3); font-weight:500;}
+  .notes .k{color:#d98a70;}
+  .h{display:none;}
+  body.mode-a .h.a{display:block;}
+  body.mode-b .h.b{display:block;}
+
+  /* 让 A/B 的胶囊高度差看得出来 */
+  .var .pill{min-height:50px;}
+</style>
+</head>
+<body class="mode-a">
+
+<div class="top">
+  <h1>助手输入区 · 重做方案<span>参考 Gemini 的三段式：内容 / 能力 / 发送</span></h1>
+  <div class="tabs" id="tabs">
+    <button type="button" data-m="a" class="on">A · 极简一行</button>
+    <button type="button" data-m="b">B · 带参数摘要</button>
+  </div>
+  <div class="hint">当前线上：<b>三层 · 约 112px</b> ／ A：<b>一行 · 50px</b></div>
+</div>
+
+<div class="stage">
+  <div class="canvas">
+    <div class="ghost">画布</div>
+    <div class="notes">
+      <div class="h a">
+        <b>A · 极简一行</b><br>
+        默认只露三样：<span class="k">＋</span>、输入、<span class="k">模型</span>。<br>
+        比例 / 分辨率 / 背景 / 思考强度全部收进 <span class="k">＋</span> 菜单，<br>
+        模型菜单里放「自动 / 生图 / 文本」和每项的一句说明。<br><br>
+        点左边 ＋ 看菜单，点「自动 ⌄」看模型面板。<br>
+        选文本模型后，画图相关项自动隐藏。
+      </div>
+      <div class="h b">
+        <b>B · 带参数摘要</b><br>
+        比 A 多露一段灰色小字：「16:9 · 2K · 标准」。<br>
+        点它浮出参数面板，不用进 ＋ 菜单。<br><br>
+        适合你经常改比例：少点一次，但屏幕上多一行信息。
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="p-hd">
+      <span class="mark">✦</span><b>助手</b><span class="sub">对话即操作</span><span class="sp"></span>
+    </div>
+    <div class="p-ctx"><span class="dot"></span>上下文：图3 · 主视觉<span class="sz">2048²</span></div>
+
+    <div class="p-thread">
+      <div class="msg ai">选中这张了。想改哪里，直接说就行。</div>
+      <div class="msg me">把天空换成雨夜</div>
+      <div class="msg ai">好，我会保留地面和人物，只改天空与反射。</div>
+    </div>
+
+    <div class="dock">
+      <!-- ================= 方案 A ================= -->
+      <div class="var a on" id="varA">
+        <div class="atts" id="attsA"></div>
+        <div class="pill">
+          <div class="prow1">
+            <button type="button" class="plus" id="plusA" aria-label="添加与设置">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <span class="chip" id="chipA">
+              <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.4"/><path d="M4.5 17l4.6-4.4L12.8 16l2.5-2.1 4.2 3.4"/></svg>
+              图片
+              <button type="button" class="chip-x" id="chipX" aria-label="取消生图">✕</button>
+            </span>
+            <textarea class="inp" rows="1" placeholder="描述图片"></textarea>
+            <button type="button" class="mid" id="midA"><span class="nm">自动</span>
+              <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <button type="button" class="go" aria-label="发送">
+              <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </button>
+          </div>
+          <div class="ratioRow" id="ratioRow">
+            <button type="button" class="ratioBtn" id="ratioBtn">
+              <svg viewBox="0 0 24 24"><rect x="4.5" y="7" width="15" height="10" rx="2"/></svg>
+              <span id="ratioName">长宽比</span>
+              <svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <button type="button" class="ratioBtn" id="resBtn">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg>
+              <span id="resName">2K</span>
+              <svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 长宽比：竖排上拉，贴输入框左上 -->
+        <div class="pop rpop" id="ratioPop">
+          <div class="mhead">长宽比</div>
+          <button type="button" class="rrow on" data-r="1:1">
+            <i style="width:13px;height:13px"></i>1:1
+          </button>
+          <button type="button" class="rrow" data-r="9:16">
+            <i style="width:9px;height:15px"></i>9:16
+          </button>
+          <button type="button" class="rrow" data-r="3:4">
+            <i style="width:11px;height:14px"></i>3:4
+          </button>
+          <button type="button" class="rrow" data-r="4:3">
+            <i style="width:14px;height:11px"></i>4:3
+          </button>
+          <button type="button" class="rrow" data-r="16:9">
+            <i style="width:16px;height:9px"></i>16:9
+          </button>
+        </div>
+
+        <!-- 清晰度：竖排上拉 -->
+        <div class="pop rpop" id="resPop" style="width:150px">
+          <div class="mhead">清晰度</div>
+          <button type="button" class="rrow" data-v="1K"><i class="rt" style="width:13px;height:13px"></i>1K</button>
+          <button type="button" class="rrow" data-v="1.5K"><i class="rt" style="width:15px;height:15px"></i>1.5K</button>
+          <button type="button" class="rrow on" data-v="2K"><i class="rt" style="width:17px;height:17px"></i>2K</button>
+          <button type="button" class="rrow" data-v="4K"><i class="rt" style="width:19px;height:19px"></i>4K</button>
+        </div>
+
+        <!-- ＋ 菜单：上拉 -->
+        <div class="pop left" id="menuA" style="width:274px">
+          <button type="button" class="mi" data-act="upload">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+            上传参考图
+            <span class="val">可多选</span>
+          </button>
+          <button type="button" class="mi" data-act="pick">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17l4.6-4.4L12.8 16l2.5-2.1 4.2 3.4"/></svg>
+            从画布选图
+            <span class="val">6 张</span>
+          </button>
+          <div class="sep-line"></div>
+          <button type="button" class="mi" data-act="imgtool">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.4"/><path d="M4.5 17l4.6-4.4L12.8 16l2.5-2.1 4.2 3.4"/></svg>
+            制作图片
+            <span class="val">生图</span>
+          </button>
+          <div class="sep-line"></div>
+          <div class="prow">
+            <div class="plabel">清晰度</div>
+            <div class="seg" data-group="res">
+              <button type="button">1K</button>
+              <button type="button">1.5K</button>
+              <button type="button" class="on">2K</button>
+              <button type="button">4K</button>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="plabel">背景</div>
+            <div class="seg" data-group="bg">
+              <button type="button" class="on">自动</button>
+              <button type="button">透明</button>
+              <button type="button">不透明</button>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="plabel">思考</div>
+            <div class="seg" data-group="eff">
+              <button type="button">快速</button>
+              <button type="button" class="on">标准</button>
+              <button type="button">深度</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 模型面板 -->
+        <div class="pop right" id="modelA" style="width:300px">
+          <div class="mhead">执行模型</div>
+          <button type="button" class="mrow on" data-kind="auto">
+            <div class="txt"><div class="n">自动</div><div class="d">跟设置的分流，问句只回答</div></div>
+            <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l5 5 9-11"/></svg>
+          </button>
+          <div class="mhead">生图</div>
+          <button type="button" class="mrow" data-kind="img">
+            <div class="txt"><div class="n">Seedream 5.5 <span class="tag img">生图</span></div><div class="d">直出图片 · 最多 10 张参考图</div></div>
+            <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l5 5 9-11"/></svg>
+          </button>
+          <button type="button" class="mrow" data-kind="img">
+            <div class="txt"><div class="n">Gemini 4 <span class="tag img">生图</span></div><div class="d">质感更强 · 不吃中文长句</div></div>
+            <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l5 5 9-11"/></svg>
+          </button>
+          <div class="mhead">文本</div>
+          <button type="button" class="mrow" data-kind="txt">
+            <div class="txt"><div class="n">Qwen3-Max <span class="tag">文本</span></div><div class="d">只聊不画 · 适合问风格与参数</div></div>
+            <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l5 5 9-11"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= 方案 B ================= -->
+      <div class="var b" id="varB">
+        <div class="atts" id="attsB"></div>
+        <div class="pill">
+          <div class="prow1">
+          <button type="button" class="plus" id="plusB" aria-label="添加">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <textarea class="inp" rows="1" placeholder="说你想改成什么…"></textarea>
+          <div class="sumwrap">
+            <button type="button" class="sum" id="sumB">
+              <span data-val="ratio">16:9</span><span class="sep">·</span>
+              <span data-val="res">2K</span><span class="sep">·</span>
+              <span data-val="eff">标准</span>
+            </button>
+            <div class="pop right" id="sumPop" style="width:214px">
+              <div class="mhead">画面比例</div>
+              <div class="ratios" data-group="ratio" style="grid-template-columns:repeat(3,1fr)">
+                <button type="button"><i style="width:14px;height:14px;border-style:dashed"></i>自动</button>
+                <button type="button"><i style="width:13px;height:13px"></i>1:1</button>
+                <button type="button"><i style="width:16px;height:12px"></i>4:3</button>
+                <button type="button"><i style="width:12px;height:16px"></i>3:4</button>
+                <button type="button" class="on"><i style="width:17px;height:10px"></i>16:9</button>
+                <button type="button"><i style="width:10px;height:17px"></i>9:16</button>
+              </div>
+              <div class="mhead">清晰度</div>
+              <div class="effort" data-group="res">
+                <button type="button">1K</button>
+                <button type="button" class="on">2K</button>
+                <button type="button">4K</button>
+              </div>
+              <div class="mhead">思考强度</div>
+              <div class="effort" data-group="eff">
+                <button type="button">快速</button>
+                <button type="button" class="on">标准</button>
+                <button type="button">深度</button>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="mid" id="midB"><span class="nm">自动</span>
+            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <button type="button" class="go" aria-label="发送">
+            <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          </button>
+          </div>
+        </div>
+
+        <div class="pop left" id="menuB">
+          <button type="button" class="mi" data-act="upload">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+            上传参考图<span class="val">可多选</span>
+          </button>
+          <button type="button" class="mi" data-act="pick">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17l4.6-4.4L12.8 16l2.5-2.1 4.2 3.4"/></svg>
+            从画布选图<span class="val">6 张</span>
+          </button>
+        </div>
+
+        <div class="pop right" id="modelB" style="width:300px">
+          <div class="mhead">执行模型</div>
+          <button type="button" class="mrow on" data-kind="auto">
+            <div class="txt"><div class="n">自动</div><div class="d">跟设置的分流，问句只回答</div></div>
+            <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l5 5 9-11"/></svg>
+          </button>
+          <div class="mhead">生图</div>
+          <button type="button" class="mrow" data-kind="img">
+            <div class="txt"><div class="n">Seedream 5.5 <span class="tag img">生图</span></div><div class="d">直出图片 · 最多 10 张参考图</div></div>
+            <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l5 5 9-11"/></svg>
+          </button>
+          <button type="button" class="mrow" data-kind="txt">
+            <div class="txt"><div class="n">Qwen3-Max <span class="tag">文本</span></div><div class="d">只聊不画 · 适合问风格与参数</div></div>
+            <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l5 5 9-11"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function(){
+  var body = document.body;
+
+  /* tab 切换 */
+  document.getElementById("tabs").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    var m = b.getAttribute("data-m");
+    body.className = "mode-" + m;
+    [].forEach.call(this.querySelectorAll("button"), function(x){ x.classList.toggle("on", x === b); });
+    document.querySelectorAll(".var").forEach(function(v){
+      v.classList.toggle("on", v.classList.contains(m));
+    });
+    document.querySelectorAll(".mid .nm").forEach(function(x){ x.textContent = "自动"; });
+    document.querySelectorAll(".sumwrap").forEach(function(x){ x.style.display = ""; });
+    var c = document.getElementById("chipA"), r = document.getElementById("ratioRow");
+    if(c) c.classList.remove("on");
+    if(r) r.classList.remove("on");
+    closeAll();
+  });
+
+  function closeAll(){
+    document.querySelectorAll(".pop").forEach(function(p){ p.classList.remove("on"); });
+    document.querySelectorAll(".plus").forEach(function(p){ p.classList.remove("on"); });
+  }
+
+  /* ＋ 与模型按钮 */
+  [["plusA","menuA"],["plusB","menuB"]].forEach(function(pair){
+    var btn = document.getElementById(pair[0]), pop = document.getElementById(pair[1]);
+    if(!btn || !pop) return;
+    btn.addEventListener("click", function(e){
+      e.stopPropagation();
+      var on = pop.classList.contains("on");
+      closeAll();
+      if(!on){ pop.classList.add("on"); btn.classList.add("on"); }
+    });
+  });
+
+  [["midA","modelA"],["midB","modelB"],["sumB","sumPop"]].forEach(function(pair){
+    var btn = document.getElementById(pair[0]), pop = document.getElementById(pair[1]);
+    if(!btn || !pop) return;
+    btn.addEventListener("click", function(e){
+      e.stopPropagation();
+      var on = pop.classList.contains("on");
+      closeAll();
+      if(!on) pop.classList.add("on");
+    });
+  });
+
+  document.addEventListener("click", function(e){
+    if(e.target.closest(".pop")) return;   // 点菜单内部不关
+    closeAll();
+  });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeAll(); });
+
+  /* 比例 / 清晰度 / 思考 选中 */
+  document.addEventListener("click", function(e){
+    var r = e.target.closest(".ratios button");
+    if(r){
+      var g = r.parentNode;
+      [].forEach.call(g.children, function(x){ x.classList.toggle("on", x === r); });
+      var name = r.textContent.trim();
+      document.querySelectorAll('[data-val="ratio"]').forEach(function(x){ x.textContent = name; });
+      var mi = r.closest(".mi");
+      if(mi) mi.querySelector(".val").textContent = name;
+      return;
+    }
+    var ef = e.target.closest(".seg button, .effort button");
+    if(ef){
+      var grp = ef.parentNode;
+      [].forEach.call(grp.children, function(x){ x.classList.toggle("on", x === ef); });
+      var key = grp.getAttribute("data-group") || "eff";
+      var v = ef.textContent.trim();
+      document.querySelectorAll('[data-val="' + key + '"]').forEach(function(x){ x.textContent = v; });
+      return;
+    }
+  });
+
+  /* 模型选择 */
+  document.addEventListener("click", function(e){
+    var row = e.target.closest(".mrow");
+    if(!row) return;
+    var box = row.parentNode;
+    [].forEach.call(box.querySelectorAll(".mrow"), function(x){ x.classList.toggle("on", x === row); });
+    var kind = row.getAttribute("data-kind");
+    var nm = row.querySelector(".n").childNodes[0].textContent.trim();
+    document.querySelectorAll(".mid .nm").forEach(function(x){ x.textContent = nm; });
+    /* 文本模型：隐藏所有画图参数 */
+    var imgOnly = (kind === "txt");
+    var chip = document.getElementById("chipA");
+    var row = document.getElementById("ratioRow");
+    if(imgOnly){ chip.classList.remove("on"); row.classList.remove("on"); }
+    document.querySelectorAll(".sumwrap").forEach(function(el){
+      el.style.display = imgOnly ? "none" : "";
+    });
+    closeAll();
+  });
+
+  /* 生图工具 chip + 长宽比 */
+  var chipA = document.getElementById("chipA");
+  var chipX = document.getElementById("chipX");
+  var ratioRow = document.getElementById("ratioRow");
+  var ratioBtn = document.getElementById("ratioBtn");
+  var ratioPop = document.getElementById("ratioPop");
+  var ratioName = document.getElementById("ratioName");
+
+  chipX.addEventListener("click", function(e){
+    e.stopPropagation();
+    chipA.classList.remove("on");
+    ratioRow.classList.remove("on");
+    closeAll();
+  });
+
+  ratioBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    var on = ratioPop.classList.contains("on");
+    closeAll();
+    if(!on) ratioPop.classList.add("on");
+  });
+
+  var resBtn = document.getElementById("resBtn");
+  var resPop = document.getElementById("resPop");
+  var resName = document.getElementById("resName");
+
+  resBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    var on = resPop.classList.contains("on");
+    closeAll();
+    if(!on) resPop.classList.add("on");
+  });
+
+  document.addEventListener("click", function(e){
+    var rr = e.target.closest(".rrow");
+    if(!rr) return;
+    [].forEach.call(rr.parentNode.querySelectorAll(".rrow"), function(x){
+      x.classList.toggle("on", x === rr);
+    });
+    var r = rr.getAttribute("data-r");
+    var v = rr.getAttribute("data-v");
+    if(r) ratioName.textContent = r;
+    if(v) resName.textContent = v;
+  });
+
+  /* 挂图模拟 */
+  var DEMO = [
+    "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2a22"/><stop offset="1" stop-color="#7a4a32"/></linearGradient></defs><rect width="88" height="88" fill="url(#g)"/><circle cx="62" cy="26" r="12" fill="#e0a06a" opacity=".7"/><rect y="62" width="88" height="26" fill="#1b1512" opacity=".65"/></svg>'),
+    "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88"><rect width="88" height="88" fill="#1d2a2e"/><path d="M0 62l26-22 18 14 20-18 24 20v32H0z" fill="#33505a" opacity=".8"/><circle cx="24" cy="22" r="8" fill="#9fc7d0" opacity=".55"/></svg>')
+  ];
+  var used = 0;
+  function addAtt(){
+    var src = DEMO[used % DEMO.length]; used += 1;
+    document.querySelectorAll(".atts").forEach(function(box){
+      var d = document.createElement("div");
+      d.className = "att";
+      d.innerHTML = '<img alt="" src="' + src + '"><button type="button" class="x" aria-label="移除">✕</button>';
+      d.querySelector(".x").addEventListener("click", function(){ d.remove(); });
+      box.appendChild(d);
+    });
+  }
+
+  document.addEventListener("click", function(e){
+    var mi = e.target.closest(".mi");
+    if(!mi) return;
+    var act = mi.getAttribute("data-act");
+    if(act === "imgtool"){
+      chipA.classList.add("on");
+      ratioRow.classList.add("on");
+      closeAll();
+      return;
+    }
+    if(act === "upload"){ addAtt(); closeAll(); return; }
+    if(act === "pick"){ addAtt(); closeAll(); return; }
+    if(mi.hasAttribute("data-bg")){
+      var cur = mi.querySelector('[data-val="bg"]').textContent;
+      var next = cur === "自动" ? "透明底" : cur === "透明底" ? "不透明" : "自动";
+      mi.querySelector('[data-val="bg"]').textContent = next;
+    }
+  });
+
+  /* 输入有字时发送键点亮 */
+  document.querySelectorAll(".inp").forEach(function(t){
+    t.addEventListener("input", function(){
+      var go = t.parentNode.querySelector(".go");
+      go.classList.toggle("idle", !t.value.trim());
+    });
+  });
+  document.querySelectorAll(".go").forEach(function(b){ b.classList.add("idle"); });
+})();
+</script>
+</body>
+</html>

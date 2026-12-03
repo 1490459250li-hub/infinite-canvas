@@ -160,9 +160,9 @@ def main():
           return {on: p.classList.contains("is-on"), aria: p.getAttribute("aria-hidden"),
                   side: cs.getPropertyValue("--side").trim(),
                   width: Math.round(p.getBoundingClientRect().width),
-                  ctx: document.getElementById("sncAgCtxText").textContent,
+                  ctx: document.querySelectorAll("#sncGAtts .snc-p-att").length,
                   models: document.getElementById("sncAgModel").options.length,
-                  chips: Array.from(document.querySelectorAll("#sncAgChips button")).map(b=>b.textContent)};
+                  chips: Array.from(document.querySelectorAll("#sncGAtts .snc-p-att")).map(b=>b.title)};
         }""")
         print("panel:", json.dumps(st, ensure_ascii=False))
 
@@ -173,10 +173,9 @@ def main():
           const textOpt = sel.querySelector('optgroup[label^="文本"] option');
           const imgOpt = sel.querySelector('optgroup[label^="生图"] option');
           const read = () => ({
-            res: document.getElementById("sncAgResWrap").hidden,
-            ratio: document.getElementById("sncGRatioPick").hidden,
-            att: document.getElementById("sncGAttBtn").hidden,
-            effort: !!document.getElementById("sncAgEffortWrap")
+            row: document.getElementById("sncAgRatioRow").hidden,
+            modelBtn: document.getElementById("sncAgModelBtn").textContent.trim(),
+            att: !!document.getElementById("sncGPlus")
           });
           const auto = read();
           sel.value = textOpt ? textOpt.value : "";
@@ -344,10 +343,11 @@ def main():
         pg.locator("#sncAgentBtn").click()
         pg.wait_for_timeout(400)
         empty = pg.evaluate("""() => ({
-          ctx: document.getElementById("sncAgCtxText").textContent,
-          chips: Array.from(document.querySelectorAll("#sncAgChips button")).map(b=>b.textContent)
+          thumbs: document.querySelectorAll("#sncGAtts .snc-p-att").length,
+          boxHidden: document.getElementById("sncGAtts").hidden,
+          badgeHidden: document.getElementById("sncGAttCount").hidden
         })""")
-        print("empty ctx:", json.dumps(empty, ensure_ascii=False))
+        print("empty atts:", json.dumps(empty, ensure_ascii=False))
         pg.screenshot(path=str(SHOTS / "empty-ctx.png"))
 
         print("ERRORS:", errs[:6] if errs else "none")
