@@ -65,6 +65,8 @@ async function main() {
   // 从后往前替换，前面块的 start/end 才不会因为长度变化而错位
   for (let i = blocks.length - 1; i >= KEEP; i--) {
     const blk = blocks[i];
+    // 外链脚本（<script src=...></script>）内文为空，跳过，别当成混淆失败
+    if (!blk.code.trim()) continue;
     const code = await minifyBlock(blk.code);
     report.unshift(`block${i}: ${blk.code.length} -> ${code.length} chars`);
     out = out.slice(0, blk.start) + `<script>\n${code}\n</script>` + out.slice(blk.end);

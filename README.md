@@ -1372,6 +1372,8 @@ python tests/probe_panel.py             # 探针（不打分）：打印笔刷�
 - 「思考」档位只对能规划的文本模型开放（v3.8.29 起）：生图模型 / 自动模式下三档灰显不可点；
   局部重绘里的「细节推理」只在标了 think 的 Google 图像模型下出现，换别的模型自动收起
 - SenseNova 没有扩图（outpaint）接口：`/images/outpaint`、`/images/expand`、`/images/upscale` 都是 404
+- 提示词资产自 v3.8.30 起只存在于服务端：15 组控件字典、21 条内置技能、增强 / 放大指令
+  都由 `/api/prompt-pack` 在启动时下发，打包后的 `canvas.html` 搜不到这些正文
 - 技能是提示词片段，不是能执行代码的插件；导入的 SKILL.md 只取正文当提示词用
 - 主题只换配色，不改布局：亮色下画布点阵会比暗色更淡，这是刻意的（点太深会抢图片视觉）
 - 预览图走本地 `/art/` 外链，不在 `canvas.html` 里，所以**不能只把 canvas.html 拷给别人跑**
