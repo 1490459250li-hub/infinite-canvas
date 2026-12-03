@@ -868,7 +868,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.19"
+APP_VERSION = "3.8.20"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -2018,146 +2018,19 @@ def resolve_model(value):
                 % (name, MODELS["fast"], MODELS["lite"]))
 
 
-# ---------------------------------------------------------------------------
-# 系统代理：Google / OpenAI 在大陆直连必然 connect timeout。
-# requests 只认 HTTP(S)_PROXY 环境变量，不读 Windows 的「Internet 选项」，
-# 所以用户在系统里开的代理（Clash / v2ray / 公司网关）默认等于没开。
-# 启动时把系统代理搬进环境变量，命令行里显式设过的仍然优先。
-# ---------------------------------------------------------------------------
-def system_proxy() -> str:
-    """读出 HKCU\\...\\Internet Settings 里的代理，返回 http://host:port 或 ""。"""
-    if os.name != "nt":
-        return ""
-    try:
-        import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                            r"Software\Microsoft\Windows\CurrentVersion\Internet Settings") as k:
-            enabled, _ = winreg.QueryValueEx(k, "ProxyEnable")
-            server, _ = winreg.QueryValueEx(k, "ProxyServer")
-    except OSError:
-        return ""
-    server = str(server or "").strip()
-    if not enabled or not server:
-        return ""
-    # "http=127.0.0.1:7890;https=127.0.0.1:7890" 这种按协议分开写的，挑 https 那条
-    if "=" in server:
-        parts = {}
-        for seg in server.split(";"):
-            if "=" in seg:
-                name, _, val = seg.partition("=")
-                parts[name.strip().lower()] = val.strip()
-        server = parts.get("https") or parts.get("http") or ""
-    if not server:
-        return ""
-    return server if "://" in server else "http://" + server
-
-
-# ---------------------------------------------------------------------------
-# 境外线路：只有 Google / OpenAI 需要出网。
-#
-# 3.8.17 曾把系统代理写成全局 HTTP(S)_PROXY —— 国内四家（sensenova / 火山 / 百炼 /
-# MiniMax）也被绕进代理，TUN 模式或端口变化时全军覆没，等于把「本来能直连」的
-# 用户改坏了。3.8.19 改成「直连优先、失败再走代理」：
-#   ① 环境不改全局变量，国内请求与 3.8.14 完全一致；
-#   ② 境外请求先直连（TUN 模式下本来就能通），连不上才用系统代理重试一次；
-#   ③ 一旦代理这条走通了，本次运行内粘住，后续境外请求直接走代理，不再每条等超时。
-# ---------------------------------------------------------------------------
-OVERSEAS_PROVIDERS = ("google", "openai")
-PROXY_INFO = {"url": "", "source": ""}
-_STICKY_PROXY = {"map": None}
-
-
-def _proxy_alive(prox: str, timeout: float = 1.5) -> bool:
-    """TCP 探一下代理端口在不在（Clash 换端口后旧变量会让请求全部撞死代理）。"""
-    hostport = prox.split("://", 1)[-1].split("/")[0]
-    host, _, port = hostport.partition(":")
-    try:
-        with socket.create_connection((host or "127.0.0.1", int(port or 80)),
-                                      timeout=timeout):
-            return True
-    except (OSError, ValueError):
-        return False
-
-
-def proxy_map():
-    """返回可用的代理字典；没配置 / 端口不通就返回空字典。"""
-    if _STICKY_PROXY["map"]:
-        return _STICKY_PROXY["map"]
-    for prox, src in ((os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"), "环境变量"),
-                      (system_proxy(), "Windows 系统代理")):
-        if prox and _proxy_alive(prox):
-            m = {"http": prox, "https": prox}
-            PROXY_INFO.update({"url": prox, "source": src + "（直连失败后启用）"})
-            return m
-    return {}
-
-
-def detect_proxy() -> str:
-    """启动时只做体检与留痕，不改环境变量（避免影响国内请求）。"""
-    if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
-        PROXY_INFO.update({"url": os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"),
-                           "source": "环境变量（直连失败后启用）"})
-    else:
-        prox = system_proxy()
-        if prox:
-            PROXY_INFO.update({"url": prox, "source": "Windows 系统代理（直连失败后启用）"})
-    log("net: 境外直连优先，失败再走代理 %s" % (PROXY_INFO["url"] or "（未检测到可用代理）"))
-    return PROXY_INFO["url"]
-
-
-def request_overseas(method: str, url: str, **kw):
-    """境外请求：直连优先 → 失败自动改走系统代理（并在本次运行内粘住）。
-
-    走 requests.post / requests.get 而不是 requests.request：自检脚本是靠在
-    `server.requests.post = fake` 上打桩的，换入口会让打桩全部失效。
-    """
-    fn = requests.post if str(method).upper() == "POST" else requests.get
-    kw.setdefault("timeout", (8, 300))
-    if _STICKY_PROXY["map"]:
-        return fn(url, proxies=_STICKY_PROXY["map"], **kw)
-    try:
-        return fn(url, **kw)
-    except requests.RequestException as exc:
-        if not looks_like_connect_fail(exc):
-            raise
-        prox = proxy_map()
-        if not prox:
-            raise
-        log("net: 直连 %s 失败（%s），改走代理 %s"
-            % (url.split("/")[2], type(exc).__name__, prox["https"]))
-        _STICKY_PROXY["map"] = prox
-        return fn(url, proxies=prox, **kw)
-
-
-def post_for(pid: str, url: str, **kw):
-    """按供应商选通道：境外带代理兜底，国内原样直连。"""
-    if pid in OVERSEAS_PROVIDERS:
-        return request_overseas("POST", url, **kw)
-    return requests.post(url, **kw)
-
-
-def looks_like_connect_fail(exc) -> bool:
-    if isinstance(exc, (requests.ConnectTimeout, requests.ConnectionError)):
-        return True
-    low = str(exc).lower()
-    return ("timed out" in low or "max retries" in low
-            or "connection refused" in low or "failed to establish" in low)
-
-
 def net_error_text(pid: str, exc) -> str:
-    """连不上时给一句能照着做的话，而不是把 urllib3 的栈甩给用户。"""
+    """连不上时给一句能照着做的话，而不是把 urllib3 的栈甩给用户。
+
+    v3.8.20：程序不再读系统代理、不设任何 proxies，也不改环境变量，
+    走 requests 的默认行为（用户自己在命令行里设过 HTTP(S)_PROXY 才生效）。
+    """
     label = (provider_spec(pid) or {}).get("label", pid)
-    if not looks_like_connect_fail(exc):
+    if not isinstance(exc, (requests.ConnectTimeout, requests.ConnectionError)):
         return "请求 %s 失败：%s" % (label, exc)
-    state = ("当前代理：%s（%s）" % (PROXY_INFO["url"], PROXY_INFO["source"])
-             if PROXY_INFO["url"] else "当前未使用代理（直连）")
     if pid in ("google", "openai"):
-        return ("连不上 %s：连接超时。%s 在国内需要代理才能连通。%s。"
-                "在系统里打开代理（Clash / v2ray 开「系统代理」）后重启本程序，"
-                "程序会自动读取 Windows 系统代理。" % (label, label, state))
-    return ("连不上 %s：连接超时。%s。国内服务应当直连，"
-            "如果代理软件开了全局/TUN 模式，请把本程序或这几个域名排除掉。"
-            % (label, state))
+        return ("连不上 %s：连接超时。%s 需要能访问境外网络，"
+                "请确认本机网络对桌面程序生效后重试。" % (label, label))
+    return "连不上 %s：连接超时。检查网络或公司防火墙。" % label
 
 
 def verify_key(key: str):
@@ -2600,13 +2473,13 @@ def render_openai(key, entry, req):
         # requests 的 multipart 不接受空 files（没图只有蒙版是不可能的，兜一下）
         if not files:
             return {"ok": False, "code": "bad_request", "error": "没有可用的参考图数据"}
-        resp = request_overseas("POST", base + "/images/edits", headers=headers,
-                                data=data, files=files)
+        resp = requests.post(base + "/images/edits", headers=headers,
+                             data=data, files=files, timeout=(10, 300))
     else:
         payload = {"model": entry["id"], "prompt": req["prompt"], "size": size, "n": 1}
         payload.update(extra)
-        resp = request_overseas("POST", base + "/images/generations", headers=headers,
-                                json=payload)
+        resp = requests.post(base + "/images/generations", headers=headers,
+                             json=payload, timeout=(10, 300))
 
     if resp.status_code >= 400:
         code, message = classify(resp.status_code, resp.text)
@@ -2694,10 +2567,10 @@ def render_google(key, entry, req):
     payload["generationConfig"] = gc
 
     url = "%s/models/%s:generateContent" % (base, entry["id"])
-    # v3.8.17：connect 10s / read 300s。原来只给 300，网络不通时界面要挂五分钟才报错。
-    resp = request_overseas("POST", url, headers={"x-goog-api-key": key,
-                                                  "Content-Type": "application/json"},
-                            data=json.dumps(payload))
+    # connect 10s / read 300s：网络不通时十秒就能报错，不用挂五分钟
+    resp = requests.post(url, headers={"x-goog-api-key": key,
+                                       "Content-Type": "application/json"},
+                         data=json.dumps(payload), timeout=(10, 300))
     if resp.status_code >= 400:
         code, message = classify(resp.status_code, resp.text)
         if code in ("unknown", "bad_request"):
@@ -3437,12 +3310,12 @@ def probe_provider(pid: str, key: str) -> dict:
         return {"ok": False, "code": "missing", "message": "尚未配置 %s 的密钥" % spec["label"]}
     try:
         if pid == "google":
-            resp = request_overseas("GET", spec["base"] + "/models",
-                                    headers={"x-goog-api-key": key}, timeout=(8, 12))
+            resp = requests.get(spec["base"] + "/models",
+                                headers={"x-goog-api-key": key}, timeout=(10, 12))
         elif pid == "openai":
-            resp = request_overseas("GET", spec["base"] + "/models",
-                                    headers={"Authorization": "Bearer " + key},
-                                    timeout=(8, 12))
+            resp = requests.get(spec["base"] + "/models",
+                                headers={"Authorization": "Bearer " + key},
+                                timeout=(10, 12))
         else:
             resp = requests.get(spec["base"] + "/models",
                                 headers={"Authorization": "Bearer " + key}, timeout=12)
@@ -3631,10 +3504,10 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
                 "generationConfig": gen_cfg,
             }
             try:
-                resp = request_overseas("POST", "%s/models/%s:generateContent" % (base, model),
-                                        headers={"x-goog-api-key": key,
-                                                 "Content-Type": "application/json"},
-                                        data=json.dumps(payload), timeout=(8, 90))
+                resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                     headers={"x-goog-api-key": key,
+                                              "Content-Type": "application/json"},
+                                     data=json.dumps(payload), timeout=(10, 90))
             except requests.RequestException as exc:
                 return {"ok": False, "code": "network",
                         "message": "润色请求失败：%s" % exc}
@@ -3691,11 +3564,11 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
                 "stream": False,
             }
             try:
-                resp = post_for(pid, base + "/chat/completions",
-                                headers={"Authorization": "Bearer " + key,
-                                         "Content-Type": "application/json"},
-                                data=json.dumps(payload),
-                                timeout=(8, 90) if pid in OVERSEAS_PROVIDERS else 90)
+                resp = requests.post(base + "/chat/completions",
+                                     headers={"Authorization": "Bearer " + key,
+                                              "Content-Type": "application/json"},
+                                     data=json.dumps(payload),
+                                     timeout=(10, 90) if pid in ("google", "openai") else 90)
             except requests.RequestException as exc:
                 return {"ok": False, "code": "network",
                         "message": "润色请求失败：%s" % exc}
@@ -3969,9 +3842,6 @@ class Handler(BaseHTTPRequestHandler):
                 "catalogError": catalog["error"],
                 "providers": states,
                 "providersReady": [s["id"] for s in ready],
-                # v3.8.18：把代理状态摆出来。用户报「连不上 Google」时，
-                # 打开 http://127.0.0.1:<port>/api/health 就能看到走没走代理。
-                "proxy": PROXY_INFO,
                 "routes": routes,
                 "capabilities": {
                     "textToImage": True,
@@ -6306,11 +6176,6 @@ def main(argv=None) -> int:
     # 最先做的一件事：让屏幕上有反应。后面读配置、起服务、等 WebView 都在这块框后面进行。
     splash_show()
 
-    # v3.8.17：把 Windows 系统代理搬进环境变量，否则 Google / OpenAI 直连必然超时
-    try:
-        detect_proxy()
-    except Exception as exc:      # 读注册表失败不该影响启动
-        log("detect proxy failed: %s" % exc)
 
     global NATIVE_DIALOG
     NATIVE_DIALOG = not _SAVE_DIALOG_DISABLED

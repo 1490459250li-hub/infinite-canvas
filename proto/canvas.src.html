@@ -1510,7 +1510,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
 
 /* ---------- upscale menu ---------- */
 #snc .snc-upmenu{
-  position:absolute; z-index:41; width:196px; padding:5px; border-radius:10px;
+  position:absolute; z-index:41; width:236px; padding:5px; border-radius:10px;
   background:var(--card); border:1px solid var(--line2);
   box-shadow:0 20px 44px -20px rgba(0,0,0,.96);
   animation:sncPop .12s ease-out;
@@ -1527,6 +1527,15 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-upmenu button span{font-size:10.5px; color:var(--faint);}
 #snc .snc-upmenu button:hover{background:var(--line);}
 #snc .snc-upmenu button:hover span{color:var(--ink3);}
+/* v3.8.20：放大也要能挑模型。默认沿用这张卡的模型，换一个就按新模型的能力重绘。 */
+#snc .snc-upmenu-model{display:flex; align-items:center; gap:7px; padding:0 6px 7px;}
+#snc .snc-upmenu-model span{flex:none; font-size:10.5px; color:var(--faint);}
+#snc .snc-upmenu-model select{
+  flex:1 1 auto; min-width:0; height:27px; padding:0 7px;
+  border-radius:7px; border:1px solid var(--line2); background:var(--raise);
+  color:var(--ink2); font:inherit; font-size:11px; cursor:pointer;
+}
+#snc .snc-upmenu-h2{margin-top:1px; padding-top:7px; border-top:1px solid var(--line2);}
 
 /* v3.7：技能子选项菜单已经并进技能工作台的下拉，这段样式随之移除 */
 
@@ -1593,12 +1602,27 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-struct-mini.primary{color:#d8b98a; border-color:rgba(201,168,106,.4);
   background:rgba(201,168,106,.12);}
 #snc .snc-struct-count{margin-left:auto; font-size:10.5px; color:var(--faint);}
+#snc .snc-struct-pv{
+  margin:9px 11px 0; border-radius:8px; overflow:hidden;
+  background:var(--raise); border:1px solid var(--line2);
+}
+#snc .snc-struct-pv[hidden]{display:none;}
+#snc .snc-struct-pv-h{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:4px 7px 4px 9px; border-bottom:1px solid var(--line2);
+  font-size:10px; letter-spacing:.04em; color:var(--faint);
+}
+#snc .snc-struct-pv-copy{
+  border:1px solid var(--line2); background:var(--panel); color:var(--ink2);
+  font:inherit; font-size:10px; line-height:1.5; padding:1px 9px; border-radius:5px; cursor:pointer;
+  transition:color .15s, background .15s;
+}
+#snc .snc-struct-pv-copy:hover{color:var(--ink); background:var(--hover);}
 #snc .snc-struct-preview{
-  margin:9px 11px 0; padding:9px; max-height:190px; overflow:auto;
-  border-radius:8px; background:var(--raise); border:1px solid var(--line2);
+  margin:0; padding:9px; max-height:190px; overflow:auto;
+  border:0; border-radius:0; background:none;
   font-size:10.5px; line-height:1.5; color:var(--ink2); white-space:pre-wrap; word-break:break-word;
 }
-#snc .snc-struct-preview[hidden]{display:none;}
 
 /* attachment role badge */
 #snc .snc-att-role{
@@ -2201,6 +2225,12 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-rec-th{position:relative; aspect-ratio:4/3; background:var(--paper); overflow:hidden;}
 #snc .snc-rec-th img{width:100%; height:100%; object-fit:cover; display:block;}
 #snc .snc-rec-th .snc-tag{position:absolute; left:6px; top:6px; background:rgba(12,14,16,.78);}
+/* 真实像素：导入图和放大后的图差一个数量级，缩略图上看不出来，只能靠角标 */
+#snc .snc-rec-th .snc-rec-size{
+  position:absolute; right:6px; bottom:6px; padding:1px 5px; border-radius:3px;
+  background:rgba(12,14,16,.78); color:var(--ink2); font-size:9.5px; line-height:1.5;
+  font-variant-numeric:tabular-nums; letter-spacing:.01em;
+}
 #snc .snc-rec-b{padding:7px 9px 9px;}
 #snc .snc-rec-n{
   font-size:11.5px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
@@ -2362,6 +2392,12 @@ html[data-boot="light"] #snc .snc-prog-pct{
 /* 描述重绘时整块藏起来：`.snc-inp-sec` 没写 display，但保险起见显式压一下 hidden */
 #snc .snc-inp-sec[hidden]{display:none;}
 #snc .snc-inp-note{margin:7px 0 0; font-size:10.5px; color:var(--muted); line-height:1.55;}
+#snc .snc-inp-model{
+  display:block; width:100%; height:32px; padding:0 9px;
+  border-radius:9px; border:1px solid var(--line2); background:var(--raise);
+  color:var(--ink2); font:inherit; font-size:11.5px; cursor:pointer;
+}
+#snc .snc-inp-model:hover{border-color:var(--line2); color:var(--ink);}
 #snc .snc-inp-sec > h4{margin:0 0 9px; font-size:12.5px; font-weight:650; color:var(--ink);}
 #snc .snc-inp-chips{display:flex; flex-wrap:wrap; gap:7px;}
 #snc .snc-inp-chips button{
@@ -3380,7 +3416,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
   <!-- 放大：先选分辨率再重绘 -->
   <div class="snc-upmenu" id="sncUpMenu" hidden role="menu" aria-label="放大分辨率">
-    <div class="snc-upmenu-h">重绘到</div>
+    <div class="snc-upmenu-h">放大设置</div>
+    <label class="snc-upmenu-model">
+      <span>模型</span>
+      <select id="sncUpModel" aria-label="放大使用的模型"></select>
+    </label>
+    <div class="snc-upmenu-h snc-upmenu-h2">重绘到</div>
     <button type="button" role="menuitem" data-up="2048"><b>2K</b><span>长边 2048 · 快</span></button>
     <button type="button" role="menuitem" data-up="4096"><b>4K</b><span>长边 4096 · 上游上限</span></button>
     <button type="button" role="menuitem" data-up="8192"><b>8K</b><span>4K 重绘 + 本地 2× 超采样</span></button>
@@ -3522,7 +3563,13 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <button type="button" class="snc-struct-mini primary" id="sncStructPreviewBtn">预览最终提示词</button>
       <span class="snc-struct-count" id="sncStructCount">已选 0 项</span>
     </div>
-    <pre class="snc-struct-preview" id="sncStructPreview" hidden></pre>
+    <div class="snc-struct-pv" id="sncStructPv" hidden>
+      <div class="snc-struct-pv-h">
+        <span>最终提示词</span>
+        <button type="button" class="snc-struct-pv-copy" id="sncStructCopy">复制</button>
+      </div>
+      <pre class="snc-struct-preview" id="sncStructPreview"></pre>
+    </div>
   </div>
 
   <div class="snc-drop" id="sncDrop" hidden aria-hidden="true">
@@ -3612,7 +3659,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           <span>任务分流</span>
           <b id="sncRouteNow">—</b>
         </div>
-        <p class="snc-pane-d">每类任务默认走哪家。生成条 / 重绘工作台里手动选的模型只覆盖那一次。</p>
+        <p class="snc-pane-d">这里是默认值。生成条、编辑面板、局部重绘、放大里的选择只覆盖当次：局部重绘默认用「局部」这条，编辑与放大沿用这张图自己的模型。想长期换默认就改这里并保存。</p>
         <div class="snc-route-grid">
           <label class="snc-fld">
             <span>文生图 / 图生图</span>
@@ -3680,7 +3727,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </span>
             <div class="snc-about-id">
               <b>无限画布</b>
-              <span id="sncAboutVer">v3.8.19 · 静谧微光版 · 本地桥接</span>
+              <span id="sncAboutVer">v3.8.20 · 静谧微光版 · 本地桥接</span>
             </div>
           </div>
           <dl class="snc-about-list">
@@ -3820,6 +3867,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     </div>
   </div>
   <aside class="snc-inp-side">
+    <div class="snc-inp-sec">
+      <h4>模型</h4>
+      <select class="snc-inp-model" id="sncInpModel" aria-label="局部重绘模型"></select>
+      <p class="snc-inp-note">默认跟设置里「局部」那条分流；在这里换只影响这一次，不改设置。</p>
+    </div>
+
     <div class="snc-inp-sec">
       <h4>生成分辨率</h4>
       <div class="snc-inp-chips" data-group="res">
@@ -4409,6 +4462,27 @@ var root = document.getElementById("snc");
     nodes: function(){ return state.nodes; },
     /* 自检用：把某张卡设为当前选中，好让图片工具条出现 */
     select: function(id){ state.sel = new Set([id]); state.userPicked = id; renderAll(); },
+    /* v3.8.20 自检：直接造一张已完成 / 已导入的卡。记录面板跟随、尺寸角标、
+       局部重绘的模型下拉都要有真实节点才测得出来，而 importImages 需要 File 对象。 */
+    addImage: function(opts){
+      opts = opts || {};
+      var n = {
+        id: nid("g"), type: "gen", status: "done",
+        dataUrl: opts.dataUrl || "", label: opts.label || nextImageLabel(),
+        prompt: opts.prompt || "探针图片", w: opts.w || 260, h: opts.h || 200,
+        x: opts.x || 0, y: opts.y || 0,
+        res: opts.res || 2048, ratio: opts.ratio || "1:1",
+        modelOpt: opts.model || "sensenova:fast",
+        realSize: opts.realSize || "1024x1024",
+        imported: !!opts.imported,
+        origin: opts.imported ? "import" : "gen",
+        versions: opts.versions || [],
+        createdAt: Date.now()
+      };
+      state.nodes.push(n);
+      if(opts.paint !== false) renderAll();
+      return n.id;
+    },
     snapshot: snapshot,
     undo: function(){ var b = document.getElementById("sncUndo"); if(b) b.click(); },
     render: renderAll,
@@ -5936,6 +6010,7 @@ var root = document.getElementById("snc");
 
   /* ---------------- inspector ---------------- */
   function syncInspector(){
+    syncHistoryFollow();          // 记录面板开着时跟着当前选中的图走
     if(state.sel.size !== 1){ insp.hidden = true; root.classList.remove("has-insp"); return; }
     var id = Array.from(state.sel)[0];
     var n = state.nodes.find(function(x){ return x.id === id; });
@@ -6200,6 +6275,13 @@ var root = document.getElementById("snc");
       if(draft.res)   document.getElementById("sncRes").value = String(draft.res);
       if(draft.model) document.getElementById("sncModel").value = draft.model;
     }else{
+      /* 编辑这张图 = 延续它的模型。以前这里不写值，下拉会停在上一次操作的那家，
+         用户点开另一张卡会以为模型被换掉了。模型已下线时保持现状，不把下拉清空。 */
+      var selfSel = document.getElementById("sncModel");
+      var selfModel = normalizeModel(n.modelOpt);
+      if(selfSel && selfModel && Array.prototype.some.call(selfSel.options, function(o){
+        return o.value === selfModel;
+      })) selfSel.value = selfModel;
       composeInput.value = n.prompt && !n.imported ? n.prompt : "";
       /* 主编辑图 = 这张卡自己的位图。
          以前这里不塞，于是"编辑"实际上是纯文本生成：/images/edits 一次都没被调用过，
@@ -6766,7 +6848,15 @@ var root = document.getElementById("snc");
     if(!histEl || !histBd) return;
     histNode = n;
     var vs = (n && n.versions) || [];
-    if(histSub) histSub.textContent = vs.length ? vs.length + " 次操作" : "还没有记录";
+    /* 拖进来的图没有 versions，以前这里只写「还没有生成记录」，尺寸也就没处看。
+       合成一条「导入」：至少把真实像素交代清楚（这张图就是原始尺寸，没被重绘过）。 */
+    if(!vs.length && n && n.imported){
+      vs = [{kind: "import", at: n.createdAt, size: n.realSize || "",
+             ratio: n.ratio || "自动", prompt: n.prompt || "导入的参考图"}];
+      if(histSub) histSub.textContent = n.realSize ? "导入 · " + n.realSize : "导入";
+    } else if(histSub){
+      histSub.textContent = vs.length ? vs.length + " 次操作" : "还没有记录";
+    }
     if(!vs.length){
       histBd.innerHTML = '<div class="snc-hist-empty">这张图还没有生成记录。出图之后这里会记下每次的提示词与参数。</div>';
       return;
@@ -6775,7 +6865,8 @@ var root = document.getElementById("snc");
     for(var i = vs.length - 1; i >= 0; i--){
       var v = vs[i] || {};
       var kind = HIST_LABEL[v.kind] || n.tag || "生成";
-      var model = v.model || n.modelUsed || n.modelOpt || "—";
+      var model = (v.kind === "import") ? "—"
+        : (v.model || n.modelUsed || n.modelOpt || "—");
       /* 历史版落盘时压到 1024：这一行要如实说，否则用户会以为原图只有这么点 */
       var size = v.shrunk ? ("长边 " + v.shrunk + "px · 历史版预览")
                           : (v.size ? String(v.size).replace(/\s*[x×]\s*/i, " × ")
@@ -6814,14 +6905,45 @@ var root = document.getElementById("snc");
     histBd.innerHTML = html;
   }
 
+  /* 记录面板打开后，用户点另一张图要立刻切过去。
+     这里按「节点 id + 版本数 + 最后一版时间」判断，内容没变就不重建，
+     否则每次拖动 / 重绘都会把面板滚回顶部。 */
+  var histKey = "";
+  function historyKey(n){
+    if(!n) return "";
+    var vs = n.versions || [];
+    return n.id + "|" + vs.length + "|" + (vs.length ? (vs[vs.length - 1].at || 0) : 0);
+  }
+  function syncHistoryFollow(){
+    if(!histEl || !histBd || histEl.hidden) return;
+    var n = null;
+    if(state.sel.size === 1){
+      var id = Array.from(state.sel)[0];
+      n = state.nodes.find(function(x){ return x.id === id; }) || null;
+      if(n && n.type !== "gen") n = null;
+    }
+    var key = historyKey(n);
+    if(key === histKey) return;
+    histKey = key;
+    if(!n){
+      histNode = null;
+      if(histSub) histSub.textContent = "未选中图片";
+      histBd.innerHTML = '<div class="snc-hist-empty">点画布上的一张图，这里显示它的每一版提示词与参数。</div>';
+      return;
+    }
+    renderHistory(n);
+  }
+
   function openHistory(n){
     if(!histEl) return;
     renderHistory(n);
+    histKey = historyKey(n);
     histEl.hidden = false;
   }
   function closeHistory(){
     if(histEl) histEl.hidden = true;
     histNode = null;
+    histKey = "";
   }
 
   if(histEl){
@@ -6861,7 +6983,7 @@ var root = document.getElementById("snc");
       w: parent.w, h: parent.h,
       prompt: parent.prompt || "",
       tag: opts.tag, origin: opts.origin,
-      model: parent.modelOpt,
+      model: opts.model || parent.modelOpt,
       x: opts.x, y: opts.y
     });
     runJob(child, {
@@ -6869,7 +6991,7 @@ var root = document.getElementById("snc");
       refs: [{dataUrl: parent.dataUrl, photo: parent.photo, role: "main"}],
       ratio: opts.ratio || "auto",
       res: opts.res || parent.res || 2048,
-      model: parent.modelOpt,
+      model: opts.model || parent.modelOpt,
       postScale: opts.postScale || 0,
       jobKind: opts.origin || "gen"       // 记录面板按它标「增强 / 放大 / 技能」
     });
@@ -6899,6 +7021,11 @@ var root = document.getElementById("snc");
     if(n.status !== "done"){ toast("等这张图出完再放大"); return; }
     if(!upMenu.hidden && upTargetNode === n){ closeUpMenu(); return; }
     upTargetNode = n;
+    /* 默认沿用这张卡自己的模型，用户也可以在这里换一家再放大 */
+    var upSel = document.getElementById("sncUpModel");
+    if(upSel && typeof fillImageSelect === "function"){
+      fillImageSelect(upSel, n.modelOpt || (MODEL.routes && MODEL.routes.text2img) || "");
+    }
     var m = /^(\d+)\s*[x×]\s*(\d+)$/i.exec(String(n.realSize || ""));
     var longSide = m ? Math.max(parseInt(m[1], 10), parseInt(m[2], 10)) : 0;
     var br = btn.getBoundingClientRect(), rr = root.getBoundingClientRect();
@@ -6963,10 +7090,12 @@ var root = document.getElementById("snc");
     var ratio = m ? (m[1] + ":" + m[2])
       : (n.w && n.h ? (Math.round(n.w) + ":" + Math.round(n.h)) : "4:3");
     var res = Math.min(4096, target);
+    var upSel = document.getElementById("sncUpModel");
+    var pickedModel = (upSel && upSel.value) || n.modelOpt || "fast";
     snapshot();
     var child = deriveRun(n, {
       tag: UP_TARGET[target] || (target + "px"), origin: "upscale", prompt: UPSCALE_PROMPT,
-      ratio: ratio, res: res,
+      ratio: ratio, res: res, model: pickedModel,
       postScale: target > 4096 ? 2 : 0
     });
     state.sel = new Set([child.id]);
@@ -7765,6 +7894,18 @@ var root = document.getElementById("snc");
     else if(sel.options.length) sel.value = sel.options[0].value;
   }
 
+  /* 生成条 / 编辑面板 / 重绘 / 放大 四处的模型优先级：
+       ① 本次在面板里手动选的（只覆盖这一次）
+       ② 设置 → 任务分流里的默认值（生成条与局部重绘用）
+       ③ 卡片自己的模型（编辑、放大、重新生成沿用这张图）
+     生成条默认跟「文生图」；用户手动改过之后，刷新供应商清单不再把它拽回去。 */
+  var gModelTouched = false;
+  function syncGenModelFromRoute(){
+    var sel = document.getElementById("sncGModel");
+    if(!sel || gModelTouched) return;
+    fillImageSelect(sel, (MODEL.routes && MODEL.routes.text2img) || "");
+  }
+
   function renderRoster(){
     var list = document.getElementById("sncRosterList");
     var count = document.getElementById("sncRosterCount");
@@ -8045,7 +8186,7 @@ var root = document.getElementById("snc");
     MODEL.loaded = true;
 
     fillImageSelect(document.getElementById("sncModel"));
-    fillImageSelect(document.getElementById("sncGModel"));
+    syncGenModelFromRoute();      // 没有手动改过就跟设置里的「文生图」分流走
     renderRoster();
     renderProviders();
     renderRoutes();
@@ -8068,13 +8209,14 @@ var root = document.getElementById("snc");
 
   /* 页面一加载就把下拉框填好：状态还没回来时也不能是空的选择器 */
   fillImageSelect(document.getElementById("sncModel"));
-  fillImageSelect(document.getElementById("sncGModel"));
+  syncGenModelFromRoute();
   renderRoster();
 
   /* v3.7.9 · 背景（RGBA）选择器跟随模型能力显隐：切模型 / 供应商清单刷新后都同步一次 */
   ["sncModel", "sncGModel"].forEach(function(id){
     var el = document.getElementById(id);
     if(el) el.addEventListener("change", function(){
+      if(id === "sncGModel") gModelTouched = true;
       try{ window.SNC_SYNC_BG(); }catch(e){ /* 主模块未就绪时跳过 */ }
       try{ window.SNC_SYNC_THINK(); }catch(e){}
     });
@@ -8677,6 +8819,8 @@ var root = document.getElementById("snc");
         btn.disabled = false;
         if(!j.ok){ setStat("err", j.error || "保存失败"); return; }
         MODEL.routes = j.routes;
+        gModelTouched = false;          // 用户明确改了默认值，条上跟著回到新默认
+        syncGenModelFromRoute();
         renderRoutes();
         setStat("ok", "分流已保存：文生图 " + providerLabelOf((j.routes.text2img || "").split(":")[0]) +
           " · 局部重绘 " + providerLabelOf((j.routes.inpaint || "").split(":")[0]) +
@@ -14229,6 +14373,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
   var structBtn = document.getElementById("sncStructBtn");
   var structCountEl = document.getElementById("sncStructCount");
   var structPreviewEl = document.getElementById("sncStructPreview");
+  var structPvEl = document.getElementById("sncStructPv");
 
   function structSelectHTML(list, selected, placeholder){
     return '<option value="__none__">— ' + escWB(placeholder) + ' —</option>' +
@@ -14430,7 +14575,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     document.getElementById("sncStructFmt").value = structFmt();
     document.getElementById("sncStructOpt").value = structFlag("snc.struct.opt", "");
     document.getElementById("sncStructCat").value = structFlag("snc.struct.cat", "");
-    structPreviewEl.hidden = true;
+    if(structPvEl) structPvEl.hidden = true;
     placeStructPanel();
     structBtn.setAttribute("aria-expanded", "true");
   }
@@ -14468,7 +14613,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     structSet("snc.struct.cat", "");
     document.getElementById("sncStructCat").value = "";
     renderStructPanel();
-    structPreviewEl.hidden = true;
+    if(structPvEl) structPvEl.hidden = true;
     toast("已清空结构化参数");
   });
   document.getElementById("sncStructPreviewBtn").addEventListener("click", function(){
@@ -14478,7 +14623,20 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     var st = currentStruct() || {kind: "generic", params: state.structParams};
     try{ structPreviewEl.textContent = structPack(text, st); }
     catch(err){ structPreviewEl.textContent = "预览失败：" + String(err && err.message || err); }
-    structPreviewEl.hidden = false;
+    if(structPvEl) structPvEl.hidden = false;
+    /* 面板自身有 max-height，预览在底部：不滚过去用户会以为没出现 */
+    var sp = document.getElementById("sncStructPanel");
+    if(sp) sp.scrollTop = sp.scrollHeight;
+  });
+  document.getElementById("sncStructCopy").addEventListener("click", function(){
+    var txt = structPreviewEl.textContent || "";
+    if(!txt.trim()){ toast("先点「预览最终提示词」"); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast("提示词已复制"); },
+        function(){ toast("复制失败，可手动选中文字"); });
+    } else {
+      toast("复制失败，可手动选中文字");
+    }
   });
 
   /* 点浮层外面关掉；Esc 先收浮层，再按一次才关编辑面板 */
@@ -15129,7 +15287,10 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       g.items.forEach(function(r){
         html += '<div class="snc-rec" data-rid="' + escWB(r.boardId + "|" + r.nodeId) + '">' +
           '<div class="snc-rec-th"><img src="' + r.src + '" alt="" loading="lazy" />' +
-            '<span class="snc-tag">' + (REC_KIND_LABEL[r.kind] || "图片") + "</span></div>" +
+            '<span class="snc-tag">' + (REC_KIND_LABEL[r.kind] || "图片") + "</span>" +
+            (r.size ? '<span class="snc-rec-size">' +
+              escWB(String(r.size).replace(/\s*[x×]\s*/i, "×")) + "</span>" : "") +
+          "</div>" +
           '<div class="snc-rec-b"><div class="snc-rec-n">' + escWB(r.label) + "</div>" +
             '<div class="snc-rec-m">' + escWB(r.boardName) + " · " + hhmm(r.at) +
               (r.cost != null ? " · ≈$" + (r.cost >= 0.01 ? r.cost.toFixed(3) : r.cost.toFixed(4)) : "") +
@@ -15861,6 +16022,7 @@ var v26Inp = {
   nav: "draw", brush: 24, undo: [], redo: [], drag: null,
   pending: null, cursor: null, hover: null,
   refs: [],
+  model: "",              // 本次局部重绘用哪个模型（默认取设置里的「局部」分流）
   viewW: 0, viewH: 0
 };
 window.SNC_V26_INPAINT = v26Inp;
@@ -16159,6 +16321,16 @@ function v26LoadImage(){
   im.onerror = function(){ v26El("sncInpEmpty").hidden = false; };
   im.src = src;
 }
+/* 局部重绘的模型下拉：默认 = 设置里的「局部」分流，其次才是这张图原来的模型。
+   换模型只影响这一次提交，不回写设置、不改卡片属性。 */
+function v26FillModel(prefer){
+  var sel = v26El("sncInpModel");
+  if(!sel) return;
+  var want = prefer || (MODEL.routes && MODEL.routes.inpaint) || "";
+  if(typeof fillImageSelect === "function") fillImageSelect(sel, want);
+  v26Inp.model = sel.value || "";
+  v26ResBuild(v26Inp.model);      // 分辨率档位要按所选模型的最长边重算
+}
 function v26OpenInpaint(n){
   if(!n || n.status !== "done"){ toast("等这张图生成完再局部重绘"); return; }
   var src = n.dataUrl || photoURL(n.photo);
@@ -16174,7 +16346,7 @@ function v26OpenInpaint(n){
   v26El("sncInp").hidden = false;
   v26El("sncInpPrompt").value = "";
   v26InpChipsSet("res", "0"); v26InpChipsSet("ratio", "auto");
-  v26ResBuild(n.modelOpt);
+  v26FillModel(n.modelOpt);       // 设置里的「局部」分流优先，没配就沿用这张图的模型
   v26InpChipsSet("mode", "select"); v26InpChipsSet("tool", "lasso");
   v26InpNavSet(); v26InpBrushInfo(); v26SyncRects();
   v26ApplyMode(); v26RenderRefs();
@@ -16484,10 +16656,13 @@ function v26SubmitInpaint(){
   var refs = (v26Inp.refs || []).slice(0, v26RefMax());
   var rects = v26CloneRects(v26Inp.rects).slice(0, 4);
   var marks = v26MarkTokens(rects);
+  var modelSel = v26El("sncInpModel");
+  var pickedModel = (modelSel && modelSel.value) || v26Inp.model || parent.modelOpt || "fast";
+  v26Inp.model = pickedModel;
   snapshot();
   var child = deriveCard(parent, {
     ratio: "auto", prompt: text, tag: "局部重绘",
-    w: parent.w, h: parent.h, model: parent.modelOpt, origin: "region"
+    w: parent.w, h: parent.h, model: pickedModel, origin: "region"
   });
   state.sel = new Set([child.id]);
   state.userPicked = child.id;
@@ -16511,7 +16686,7 @@ function v26SubmitInpaint(){
       refs: jobRefs,
       ratio: v26Inp.ratio === "auto" ? "auto" : v26Inp.ratio,
       res: wantLong || 2048,
-      model: parent.modelOpt || "fast",
+      model: pickedModel,
       postLongSide: wantLong,        // 成品再收口一次，保证尺寸就是所选档位
       struct: null
     });
@@ -16533,6 +16708,13 @@ function v26SubmitInpaint(){
   if(!root) return;
 
   v26El("sncInpX").addEventListener("click", v26CloseInpaint);
+  var inpModelSel = v26El("sncInpModel");
+  if(inpModelSel){
+    inpModelSel.addEventListener("change", function(){
+      v26Inp.model = this.value || "";
+      v26ResBuild(this.value);      // 模型换了，可选档位跟着换（越界的档位会自动退回原图）
+    });
+  }
   v26El("sncInpScrim").addEventListener("click", v26CloseInpaint);
   /* capture 阶段拦下 Esc：先取消画到一半的多边形，再按一次才关工作台 */
   document.addEventListener("keydown", function(e){
