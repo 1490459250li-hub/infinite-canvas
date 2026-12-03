@@ -279,38 +279,28 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
   letter-spacing:.02em; pointer-events:none; padding:0; border:0; background:none;
 }
 #snc .snc-node.is-sel{box-shadow:0 0 0 2px var(--accent);}
-/* v3.8.21 · 已标记：金色描边 + 柔和外发光 + 3.2s 呼吸，顶部一个小书签。
-   只加在一张张卡上，不动全画布 filter；关掉动效偏好时退化成静态描边。 */
-/* 标记的金光全部交给伪元素：选中态（橙色 2px）照旧由 .is-sel 的 box-shadow 画，
-   两者互不覆盖。呼吸只改 opacity，走合成层，不每帧重算盒阴影。 */
+/* v3.8.22 · 已标记：B 方案「静态金框」——图片边缘一圈 1px 实金线 + 极淡外晕，
+   顶部一个小金书签。纯静态，不做任何动画，不与画布/窗口的呼吸灯抢注意力。 */
+/* 金框全部交给伪元素：选中态（橙色 2px）由 .is-sel 的 box-shadow 画在外圈，
+   两者互不覆盖，选中+标记可同时成立（橙环在外、金线在内）。 */
 /* 关键：.snc-node 默认 content-visibility:auto，隐含 paint containment，
-   会把伪元素溢出的光晕整块裁掉（实测完全看不见）。标记卡取消这一条；
-   标记是人工挑过的少数卡，不走离屏跳过不影响整体。 */
+   会把伪元素溢出的微光裁掉。标记卡取消这一条；标记是人工挑过的少数卡，
+   不走离屏跳过不影响整体。 */
 #snc .snc-node.is-marked{
   content-visibility:visible;
   contain:layout style;
 }
 #snc .snc-node.is-marked::after{
-  content:""; position:absolute; inset:-5px; border-radius:17px;
+  content:""; position:absolute; inset:0; border-radius:12px;
   pointer-events:none;
-  border:1px solid rgba(214,180,120,.5);
-  box-shadow:0 0 30px 1px rgba(233,196,133,.42),
-             0 0 10px -2px rgba(233,196,133,.28),
-             inset 0 0 20px rgba(233,196,133,.12);
-  animation:sncMarkGlow 3s ease-in-out infinite;
+  box-shadow:inset 0 0 0 1px rgba(206,172,114,.85),
+             0 0 18px -8px rgba(206,172,114,.5);
 }
 #snc .snc-node.is-marked::before{
-  content:""; position:absolute; left:50%; top:-9px; transform:translateX(-50%);
-  width:30px; height:10px; border-radius:4px 4px 0 0; z-index:3; pointer-events:none;
-  background:linear-gradient(180deg, #f7e3bb, #d3b073);
-  box-shadow:0 0 18px rgba(240,205,142,.85), 0 1px 0 rgba(0,0,0,.35);
-}
-@keyframes sncMarkGlow{
-  0%,100%{ opacity:.55; }
-  50%    { opacity:.95; }
-}
-@media (prefers-reduced-motion: reduce){
-  #snc .snc-node.is-marked::after{ animation:none; opacity:.72; }
+  content:""; position:absolute; left:50%; top:-8px; transform:translateX(-50%);
+  width:28px; height:9px; border-radius:4px 4px 0 0; z-index:3; pointer-events:none;
+  background:linear-gradient(180deg, #f2ddb2, #c9a86a);
+  box-shadow:0 1px 0 rgba(0,0,0,.35);
 }
 #snc .snc-node.is-sel .snc-node-label{color:var(--accent);}
 #snc .snc-node-body{position:absolute; inset:0; overflow:hidden; border-radius:14px;}
@@ -3359,7 +3349,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <button type="button" data-act="enhance" title="调用模型按原构图重绘一遍，只强化质感与细节（1 次出图额度）：派生新卡，原图保留"><svg viewBox="0 0 24 24"><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle cx="12" cy="12" r="3.2"/></svg><span>增强</span></button>
     <button type="button" data-act="upscale" aria-haspopup="true" aria-expanded="false" title="按指定分辨率重绘一遍补细节：派生新卡，原图保留"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5"/><path d="M4 4l5 5M20 20l-5-5"/></svg><span>放大</span></button>
     <button type="button" data-act="history" title="看这张图的生成记录：每次用了什么修改方式、什么提示词、什么模型与尺寸"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.4v5l3.2 1.9"/></svg><span>记录</span></button>
-    <button type="button" data-act="mark" aria-pressed="false" title="标记这张图（M）：标记后卡片带金色呼吸光，记录里可以按「已标记」筛出来"><svg viewBox="0 0 24 24"><path d="M7 4h10v17l-5-3.4L7 21z"/></svg><span>标记</span></button>
+    <button type="button" data-act="mark" aria-pressed="false" title="标记这张图（M）：标记后卡片带一圈静态金框，记录里可以按「已标记」筛出来"><svg viewBox="0 0 24 24"><path d="M7 4h10v17l-5-3.4L7 21z"/></svg><span>标记</span></button>
     <button type="button" data-act="export" title="把这张图导出成 PNG 存到本机"><svg viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M5 20h14"/></svg><span>导出</span></button>
   </div>
 
@@ -3790,7 +3780,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </span>
             <div class="snc-about-id">
               <b>无限画布</b>
-              <span id="sncAboutVer">v3.8.21 · 静谧微光版 · 本地桥接</span>
+              <span id="sncAboutVer">v3.8.22 · 静谧微光版 · 本地桥接</span>
             </div>
           </div>
           <dl class="snc-about-list">

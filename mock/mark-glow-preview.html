@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>图片标记 · 光效候选</title>
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#121519; --raise:#1c2128; --line:#242a32; --line2:#313842;
+    --ink:#e9e7e2; --ink2:#b9b6b0; --muted:#8a8781; --faint:#6b6862;
+    --gold:#c9a86a; --gold2:#f0d8a8; --sel:#e0603a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:
+      radial-gradient(1000px 700px at 30% 0%, rgba(52,78,110,.18), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font:13px/1.6 "PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    padding:26px 28px 34px;
+  }
+  .grid-bg{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+  .wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;}
+  header{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px;}
+  h1{font-size:17px;margin:0;letter-spacing:.01em;font-weight:600;}
+  header p{margin:0;font-size:11.5px;color:var(--muted);}
+  .switches{display:flex;gap:14px;margin-left:auto;font-size:11px;color:var(--muted);}
+  .switches label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;}
+  .switches input{accent-color:#c9a86a;}
+  .hint{margin:8px 0 20px;font-size:11px;color:var(--faint);}
+  .hint b{color:var(--gold2);font-weight:500;}
+
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+  @media (max-width:980px){.opts{grid-template-columns:1fr;}}
+
+  .opt{
+    border:1px solid var(--line);border-radius:14px;background:rgba(18,21,25,.72);
+    overflow:hidden;transition:border-color .18s;
+  }
+  .opt:hover{border-color:var(--line2);}
+  .stage{
+    position:relative;height:250px;border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(420px 260px at 46% 36%, rgba(58,82,112,.22), transparent 66%),
+      #0d1014;
+    display:grid;place-items:center;
+  }
+  .stage .grain{
+    position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size:20px 20px;
+  }
+
+  /* 假照片 */
+  .card{
+    position:relative;width:292px;height:206px;border-radius:12px;overflow:visible;
+    cursor:pointer;
+  }
+  .card .ph{
+    position:absolute;inset:0;border-radius:12px;overflow:hidden;z-index:0;
+    background:
+      radial-gradient(130px 100px at 34% 30%, rgba(255,196,120,.9), transparent 70%),
+      linear-gradient(180deg,#1b2a3d 0%,#0e1620 58%,#131a22 100%);
+  }
+  .card .ph::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:42%;
+    background:repeating-linear-gradient(90deg, rgba(255,198,128,.26) 0 3px, transparent 3px 26px);
+  }
+  .card .lb{
+    position:absolute;left:0;top:-19px;font-size:10.5px;color:var(--muted);white-space:nowrap;
+  }
+  .card .sz{
+    position:absolute;right:8px;bottom:8px;padding:1px 5px;border-radius:3px;
+    background:rgba(10,12,15,.78);color:var(--ink2);font-size:9.5px;
+  }
+  .card.sel{box-shadow:0 0 0 2px var(--sel), 0 0 26px -8px rgba(224,96,58,.5);}
+
+  /* ---- A · 金色书签（当前） ---- */
+  .mA::after{
+    content:"";position:absolute;inset:-5px;border-radius:17px;pointer-events:none;
+    border:1px solid rgba(214,180,120,.5);
+    box-shadow:0 0 30px 1px rgba(233,196,133,.42),
+               0 0 10px -2px rgba(233,196,133,.28),
+               inset 0 0 20px rgba(233,196,133,.12);
+    animation:mGlow 3s ease-in-out infinite;
+  }
+  .mA::before{
+    content:"";position:absolute;z-index:3;left:50%;top:-9px;transform:translateX(-50%);
+    width:30px;height:10px;border-radius:4px 4px 0 0;
+    background:linear-gradient(180deg,#f7e3bb,#d3b073);
+    box-shadow:0 0 18px rgba(240,205,142,.85), 0 1px 0 rgba(0,0,0,.35);
+  }
+  @keyframes mGlow{0%,100%{opacity:.55}50%{opacity:.95}}
+
+  /* ---- B · 静态金框 ---- */
+  .mB .ph{border:1px solid rgba(206,172,114,.9);}
+  .mB::after{
+    content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+    box-shadow:0 0 0 1px rgba(206,172,114,.35), 0 0 18px -8px rgba(206,172,114,.5);
+  }
+  .mB::before{
+    content:"";position:absolute;left:50%;top:-9px;transform:translateX(-50%);
+    width:28px;height:9px;border-radius:4px 4px 0 0;
+    background:linear-gradient(180deg,#f2ddb2,#c9a86a);
+  }
+
+  /* ---- C · 角落聚光 ---- */
+  .mC .ph{border:1px solid rgba(210,178,120,.42);}
+  .mC::before{
+    content:"";position:absolute;z-index:2;inset:0;border-radius:12px;pointer-events:none;
+    background:radial-gradient(160px 130px at 0% 0%, rgba(240,208,150,.42), transparent 74%);
+    mix-blend-mode:screen;
+  }
+  .mC::after{
+    content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+    box-shadow:inset 0 0 46px -12px rgba(240,208,150,.5);
+  }
+
+  /* ---- D · 四角取景框 ---- */
+  .mD::before{
+    content:"";position:absolute;z-index:2;inset:6px;pointer-events:none;
+    background:
+      linear-gradient(#efd09a,#efd09a) left top/19px 2.5px no-repeat,
+      linear-gradient(#efd09a,#efd09a) left top/2.5px 19px no-repeat,
+      linear-gradient(#efd09a,#efd09a) right top/19px 2.5px no-repeat,
+      linear-gradient(#efd09a,#efd09a) right top/2.5px 19px no-repeat,
+      linear-gradient(#efd09a,#efd09a) left bottom/19px 2.5px no-repeat,
+      linear-gradient(#efd09a,#efd09a) left bottom/2.5px 19px no-repeat,
+      linear-gradient(#efd09a,#efd09a) right bottom/19px 2.5px no-repeat,
+      linear-gradient(#efd09a,#efd09a) right bottom/2.5px 19px no-repeat;
+    opacity:.95;
+  }
+  .mD::after{
+    content:"";position:absolute;inset:-2px;border-radius:14px;pointer-events:none;
+    box-shadow:0 0 22px -10px rgba(220,185,124,.55);
+  }
+
+  .meta{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;}
+  .meta .row{display:flex;align-items:center;gap:8px;}
+  .meta b{font-size:12px;font-weight:600;}
+  .meta .k{
+    width:18px;height:18px;border-radius:5px;display:grid;place-items:center;
+    background:var(--raise);border:1px solid var(--line2);font-size:10px;color:var(--gold2);
+  }
+  .meta p{margin:2px 0 0;font-size:11px;color:var(--muted);line-height:1.65;}
+  .meta .now{
+    font-size:9.5px;color:#17120a;background:var(--gold);
+    padding:1px 6px;border-radius:999px;font-style:normal;
+  }
+  .meta .best{font-size:9.5px;color:var(--muted);border:1px solid var(--line2);
+    padding:1px 6px;border-radius:999px;font-style:normal;}
+
+  footer{
+    margin-top:22px;padding-top:14px;border-top:1px solid var(--line);
+    font-size:11.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;
+  }
+  footer b{color:var(--ink2);font-weight:500;}
+  footer .tag{
+    border:1px solid var(--line2);border-radius:999px;padding:1px 8px;font-size:10.5px;color:var(--faint);
+  }
+
+  /* 窗口呼吸灯模拟：只画四边，和卡片光区分开 */
+  .breath-lamp{
+    position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity .3s;
+  }
+  .breath-lamp.on{opacity:1;animation:wBreath 4.2s ease-in-out infinite;}
+  .breath-lamp::before{
+    content:"";position:absolute;inset:0;
+    box-shadow:inset 0 0 72px rgba(224,96,58,.16),
+               inset 0 0 18px rgba(224,96,58,.1);
+  }
+  @keyframes wBreath{0%,100%{opacity:.5}50%{opacity:.86}}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="breath-lamp on" id="lamp"></div>
+
+<div class="wrap">
+  <header>
+    <h1>图片标记 · 光效候选</h1>
+    <p>只作用于<b style="color:var(--gold2);font-weight:500">被标记的那张图</b>；画布窗口呼吸灯是另一套，互不影响。</p>
+    <div class="switches">
+      <label><input type="checkbox" id="swBreath" checked> 模拟窗口呼吸灯</label>
+      <label><input type="checkbox" id="swSel"> 全部显示选中态</label>
+    </div>
+  </header>
+
+  <p class="hint">点任意一张卡片可切换「选中」，看标记光和橙色选中框叠在一起的效果。当前线上是 <b>A</b>。</p>
+
+  <div class="opts">
+    <section class="opt">
+      <div class="stage"><div class="grain"></div>
+        <div class="card mA" data-card>
+          <span class="lb">图3 · 主视觉</span>
+          <div class="ph"></div>
+          <span class="sz">2048×2048</span>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="row"><span class="k">A</span><b>金色书签</b><i class="now">当前已落位</i></div>
+        <p>1px 金边 + 柔和外发光 + 3 秒呼吸，顶部一个小书签。存在感最强，一眼能看出"挑过的"；呼吸会跟窗口呼吸灯同时动。</p>
+      </div>
+    </section>
+
+    <section class="opt">
+      <div class="stage"><div class="grain"></div>
+        <div class="card mB" data-card>
+          <span class="lb">图3 · 主视觉</span>
+          <div class="ph"></div>
+          <span class="sz">2048×2048</span>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="row"><span class="k">B</span><b>静态金框</b><i class="best">最克制</i></div>
+        <p>金色实边 + 很淡的外光，完全不动画。标记多的时候画面最安静，不会和窗口呼吸灯抢注意力。</p>
+      </div>
+    </section>
+
+    <section class="opt">
+      <div class="stage"><div class="grain"></div>
+        <div class="card mC" data-card>
+          <span class="lb">图3 · 主视觉</span>
+          <div class="ph"></div>
+          <span class="sz">2048×2048</span>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="row"><span class="k">C</span><b>角落聚光</b><i class="best">最像照片</i></div>
+        <p>左上角一团暖光打在画面上，配极细金边。不像"框"，更像被灯照到；缺点是远看不如边框清楚。</p>
+      </div>
+    </section>
+
+    <section class="opt">
+      <div class="stage"><div class="grain"></div>
+        <div class="card mD" data-card>
+          <span class="lb">图3 · 主视觉</span>
+          <div class="ph"></div>
+          <span class="sz">2048×2048</span>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="row"><span class="k">D</span><b>四角取景框</b><i class="best">最不挡图</i></div>
+        <p>四个角各一个金色 L 形角标，中间完全不遮。像"入选/取景"，适合图片本身很重要、不想被边框压住的场景。</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>回一个字母即可，我按那个改；也可以组合，比如 <b>A 的光 + D 的角标</b>。</span>
+    <span class="tag">改为静态：动画去掉，其余不变</span>
+    <span class="tag">改强度：光晕更淡/更亮</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var lamp = document.getElementById("lamp");
+  document.getElementById("swBreath").addEventListener("change", function(){
+    lamp.classList.toggle("on", this.checked);
+  });
+  var all = document.getElementById("swSel");
+  var cards = Array.prototype.slice.call(document.querySelectorAll("[data-card]"));
+  all.addEventListener("change", function(){
+    cards.forEach(function(c){ c.classList.toggle("sel", all.checked); });
+  });
+  cards.forEach(function(c){
+    c.addEventListener("click", function(e){
+      e.stopPropagation();
+      if(all.checked) return;
+      c.classList.toggle("sel");
+    });
+  });
+})();
+</script>
+</body>
+</html>
