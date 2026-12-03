@@ -194,6 +194,7 @@ def main():
                   effortLabel: document.getElementById("sncAgEffort").selectedOptions[0].text};
         }""")
         print("params:", json.dumps(params, ensure_ascii=False))
+        pg.screenshot(path=str(SHOTS / "panel-clean.png"))
 
         # 1.2 v3.8.24 挂图：文件选择器 → 角标 → 发给模型
         ref = ROOT / "mock" / "shots23" / "ref.png"
