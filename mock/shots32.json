@@ -1,0 +1,59 @@
+{
+  "checks": [
+    {
+      "name": "run_esrgan 返回 ok",
+      "ok": true,
+      "detail": "880x880"
+    },
+    {
+      "name": "画布 A 对话 2 条",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "A 历史落盘（1 个 key）",
+      "ok": true,
+      "detail": "['snc.agent.hist.v1.b-mxm0ktxl-z43gu']"
+    },
+    {
+      "name": "切到 B 线程空",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "此时仍只有 A 一个 key",
+      "ok": true,
+      "detail": "['snc.agent.hist.v1.b-mxm0ktxl-z43gu']"
+    },
+    {
+      "name": "画布 B 对话 2 条",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "A/B 各一个 key",
+      "ok": true,
+      "detail": "['snc.agent.hist.v1.b-mxm0ktxl-z43gu', 'snc.agent.hist.v1.b-mxm0kwns-isc24']"
+    },
+    {
+      "name": "切回 A 历史恢复",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "删 B 后只剩 A 一个 key",
+      "ok": true,
+      "detail": "['snc.agent.hist.v1.b-mxm0ktxl-z43gu']"
+    },
+    {
+      "name": "放大菜单有 2 个本地超分按钮",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "无页面错误",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

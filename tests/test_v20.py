@@ -298,10 +298,10 @@ with sync_playwright() as p:
     _vm = re.search(r"v\d+\.\d+", about["text"])
     check("关于页写有 vX.Y 版本号", bool(_vm), _vm and _vm.group(0))
     check("关于页写上内置技能条数", "21 条" in about["text"], about["text"][:80])
-    check("关于页有用户协议入口", about["eulaBtn"], about)
+    check("关于页有开源许可入口", about["eulaBtn"], about)
     page.screenshot(path=os.path.join(SHOT_DIR, "v20-关于页.png"))
 
-    # ========== EULA 用户协议 ==========
+    # ========== 开源许可与声明（v3.12.12 起 MIT） ==========
     page.click('#sncEulaOpen')
     page.wait_for_timeout(400)
     eula = page.evaluate("""() => {
@@ -309,19 +309,19 @@ with sync_playwright() as p:
         const b = document.getElementById('sncEulaBody');
         return {open: d && !d.hidden, text: b ? b.textContent : ''};
     }""")
-    check("点「查看协议」弹出 EULA 对话框", eula["open"] and "逆向工程" in eula["text"], eula["text"][:60])
-    check("EULA 含禁止逆向条款", "逆向工程" in eula["text"] and "反编译" in eula["text"], "")
-    check("EULA 含授权范围条款", "非独占" in eula["text"] and "不可转让" in eula["text"], "")
-    page.screenshot(path=os.path.join(SHOT_DIR, "v20-EULA.png"))
+    check("点「开源许可与声明」弹出对话框", eula["open"] and "MIT" in eula["text"], eula["text"][:60])
+    check("声明含 MIT 许可要点", "修改" in eula["text"] and "分发" in eula["text"] and "许可" in eula["text"], "")
+    check("不再含禁止逆向/不可转让等禁令", "逆向工程" not in eula["text"] and "不可转让" not in eula["text"], "")
+    page.screenshot(path=os.path.join(SHOT_DIR, "v20-开源许可.png"))
     page.click('#sncEulaAgree')
     page.wait_for_timeout(400)
     eula_closed = page.evaluate("() => document.getElementById('sncEulaDlg').hidden")
-    check("点「同意」后关闭对话框", eula_closed, eula_closed)
+    check("点「我已了解」后关闭对话框", eula_closed, eula_closed)
 
     check("主流程全程无 JS 报错", not errs, errs)
     ctx.close()
 
-    # ========== 首次启动弹 EULA ==========
+    # ========== 首次启动弹开源许可与声明 ==========
     ctx2 = br.new_context(viewport={"width": 1200, "height": 800})
     page2 = ctx2.new_page()
     eula_errs = []
@@ -334,16 +334,16 @@ with sync_playwright() as p:
         const d = document.getElementById('sncEulaDlg');
         return {open: d && !d.hidden, agreed: localStorage.getItem('snc.eula.v1')};
     }""")
-    check("首次启动（无同意记录）弹出 EULA", first_run["open"], first_run)
+    check("首次启动（无同意记录）弹出声明", first_run["open"], first_run)
     page2.click('#sncEulaAgree')
     page2.wait_for_timeout(300)
     agreed_val = page2.evaluate("() => localStorage.getItem('snc.eula.v1')")
-    check("同意后写入本地记录", agreed_val == "1", agreed_val)
+    check("了解后写入本地记录", agreed_val == "1", agreed_val)
     page2.reload()
     page2.wait_for_timeout(1800)
     second_run = page2.evaluate("() => document.getElementById('sncEulaDlg').hidden")
-    check("已同意后刷新不再弹 EULA", second_run, second_run)
-    check("EULA 流程无 JS 报错", not eula_errs, eula_errs)
+    check("已了解后刷新不再弹", second_run, second_run)
+    check("声明流程无 JS 报错", not eula_errs, eula_errs)
     ctx2.close()
 
     br.close()

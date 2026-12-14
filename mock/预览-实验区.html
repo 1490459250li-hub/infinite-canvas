@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>预览 · 实验区（节点工作流）在无限画布里的样子</title>
+<style>
+/* ============ 主题：沿用主程序的暖灰 + 橙（warm） ============ */
+:root{
+  --paper:#0d0e10; --panel:#141619; --card:#1a1d21; --raise:#1f2329;
+  --hover:#242830; --line:#262b32; --line2:#2e333a; --line3:#3a4149;
+  --ink:#e9e7e2; --ink2:#c9c5bd; --ink3:#a8a49c; --muted:#8f8c85; --faint:#6f6b64;
+  --accent:#e0603a; --accent-soft:rgba(224,96,58,.16);
+  --accent-line:rgba(224,96,58,.34); --accent-wash:rgba(224,96,58,.08);
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 18px 40px -20px rgba(0,0,0,.9);
+}
+/* 另外两套皮肤：色值照抄主程序的 [data-theme="dark"] / [data-theme="light"]，
+   实验区不自己发明配色，跟着主程序换就直接换 root 变量。 */
+html[data-theme="dark"]{
+  --paper:#0b0b0d; --panel:#131316; --card:#16161a; --raise:#1c1c21;
+  --hover:#232329; --line:#242429; --line2:#2b2b33; --line3:#3a3a44;
+  --ink:#f0f0f3; --ink2:#c4c4cc; --ink3:#9c9ca6; --muted:#85858f; --faint:#6a6a74;
+  --accent:#4d6bfe; --accent-soft:rgba(77,107,254,.16);
+  --accent-line:rgba(77,107,254,.34); --accent-wash:rgba(77,107,254,.10);
+}
+html[data-theme="light"]{
+  --paper:#f7f6f3; --panel:#fdfcfa; --card:#ffffff; --raise:#f3f1ec;
+  --hover:#eae7e0; --line:#e7e4dd; --line2:#d9d5cc; --line3:#c7c2b7;
+  --ink:#1c1c22; --ink2:#3c3c45; --ink3:#55555f; --muted:#72727c; --faint:#8a8a94;
+  --accent:#4d6bfe; --accent-soft:rgba(77,107,254,.12);
+  --accent-line:rgba(77,107,254,.30); --accent-wash:rgba(77,107,254,.07);
+  --shadow:0 1px 2px rgba(30,30,40,.10), 0 18px 40px -20px rgba(30,30,40,.26);
+}
+*{box-sizing:border-box; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.14) transparent;}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+*::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);
+  font-family:ui-sans-serif,system-ui,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit}
+
+/* ============ 1. 主程序外壳（模拟现有软件） ============ */
+.shell{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper)}
+.topbar{height:44px;flex:0 0 44px;display:flex;align-items:center;gap:10px;padding:0 12px;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:500}
+.mark{width:20px;height:20px;border-radius:6px;background:var(--accent-soft);
+  border:1px solid var(--accent-line);display:grid;place-items:center;color:var(--accent);font-size:12px}
+.state{font-size:12px;color:var(--muted);padding:2px 8px;border:1px solid var(--line2);border-radius:99px}
+.spacer{flex:1}
+.tbtn{height:26px;padding:0 9px;border-radius:7px;border:1px solid var(--line2);
+  color:var(--ink3);font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.tbtn:hover{background:var(--hover);color:var(--ink)}
+
+.body{flex:1;display:flex;min-height:0}
+/* 左侧工具轨（现有软件的 snc-rail） */
+.rail{width:48px;flex:0 0 48px;background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0}
+.rail-btn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ink3);
+  border:1px solid transparent;position:relative}
+.rail-btn:hover{background:var(--hover);color:var(--ink)}
+.rail-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;
+  stroke-linecap:round;stroke-linejoin:round}
+.rail-sep{width:20px;height:1px;background:var(--line2);margin:4px 0}
+.rail-lab{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 0 16px;cursor:pointer}
+.rail-lab .ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
+  border:1px solid var(--accent-line);background:var(--accent-wash);color:var(--accent)}
+.rail-lab .ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;
+  stroke-linecap:round;stroke-linejoin:round}
+.rail-lab .txt{font-size:11px;color:var(--accent);letter-spacing:.5px;line-height:1.2}
+.rail-lab:hover .ico{background:var(--accent-soft)}
+
+/* 主画布 */
+.stage{flex:1;position:relative;overflow:hidden;
+  background-color:var(--paper);
+  background-image:radial-gradient(circle, var(--line) 1px, transparent 1px);
+  background-size:22px 22px}
+.mockcard{position:absolute;width:196px;border-radius:10px;background:var(--card);
+  border:1px solid var(--line2);box-shadow:var(--shadow);overflow:hidden}
+.mockcard .ph{height:104px;background:var(--raise);display:grid;place-items:center;
+  color:var(--faint);font-size:12px;border-bottom:1px solid var(--line)}
+.mockcard .cap{padding:7px 10px;font-size:12px;color:var(--ink3);display:flex;justify-content:space-between}
+.mockcard .cap b{color:var(--ink2);font-weight:500}
+.mocklabel{position:absolute;font-size:12px;color:var(--faint)}
+.zoomer{position:absolute;left:14px;bottom:12px;display:flex;align-items:center;gap:4px;
+  background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:4px 6px}
+.zoomer span{font-size:12px;color:var(--ink3);min-width:40px;text-align:center}
+/* 助手面板 */
+.agent{width:360px;flex:0 0 360px;background:var(--panel);border-left:1px solid var(--line);
+  display:flex;flex-direction:column}
+.agent-hd{height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;
+  border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.agent-body{flex:1;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.bubble{max-width:86%;padding:8px 11px;border-radius:12px;font-size:13px;line-height:1.6}
+.bubble.me{align-self:flex-end;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--ink)}
+.bubble.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line2);color:var(--ink2)}
+.agent-in{margin:12px;padding:9px 11px;border-radius:14px;border:1px solid var(--line2);
+  background:var(--card);color:var(--faint);font-size:13px}
+
+/* ============ 2. 实验区（覆盖层） ============ */
+.lab{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper);
+  z-index:40;transform-origin:center}
+.lab[hidden]{display:none}
+.lab.enter{animation:labIn .18s ease-out}
+@keyframes labIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.lab-top{height:44px;flex:0 0 44px;display:flex;align-items:center;gap:10px;padding:0 12px;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+.back{height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--line2);color:var(--ink3);font-size:12px}
+.back:hover{background:var(--hover);color:var(--ink)}
+.lab-brand{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink)}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;color:var(--accent);
+  border:1px solid var(--accent-line);background:var(--accent-wash);letter-spacing:.5px}
+.boardname{font-size:12px;color:var(--muted);padding-left:10px;border-left:1px solid var(--line2)}
+.stat{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.lab-body{flex:1;display:flex;min-height:0}
+
+/* 左：节点库（默认展开，可折叠） */
+.lib{width:236px;flex:0 0 236px;background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;transition:width .16s ease, flex-basis .16s ease}
+/* 折叠后留一条 36px 的窄条，折叠按钮自己还在——否则按钮被一起收掉就展不开了 */
+.lib.fold{width:36px;flex-basis:36px;overflow:hidden}
+.lib.fold .lib-search,.lib.fold .lib-list{display:none}
+.lib.fold .lib-hd{padding:0;justify-content:center}
+.lib.fold .lib-hd > span{display:none}
+.lib-hd{height:36px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 10px 0 14px;font-size:12px;color:var(--ink3);border-bottom:1px solid var(--line)}
+.icon-btn{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.icon-btn:hover{background:var(--hover);color:var(--ink)}
+.lib-search{padding:9px 10px}
+.lib-search input{width:100%;height:28px;border-radius:8px;background:var(--card);
+  border:1px solid var(--line2);color:var(--ink);padding:0 9px;font-size:12px;outline:none}
+.lib-search input:focus{border-color:var(--line3)}
+.lib-list{flex:1;overflow:auto;padding:0 8px 12px}
+.grp{margin-bottom:2px}
+.grp-hd{display:flex;align-items:center;justify-content:space-between;padding:7px 6px;
+  font-size:12px;color:var(--ink3);border-radius:6px;cursor:pointer}
+.grp-hd:hover{background:var(--hover)}
+.grp-hd em{font-style:normal;color:var(--faint);font-size:11px}
+.grp.collapsed .grp-items{display:none}
+.grp-items{display:flex;flex-wrap:wrap;gap:5px;padding:2px 6px 8px}
+.chip{font-size:12px;padding:4px 8px;border-radius:7px;background:var(--card);
+  border:1px solid var(--line2);color:var(--ink2);cursor:grab}
+.chip:hover{border-color:var(--line3);background:var(--raise);color:var(--ink)}
+
+/* 中：画布 */
+.canvas{flex:1;position:relative;overflow:hidden;background-color:var(--paper);
+  background-image:radial-gradient(circle, var(--line) 1px, transparent 1px);background-size:22px 22px}
+.viewport{position:absolute;inset:0;overflow:hidden}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.links path{pointer-events:stroke;cursor:pointer}
+.preview{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.box{position:absolute;display:none;border:1px solid var(--accent);background:var(--accent-wash);
+  pointer-events:none;border-radius:2px}
+
+/* 节点 */
+.node{position:absolute;width:252px;background:var(--card);border:1px solid var(--line2);
+  border-radius:10px;box-shadow:var(--shadow);overflow:visible}
+.node.sel{border-color:var(--accent);box-shadow:var(--shadow),0 0 0 1px var(--accent-line)}
+.node-hd{height:34px;display:flex;align-items:center;gap:7px;padding:0 6px 0 10px;
+  border-bottom:1px solid var(--line);cursor:grab}
+.node-hd:active{cursor:grabbing}
+.node-ic{width:16px;height:16px;border-radius:4px;background:var(--accent-wash);
+  border:1px solid var(--accent-line);display:grid;place-items:center;color:var(--accent);font-size:9px}
+.node-ti{flex:1;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node-bd{font-size:10px;color:var(--faint);border:1px solid var(--line2);border-radius:99px;padding:0 6px}
+.node-fd{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:var(--muted);font-size:11px}
+.node-fd:hover{background:var(--hover);color:var(--ink)}
+.node.collapsed .node-body{display:none}
+.node-body{padding:10px;display:flex;flex-direction:column;gap:9px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f-lb{font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+.f-lb b{color:var(--ink2);font-weight:400}
+.f textarea,.f input[type=text],.f select{width:100%;background:var(--paper);border:1px solid var(--line2);
+  border-radius:7px;color:var(--ink);font-size:12px;padding:5px 7px;outline:none}
+.f textarea{resize:vertical;min-height:44px;line-height:1.5}
+.f textarea:focus,.f input:focus,.f select:focus{border-color:var(--line3)}
+.f select{appearance:none;background-image:none;cursor:pointer}
+.seg{display:flex;gap:4px}
+.seg button{flex:1;height:24px;border-radius:6px;border:1px solid var(--line2);
+  color:var(--ink3);font-size:11.5px;background:var(--paper)}
+.seg button.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.pill{height:23px;padding:0 8px;border-radius:6px;border:1px solid var(--line2);
+  color:var(--ink3);font-size:11.5px;background:var(--paper)}
+.pill.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.rng{width:100%;accent-color:var(--accent);height:16px}
+.io{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);
+  padding-top:2px;border-top:1px dashed var(--line)}
+.gen{height:30px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent-line);
+  color:var(--accent);font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px}
+.gen:hover{background:rgba(224,96,58,.24)}
+.gen .dm{font-size:10px;padding:1px 5px;border-radius:99px;background:rgba(224,96,58,.22);color:var(--accent)}
+.port{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;
+  background:var(--paper);border:1.5px solid var(--line3);margin-top:-5px;cursor:crosshair}
+.port:hover{border-color:var(--accent);background:var(--accent-wash)}
+.port.in{left:-5px}
+.port.out{right:-5px}
+.hint{font-size:11px;color:var(--faint);line-height:1.5}
+
+/* 分组 */
+.gbox{position:absolute;border:1px dashed var(--accent-line);border-radius:14px;
+  background:var(--accent-wash)}
+.gbox.sel{border-color:var(--accent);background:rgba(224,96,58,.12)}
+.glabel{position:absolute;top:-11px;left:14px;font-size:11px;padding:1px 8px;border-radius:99px;
+  background:var(--panel);border:1px solid var(--accent-line);color:var(--accent);cursor:pointer}
+
+/* 中下：缩放条 + 分组条 */
+.dock{position:absolute;left:14px;bottom:12px;display:flex;align-items:center;gap:4px;
+  background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:4px 6px}
+.dock span{font-size:12px;color:var(--ink3);min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+.dock .icon-btn{width:22px;height:22px}
+.gbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;
+  background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:5px 7px;box-shadow:var(--shadow)}
+.gbar input{width:110px;height:24px;border-radius:6px;background:var(--card);border:1px solid var(--line2);
+  color:var(--ink);font-size:12px;padding:0 7px;outline:none}
+.sm{height:24px;padding:0 9px;border-radius:6px;border:1px solid var(--line2);color:var(--ink3);font-size:11.5px}
+.sm:hover{background:var(--hover);color:var(--ink)}
+
+/* 右：属性 */
+.insp{width:248px;flex:0 0 248px;background:var(--panel);border-left:1px solid var(--line);
+  display:flex;flex-direction:column}
+.insp-bd{flex:1;overflow:auto;padding:12px 14px}
+.insp-empty{height:100%;display:grid;place-items:center;text-align:center;color:var(--faint);font-size:12px;line-height:1.8}
+.insp-ti{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);margin-bottom:12px}
+.sect{font-size:11px;color:var(--muted);margin:16px 0 7px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:var(--ink3)}
+.row b{color:var(--ink2);font-weight:400;font-variant-numeric:tabular-nums}
+.json{margin:0;font-size:11px;line-height:1.55;color:var(--ink3);background:var(--paper);
+  border:1px solid var(--line2);border-radius:8px;padding:8px;overflow:auto;max-height:190px;
+  font-family:ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+/* 分层 SVG 节点的预览与图层开关 */
+.svgwrap{background:var(--paper);border:1px solid var(--line2);border-radius:8px;padding:4px;overflow:hidden}
+.svgdoc{display:block;width:100%;height:auto}
+.layers{display:flex;flex-direction:column;gap:3px}
+.lrow{display:flex;align-items:center;gap:6px;height:22px;padding:0 7px;border-radius:6px;
+  border:1px solid var(--line2);background:var(--paper);color:var(--faint);font-size:11.5px;text-align:left}
+.lrow .ld{width:6px;height:6px;border-radius:50%;background:var(--line3);flex:0 0 6px}
+.lrow.on{color:var(--ink2);border-color:var(--line3)}
+.lrow.on .ld{background:var(--accent)}
+.lrow:hover{background:var(--raise)}
+/* 右栏页签：属性 / 任务 */
+.insp-tabs{height:36px;flex:0 0 36px;display:flex;align-items:center;gap:2px;padding:0 8px;
+  border-bottom:1px solid var(--line)}
+.itab{height:26px;padding:0 9px;border-radius:7px;font-size:12px;color:var(--muted);
+  display:inline-flex;align-items:center;gap:5px}
+.itab em{font-style:normal;font-size:10.5px;padding:0 5px;border-radius:99px;
+  background:var(--raise);color:var(--ink3);font-variant-numeric:tabular-nums}
+.itab.on{background:var(--raise);color:var(--ink)}
+.itab.on em{background:var(--accent-soft);color:var(--accent)}
+.task{display:flex;gap:9px;padding:9px;border:1px solid var(--line2);border-radius:9px;
+  margin-bottom:8px;background:var(--card);cursor:pointer}
+.task:hover{border-color:var(--line3);background:var(--raise)}
+.task .th{width:42px;height:42px;border-radius:7px;background:var(--raise);border:1px solid var(--line2);
+  display:grid;place-items:center;font-size:10px;color:var(--faint);flex:0 0 42px}
+.task .mt{min-width:0;flex:1}
+.task .tn{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task .tm{font-size:11px;color:var(--faint);margin-top:2px;font-variant-numeric:tabular-nums}
+.task .ts{font-size:11px;color:var(--accent);margin-top:4px}
+
+/* 浮层：右键菜单 / 命令面板 / 提示 */
+.ctx{position:fixed;z-index:80;min-width:168px;background:var(--panel);border:1px solid var(--line3);
+  border-radius:10px;padding:4px;box-shadow:var(--shadow)}
+.ctx-item{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:6px 9px;border-radius:6px;font-size:12px;color:var(--ink2);cursor:pointer}
+.ctx-item:hover{background:var(--hover);color:var(--ink)}
+.ctx-item span{color:var(--faint);font-size:11px}
+.ctx-sep{height:1px;background:var(--line2);margin:4px 6px}
+.palette{position:fixed;z-index:90;left:50%;top:22%;transform:translateX(-50%);width:420px;
+  background:var(--panel);border:1px solid var(--line3);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.palette input{width:100%;height:38px;border:0;border-bottom:1px solid var(--line);
+  background:transparent;color:var(--ink);padding:0 13px;font-size:13px;outline:none}
+.plist{max-height:264px;overflow:auto;padding:5px}
+.pitem{display:flex;justify-content:space-between;padding:7px 9px;border-radius:7px;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.pitem .cat{color:var(--faint);font-size:11px}
+.pitem.hl,.pitem:hover{background:var(--hover);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(8px);
+  background:var(--raise);border:1px solid var(--line3);color:var(--ink);font-size:12.5px;
+  padding:8px 14px;border-radius:99px;box-shadow:var(--shadow);opacity:0;pointer-events:none;
+  transition:opacity .16s,transform .16s;z-index:95}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.empty p{margin:0;font-size:12.5px;color:var(--faint);background:var(--panel);
+  border:1px dashed var(--line2);border-radius:12px;padding:12px 18px}
+.labnote{height:26px;flex:0 0 26px;display:flex;align-items:center;gap:8px;padding:0 14px;
+  background:var(--accent-wash);border-top:1px solid var(--accent-line);font-size:11.5px;color:var(--accent)}
+/* hidden 属性必须先于 display 生效：.empty/.gbar 用了 display:grid/flex，
+   不写这条的话 hidden 会被自己的 display 盖掉，空态提示会压在节点上。 */
+.empty[hidden],.gbar[hidden],.ctx[hidden],.palette[hidden],
+.insp-empty[hidden],.insp-bd[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ============ 主程序顶栏 ============ -->
+  <div class="topbar">
+    <div class="brand"><span class="mark">∞</span>无限画布</div>
+    <span class="state">已保存</span>
+    <div class="spacer"></div>
+    <button class="tbtn">整理画布</button>
+    <button class="tbtn">小地图</button>
+    <button class="tbtn">图层</button>
+    <button class="tbtn">导出</button>
+  </div>
+
+  <div class="body">
+    <!-- 左侧工具轨 -->
+    <div class="rail">
+      <button class="rail-btn" title="助手">
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M18.5 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>
+      </button>
+      <div class="rail-sep"></div>
+      <button class="rail-btn" title="选择 (V)">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10.4 19z"/></svg>
+      </button>
+      <button class="rail-btn" title="抓手 (H)">
+        <svg viewBox="0 0 24 24"><path d="M9 11V6.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V12m0-1a1.5 1.5 0 013 0v5a5 5 0 01-5 5h-2a5 5 0 01-5-5v-3l-1.2-2.2a1.4 1.4 0 012.3-1.5L9 12"/></svg>
+      </button>
+      <div class="rail-sep"></div>
+      <button class="rail-btn" title="导入图片">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.8-4.6L13 16l2.6-2.2 3.9 3.2"/></svg>
+      </button>
+      <button class="rail-btn" title="撤销 (Ctrl+Z)">
+        <svg viewBox="0 0 24 24"><path d="M9 8H5v4"/><path d="M5.4 11.6A7 7 0 1111 19"/></svg>
+      </button>
+
+      <!-- ★ 本次要加的东西 -->
+      <div class="rail-lab" id="btn-lab" title="实验：节点工作流">
+        <span class="ico">
+          <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-4.6 8.2A2 2 0 007.2 19h9.6a2 2 0 001.8-2.8L14 8V3"/><path d="M7.5 14h9"/></svg>
+        </span>
+        <span class="txt">实验</span>
+      </div>
+    </div>
+
+    <!-- 主画布 -->
+    <div class="stage">
+      <div class="mockcard" style="left:56px;top:52px">
+        <div class="ph">参考图 · 场地现状</div>
+        <div class="cap"><b>参考图 01</b><span>1280×720</span></div>
+      </div>
+      <div class="mockcard" style="left:300px;top:150px">
+        <div class="ph">生成结果</div>
+        <div class="cap"><b>效果图 02</b><span>2048×2048</span></div>
+      </div>
+      <div class="mockcard" style="left:56px;top:208px">
+        <div class="ph">参考图 · 材质</div>
+        <div class="cap"><b>参考图 03</b><span>1024×1024</span></div>
+      </div>
+      <div class="mocklabel" style="left:56px;top:30px">你现在的画布长这样（点左下角「实验」看下一步）</div>
+      <div class="zoomer"><button class="icon-btn">−</button><span>100%</span><button class="icon-btn">+</button><button class="icon-btn" style="width:auto;padding:0 7px;font-size:12px">适应</button></div>
+    </div>
+
+    <!-- 助手 -->
+    <div class="agent">
+      <div class="agent-hd">助手 · 当前画布</div>
+      <div class="agent-body">
+        <div class="bubble me">把这张实景图做成黄昏氛围，保留建筑轮廓。</div>
+        <div class="bubble ai">好的，我会用「景观精细渲染」，保护结构与视角，只改时刻与光照。</div>
+        <div class="bubble ai" style="opacity:.75">想看看这套步骤长什么样？点左下角「实验」。</div>
+      </div>
+      <div class="agent-in">说点什么，或选中一张图让我改…</div>
+    </div>
+  </div>
+
+  <!-- ============ 实验区（覆盖层） ============ -->
+  <div class="lab" id="lab" hidden>
+    <div class="lab-top">
+      <button class="back" id="btn-back">← 返回画布</button>
+      <div class="lab-brand"><span class="tag">实验</span><b style="font-weight:500">节点工作流</b></div>
+      <div class="boardname" id="board-name">未命名画布</div>
+      <div class="spacer"></div>
+      <div class="stat" id="stat">0 节点 · 0 连线</div>
+      <button class="tbtn" id="btn-undo" disabled>撤销</button>
+      <button class="tbtn" id="btn-redo" disabled>重做</button>
+      <button class="tbtn" id="btn-fit">适应</button>
+      <button class="tbtn" id="btn-theme" title="跟随主程序皮肤：暖灰 / 冷灰 / 米白">暖灰</button>
+    </div>
+
+    <div class="lab-body">
+      <aside class="lib" id="lib">
+        <div class="lib-hd"><span>节点库</span><button class="icon-btn" id="btn-fold" title="折叠节点库">⟨</button></div>
+        <div class="lib-search"><input id="node-search" placeholder="搜索工具，如「修复」「放大」"></div>
+        <div class="lib-list" id="lib-list"></div>
+      </aside>
+
+      <div class="canvas" id="canvas">
+        <div class="viewport" id="viewport">
+          <div class="world" id="world"><svg class="links" id="links"></svg><svg class="preview" id="preview"></svg></div>
+          <div class="box" id="box"></div>
+          <div class="empty" id="empty"><p>双击画布添加节点 · 右键导入示例工作流</p></div>
+        </div>
+        <div class="gbar" id="gbar" hidden>
+          <input id="gname" maxlength="20" value="组 1">
+          <button class="sm" id="btn-ungroup">取消分组</button>
+        </div>
+        <div class="dock">
+          <button class="icon-btn" id="btn-zo">−</button><span id="zoomv">100%</span>
+          <button class="icon-btn" id="btn-zi">+</button>
+          <button class="icon-btn" id="btn-zf" style="width:auto;padding:0 7px;font-size:12px">适应</button>
+        </div>
+      </div>
+
+      <aside class="insp">
+        <div class="insp-tabs">
+          <button class="itab on" data-tab="prop">属性</button>
+          <button class="itab" data-tab="task">任务 <em id="task-n">0</em></button>
+        </div>
+        <div class="insp-bd" id="insp"></div>
+        <div class="insp-bd" id="tasks" hidden>
+          <div class="insp-empty" id="tasks-empty">还没有任务<br>在节点上点「生成」试试</div>
+          <div id="tasks-list"></div>
+        </div>
+      </aside>
+    </div>
+    <div class="labnote">实验功能 · 参数与图层都存在本机 · 点「生成」只记录任务，还不会真的调用模型</div>
+  </div>
+</div>
+
+<div class="ctx" id="ctx" hidden></div>
+<div class="palette" id="palette" hidden>
+  <input id="pal-input" placeholder="输入工具名称，回车添加…">
+  <div class="plist" id="pal-list"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 数据：38 个工具 + 参数表 ================= */
+var LIB = {
+  '图像生成': ['图像生成'],
+  '图层': ['拆图层', '分层 SVG'],
+  '室外': ['建筑精细渲染','建筑灵感渲染','建筑视角转换','建筑平面图','景观精细渲染','景观植物设计','景观平面设计','景观灵感渲染','城市精细渲染','城市平面转鸟瞰'],
+  '室内': ['室内精细渲染','室内灵感渲染','室内风格转换','室内设计迁移','室内家具替换'],
+  '时尚': ['服饰穿搭'],
+  '产品': ['产品摄影'],
+  '图像编辑': ['分镜生成','高清放大','图像增强','色彩校正','图像修复','人物修复','图像文本编辑','太阳方位控制','局部重绘','图像扩展','图像通道','背景移除','抠图（透明底）','精确改色','文字翻译','物体替换','材质替换','物体提取','材质提取'],
+  '视频节点': ['视频生成','视频高清放大'],
+  '基础节点': ['文本','图像对比','图像切割']
+};
+var ORDER = ['图像生成','图层','室外','室内','时尚','产品','图像编辑','视频节点','基础节点'];
+
+var SCHEMA = {
+  __default: [
+    { k:'prompt', lb:'用户提示词', t:'text', ph:'描述你想生成的画面…' },
+    { k:'ratio', lb:'比例', t:'select', opt:['自动','1:1','4:3','16:9','9:16'], v:'自动' },
+    { k:'res', lb:'分辨率', t:'select', opt:['1K','2K','4K'], v:'2K' }
+  ],
+  '图像生成': [
+    { k:'prompt', lb:'用户提示词', t:'text', ph:'描述你想生成的画面…' },
+    { k:'model', lb:'模型', t:'select', opt:['通用图像模型','快速草稿模型'], v:'通用图像模型' },
+    { k:'ratio', lb:'比例', t:'select', opt:['自动','1:1','4:3','16:9'], v:'自动' },
+    { k:'res', lb:'分辨率', t:'select', opt:['1K','2K','4K'], v:'2K' }
+  ],
+  '景观植物设计': [
+    { k:'prompt', lb:'用户提示词', t:'text', ph:'描述植物配置意图…' },
+    { k:'layer', lb:'种植层次', t:'seg', opt:['乔木','灌木','地被'], v:'乔木' },
+    { k:'density', lb:'种植密度', t:'slider', min:0, max:100, v:70 },
+    { k:'preserve', lb:'场景保护', t:'chips', opt:['结构','材质','视角'], on:['结构','视角'] },
+    { k:'res', lb:'分辨率', t:'select', opt:['2K','4K'], v:'2K' }
+  ],
+  '景观精细渲染': [
+    { k:'prompt', lb:'用户提示词', t:'text', ph:'描述氛围、季节与光照…' },
+    { k:'season', lb:'季节', t:'select', opt:['自动','春','夏','秋','冬'], v:'秋' },
+    { k:'time', lb:'时刻', t:'select', opt:['自动','清晨','正午','黄昏','夜晚'], v:'黄昏' },
+    { k:'preserve', lb:'场景保护', t:'chips', opt:['结构','材质','视角'], on:['结构','材质','视角'] },
+    { k:'res', lb:'分辨率', t:'select', opt:['2K','4K'], v:'4K' }
+  ],
+  '服饰穿搭': [
+    { k:'prompt', lb:'用户提示词', t:'text', ph:'描述穿搭与场景…' },
+    { k:'gender', lb:'性别', t:'select', opt:['女','男','不限'], v:'女' },
+    { k:'posture', lb:'姿势', t:'select', opt:['站姿','坐姿','走姿'], v:'站姿' },
+    { k:'preserve', lb:'产品保护', t:'chips', opt:['版型','面料','细节','品牌'], on:['版型','细节'] },
+    { k:'res', lb:'分辨率', t:'select', opt:['2K','4K'], v:'4K' }
+  ],
+  '产品摄影': [
+    { k:'prompt', lb:'用户提示词', t:'text', ph:'描述产品拍摄意图…' },
+    { k:'scene', lb:'场景类型', t:'select', opt:['纯色','生活场景','自然','棚拍'], v:'纯色' },
+    { k:'res', lb:'分辨率', t:'select', opt:['1K','2K'], v:'2K' }
+  ],
+  '视频生成': [
+    { k:'prompt', lb:'用户提示词', t:'text', ph:'描述视频内容…' },
+    { k:'mode', lb:'生成模式', t:'select', opt:['首尾帧','参考图','纯文本'], v:'首尾帧' },
+    { k:'dur', lb:'时长', t:'select', opt:['3s','5s','8s'], v:'5s' }
+  ],
+  '分层 SVG': [],
+  /* Nano Banana 3 的三件「按图操作」本事，参数都是它自己支持的 */
+  '抠图（透明底）': [
+    { k:'edge', lb:'边缘', t:'seg', opt:['自动','羽化','硬边'], v:'自动' },
+    { k:'format', lb:'输出格式', t:'select', opt:['PNG（透明）','WebP（透明）'], v:'PNG（透明）' }
+  ],
+  '精确改色': [
+    { k:'hex', lb:'目标颜色', t:'text', ph:'#E0603A' },
+    { k:'scope', lb:'作用范围', t:'seg', opt:['仅选中物体','相似色'], v:'仅选中物体' }
+  ],
+  '文字翻译': [
+    { k:'lang', lb:'目标语言', t:'select', opt:['英文','日文','韩文','繁體中文','西班牙文'], v:'英文' },
+    { k:'keep', lb:'保持排版', t:'chips', opt:['字号','位置','颜色'], on:['字号','位置','颜色'] }
+  ],
+  '拆图层': [
+    { k:'parts', lb:'拆成哪些层', t:'chips', opt:['背景','主体','文字','阴影'], on:['背景','主体','文字'] },
+    { k:'note', lb:'说明', t:'text', ph:'可选：告诉模型怎么分' }
+  ],
+  '高清放大': [
+    { k:'scale', lb:'放大倍数', t:'seg', opt:['2×','4×'], v:'2×' },
+    { k:'engine', lb:'方式', t:'select', opt:['本地无损超分（免费）','AI 重绘放大（按张计费）'], v:'本地无损超分（免费）' }
+  ]
+};
+/* 模型下拉：所有出图 / 改图节点都该能选模型（原来只有「图像生成」一个节点有，
+   这是「漏了无法选模型」的直接原因）。默认「跟随全局」，避免每张卡都要选一次。 */
+var GLOBAL_MODEL = 'Nano Banana 3';
+var MODELS = ['跟随全局','Nano Banana 3','Nano Banana 2.1','Nano Banana Pro',
+              'Nano Banana 2','Seedream 5.5','Qwen-Image 3.0',
+              'SenseNova U1 Pro','SenseNova U1.5 Lite'];
+/* 官方单图定价（美元/张，按模型 × 输出档位）。导航栏里不再有「额度」这个概念，
+   解析出价格就直接显示官方数字，用户点之前就知道这一下花多少。 */
+var PRICE_TABLE = {
+  /* Google 官方按美元计价 */
+  'Nano Banana 3':   {'1K':'$0.0336','2K':'$0.0504','4K':'$0.113','8K':'$0.3402'},
+  'Nano Banana 2.1': {'1K':'$0.034','2K':'$0.067','4K':'$0.113'},
+  'Nano Banana Pro': {'1K':'$0.134','2K':'$0.134','4K':'$0.240'},
+  'Nano Banana 2':   {'1K':'$0.067','2K':'$0.101','4K':'$0.151'},
+  /* 国内通道按人民币计价，下面是各官网当前公示价（2026-12 核对）：
+     · Seedream 5.5（火山方舟）：输出按总像素分档 P≤2.61M ¥0.13 / ≤4.63M ¥0.23 / ≤8.30M ¥0.52；
+       输入图另计 ¥0.05/张
+     · Qwen-Image 3.0（阿里百炼）：1K/2K 输出均 ¥0.18，输入 ¥0.02/张（pro 档 1K ¥0.25 / 2K ¥0.50）
+     · SenseNova U1 Pro ≈ ¥0.50/图、U1.5 Lite ≈ ¥0.01/图（第三方评测榜单口径，以商汤控制台为准） */
+  'Seedream 5.5':       {'1K':'¥0.13','1.5K':'¥0.13','2K':'¥0.23','4K':'¥0.52'},
+  'Qwen-Image 3.0':     {'1K':'¥0.18','2K':'¥0.18','4K':'¥0.18'},
+  'SenseNova U1 Pro':   {'1K':'¥0.50','2K':'¥0.50','4K':'¥0.50'},
+  'SenseNova U1.5 Lite':{'1K':'¥0.01','2K':'¥0.01','4K':'¥0.01'}
+};
+/* 各家能吃几张参考图：NB 系列 14（2 Lite 只有 1），Seedream 10，MiniMax 16 */
+var REF_MAX = {'Nano Banana 3':14,'Nano Banana 2.1':14,'Nano Banana Pro':14,'Nano Banana 2':14,
+               'Nano Banana 2 Lite':1,'Seedream 5.5':10,'Qwen-Image 3.0':3,
+               'SenseNova U1 Pro':5,'SenseNova U1.5 Lite':5};
+/* 只有这一代原生支持 8K（并且一次可对 1–14 张图直接超分） */
+var EIGHT_K_MODEL = 'Nano Banana 3';
+var NO_MODEL = { '文本':1, '图像对比':1, '图像切割':1, '高清放大':1, '分层 SVG':1, '拆图层':1 };
+function modelOf(n){
+  var m = n.params && n.params.model;
+  return (!m || m === '跟随全局') ? GLOBAL_MODEL : m;
+}
+function can8K(n){ return modelOf(n) === EIGHT_K_MODEL; }
+function priceOf(n){
+  var t = PRICE_TABLE[modelOf(n)];
+  var r = (n.params && n.params.res) || '1K';
+  return (t && t[r]) || '';
+}
+function refMaxOf(n){ return REF_MAX[modelOf(n)] || 5; }
+function schemaOf(t){
+  var s = (SCHEMA[t] || SCHEMA.__default).slice();
+  if(NO_MODEL[t]) return s;
+  for(var i = 0; i < s.length; i++) if(s[i].k === 'model') return s;
+  var at = 0;
+  s.forEach(function(f, idx){ if(f.k === 'prompt') at = idx + 1; });
+  s.splice(at, 0, { k:'model', lb:'模型', t:'select', opt: MODELS.slice(), v:'跟随全局' });
+  return s;
+}
+
+/* ================= 状态 ================= */
+var S = {
+  nodes: [], links: [],
+  tx: 40, ty: 40, k: 0.72,
+  sel: {}, gsel: null, drag: null,
+  boardId: 'preview', boardName: '未命名画布'
+};
+var uid = 0;
+function nid(p){ uid += 1; return p + '-' + uid; }
+
+function mkNode(type, x, y, id){
+  var p = {};
+  schemaOf(type).forEach(function(f){
+    if(f.t === 'chips') p[f.k] = (f.on || []).slice();
+    else if(f.t === 'slider') p[f.k] = f.v;
+    else if(f.opt) p[f.k] = f.v;
+    else p[f.k] = '';
+  });
+  if(type === '分层 SVG'){ p.hidden = []; p.headline = '秋日上新'; }
+  return { id: id || nid('n'), type: type, x: x, y: y, params: p, collapsed: false };
+}
+/* ================= 工具函数 ================= */
+function $(s){ return document.querySelector(s); }
+function toast(msg){
+  var t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove('show'); }, 1900);
+}
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function sizeOf(n){
+  if(n.type === '__group') return { w: n.w, h: n.h };
+  var el = document.querySelector('.node[data-id="' + n.id + '"]');
+  if(el && el.offsetWidth) return { w: el.offsetWidth, h: el.offsetHeight };
+  return { w: 252, h: n.collapsed ? 34 : 240 };
+}
+
+/* ================= 渲染 ================= */
+function renderAll(){ renderNodes(); renderLinks(); applyView(); updateStat(); }
+
+function applyView(){
+  $('#world').style.transform = 'translate(' + S.tx + 'px,' + S.ty + 'px) scale(' + S.k + ')';
+  $('#zoomv').textContent = Math.round(S.k * 100) + '%';
+}
+function updateStat(){
+  $('#stat').textContent = S.nodes.filter(function(n){ return n.type !== '__group'; }).length +
+    ' 节点 · ' + S.links.length + ' 连线';
+}
+
+function renderNodes(){
+  var world = $('#world');
+  Array.prototype.forEach.call(world.querySelectorAll('.node,.gbox'), function(el){ el.remove(); });
+  $('#empty').hidden = S.nodes.length > 0;
+
+  S.nodes.filter(function(n){ return n.type === '__group'; }).forEach(function(g){
+    var b = document.createElement('div');
+    b.className = 'gbox' + (S.gsel === g.id ? ' sel' : '');
+    b.style.cssText = 'left:' + g.x + 'px;top:' + g.y + 'px;width:' + g.w + 'px;height:' + g.h + 'px';
+    b.dataset.id = g.id;
+    var lb = document.createElement('div');
+    lb.className = 'glabel'; lb.textContent = g.title;
+    lb.addEventListener('mousedown', function(e){ e.stopPropagation(); selectGroup(g.id); });
+    b.appendChild(lb);
+    world.appendChild(b);
+  });
+
+  S.nodes.filter(function(n){ return n.type !== '__group'; }).forEach(function(n){
+    var el = document.createElement('div');
+    el.className = 'node' + (S.sel[n.id] ? ' sel' : '') + (n.collapsed ? ' collapsed' : '');
+    el.style.cssText = 'left:' + n.x + 'px;top:' + n.y + 'px';
+    el.dataset.id = n.id;
+    var isV = n.type === '视频生成' || n.type === '视频放大';
+    var isSvg = n.type === '分层 SVG';
+    var price = NO_MODEL[n.type] ? (n.type === '高清放大' ? '免费' : '') : priceOf(n);
+    var body = isSvg ? svgBody(n) :
+      (fieldsHTML(n) +
+        '<div class="io"><span>参考图 ' + S.links.filter(function(l){ return l.to === n.id; }).length +
+        ' / ' + refMaxOf(n) + '</span><span>输出 ' +
+        S.links.filter(function(l){ return l.from === n.id; }).length + '</span></div>' +
+        '<button class="gen" data-gen="' + n.id + '">' +
+        (isV ? '生成视频' : n.type === '高清放大' ? '开始放大' : '生成图像') +
+        (price ? '<span class="dm">' + price + '</span>' : '') + '</button>');
+    el.innerHTML =
+      '<div class="node-hd">' +
+        '<span class="node-ic">◆</span>' +
+        '<span class="node-ti">' + esc(n.type) + '</span>' +
+        '<span class="node-bd">' + (isV ? '视频' : isSvg ? '矢量' : '图像') + '</span>' +
+        '<button class="node-fd" data-fold="' + n.id + '">' + (n.collapsed ? '▸' : '▾') + '</button>' +
+      '</div>' +
+      '<div class="node-body">' + body + '</div>' +
+      '<span class="port in" data-node="' + n.id + '" data-kind="in" title="连入：接收上游图片"></span>' +
+      '<span class="port out" data-node="' + n.id + '" data-kind="out" title="连出：拖到下一个节点"></span>';
+    world.appendChild(el);
+  });
+}
+
+function fieldsHTML(n){
+  return schemaOf(n.type).map(function(f){
+    var v = n.params[f.k];
+    if(f.t === 'text'){
+      return '<label class="f"><span class="f-lb">' + esc(f.lb) + '</span>' +
+        '<textarea data-id="' + n.id + '" data-k="' + f.k + '" placeholder="' + esc(f.ph || '') + '">' +
+        esc(v || '') + '</textarea></label>';
+    }
+    if(f.t === 'select'){
+      var opts = f.opt.slice(), cur = v;
+      /* 8K 只有 Nano Banana 3 支持：别的模型选了就置灰，避免用户以为能出 */
+      if(f.k === 'res'){
+        if(opts.indexOf('8K') < 0) opts.push('8K');
+        if(cur === '8K' && !can8K(n)) cur = '4K';
+      }
+      return '<label class="f"><span class="f-lb">' + esc(f.lb) + '</span><select data-id="' + n.id +
+        '" data-k="' + f.k + '">' + opts.map(function(o){
+          var dis = (f.k === 'res' && o === '8K' && !can8K(n));
+          return '<option value="' + esc(o) + '"' + (o === cur ? ' selected' : '') +
+            (dis ? ' disabled' : '') + '>' + esc(o) + (dis ? '（仅 NB3）' : '') + '</option>';
+        }).join('') + '</select></label>';
+    }
+    if(f.t === 'seg'){
+      return '<div class="f"><span class="f-lb">' + esc(f.lb) + '</span><div class="seg">' +
+        f.opt.map(function(o){
+          return '<button class="' + (o === v ? 'on' : '') + '" data-seg="' + n.id + '" data-k="' + f.k +
+            '" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></div>';
+    }
+    if(f.t === 'chips'){
+      return '<div class="f"><span class="f-lb">' + esc(f.lb) + '</span><div class="chips">' +
+        f.opt.map(function(o){
+          return '<button class="pill' + ((v || []).indexOf(o) >= 0 ? ' on' : '') + '" data-pill="' + n.id +
+            '" data-k="' + f.k + '" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></div>';
+    }
+    if(f.t === 'slider'){
+      return '<div class="f"><span class="f-lb">' + esc(f.lb) + ' <b>' + v + '%</b></span>' +
+        '<input class="rng" type="range" min="' + f.min + '" max="' + f.max + '" value="' + v +
+        '" data-rng="' + n.id + '" data-k="' + f.k + '"></div>';
+    }
+    return '';
+  }).join('');
+}
+
+/* ================= 分层 SVG：本地就能改字、开关图层、导出 =================
+   Nano Banana 3 能直接吐分层 SVG（image/svg+xml）：背景 / 物体 / 文字各成一组，
+   文字是「活」的。所以拿到之后改字、换语言、开关图层都不必再调模型——
+   这一块纯前端就能做，也是实验区最值得先做出来的东西。 */
+function svgDoc(n){
+  var hid = n.params.hidden || [];
+  var head = n.params.headline || '秋日上新';
+  var off = function(k){ return hid.indexOf(k) >= 0 ? ' style="display:none"' : ''; };
+  return '<svg class="svgdoc" viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg">' +
+    '<g id="bg"' + off('bg') + '>' +
+      '<rect width="240" height="150" fill="#15181d"/>' +
+      '<rect y="104" width="240" height="46" fill="#1d2228"/>' +
+    '</g>' +
+    '<g id="object"' + off('object') + '>' +
+      '<rect x="96" y="52" width="48" height="62" rx="10" fill="#e0603a"/>' +
+      '<rect x="108" y="38" width="24" height="16" rx="4" fill="#c9532f"/>' +
+    '</g>' +
+    '<g id="text"' + off('text') + '>' +
+      '<text id="hd" x="14" y="36" font-size="19" fill="#e9e7e2">' + esc(head) + '</text>' +
+      '<text x="14" y="56" font-size="10" fill="#8f8c85">AUTUMN COLLECTION</text>' +
+      '<text x="14" y="140" font-size="9" fill="#6f6b64">LIVE TEXT · 本地改字，不再调用模型</text>' +
+    '</g>' +
+  '</svg>';
+}
+function layerRow(n, k, label){
+  var on = (n.params.hidden || []).indexOf(k) < 0;
+  return '<button class="lrow' + (on ? ' on' : '') + '" data-layer="' + k + '" data-id="' + n.id + '">' +
+    '<i class="ld"></i>' + label + '</button>';
+}
+function svgBody(n){
+  return '<div class="svgwrap">' + svgDoc(n) + '</div>' +
+    '<div class="layers">' + layerRow(n, 'bg', '背景') + layerRow(n, 'object', '主体') +
+    layerRow(n, 'text', '文字') + '</div>' +
+    '<label class="f"><span class="f-lb">标题文字</span>' +
+    '<input type="text" data-id="' + n.id + '" data-k="headline" value="' + esc(n.params.headline || '') +
+    '" placeholder="直接改这里的字"></label>' +
+    '<button class="gen" data-svgexport="' + n.id + '">导出 SVG（含图层）</button>';
+}
+function exportSvg(n){
+  var src = svgDoc(n).replace('<svg class="svgdoc" ', '<svg ');
+  var blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + src], {type: 'image/svg+xml'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = (n.params.headline || 'layers') + '.svg';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  toast('已导出 SVG：图层和文字都是活的可编辑');
+}
+
+function renderLinks(){
+  var svg = $('#links');
+  svg.innerHTML = '';
+  S.links.forEach(function(l){
+    var a = byId(l.from), b = byId(l.to);
+    if(!a || !b) return;
+    var ra = sizeOf(a), rb = sizeOf(b);
+    var x1 = a.x + ra.w, y1 = a.y + ra.h / 2, x2 = b.x, y2 = b.y + rb.h / 2;
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', bez(x1, y1, x2, y2));
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', 'var(--line3)');
+    p.setAttribute('stroke-width', '1.4');
+    p.setAttribute('data-link', l.id);
+    svg.appendChild(p);
+  });
+}
+function bez(x1, y1, x2, y2){
+  var d = Math.max(40, Math.abs(x2 - x1) * 0.5);
+  return 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + d) + ' ' + y1 + ', ' + (x2 - d) + ' ' + y2 + ', ' + x2 + ' ' + y2;
+}
+function byId(id){
+  for(var i = 0; i < S.nodes.length; i++) if(S.nodes[i].id === id) return S.nodes[i];
+  return null;
+}
+
+/* ================= 撤销 / 重做 / 存档 ================= */
+var undoStack = [], redoStack = [];
+function snap(){ return JSON.stringify({ n: S.nodes, l: S.links }); }
+function pushUndo(){
+  undoStack.push(snap());
+  if(undoStack.length > 50) undoStack.shift();
+  redoStack.length = 0;
+  syncUndo();
+}
+function syncUndo(){
+  $('#btn-undo').disabled = !undoStack.length;
+  $('#btn-redo').disabled = !redoStack.length;
+}
+function restore(raw){
+  var d = JSON.parse(raw);
+  S.nodes = d.n; S.links = d.l; S.sel = {}; S.gsel = null; $('#gbar').hidden = true;
+  renderAll(); save();
+}
+function doUndo(){
+  if(!undoStack.length) return;
+  redoStack.push(snap());
+  restore(undoStack.pop()); syncUndo();
+  toast('已撤销');
+}
+function doRedo(){
+  if(!redoStack.length) return;
+  undoStack.push(snap());
+  restore(redoStack.pop()); syncUndo();
+  toast('已重做');
+}
+
+var saveT = null;
+function save(){
+  clearTimeout(saveT);
+  saveT = setTimeout(function(){
+    try{
+      localStorage.setItem('snc.lab.preview.' + S.boardId, JSON.stringify({
+        v: 1, nodes: S.nodes, links: S.links, view: { tx: S.tx, ty: S.ty, k: S.k }
+      }));
+    }catch(e){ toast('本机存档失败：' + e.message); }
+  }, 350);
+}
+function load(){
+  var raw = null;
+  try{ raw = localStorage.getItem('snc.lab.preview.' + S.boardId); }catch(e){ return false; }
+  if(!raw) return false;
+  try{
+    var d = JSON.parse(raw);
+    if(!d || !d.nodes) return false;
+    S.nodes = d.nodes; S.links = d.links || [];
+    if(d.view){ S.tx = d.view.tx; S.ty = d.view.ty; S.k = d.view.k; }
+    uid = S.nodes.length + 1;
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ================= 交互：视口 ================= */
+var vp = $('#viewport');
+vp.addEventListener('mousedown', function(e){
+  var onNode = e.target.closest('.node'), onGroup = e.target.closest('.gbox');
+  if(e.button === 1 || e.button === 2){
+    S.drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, ox: S.tx, oy: S.ty };
+    vp.style.cursor = 'grabbing'; e.preventDefault(); return;
+  }
+  if(e.button === 0 && !onNode && !onGroup){
+    clearSel();
+    S.drag = { kind: 'box', sx: e.clientX, sy: e.clientY };
+  }
+});
+document.addEventListener('mousemove', function(e){
+  var d = S.drag; if(!d) return;
+  /* 松手兜底：鼠标在窗口外松开时收不到 mouseup，虚线会永远留在画布上。
+     这里只要发现按键已经全松开，就按「取消」处理。 */
+  if(d.kind === 'link' && e.buttons === 0){ cancelDrag(); return; }
+  if(d.kind === 'pan'){
+    S.tx = d.ox + (e.clientX - d.sx);
+    S.ty = d.oy + (e.clientY - d.sy);
+    applyView();
+  }else if(d.kind === 'node'){
+    var n = byId(d.id); if(!n) return;
+    n.x = d.ox + (e.clientX - d.sx) / S.k;
+    n.y = d.oy + (e.clientY - d.sy) / S.k;
+    var el = document.querySelector('.node[data-id="' + n.id + '"]');
+    if(el){ el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; }
+    renderLinks();
+  }else if(d.kind === 'link'){
+    var wr = $('#world').getBoundingClientRect();
+    var x2 = (e.clientX - wr.left) / S.k, y2 = (e.clientY - wr.top) / S.k;
+    var from = byId(d.from);
+    if(from){
+      var r = sizeOf(from);
+      $('#preview').innerHTML = '<path d="' + bez(from.x + r.w, from.y + r.h / 2, x2, y2) +
+        '" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="6 4"/>';
+    }
+  }else if(d.kind === 'box'){    var bx = $('#box');
+    var x = Math.min(d.sx, e.clientX), y = Math.min(d.sy, e.clientY);
+    bx.style.display = 'block';
+    bx.style.left = x + 'px'; bx.style.top = y + 'px';
+    bx.style.width = Math.abs(e.clientX - d.sx) + 'px';
+    bx.style.height = Math.abs(e.clientY - d.sy) + 'px';
+  }
+});
+document.addEventListener('mouseup', function(e){
+  var d = S.drag; if(!d) return;
+  if(d.kind === 'box'){
+    $('#box').style.display = 'none';
+    var wr = $('#world').getBoundingClientRect();
+    var x1 = (Math.min(d.sx, e.clientX) - wr.left) / S.k, y1 = (Math.min(d.sy, e.clientY) - wr.top) / S.k;
+    var x2 = (Math.max(d.sx, e.clientX) - wr.left) / S.k, y2 = (Math.max(d.sy, e.clientY) - wr.top) / S.k;
+    S.sel = {};
+    S.nodes.filter(function(n){ return n.type !== '__group'; }).forEach(function(n){
+      var r = sizeOf(n);
+      if(n.x + r.w > x1 && n.x < x2 && n.y + r.h > y1 && n.y < y2) S.sel[n.id] = 1;
+    });
+    renderNodes(); renderLinks();
+  }else if(d.kind === 'link'){
+    $('#preview').innerHTML = '';
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var tgt = el && el.closest ? el.closest('.node') : null;
+    if(tgt){
+      var toId = tgt.dataset.id;
+      var dup = S.links.some(function(l){ return l.from === d.from && l.to === toId; });
+      if(toId !== d.from && !dup){
+        pushUndo();
+        S.links.push({ id: nid('l'), from: d.from, to: toId });
+        renderAll(); save(); toast('已连接');
+      }
+    }
+  }else if(d.kind === 'node' || d.kind === 'pan'){
+    save();
+  }
+  S.drag = null; vp.style.cursor = '';
+});
+/* 拖动中途窗口失焦（切到别的程序）也要收干净，否则虚线/框选会僵在画布上 */
+function cancelDrag(){
+  if(!S.drag) return;
+  if(S.drag.kind === 'link') $('#preview').innerHTML = '';
+  if(S.drag.kind === 'box') $('#box').style.display = 'none';
+  S.drag = null; vp.style.cursor = '';
+}
+window.addEventListener('blur', cancelDrag);
+
+vp.addEventListener('wheel', function(e){
+  e.preventDefault();
+  var r = vp.getBoundingClientRect();
+  var mx = e.clientX - r.left, my = e.clientY - r.top;
+  var f = e.deltaY < 0 ? 1.1 : 0.9;
+  var nk = Math.min(2, Math.max(0.25, S.k * f));
+  S.tx = mx - (mx - S.tx) * (nk / S.k);
+  S.ty = my - (my - S.ty) * (nk / S.k);
+  S.k = nk; applyView(); save();
+}, { passive: false });
+
+/* ================= 交互：节点 ================= */
+$('#world').addEventListener('mousedown', function(e){
+  var port = e.target.closest('.port');
+  if(port && port.dataset.kind === 'out'){
+    S.drag = { kind: 'link', from: port.dataset.node }; e.preventDefault(); return;
+  }
+  if(port) return;
+  if(e.target.closest('input,textarea,select,button,.f')) return;
+  var el = e.target.closest('.node');
+  if(el){
+    var id = el.dataset.id;
+    if(!e.shiftKey){ S.sel = {}; S.gsel = null; $('#gbar').hidden = true; }
+    S.sel[id] = 1;
+    var n = byId(id);
+    pushUndo();
+    S.drag = { kind: 'node', id: id, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y };
+    renderNodes(); renderLinks(); switchTab('prop'); showInsp(id); e.preventDefault();
+  }
+});
+
+$('#world').addEventListener('input', function(e){
+  var t = e.target;
+  if(t.dataset.rng){
+    var n = byId(t.dataset.rng); if(!n) return;
+    n.params[t.dataset.k] = +t.value;
+    t.closest('.f').querySelector('.f-lb b').textContent = t.value + '%';
+    save();
+  }else if(t.dataset.id && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')){
+    var m = byId(t.dataset.id); if(m){ m.params[t.dataset.k] = t.value; save();
+      /* 分层 SVG 的标题是活文字：改输入框，图上的字当场跟着变，不重建节点 */
+      if(t.dataset.k === 'headline'){
+        var hd = document.querySelector('.node[data-id="' + m.id + '"] #hd');
+        if(hd) hd.textContent = t.value;
+      }
+    }
+  }
+});
+$('#world').addEventListener('change', function(e){
+  var t = e.target;
+  if(t.tagName === 'SELECT' && t.dataset.id){
+    var n = byId(t.dataset.id); if(!n) return;
+    n.params[t.dataset.k] = t.value;
+    /* 从 NB3 切到别的模型时，8K 不再合法：退回 4K，别留一个出不来的档位 */
+    if(t.dataset.k === 'model' && !can8K(n) && n.params.res === '8K'){
+      n.params.res = '4K';
+      toast('8K 只有 Nano Banana 3 支持，已退回 4K');
+    }
+    renderNodes(); renderLinks(); save(); showInsp(n.id);
+  }
+});
+$('#world').addEventListener('click', function(e){
+  var fold = e.target.closest('[data-fold]');
+  if(fold){
+    var n = byId(fold.dataset.fold);
+    pushUndo(); n.collapsed = !n.collapsed; renderNodes(); renderLinks(); save(); return;
+  }
+  var seg = e.target.closest('[data-seg]');
+  if(seg){
+    var a = byId(seg.dataset.seg);
+    pushUndo(); a.params[seg.dataset.k] = seg.dataset.v;
+    seg.parentNode.querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); });
+    seg.classList.add('on'); save(); showInsp(a.id); return;
+  }
+  var pill = e.target.closest('[data-pill]');
+  if(pill){
+    var b = byId(pill.dataset.pill);
+    pushUndo();
+    pill.classList.toggle('on');
+    b.params[pill.dataset.k] = Array.prototype.map.call(
+      pill.closest('.chips').querySelectorAll('.pill.on'), function(x){ return x.dataset.v; });
+    save(); showInsp(b.id); return;
+  }
+  var gen = e.target.closest('[data-gen]');
+  if(gen){
+    var g = byId(gen.dataset.gen);
+    if(g) addTask(g);
+    return;
+  }
+  /* 分层 SVG：开关某一层 */
+  var lrow = e.target.closest('[data-layer]');
+  if(lrow){
+    var sn = byId(lrow.dataset.id);
+    pushUndo();
+    var hid = (sn.params.hidden || []).slice();
+    var k = lrow.dataset.layer, i = hid.indexOf(k);
+    if(i >= 0) hid.splice(i, 1); else hid.push(k);
+    sn.params.hidden = hid;
+    renderNodes(); renderLinks(); save(); switchTab('prop'); showInsp(sn.id);
+    return;
+  }
+  var ex = e.target.closest('[data-svgexport]');
+  if(ex){
+    var xn = byId(ex.dataset.svgexport);
+    if(xn) exportSvg(xn);
+    return;
+  }
+});
+
+/* 连线上点一下删除 */
+$('#links').addEventListener('click', function(e){
+  var p = e.target.closest('path'); if(!p) return;
+  pushUndo();
+  var id = p.getAttribute('data-link');
+  S.links = S.links.filter(function(l){ return l.id !== id; });
+  renderAll(); save(); toast('已删除连线');
+});
+
+/* ================= 属性面板 ================= */
+function showInsp(id){
+  var box = $('#insp');
+  if(!id || !byId(id)){
+    box.innerHTML = '<div class="insp-empty">选中画布上的节点<br>查看它的参数与输出</div>';
+    return;
+  }
+  var n = byId(id);
+  var inc = S.links.filter(function(l){ return l.to === n.id; }).length;
+  var out = S.links.filter(function(l){ return l.from === n.id; }).length;
+  var hasModel = !NO_MODEL[n.type];
+  var cost = hasModel ? (priceOf(n) || '—')
+    : (n.type === '高清放大' ? '免费（本地超分）' : '—');
+  box.innerHTML =
+    '<div class="insp-ti"><span class="node-ic">◆</span>' + esc(n.type) + '</div>' +
+    '<div class="row"><span>节点 ID</span><b>' + esc(n.id) + '</b></div>' +
+    (hasModel ? '<div class="row"><span>模型</span><b>' + esc(modelOf(n)) + '</b></div>' : '') +
+    '<div class="row"><span>预计消耗</span><b>' + cost + '</b></div>' +
+    '<div class="row"><span>输入 / 输出</span><b>' + inc + ' / ' + out + '</b></div>' +
+    '<div class="row"><span>状态</span><b>参数已保存</b></div>' +
+    '<div class="sect">参数快照</div><pre class="json">' + esc(JSON.stringify(n.params, null, 2)) + '</pre>' +
+    '<div class="sect">输出</div><div class="hint">' +
+    (n.type === '分层 SVG'
+      ? '这是可编辑的分层文件：开关图层、改字都在本地，导出后能在设计软件里继续改。'
+      : '还没出图。接入后这里显示结果缩略图，并可「送到主画布」。') + '</div>';
+}
+
+/* ================= 任务列表（本次按你的要求加回来） ================= */
+var TASKS = [];
+function hhmm(d){
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function addTask(n){
+  TASKS.unshift({
+    id: 'T-' + (1000 + TASKS.length + 1), nodeId: n.id, type: n.type,
+    at: new Date(), model: n.params.model || '跟随全局'
+  });
+  renderTasks();
+  switchTab('task');
+  toast('「' + n.type + '」已加入任务 · 预计 ' + (priceOf(n) || '免费'));
+}
+function renderTasks(){
+  var n = TASKS.length;
+  $('#task-n').textContent = n;
+  $('#tasks-empty').hidden = n > 0;
+  $('#tasks-list').innerHTML = TASKS.map(function(t){
+    return '<div class="task" data-task="' + esc(t.id) + '">' +
+      '<div class="th">' + (t.type.indexOf('视频') >= 0 ? '视频' : '图像') + '</div>' +
+      '<div class="mt"><div class="tn">' + esc(t.type) + '</div>' +
+      '<div class="tm">' + esc(t.id) + ' · ' + hhmm(t.at) + ' · ' + esc(t.model) + '</div>' +
+      '<div class="ts">排队中 · 未接入真实出图</div></div></div>';
+  }).join('');
+}
+$('#tasks-list').addEventListener('click', function(e){
+  var card = e.target.closest('[data-task]'); if(!card) return;
+  var t = TASKS.filter(function(x){ return x.id === card.dataset.task; })[0];
+  if(!t) return;
+  var n = byId(t.nodeId);
+  if(!n){ toast('这张卡已经不在了'); return; }
+  S.sel = {}; S.sel[n.id] = 1;
+  renderNodes(); renderLinks();
+  centerOn(n); showInsp(n.id); switchTab('prop');
+  toast('已定位到「' + n.type + '」');
+});
+function centerOn(n){
+  var r = sizeOf(n);
+  S.tx = $('#canvas').clientWidth / 2 - (n.x + r.w / 2) * S.k;
+  S.ty = $('#canvas').clientHeight / 2 - (n.y + r.h / 2) * S.k;
+  applyView(); save();
+}
+function switchTab(name){
+  Array.prototype.forEach.call(document.querySelectorAll('.itab'), function(b){
+    b.classList.toggle('on', b.dataset.tab === name);
+  });
+  $('#insp').hidden = name !== 'prop';
+  $('#tasks').hidden = name !== 'task';
+}
+document.querySelector('.insp-tabs').addEventListener('click', function(e){
+  var b = e.target.closest('.itab'); if(b) switchTab(b.dataset.tab);
+});
+
+function clearSel(){
+  S.sel = {}; S.gsel = null; $('#gbar').hidden = true;
+  renderNodes(); renderLinks(); showInsp(null);
+}
+function selectGroup(id){
+  S.gsel = id; S.sel = {};
+  renderNodes(); renderLinks();
+  var g = byId(id);
+  if(g){ $('#gbar').hidden = false; $('#gname').value = g.title; }
+  showInsp(null);
+}
+
+/* ================= 左栏：节点库 ================= */
+function renderLib(kw){
+  var wrap = $('#lib-list');
+  wrap.innerHTML = '';
+  var k = (kw || '').trim().toLowerCase();
+  ORDER.forEach(function(cat){
+    var items = (LIB[cat] || []).filter(function(t){
+      return !k || t.toLowerCase().indexOf(k) >= 0 || cat.toLowerCase().indexOf(k) >= 0;
+    });
+    if(!items.length) return;
+    var g = document.createElement('div');
+    g.className = 'grp';
+    g.innerHTML = '<div class="grp-hd"><span>' + cat + ' <em>(' + items.length + ')</em></span>' +
+      '<span style="color:var(--faint)">▾</span></div><div class="grp-items">' +
+      items.map(function(t){ return '<button class="chip" data-add="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') +
+      '</div>';
+    g.querySelector('.grp-hd').addEventListener('click', function(){ g.classList.toggle('collapsed'); });
+    wrap.appendChild(g);
+  });
+  if(!wrap.children.length) wrap.innerHTML = '<div class="hint" style="padding:8px 6px">没有匹配的工具</div>';
+}
+
+$('#lib-list').addEventListener('click', function(e){
+  var b = e.target.closest('[data-add]'); if(!b) return;
+  var wr = $('#world').getBoundingClientRect();
+  var cx = ($('#canvas').clientWidth / 2 - wr.left) / S.k;
+  var cy = ($('#canvas').clientHeight / 2 - wr.top) / S.k;
+  addNode(b.dataset.add, cx - 126 + (Math.random() * 40 - 20), cy - 120 + (Math.random() * 40 - 20));
+});
+$('#node-search').addEventListener('input', function(e){ renderLib(e.target.value); });
+
+$('#btn-fold').addEventListener('click', function(){
+  var lib = $('#lib');
+  lib.classList.toggle('fold');
+  this.textContent = lib.classList.contains('fold') ? '⟩' : '⟨';
+  this.title = lib.classList.contains('fold') ? '展开节点库' : '折叠节点库';
+});
+
+function addNode(type, x, y){
+  pushUndo();
+  var n = mkNode(type, x, y);
+  S.nodes.push(n); renderAll(); showInsp(n.id); save();
+  toast('已添加「' + type + '」节点');
+}
+
+/* ================= 命令面板 / 右键菜单 ================= */
+var palItems = [];
+function openPalette(kw){
+  $('#palette').hidden = false;
+  var inp = $('#pal-input');
+  inp.value = kw || ''; inp.focus(); renderPal(inp.value);
+}
+function renderPal(kw){
+  var k = (kw || '').trim().toLowerCase();
+  palItems = [];
+  ORDER.forEach(function(cat){
+    (LIB[cat] || []).forEach(function(t){
+      if(!k || t.toLowerCase().indexOf(k) >= 0) palItems.push({ t: t, c: cat });
+    });
+  });
+  $('#pal-list').innerHTML = palItems.slice(0, 40).map(function(it, i){
+    return '<div class="pitem' + (i === 0 ? ' hl' : '') + '" data-pick="' + esc(it.t) + '">' +
+      '<span>' + esc(it.t) + '</span><span class="cat">' + esc(it.c) + '</span></div>';
+  }).join('') || '<div class="hint" style="padding:8px 10px">没有匹配的工具</div>';
+}
+$('#pal-input').addEventListener('input', function(e){ renderPal(e.target.value); });
+$('#pal-input').addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && palItems.length){
+    var wr = $('#world').getBoundingClientRect();
+    addNode(palItems[0].t, ($('#canvas').clientWidth / 2 - wr.left) / S.k - 126,
+      ($('#canvas').clientHeight / 2 - wr.top) / S.k - 120);
+    closePal();
+  }
+  if(e.key === 'Escape') closePal();
+});
+$('#pal-list').addEventListener('click', function(e){
+  var it = e.target.closest('[data-pick]'); if(!it) return;
+  var wr = $('#world').getBoundingClientRect();
+  addNode(it.dataset.pick, ($('#canvas').clientWidth / 2 - wr.left) / S.k - 126,
+    ($('#canvas').clientHeight / 2 - wr.top) / S.k - 120);
+  closePal();
+});
+function closePal(){ $('#palette').hidden = true; }
+
+$('#canvas').addEventListener('dblclick', function(e){
+  if(e.target.closest('.node')) return;
+  openPalette('');
+});
+$('#canvas').addEventListener('contextmenu', function(e){
+  e.preventDefault();
+  var m = $('#ctx');
+  m.innerHTML =
+    '<div class="ctx-item" data-a="group">创建分组</div>' +
+    '<div class="ctx-item" data-a="all">全选</div>' +
+    '<div class="ctx-sep"></div>' +
+    '<div class="ctx-item" data-a="del">删除选中 <span>Del</span></div>' +
+    '<div class="ctx-sep"></div>' +
+    '<div class="ctx-item" data-a="undo">撤销 <span>Ctrl+Z</span></div>' +
+    '<div class="ctx-item" data-a="redo">重做 <span>Ctrl+Y</span></div>';
+  m.style.left = Math.min(e.clientX, innerWidth - 190) + 'px';
+  m.style.top = Math.min(e.clientY, innerHeight - 240) + 'px';
+  m.hidden = false;
+});
+document.addEventListener('mousedown', function(e){
+  if(!e.target.closest('#ctx')) $('#ctx').hidden = true;
+  if(!e.target.closest('#palette') && !e.target.closest('#canvas')) closePal();
+});
+$('#ctx').addEventListener('click', function(e){
+  var it = e.target.closest('[data-a]'); if(!it) return;
+  var a = it.dataset.a; $('#ctx').hidden = true;
+  if(a === 'group') createGroup();
+  else if(a === 'all'){
+    S.nodes.forEach(function(n){ if(n.type !== '__group') S.sel[n.id] = 1; });
+    renderNodes(); renderLinks(); toast('已全选');
+  }
+  else if(a === 'del') delSel();
+  else if(a === 'undo') doUndo();
+  else if(a === 'redo') doRedo();
+});
+
+function createGroup(){
+  var ids = Object.keys(S.sel);
+  if(ids.length < 2){ toast('先框选至少 2 个节点'); return; }
+  var ns = ids.map(byId).filter(Boolean);
+  var rs = ns.map(function(n){ return { n: n, r: sizeOf(n) }; });
+  var pad = 34;
+  var x = Math.min.apply(null, rs.map(function(o){ return o.n.x; })) - pad;
+  var y = Math.min.apply(null, rs.map(function(o){ return o.n.y; })) - pad;
+  var w = Math.max.apply(null, rs.map(function(o){ return o.n.x + o.r.w; })) - x + pad;
+  var h = Math.max.apply(null, rs.map(function(o){ return o.n.y + o.r.h; })) - y + pad;
+  pushUndo();
+  var count = S.nodes.filter(function(n){ return n.type === '__group'; }).length;
+  var g = { id: nid('g'), type: '__group', x: x, y: y, w: w, h: h, title: '组 ' + (count + 1), members: ids };
+  S.nodes.push(g);
+  selectGroup(g.id); renderAll(); save();
+  toast('已创建分组');
+}
+function delSel(){
+  var ids = Object.keys(S.sel); if(!ids.length) return;
+  pushUndo();
+  S.nodes = S.nodes.filter(function(n){ return ids.indexOf(n.id) < 0; });
+  S.links = S.links.filter(function(l){ return ids.indexOf(l.from) < 0 && ids.indexOf(l.to) < 0; });
+  clearSel(); save(); toast('已删除节点');
+}
+$('#gname').addEventListener('input', function(e){
+  var g = byId(S.gsel); if(!g) return;
+  g.title = e.target.value || '组 1';
+  var el = document.querySelector('.gbox[data-id="' + g.id + '"] .glabel');
+  if(el) el.textContent = g.title;
+  save();
+});
+$('#btn-ungroup').addEventListener('click', function(){
+  if(!S.gsel) return;
+  pushUndo();
+  var id = S.gsel;
+  S.nodes = S.nodes.filter(function(n){ return n.id !== id; });
+  clearSel(); save(); toast('已取消分组');
+});
+
+/* ================= 缩放 / 适应 ================= */
+function fit(){
+  var ns = S.nodes.filter(function(n){ return n.type !== '__group'; });
+  if(!ns.length){ S.tx = 40; S.ty = 40; S.k = 0.72; applyView(); return; }
+  var rs = ns.map(function(n){ return { n: n, r: sizeOf(n) }; });
+  var a = Math.min.apply(null, rs.map(function(o){ return o.n.x; }));
+  var b = Math.min.apply(null, rs.map(function(o){ return o.n.y; }));
+  var c = Math.max.apply(null, rs.map(function(o){ return o.n.x + o.r.w; }));
+  var d = Math.max.apply(null, rs.map(function(o){ return o.n.y + o.r.h; }));
+  var vw = $('#canvas').clientWidth, vh = $('#canvas').clientHeight, pad = 60;
+  var s = Math.min((vw - pad * 2) / (c - a), (vh - pad * 2) / (d - b), 1.1);
+  S.k = Math.max(0.2, s);
+  S.tx = pad - a * S.k; S.ty = pad - b * S.k;
+  applyView(); save();
+}
+$('#btn-zi').addEventListener('click', function(){ S.k = Math.min(2, S.k * 1.15); applyView(); save(); });
+$('#btn-zo').addEventListener('click', function(){ S.k = Math.max(0.25, S.k / 1.15); applyView(); save(); });
+$('#btn-zf').addEventListener('click', fit);
+$('#btn-fit').addEventListener('click', fit);
+$('#btn-undo').addEventListener('click', doUndo);
+$('#btn-redo').addEventListener('click', doRedo);
+
+/* ================= 键盘 ================= */
+document.addEventListener('keydown', function(e){
+  var tag = e.target.tagName;
+  if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'){
+    if(e.key === 'Escape'){ closePal(); }
+    return;
+  }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); doUndo(); return; }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y'){ e.preventDefault(); doRedo(); return; }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a'){
+    e.preventDefault();
+    S.nodes.forEach(function(n){ if(n.type !== '__group') S.sel[n.id] = 1; });
+    renderNodes(); renderLinks(); return;
+  }
+  if(e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); delSel(); return; }
+  if(e.key === 'Escape'){
+    $('#ctx').hidden = true;
+    if(!$('#palette').hidden){ closePal(); return; }
+    if(!$('#lab').hidden) closeLab();
+  }
+});
+
+/* ================= 实验区开关（模拟主程序里的浮层） ================= */
+var motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function openLab(){
+  var lab = $('#lab');
+  lab.hidden = false;
+  if(!motion){ lab.classList.add('enter'); setTimeout(function(){ lab.classList.remove('enter'); }, 200); }
+  $('#board-name').textContent = S.boardName;
+  fit();
+}
+function closeLab(){ $('#lab').hidden = true; }
+
+$('#btn-lab').addEventListener('click', openLab);
+$('#btn-back').addEventListener('click', closeLab);
+
+/* ================= 皮肤：跟主程序共用 snc.theme.v2 ================= */
+var THEME_LABEL = { warm: '暖灰', dark: '冷灰', light: '米白' };
+function applyTheme(t){
+  if(!THEME_LABEL[t]) t = 'warm';
+  document.documentElement.setAttribute('data-theme', t);
+  try{ localStorage.setItem('snc.theme.v2', t); }catch(e){}
+  var b = document.getElementById('btn-theme');
+  if(b) b.textContent = THEME_LABEL[t];
+}
+function initTheme(){
+  var t = 'warm';
+  try{ t = localStorage.getItem('snc.theme.v2') || 'warm'; }catch(e){}
+  applyTheme(t);
+}
+document.getElementById('btn-theme').addEventListener('click', function(){
+  var cur = document.documentElement.getAttribute('data-theme') || 'warm';
+  var i = ['warm', 'dark', 'light'].indexOf(cur);
+  applyTheme(['warm', 'dark', 'light'][(i + 1) % 3]);
+});
+initTheme();
+
+/* ================= 启动 ================= */
+renderLib('');
+if(!load()){
+  /* 首次打开：摆两张卡，别让画布空着看不懂 */
+  var n1 = mkNode('景观精细渲染', 40, 40); S.nodes.push(n1);
+  var n2 = mkNode('高清放大', 360, 120); S.nodes.push(n2);
+  S.links.push({ id: nid('l'), from: n1.id, to: n2.id });
+}
+renderAll();
+showInsp(null);
+renderTasks();
+setTimeout(function(){ if(motion) return; openLab(); toast('这是实验区预览 · 点左上「返回画布」回到主界面'); }, 500);
+</script>
+</body>
+</html>

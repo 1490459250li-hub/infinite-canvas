@@ -10,7 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { minify } from 'terser';
+// v3.12.12 · terser 改成动态导入：开源版只是复制源码，不需要 npm 依赖，
+// CI 上没装 node_modules 也能生成 canvas.html；只有显式 SNC_MINIFY=1 时才加载。
 
 // 路径跟着脚本自己走，不写死盘符。两种目录结构都要认：
 //   开发目录：E:\无限画布\tools\  →  源码在 ..\proto\
@@ -38,6 +39,7 @@ if (blocks.length <= KEEP) {
 }
 
 async function minifyBlock(code) {
+  const { minify } = await import('terser');
   const result = await minify(code, {
     compress: {
       // 保守压缩：不做过激的 dead_code 消除，避免误删看似无副作用实则有用的调用
@@ -60,6 +62,21 @@ async function minifyBlock(code) {
 }
 
 async function main() {
+  /* v3.12.5 · 开源（MIT）之后默认不再混淆
+     混淆只是把变量名压短、把体积从 1.0MB 降到 0.64MB —— 对 60MB 的安装包
+     几乎没影响，却让「开源」变成一句口号：用户拿到的是看不懂的包。
+     既然源码本来就公开（GitHub 仓库），发布版也就没必要再藏。
+     需要发闭源商业版时才设 SNC_MINIFY=1 打开。 */
+  if (process.env.SNC_MINIFY !== '1') {
+    fs.copyFileSync(SRC, OUT);
+    const size = fs.statSync(OUT).size;
+    console.log('未混淆（开源版）：直接由 canvas.src.html 生成 canvas.html');
+    console.log('文件:', size, 'bytes');
+    console.log('已写入', OUT);
+    console.log('需要混淆版请设环境变量 SNC_MINIFY=1');
+    return;
+  }
+
   let out = html;
   const report = [];
   // 从后往前替换，前面块的 start/end 才不会因为长度变化而错位

@@ -121,7 +121,11 @@ def main():
         pg.evaluate("() => window.SNC_SAVE_NOW && window.SNC_SAVE_NOW()")
         pg.wait_for_timeout(900)
 
-        hist = pg.evaluate("() => { try{ return JSON.parse(localStorage.getItem('snc.agent.hist.v1')); }catch(e){ return null; } }")
+        hist = pg.evaluate("""() => { try{
+          const ks = Object.keys(localStorage).filter(k => k.indexOf('snc.agent.hist') === 0);
+          const k = ks[ks.length - 1] || '';
+          return k ? JSON.parse(localStorage.getItem(k)) : null;
+        }catch(e){ return null; } }""")
         msgs = (hist or {}).get("msgs") or []
         last = msgs[-1] if msgs else {}
         out.append({"tag": "hist", "n": len(msgs), "last": last})
@@ -129,7 +133,12 @@ def main():
 
         # ---------- reload ----------
         boot()
-        pg.wait_for_timeout(3500)
+        pg.wait_for_timeout(1500)
+        # v3.8.32：对话按画布隔离，冷启动落新画布；旧对话在旧画布上，切过去才恢复
+        items = pg.locator("#sncDocList .snc-doc-item")
+        if items.count() >= 2:
+            items.nth(1).click()
+            pg.wait_for_timeout(1500)
         if not pg.evaluate("() => document.getElementById('sncAgent').classList.contains('is-on')"):
             pg.locator("#sncNavAgent").click()
             pg.wait_for_timeout(600)

@@ -32,9 +32,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PROTO = ROOT / "proto"
 VENV = ROOT / "build" / "py312"
-PY = VENV / "Scripts" / "python.exe"
+VENV_PY = VENV / "Scripts" / "python.exe"
 OUT_DIR = PROTO / "dist_nuitka"
 DIST = PROTO / "dist" / "无限画布"
+
+
+def resolve_python() -> str:
+    """本地优先用 build/py312；CI 上没有这个 venv，就用当前解释器。
+
+    v3.12.12 · GitHub Actions 里 setup-python 装好依赖后直接跑本脚本，
+    它不可能有本机那个 build/py312 目录（该目录在 .gitignore 里）。
+    本地行为不变：只要 venv 在，仍然用它，避免污染系统 Python。
+    """
+    if VENV_PY.is_file():
+        return str(VENV_PY)
+    return sys.executable
 
 
 def log(msg: str) -> None:
@@ -42,26 +54,47 @@ def log(msg: str) -> None:
 
 
 def main() -> int:
-    if not PY.is_file():
-        raise SystemExit(
-            "缺少 Python 3.12 构建环境：%s\n"
-            "先按 README「编译发行版」一节创建 build/py312 并安装依赖。" % PY
-        )
+    py = resolve_python()
+    log("用 Python：%s" % py)
 
     args = [
-        str(PY), "-m", "nuitka",
+        py, "-m", "nuitka",
         "--standalone",
         "--mingw64",
         "--assume-yes-for-downloads",
         "--remove-output",
+        # ccache 的临时文件在并行 gcc 下会抢写报 Permission denied，禁用更稳
+        "--disable-cache=ccache",
         "--enable-plugin=pywebview",
         "--windows-console-mode=disable",
         "--windows-icon-from-ico=app.ico",
         "--include-data-files=canvas.html=canvas.html",
         "--include-data-files=app.ico=app.ico",
         "--include-data-files=mark.png=mark.png",
+        # v3.12.5 · MIT 要求分发时附许可证声明，装完在程序目录就能读到
+        "--include-data-files=LICENSE=LICENSE",
+        # v3.12.12 · 第三方组件与免责声明（MIT 开源化后替代 EULA）
+        "--include-data-files=NOTICE.md=NOTICE.md",
         "--include-data-files=splash.dat=splash.dat",
         "--include-data-dir=art=art",
+        # v3.9.5 · 实验区三个文件：Nuitka 只带显式声明的数据文件，
+        # 漏一条就是「装完点实验白屏」（和 esrgan 那个坑同一类）。
+        "--include-data-files=lab/index.html=lab/index.html",
+        "--include-data-files=lab/style.css=lab/style.css",
+        "--include-data-files=lab/app.js=lab/app.js",
+        # v3.12.11 · 实验区多语言字典（漏了就是装完切语言没反应）
+        "--include-data-files=lab/i18n.js=lab/i18n.js",
+        # v3.12.12 · P4 多语言提示词包（漏了就是装完切繁体/英文技能名不变）
+        # 由 tools/gen_pack_i18n.py 在构建期生成，运行时只读，不依赖 opencc。
+        "--include-data-files=pack-zh-TW.json=pack-zh-TW.json",
+        "--include-data-files=pack-i18n.json=pack-i18n.json",
+        # v3.8.32 · 本地无损超分（Real-ESRGAN）：exe + models + 运行时 DLL 一起带进产物。
+        # 注意不能用 --include-data-dir=esrgan=esrgan：Nuitka 会把 .exe/.dll/.bin 当
+        # 二进制跳过，只把 .param 打进去。这里逐文件显式声明，强制全部带走。
+        "--include-data-files=esrgan/realesrgan-ncnn-vulkan.exe=esrgan/realesrgan-ncnn-vulkan.exe",
+        "--include-data-files=esrgan/vcomp140.dll=esrgan/vcomp140.dll",
+        "--include-data-files=esrgan/models/realesrgan-x4plus.bin=esrgan/models/realesrgan-x4plus.bin",
+        "--include-data-files=esrgan/models/realesrgan-x4plus.param=esrgan/models/realesrgan-x4plus.param",
         # pywebview 的 WebView2 互操作 DLL、pythonnet 的 Python.Runtime.dll、
         # clr_loader 的 ClrLoader.dll 都是包内数据，不显式带上运行时会找不到。
         "--include-package-data=webview",
@@ -72,6 +105,27 @@ def main() -> int:
         "--output-dir=dist_nuitka",
         "server.py",
     ]
+    # v3.11 · 离线双旗舰首页（proto/home/**）：逐文件显式声明，避免 Nuitka 跳过 .glb / .woff2 等二进制资源
+    home_dir = PROTO / "home"
+    if not home_dir.is_dir():
+        raise SystemExit("缺少离线首页目录：%s" % home_dir)
+    home_files = sorted(p for p in home_dir.rglob("*") if p.is_file())
+    if not home_files:
+        raise SystemExit("离线首页目录为空：%s" % home_dir)
+    home_flags = [
+        "--include-data-files=%s=%s" % (hf.relative_to(PROTO).as_posix(), hf.relative_to(PROTO).as_posix())
+        for hf in home_files
+    ]
+    args = args[:-1] + home_flags + [args[-1]]
+    log("已挂载离线双旗舰首页资源：%d 个文件（含 .glb / .woff2 / 贴图）" % len(home_files))
+    # v3.12.12 · LICENSE / NOTICE.md 以根目录为准，编译前同步进 proto/，
+    # 避免 proto 下的副本改着改着就和根目录分叉（include-data-files 的 cwd 是 proto）。
+    for _name in ("LICENSE", "NOTICE.md"):
+        _src = ROOT / _name
+        if not _src.is_file():
+            raise SystemExit("缺少 %s（根目录）" % _src)
+        shutil.copyfile(str(_src), str(PROTO / _name))
+    log("已同步 LICENSE / NOTICE.md 到 proto/（数据文件源）")
     log("Nuitka 编译中（首次会下载 MinGW，之后走缓存）…")
     r = subprocess.run(args, cwd=str(PROTO))
     if r.returncode != 0:

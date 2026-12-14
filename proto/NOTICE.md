@@ -1,0 +1,70 @@
+# 开源许可与第三方声明
+
+**无限画布 · SenseNova Canvas**
+Copyright (c) 2026 1490459250li-hub
+
+本软件以 **MIT License** 开源发布，许可全文见仓库根目录 [`LICENSE`](LICENSE)。
+
+你可以自由地使用、复制、修改、合并、发布、分发、再许可、出售本软件的副本，
+唯一要求是保留上面的版权声明与许可声明。软件按「现状」提供，不附带任何担保。
+
+---
+
+## 一、第三方模型服务
+
+本软件的图像生成、视频生成与提示词润色功能**依赖第三方服务商提供的模型接口**，
+包括（以你在「设置 → 大模型调用」里填了密钥的那几家为准）：
+
+- SenseNova（商汤科技）
+- OpenAI
+- Google（Gemini）
+- 火山方舟
+- 阿里云百炼（含可灵等模型）
+- MiniMax
+
+相关费用、用量与生成内容适用各家自己的服务条款。本软件不对第三方服务的
+可用性、准确性或内容负责，也与上述服务商无隶属或代理关系。
+
+## 二、API 密钥与本地数据
+
+1. 你自行提供的 API 密钥（API Key）**仅在本机加密保存**（`%LOCALAPPDATA%\SenseNovaCanvas`），
+   用于调用第三方服务，不会随软件上传，也不会写入页面或浏览器存储。
+2. 画布存档、技能、日志同样只保存在本机。
+3. 密钥的使用、额度消耗及由此产生的费用由你自行承担，请妥善保管自己的密钥。
+
+## 三、生成内容
+
+1. 通过本软件生成的内容，其权利归属与使用限制可能受第三方服务条款约束，
+   请自行核实并确保后续使用合法合规。
+2. 你对使用本软件生成、编辑、传播的内容承担全部责任。
+
+## 四、第三方开源组件
+
+本软件的「本地无损超分」功能使用 **Real-ESRGAN**（含 realesrgan-ncnn-vulkan 移植版，
+基于 Tencent ncnn）实现，其代码与 RealESRGAN_x4plus 模型按 **BSD 3-Clause** 许可发布，
+版权归原作者（Xintao Wang 等）与贡献者所有。本软件对该组件的使用符合其许可条款。
+
+随包分发的其他第三方组件及其许可：
+
+| 组件 | 许可证 | 版权方 |
+|---|---|---|
+| Python 3.12 运行时 | PSF License | Python Software Foundation |
+| OpenSSL | Apache-2.0 | OpenSSL Project |
+| libffi | MIT | libffi 项目 |
+| realesrgan-ncnn-vulkan / RealESRGAN_x4plus | BSD 3-Clause | Xintao Wang 等 / Tencent ncnn |
+| certifi（cacert.pem） | MPL-2.0 | Mozilla / certifi |
+| charset_normalizer | MIT | Ousret |
+| pythonnet + clr_loader | MIT | pythonnet 团队 |
+| pywebview | BSD 3-Clause | pywebview 项目 |
+| Microsoft VC 运行时 | Microsoft 可再分发许可 | Microsoft |
+
+以上组件各自保留其原始版权声明与免责条款，详见各组件自带的 LICENSE 文件。
+
+## 五、免责声明
+
+1. 本软件按「**现状**」提供，不附带任何明示或默示的担保，包括但不限于对适销性、
+   特定用途适用性、不侵权的默示担保。
+2. 我们不保证本软件的功能无错误、不中断，也不保证通过本软件生成的内容的
+   准确性、合法性或可用性。
+3. 在适用法律允许的最大范围内，我们不对因使用或无法使用本软件而产生的任何
+   直接、间接、偶然、特殊或后果性损害承担责任。

@@ -3,12 +3,17 @@
 AI 修图用的无限画布：左侧多画布，中间画布节点（笔记 / 生成结果），底部一句话生成，
 默认真实调用 `token.sensenova.cn`，密钥只留在本机。
 
-> **v3.8.6（当前版 · 方案二「静谧微光质感」+ AI 生成环绕流光升级 + 安全/稳定性修复）**：
+**本软件以 [MIT License](LICENSE) 开源发布**（v3.12.12 起）：代码完全公开、不混淆、不加密，
+拿去改、拿去商用都行，只保留版权声明与许可声明。第三方组件与免责声明见 [NOTICE.md](NOTICE.md)。
+当前版 **v3.12.12**：多语言（简/繁/英/日/韩/法/德/西）、提示词包多语言、实验区、
+本地无损超分、视频三通道、Qwen/MiniMax/可灵接入、MIT 开源与捐赠码。
+
+> **v3.8.6（历史版 · 方案二「静谧微光质感」+ AI 生成环绕流光升级 + 安全/稳定性修复）**：
 > ① **界面与窗口升级（方案二）**：38px 磨砂一体标题栏、半透明毛玻璃左侧栏与底部输入岛、卡片高光描边；Win11 启用原生 DWM 硬件抗锯齿圆角与窗口阴影（Win10 自动降级 `SetWindowRgn`）。
 > ② **AI 生成过程重做**：环绕图片框进度条升级为「同心静谧底轨 + 发光彗星流光」替代虚线跑马灯；图生图/派生等待期透出高模糊原图潜影；出图完成增加 0.55s 失焦→清晰显影过渡，并联动母图派生连线光流与画布 `#sncGlow` 呼吸微光。
 > ③ **代码与安全修复**：`/api/logs/open` 改由 `POST` + `_api_guard()` 防跨站；多线程共享缓存（`_ENV_CACHE`/`_KEY_RR`/`_CATALOG`/`_SEEDREAM_CHANNEL`）补齐 `_STATE_LOCK`；修复亮色主题下「已连接」/「错误」状态徽标硬编码暗色；`无限画布.spec` 纳入 `update.json`；同步提供一键打包升级安装脚本 `build-upgrade-installer.bat`。
 
-> **v3.8.1（当前版 · 已发版 · 安装包 / 数据全部外置）**：
+> **v3.8.1（历史版 · 已发版 · 安装包 / 数据全部外置）**：
 > ① **有安装包了**：`无限画布-Setup-3.8.1.exe`（20.8 MB），双击即装；**再装一次就是升级**，
 > 画布、技能、MCP、密钥全部原样保留（安装器只覆盖程序目录，不碰 `%LOCALAPPDATA%`）。
 > 静默安装 `Setup.exe /S`（可选 `/D=目录`），程序内「下载并升级」走的就是这条路。
@@ -259,17 +264,21 @@ E:\无限画布\
   proto\
     canvas.src.html   开发用源码（结构 + 样式 + 逻辑，含 17 张技能预览图）
     arco-assets.snippet.js  v2.4 S1/S2/S3 资产层（tools\gen-arco-assets.mjs 生成，勿手改）
-    canvas.html       打包用混淆版（tools\obfuscate.mjs 由源码一键生成）
+    canvas.html       打包用前端（tools\obfuscate.mjs 由源码一键生成；开源版直接复制、不混淆）
     server.py         本地桥接：静态服务 + SenseNova 转发 + 密钥本机加密 + 窗口
     CONNECT.md        接口与密钥说明
-    EULA.md           最终用户许可协议
-    dist\无限画布\     打包产物（Nuitka：exe + 依赖，含混淆版 canvas.html + 方案三 app.ico）
+    pack-zh-TW.json   提示词包繁体版（v3.12.12 起，简繁切换用）
+    pack-i18n.json    技能名/说明多语言词条（8 语）
+    lab\i18n.js       实验区多语言词条
+    dist\无限画布\     打包产物（Nuitka：exe + 依赖，含 canvas.html + 方案三 app.ico）
   tests\          回归脚本（v20 / v19 / v17 / v16 走存根不花钱，*_real 走真实接口）
-  tools\          obfuscate.mjs（JS 混淆）/ gen-arco-assets.mjs + inject-arco-assets.mjs
+  tools\          obfuscate.mjs（生成 canvas.html，开源版不混淆）/ gen-arco-assets.mjs + inject-arco-assets.mjs
                   （v2.4 资产层生成与注入）/ 技能配图 / 缩略图合成 / 界面抽查
   assets\         技能预览图原图与缩略图、历史页面备份
   截图\           各版本验证截图
-  EULA.md         用户协议正文（与页面内嵌条款一致）
+  LICENSE         MIT 许可全文（署名 1490459250li-hub）
+  NOTICE.md       第三方组件与免责声明
+  EULA.md         开源许可指引（历史 EULA 已随 MIT 开源化废止）
   闭源化与性能优化方案.md
   D5 Arco 功能复用调研.md       v1 局部调研（已落地）
   D5 Arco 全量复用盘点.md      全量盘点：可复用清单 S/A/B/C 分级、差距对照、版权提醒
@@ -290,7 +299,7 @@ python server.py --self-test      # 起窗即关，验证链路
 
 ## 打包
 
-### 1) 前端混淆
+### 1) 生成前端 canvas.html
 
 ```bash
 cd E://无限画布//tools
@@ -315,13 +324,13 @@ python tools\build_nuitka.py
 ```
 
 首次编译会下载 MinGW（Nuitka 缓存到 `%LOCALAPPDATA%\Nuitka`，之后复用）。
-产物是 **`proto\dist\无限画布\`** 整个文件夹（合计约 45 MB）：
+产物是 **`proto\dist\无限画布\`** 整个文件夹（含 Real-ESRGAN 本地超分组件，合计约 84 MB）：
 
 ```
 dist\无限画布\
   无限画布.exe         ← 24 MB，应用代码编译在 exe 里
   update.json         ← 从 proto\update.json 复制，缺了「检查更新」会装傻
-  canvas.html         ← 522 KB，混淆版
+  canvas.html         ← 前端全量页面（开源版不混淆，与 canvas.src.html 同内容）
   art\                ← 23 张预览图
   python312.dll / *.pyd ...
   webview\lib\        ← WebView2 互操作 DLL
@@ -361,7 +370,7 @@ powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 密钥保存在**运行目录**的 `.env`（目录不可写时自动退回 `%LOCALAPPDATA%\SenseNovaCanvas\.env`），
 **以机器码加密落盘**（`SENSENOVA_API_KEY_ENC=`），换一台机器无法解密，本机迁移到别的目录也不受影响。
 
-> 混淆版 `canvas.html` 是打包用的产物，日常开发改 `canvas.src.html`，别直接改混淆版。
+> `canvas.html` 是打包用的产物，日常开发改 `canvas.src.html`，别直接改产物。
 
 > 重建前如果旧 exe 还在运行，先关掉它：Windows 上端口是独占的，新实例会自己换端口，
 > 但你自己看到的窗口可能还是旧进程。
@@ -388,7 +397,7 @@ python tests/test_v24_arco.py           # 66 项：S1/S2/S3 资产 + 参数浮�
 python tests/test_v23_viewer.py          # 34 项：双击放大预览（原图 / 缩放 / 平移 / 1:1 / 翻图 / 三种关闭 / 亮色），存根
 python tests/test_v22_ui.py              # 25 项：编辑面板三段式 / 多图占位卡 / 多张参考图提交 / 亮色主题，存根
 python tests/test_v21_refs.py           # 35 项：参考图规范化（超尺寸 / 超比例 / 超体积 / 过小图 / 合规图不误伤），存根
-python tests/test_v20.py                # 43 项：启动画面 / 主题卡片 / 17 条技能 / 技能子选项 / 关于页 logo / EULA，存根
+python tests/test_v20.py                # 43 项：启动画面 / 主题卡片 / 17 条技能 / 技能子选项 / 关于页 logo / 开源许可声明，存根
 python tests/test_v19.py                # 34 项：暗亮主题 / 设置三分区 / 左栏字号 / 技能预览图，存根
 python tests/test_v17.py                # 58 项：技能面板 / 放大选尺寸 / 对比滑条 / 派生链 / 工作台，存根
 python tests/test_v16.py                # 32 项：导入 / 编辑面板 / 参数条回归，存根
@@ -426,7 +435,7 @@ python tests/probe_panel.py             # 探针（不打分）：打印笔刷�
 - 大图分片：IndexedDB `sensenova-canvas/chunks`（v3 升级时自动建表，图片 dataUrl 外置为分片记录，旧整块数据仍可读）
 - 技能：IndexedDB `sensenova-canvas/skills`；MCP 连接：`sensenova-canvas/mcps`（v2 升级时自动建表，旧数据不动）
 - 密钥：`.env` 里的 `SENSENOVA_API_KEY_ENC`（机器码加密，见上）；旧明文 `SENSENOVA_API_KEY` 仍可读并会自动迁移
-- EULA 同意状态：localStorage `snc.eula.v1`
+- 开源许可声明已读状态：localStorage `snc.eula.v1`
 - v2.4 结构化开关：`snc.struct.all`（1 = 所有生成都包装，默认关）、`snc.struct.fmt`（text / json，默认 text）；
   参数浮层的选择只存在内存 `state.structParams`，刷新即清空，不落盘
 - v2.5 优化器开关：`snc.struct.opt`（空 / t2i / i2i / multi，默认空 = 不注入模板）
@@ -1378,9 +1387,25 @@ python tests/probe_panel.py             # 探针（不打分）：打印笔刷�
 - 历史版本存 IndexedDB，5 版/卡片；**历史版按 1024 长边存 JPEG**，当前版保留原始图。
   切到被压的历史版会提示「需要原尺寸请重新生成」——这是有意的取舍，历史版是回看用的
 - MCP 只做了配置登记与校验，没有本地运行时，所以现在不会真的调用工具（入口已留）
-- 软件对外成品一律不超过 4K（v3.8.28 起）：生成档位最高 4096，放大最高 4K，整板导出单边与面积也收到 4096 / 4096²。上游真实上限就是单边 4096，再往上只能本地插值，不产生新细节
-- 助手对话存本机 localStorage，上限 300 条；文字与「生成完成」的回执都会恢复，操作卡不恢复。
-  回执只记 nodeId，重开软件后按 id 去所有画布取缩略图（v3.8.29 起）
+- 成品尺寸按模型能力走（v3.9.7 起）：Nano Banana 3 之前一律不超过 4K；NB3 原生支持 8K
+  （1K/2K 原生直出，4K/8K 由官方放大档输出，官方口径是"原生 1K/2K，可放大到 4K/8K"）。
+  8K 档位只对带该能力的模型出现在分辨率下拉里，别的模型看不到、选不到。
+  拼图导出（选区 / 已标记）仍统一收在 4K；8K 单图走单独保存，不经过拼图
+- 助手对话按画布隔离（v3.8.32 起）：每块画布独立一份记忆、各自 300 条上限，删除画布时其对话一并清除。
+  文字与「生成完成」的回执都会恢复，操作卡不恢复；回执只记 nodeId，重开软件切回对应画布后按 id 取缩略图。
+  老版本那份全局历史会在首次打开某块画布时自动并进那块画布
+- 分层 SVG 卡（v3.9.7 起，Nano Banana 3）：卡片右键「做成可编辑 SVG」→ 得到一份**文字仍是文字**
+  的分层矢量 + 扁平预览。双击卡片进编辑器，可以开关图层、逐条改字（图上立刻变）、导出 .svg 源文件、
+  「改后存为新卡」（栅格化成新卡，原卡不动）。改字、换语言都在本机完成，不再调模型、不再按张计费
+- 官方直接超分（v3.9.7 起，`task=UPSCALE`）：「放大」菜单新增一组「只放大、不重画」的 2K/4K/8K，
+  与「AI 重绘放大」并存——重绘会补细节但可能画漂，直接超分只放大像素、内容一点不改
+- 本地无损超分（v3.8.32 起，Real-ESRGAN / realesrgan-ncnn-vulkan）：在「放大」菜单选 2×/4×，
+  免费、不耗 AI 额度、结果确定。只带写实 x4plus 一个模型，需 Vulkan 显卡（Intel/AMD/N 卡都行），
+  组件在打包件的 `esrgan\` 目录，代码与模型按 BSD 3-Clause 许可（详见「关于 → 许可协议」）
+- 画布原图懒加载（v3.8.33 起）：启动只读画布元信息（名字 / 卡片 / 320px 缩略图，几十 KB 量级），
+  各画布的原图分片留在 IndexedDB 里，打开哪块才按 `画布id::` 前缀读回来。冷启动更快、常驻内存更低；
+  记录面板、文档列表、助手历史回执走的是缩略图，所以没打开过的画布照样能显示。
+  代价：切到一块很久没开过的画布时会多一次读盘（本机几十毫秒），大画布略久一点
 - 助手不再提供「背景」下拉（v3.8.29 起）：要透明底 / 不透明底，直接在对话里说
   「透明底 / 去背景 / 抠图」或「白底 / 不透明」，规划模型会转成 background 参数；
   当前模型不支持原生透明通道时自动回落，不会把参数发给不认的模型
@@ -1393,9 +1418,10 @@ python tests/probe_panel.py             # 探针（不打分）：打印笔刷�
 - 主题只换配色，不改布局：亮色下画布点阵会比暗色更淡，这是刻意的（点太深会抢图片视觉）
 - 预览图走本地 `/art/` 外链，不在 `canvas.html` 里，所以**不能只把 canvas.html 拷给别人跑**
   （要用就得连 art 目录一起；打包件已经把 art 打进 `_internal\art\`，不受影响）
-- JS 混淆是「打散变量名 + 压缩」，非运行时加密：能防随手复制，但挡不住下定决心的逆向（EULA 已从
-  法律层面声明禁止）；Python 侧保护（Cython / PyArmor）留到下一轮
-- 打包是 onedir，分发是一个约 45 MB 的文件夹（Nuitka 版）；只把 exe 拷出去会因缺依赖 DLL 起不来
+- **代码不混淆、不加密**（v3.12.12 起 MIT 开源）：`canvas.html` 就是源码原样复制，Python 侧是 Nuitka
+  编译的机器码（这是构建方式，不是加密）。`tools/obfuscate.mjs` 仅在显式设 `SNC_MINIFY=1` 时才做混淆，
+  供需要闭源商业版时使用，默认走直接复制
+- 打包是 onedir，分发是一个约 84 MB 的文件夹（Nuitka 版，含约 39 MB Real-ESRGAN 本地超分组件）；只把 exe 拷出去会因缺依赖 DLL 起不来
 - 密钥加密用的是机器码绑定：换机器 / 换用户名 / 换 CPU 后需重填密钥；同一台机器重装系统也可能失效
 - P0 缩略图只作用于有 `dataUrl` 的生成/导入大图；内置示例照片（走 `photo` 字段）本身已压缩、不再二次压。
   双击放大预览永远读原图（`n.dataUrl`），不受缩略图影响

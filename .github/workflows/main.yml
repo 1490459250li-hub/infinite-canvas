@@ -1,4 +1,11 @@
-name: Build Windows Upgrade Installer
+name: Build Windows Installer (Nuitka)
+
+# v3.12.12 · 从旧的 PyInstaller 链路切到 Nuitka，与本地 tools/build_nuitka.py 一致。
+# 旧链路的三个问题：
+#   1) 用 PyInstaller，spec 里没有 pack-zh-TW/pack-i18n/lab/i18n/NOTICE，打出来缺文件；
+#   2) 步骤名叫 Obfuscate frontend，跟「MIT 开源、不混淆」的方向相反；
+#   3) Python 3.11 + PyInstaller 与本地 3.12 + Nuitka 产物不一致，修不完的差。
+# 现在 CI 只做一件事：用和本地完全相同的脚本，产出同一个安装包。
 
 on:
   push:
@@ -7,64 +14,61 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read          # 只上传 artifact，不需要写仓库
 
 jobs:
   build-windows-setup:
     runs-on: windows-latest
     env:
       PYTHONUTF8: "1"
+      # 开源版：不混淆。显式写出来表达意图。
+      SNC_MINIFY: "0"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 前端：canvas.src.html -> canvas.html（开源版只是复制，不需要 npm）
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Obfuscate frontend (canvas.src.html -> canvas.html)
+      - name: Generate canvas.html (unminified)
         shell: pwsh
-        run: |
-          if (Test-Path "tools/package.json") {
-            Push-Location tools
-            npm ci
-            node obfuscate.mjs
-            Pop-Location
-          }
+        run: node tools/obfuscate.mjs
 
-      - name: Setup Python 3.11
+      # Nuitka 4.x 在 Python 3.13 上禁用 MinGW64，必须用 3.12（与本地一致）
+      - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
-      - name: Install Python build dependencies
+      - name: Install build dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          pip install pyinstaller requests pywebview
+          # Nuitka 编译后端 + pywebview/pythonnet 插件
+          python -m pip install "Nuitka==4.4.1" "pywebview==6.2.1" "pythonnet==3.2.1" "clr_loader==0.3.1" "requests==2.34.2"
+          # 安装器 stub 是 make_setup.py 内部用 PyInstaller 现打的
+          python -m pip install pyinstaller
 
-      - name: Build onedir app with PyInstaller
+      - name: Build backend with Nuitka
+        shell: pwsh
+        # 脚本内置 --assume-yes-for-downloads，会自动下载 MinGW64，
+        # 首次约 5-10 分钟；CI 每次是干净的 runner，无法复用本地缓存。
+        run: python tools/build_nuitka.py
+
+      - name: Build self-extracting installer
         shell: pwsh
         run: |
-          Push-Location proto
-          if (Test-Path "infinite-canvas.spec") {
-            Copy-Item -Force "infinite-canvas.spec" "无限画布.spec"
-            python -m PyInstaller --noconfirm --clean infinite-canvas.spec
-          } else {
-            python -m PyInstaller --noconfirm --clean "无限画布.spec"
-          }
-          if (Test-Path "dist/无限画布/.env") {
-            Remove-Item -Force "dist/无限画布/.env"
-          }
-          Pop-Location
-
-      - name: Build self-extracting upgrade installer (.exe)
-        shell: pwsh
-        run: |
-          python installer/make_setup.py --src "proto/dist/无限画布"
+          python installer/make_setup.py
           Get-ChildItem "proto/dist/installer"
+
+      - name: Verify installer contents
+        shell: pwsh
+        # 读尾部 SNCSETUP 标记，确认关键资源齐全且未混淆；与本地用同一份脚本
+        run: python tools/check_installer.py
 
       - name: Upload Windows Installer Artifact
         uses: actions/upload-artifact@v4
@@ -72,3 +76,4 @@ jobs:
           name: infinite-canvas-setup-win64
           path: proto/dist/installer/*.exe
           if-no-files-found: error
+          retention-days: 30

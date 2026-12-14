@@ -1,0 +1,633 @@
+<!--
+================================================================================
+  无限画布 · 阶段 8 双旗舰离线本地工程 (100% 离线 · 零外链 · 4× C++17 真 .glb)
+================================================================================
+  · 01 星图·表里 (data-style="gallery", 首屏默认)
+    真 WebGL2 物理折射实心水晶心 + 4 拍电影级穿面转场 + 12 张中西双界星图塔罗/周易卡 +
+    宋代《苏州石刻天文图》真实二十八宿 + 5 套博物馆级 3D+HUD 溶墨配色 + 实时系统时间总线 +
+    左上角点击穿界动效 + 5 组纯 Web Audio 空间音效
+  · 03 Gemini 香蕉游乐场 (data-style="bento", 已修复全部 5 处审计 Bug)
+  · 完整保留上游业务回填 DOM 钩子：
+    #viewStart / #homeBg / #homeTitle(含<span>) / #startInput / #startSend /
+    .style-pick / .home-main / .home-bg / .start-box / .banana
+================================================================================
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>无限画布 · 双旗舰首页（表里世界 × Gemini风格）</title>
+<link rel="stylesheet" href="css/fonts.css" />
+<link rel="stylesheet" href="css/flagship.css" />
+</head>
+<body class="light-hud">
+
+<div class="start on" id="viewStart" data-style="gallery">
+  <div class="home-bg" id="homeBg"></div>
+
+  <!-- ================= 方案 01：真 WebGL2 星穹·玄穹双界星图 ================= -->
+  <div class="astral-flagship-root" id="astralFlagshipRoot">
+    <div id="loader">
+      <div class="loader-title">星穹 · 玄穹 · 表里双界</div>
+      <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+      <div class="loader-sub" id="loader-status">正在载入本地 4 套 C++17 真 .glb 模型与离线朱雀仿宋星图…</div>
+    </div>
+
+    <div id="canvas-wrap"></div>
+
+    <!-- 左上角可点击穿界主铭（悬停预热水晶心 + 点击涟漪翻字触发 4 拍穿面转场） -->
+    <div class="hud-top-left" id="hud-top-left">
+      <button type="button" class="hud-realm-trigger" id="hud-realm-trigger" title="点击切换表/里世界（快捷键 Space）">
+        <div class="hud-title-row">
+          <span class="hud-title" id="hud-title">星 穹</span>
+          <span class="hud-realm-char" id="hud-realm-char">表</span>
+          <span class="hud-realm-star" aria-hidden="true">✦</span>
+        </div>
+        <div class="hud-sub" id="hud-realm-sub">TABULA CAELESTIS · À L'ENDROIT</div>
+        <div class="hud-coords" id="hud-coords">
+          <span class="hud-coord-glyph" id="hud-coord-glyph"></span>
+          <span id="hud-coord-text"></span>
+        </div>
+        <div class="hud-switch-whisper" id="hud-switch-whisper">点击穿膜 · 入周易玄穹</div>
+      </button>
+    </div>
+
+    <!-- 左侧边缘竖排铭文 -->
+    <div class="hud-left-rail" id="hud-left-rail">À L'ENDROIT · ORBIS ZODIACI</div>
+
+    <!-- 右上角全动态实时双界天文历法（首帧直读本机系统时钟，零静态占位） -->
+    <div class="hud-top-right" id="hud-top-right">
+      <div class="hud-tr-surface" id="hud-tr-surface">
+        <div class="hud-tr-line1">
+          <span class="hud-tr-icon" id="hud-sun-sign-icon"></span>
+          <span id="hud-surf-sign-text"></span>
+        </div>
+        <div class="hud-tr-meta" id="hud-surf-meta"></div>
+        <div class="hud-tr-live-time" id="hud-surf-live-time"></div>
+        <div class="hud-tr-hero-row">
+          <span class="hud-tr-big-num" id="hud-surf-day"></span>
+          <span class="hud-tr-big-unit">
+            <span class="hud-tr-unit-zh">星历日</span>
+            <span class="hud-tr-unit-en">dies</span>
+          </span>
+        </div>
+      </div>
+      <div class="hud-tr-inner hud-tr-hidden" id="hud-tr-inner">
+        <div class="hud-tr-inner-top" id="hud-inner-date-top"></div>
+        <div class="hud-tr-inner-bot">
+          <span class="hud-mini-hex" id="hud-inner-hex-svg"></span>
+          <span id="hud-inner-date-bot"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 左下角纯白雾海实时毫秒漏刻时钟（里世界专属） -->
+    <div id="hud-inner-clock" title="点击切换更漏清流 / 凝滞">
+      <div class="ic-status">
+        <span id="ic-status-zh">▶ 更 漏 清 流</span>
+        <span class="ic-status-en" id="ic-status-en">· TEMPS EN COURS</span>
+      </div>
+      <div class="ic-time-row">
+        <span class="ic-hms" id="ic-hms"></span><span class="ic-cs" id="ic-cs"></span>
+      </div>
+      <div class="ic-foot" id="ic-foot"></div>
+    </div>
+
+    <!-- 可折叠双模半透明毛玻璃胶囊（Option A：启占解签 × 携图直达无限画布） -->
+    <form id="oracle-capsule" autocomplete="off">
+      <div class="oracle-attach-strip" id="oracle-attach-strip"></div>
+      <div class="oracle-main-row">
+        <input type="file" id="oracle-file-input" accept="image/*" multiple class="hide" />
+        <button id="oracle-attach-btn" type="button" title="附参考图直达无限画布（支持整窗拖入图片）" aria-label="添加参考图">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <input id="oracle-input" type="text" maxlength="400" placeholder="写下所问启占，或输入绘图词直达画布…" />
+        <button id="oracle-submit" type="submit" title="启牌演卦（塔罗 / 周易签文）">启 占</button>
+        <button id="oracle-to-canvas" type="button" title="发往无限画布新建绘图（Ctrl+Enter）">发往画布 ↗</button>
+      </div>
+    </form>
+
+    <!-- 全窗拖拽参考图提示幕布（拖图松手直达无限画布） -->
+    <div class="home-drop-veil" id="homeDropVeil" aria-hidden="true">
+      <div class="home-drop-card">
+        <div class="home-drop-glyph">✦</div>
+        <div class="home-drop-title">松开图片 · 直达无限画布</div>
+        <div class="home-drop-sub">将自动新建画布并把所拖图片作为参考图喂给助手</div>
+      </div>
+    </div>
+
+    <!-- 双界实时星历 / 历象总览浮窗 -->
+    <div id="ephemeris-popover" role="region" aria-label="实时双界天文历象">
+      <div class="eph-head">
+        <span class="eph-head-title" id="eph-head-title">实时双界天文星历 · 历象总览</span>
+        <button class="cdm-close" id="eph-close" type="button" title="关闭">×</button>
+      </div>
+      <div class="eph-grid">
+        <div class="eph-col">
+          <div class="eph-col-tag">表 · OCCIDENS ASTROLABIUM</div>
+          <div class="eph-row"><span class="eph-k">太阳黄经</span><span class="eph-v" id="eph-sun-lon">--</span></div>
+          <div class="eph-row"><span class="eph-k">黄道星宫</span><span class="eph-v" id="eph-sun-sign">--</span></div>
+          <div class="eph-row"><span class="eph-k">实时月相</span><span class="eph-v" id="eph-moon-phase">--</span></div>
+          <div class="eph-row"><span class="eph-k">本地恒星时</span><span class="eph-v" id="eph-lst">--</span></div>
+        </div>
+        <div class="eph-col">
+          <div class="eph-col-tag">里 · 中华古天文与周易</div>
+          <div class="eph-row"><span class="eph-k">岁次干支</span><span class="eph-v" id="eph-ganzhi">--</span></div>
+          <div class="eph-row"><span class="eph-k">节气物候</span><span class="eph-v" id="eph-jieqi">--</span></div>
+          <div class="eph-row"><span class="eph-k">值日星宿</span><span class="eph-v" id="eph-xiu">--</span></div>
+          <div class="eph-row"><span class="eph-k">当令辟卦</span><span class="eph-v" id="eph-hex">--</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 仪象参数与 5 套配色调校抽屉（无原生丑滚动条） -->
+    <aside id="tuning-panel" class="collapsed">
+  <div class="panel-header">
+    <span class="panel-header-title">仪象与参数调校</span>
+    <span class="panel-header-sub">STAGE 8 · OFFLINE</span>
+  </div>
+
+  
+  <div class="section-label first">表 / 里全域高级配色（5 套 · 3D 溶墨换色）</div>
+  <div class="theme-grid-5" role="group" aria-label="双界高级配色主题">
+    <button type="button" class="theme-chip on" data-palette="original"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f1fa,#d96ff8,#1a1130)"></span><span>原片紫微</span></button>
+    <button type="button" class="theme-chip" data-palette="celadon"><span class="theme-swatch" style="background:linear-gradient(135deg,#f3f1ea,#76a8b8,#0e2430)"></span><span>宋瓷天青</span></button>
+    <button type="button" class="theme-chip" data-palette="parchment"><span class="theme-swatch" style="background:linear-gradient(135deg,#f5efe4,#c89b6e,#18120e)"></span><span>炼金羊皮</span></button>
+    <button type="button" class="theme-chip" data-palette="dunhuang"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f0e8,#5e8fe0,#d45b4b)"></span><span>敦煌石青</span></button>
+    <button type="button" class="theme-chip" data-palette="jade"><span class="theme-swatch" style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></span><span>霜银玄玉</span></button>
+  </div>
+
+  <div class="section-label">系统时间总线 · 节气漫游测试</div>
+  <div class="time-row-bar">
+    <span>当前历法偏移：<b id="val-time-travel">本机实时</b></span>
+    <button type="button" class="time-reset-btn" id="btn-time-now">归位实时</button>
+  </div>
+  <div class="slider-row" style="margin-bottom:8px">
+    <input type="range" id="sl-time-travel" min="-180" max="180" step="1" value="0" />
+  </div>
+
+  <div class="section-label">渲染后端与硬件能力自检</div>
+  <div class="gpu-badge-box" id="gpu-backend-info"><b>渲染管线：</b>正在探测 GPU / WebGPU 能力…</div>
+  <div class="seg-row cols-2">
+    <button class="ctrl-btn on" id="btn-render-full" type="button">WebGL2 · 全特效</button>
+    <button class="ctrl-btn" id="btn-render-eco" type="button">WebGL2 · 省电轻效</button>
+  </div>
+
+  <div class="section-label">表 / 里世界切换（亦可直点左上角星穹/玄穹）</div>
+  <div class="seg-row cols-2">
+    <button class="ctrl-btn on" id="btn-mode-surface">表世界 · 完整水晶心</button>
+    <button class="ctrl-btn" id="btn-mode-inner">里世界 · 左缘细碎心</button>
+  </div>
+
+  <div class="section-label">4 拍电影级穿面转场验收台（阶段 6）</div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>转场时间轴 (0=表 · 1=里)</span>
+      <span class="slider-val" id="val-realm-blend">1.00 · 里世界圣殿</span>
+    </div>
+    <input type="range" id="sl-realm-blend" min="0.00" max="1.00" step="0.005" value="1.00" />
+  </div>
+
+  <div class="seg-row cols-4">
+    <button class="ctrl-btn" id="btn-beat-1" title="00:05.4 俯冲压低">05.4 俯冲</button>
+    <button class="ctrl-btn" id="btn-beat-2" title="00:06.0 穿膜仰拍 + 倒置 VI 掠卡">06.0 穿膜</button>
+    <button class="ctrl-btn" id="btn-beat-3" title="00:06.5 碎膜爆发 + 高速拉远">06.5 爆发</button>
+    <button class="ctrl-btn" id="btn-beat-4" title="00:07.5 圣殿回弹定格">07.5 定格</button>
+  </div>
+
+  <div class="seg-row cols-2">
+    <button class="ctrl-btn" id="btn-s6-slowmo">0.35× 慢放转场</button>
+    <button class="ctrl-btn on" id="btn-s6-radial">高速拉远径向模糊</button>
+  </div>
+
+  <div class="section-label">观测机位预设</div>
+  <div class="seg-row cols-3">
+    <button class="ctrl-btn on" id="btn-cam-hero">00:02 原片</button>
+    <button class="ctrl-btn" id="btn-cam-close">00:05 推近</button>
+    <button class="ctrl-btn" id="btn-cam-side">侧视星环</button>
+  </div>
+
+  <div class="section-label">水晶心与碎晶光学（1v3 还原）</div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>水晶透明度 (透光率)</span>
+      <span class="slider-val" id="val-trans">0.86</span>
+    </div>
+    <input type="range" id="sl-trans" min="0.35" max="0.98" step="0.01" value="0.86" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>镜面反射强度</span>
+      <span class="slider-val" id="val-refl">0.36</span>
+    </div>
+    <input type="range" id="sl-refl" min="0.05" max="1.00" step="0.01" value="0.36" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>屏幕空间折光扭曲</span>
+      <span class="slider-val" id="val-refr">0.55</span>
+    </div>
+    <input type="range" id="sl-refr" min="0.00" max="1.20" step="0.01" value="0.55" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>棱边微倒角高光</span>
+      <span class="slider-val" id="val-edge">0.46</span>
+    </div>
+    <input type="range" id="sl-edge" min="0.00" max="1.20" step="0.02" value="0.46" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>碎晶漂浮离析幅度</span>
+      <span class="slider-val" id="val-drift">1.00</span>
+    </div>
+    <input type="range" id="sl-drift" min="0.00" max="2.20" step="0.05" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>碎晶个体尺寸微调</span>
+      <span class="slider-val" id="val-shard-scale">1.00</span>
+    </div>
+    <input type="range" id="sl-shard-scale" min="0.50" max="1.60" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>Bloom 柔光</span>
+      <span class="slider-val" id="val-bloom">0.55</span>
+    </div>
+    <input type="range" id="sl-bloom" min="0.00" max="1.20" step="0.02" value="0.55" />
+  </div>
+
+  <div class="section-label">表世界雾气与星环（阶段 2 v3）</div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>环境飘散雾气浓度</span>
+      <span class="slider-val" id="val-wash">1.00</span>
+    </div>
+    <input type="range" id="sl-wash" min="0.00" max="1.80" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>深空雾谷宽幅</span>
+      <span class="slider-val" id="val-rift-w">1.00</span>
+    </div>
+    <input type="range" id="sl-rift-w" min="0.60" max="1.45" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>边缘云雾飘散柔度</span>
+      <span class="slider-val" id="val-mist-soft">1.00</span>
+    </div>
+    <input type="range" id="sl-mist-soft" min="0.20" max="1.80" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>精密星盘环亮度</span>
+      <span class="slider-val" id="val-astro">1.00</span>
+    </div>
+    <input type="range" id="sl-astro" min="0.20" max="1.80" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>双粉紫流光环亮度</span>
+      <span class="slider-val" id="val-glow">1.00</span>
+    </div>
+    <input type="range" id="sl-glow" min="0.00" max="1.80" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>裂谷幽灵倒影卡透明度</span>
+      <span class="slider-val" id="val-ghost">0.72</span>
+    </div>
+    <input type="range" id="sl-ghost" min="0.00" max="1.60" step="0.02" value="0.72" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>星环与雾气慢转速率</span>
+      <span class="slider-val" id="val-speed">1.00</span>
+    </div>
+    <input type="range" id="sl-speed" min="0.00" max="3.00" step="0.05" value="1.00" />
+  </div>
+
+
+  <div class="section-label">表世界 12 卡第 5 环顺时针系统（阶段 3 v2）</div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>卡框玻璃折射与通透</span>
+      <span class="slider-val" id="val-card-glass">1.00</span>
+    </div>
+    <input type="range" id="sl-card-glass" min="0.20" max="1.80" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>杏仁窗表里反相强度</span>
+      <span class="slider-val" id="val-card-portal">1.00</span>
+    </div>
+    <input type="range" id="sl-card-portal" min="0.25" max="1.25" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>12 卡第 5 环顺时针转速</span>
+      <span class="slider-val" id="val-card-orbit">1.00</span>
+    </div>
+    <input type="range" id="sl-card-orbit" min="0.00" max="4.00" step="0.05" value="1.00" />
+  </div>
+
+  <div class="seg-row cols-2">
+    <button class="ctrl-btn on" id="btn-show-cards">显示 12 卡片 (C)</button>
+    <button class="ctrl-btn" id="btn-test-tarot-svg">测试注入塔罗 SVG</button>
+  </div>
+  <div class="seg-row cols-2">
+    <button class="ctrl-btn on" id="btn-show-axis">底部 5 节点刻度轴</button>
+    <button class="ctrl-btn" id="btn-reset-card-focus">重置卡片聚焦</button>
+  </div>
+
+
+  <div class="section-label">里世界圣殿环境（阶段 4+5 已冻结）</div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>圣殿光环与法文环亮度</span>
+      <span class="slider-val" id="val-sanc-halo">1.00</span>
+    </div>
+    <input type="range" id="sl-sanc-halo" min="0.20" max="1.80" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>底部纯白雾海浓度</span>
+      <span class="slider-val" id="val-sanc-mist">1.00</span>
+    </div>
+    <input type="range" id="sl-sanc-mist" min="0.00" max="1.40" step="0.02" value="1.00" />
+  </div>
+
+  <div class="slider-row">
+    <div class="slider-label-line">
+      <span>76 透明碎镜近景景深虚化</span>
+      <span class="slider-val" id="val-sanc-dof">1.00</span>
+    </div>
+    <input type="range" id="sl-sanc-dof" min="0.00" max="1.50" step="0.02" value="1.00" />
+  </div>
+
+  <div class="seg-row cols-2">
+    <button class="ctrl-btn on" id="btn-show-shards">76 透明碎镜 (M)</button>
+    <button class="ctrl-btn on" id="btn-mouse-parallax">里世界鼠标视差</button>
+  </div>
+  <div class="seg-row cols-1">
+    <button class="ctrl-btn" id="btn-focus-0010">锁回 00:10 圣殿广角</button>
+  </div>
+
+  <div class="section-label">图层与辅助开关</div>
+  <div class="toggle-grid">
+    <button class="ctrl-btn on" id="btn-show-heart">显示水晶心 (H)</button>
+    <button class="ctrl-btn on" id="btn-breathe">呼吸漂浮悬停</button>
+    <button class="ctrl-btn on" id="btn-show-ghosts">裂谷幽灵倒影卡</button>
+    <button class="ctrl-btn" id="btn-show-anchors">阶段 3 卡片锚点</button>
+    <button class="ctrl-btn" id="btn-wireframe">C++ 实心拓扑线</button>
+    <button class="ctrl-btn" id="btn-show-tel">显示技术遥测</button>
+    <button class="ctrl-btn on" id="btn-ctx-bg">表/里纯净底景</button>
+    <button class="ctrl-btn" id="btn-reset-cam">重置当前机位</button>
+  </div>
+
+  <div class="panel-shortcut-note">
+    快捷键：Space 表西↔里中 4 拍电影级穿面转场 · 点击底部「启牌/演卦」或「占问/问卜」互动起卦 · 右上角声钮启空间音效 · 1/2/3 机位 · Esc 关闭弹窗
+  </div>
+</aside>
+
+    <!-- 技术遥测（默认隐藏） -->
+    <div id="telemetry-box" class="hidden">
+      <div class="tel-row"><span class="tel-k">HEART FACETS</span><span class="tel-v" id="tel-base">200 tris (1 tip)</span></div>
+      <div class="tel-row"><span class="tel-k">SOLID INTACT VOL</span><span class="tel-v" id="tel-vol">90.7%</span></div>
+      <div class="tel-row"><span class="tel-k">FLOATING SHARDS</span><span class="tel-v" id="tel-chunks">-- solid</span></div>
+      <div class="tel-row"><span class="tel-k">ORDERED RINGS</span><span class="tel-v">4 Dial + 2 Glow</span></div>
+      <div class="tel-row"><span class="tel-k">CARD GLB ASSET</span><span class="tel-v" id="tel-glb">loading...</span></div>
+      <div class="tel-row"><span class="tel-k">CARD MODE</span><span class="tel-v" id="tel-card-mode">12 Unified GLB</span></div>
+      <div class="tel-row"><span class="tel-k">SANCTUARY SHARDS</span><span class="tel-v" id="tel-sanc-shards">loading...</span></div>
+      <div class="tel-row"><span class="tel-k">STAGE 6 MEMBRANE</span><span class="tel-v" id="tel-s6-mem">loading...</span></div>
+      <div class="tel-row"><span class="tel-k">RENDER FPS</span><span class="tel-v" id="tel-fps">60 fps</span></div>
+    </div>
+
+    <!-- 底部 5 节点微凹弧形刻度轴 -->
+    <nav id="bottom-scale-nav" aria-label="星图底部分度导航">
+      <svg class="scale-arc-svg" viewBox="0 0 960 80" preserveAspectRatio="none">
+        <path d="M 40,26 Q 480,74 920,26" fill="none" stroke="rgba(96, 78, 140, 0.36)" stroke-width="1.15" />
+        <g id="scale-arc-ticks"></g>
+      </svg>
+      <div class="scale-nav-nodes">
+        <button class="scale-nav-node active" data-nav="map" style="left: 15.6%; top: -2px;">
+          <span class="scale-nav-zh" data-surf="星穹" data-inner="玄穹">星穹</span>
+          <span class="scale-nav-fr" data-surf="astra" data-inner="紫微">astra</span>
+          <span class="scale-nav-diamond"></span>
+        </button>
+        <button class="scale-nav-node" data-nav="wake" style="left: 32.8%; top: 7px;">
+          <span class="scale-nav-zh" data-surf="启牌" data-inner="演卦">启牌</span>
+          <span class="scale-nav-fr" data-surf="arcana" data-inner="起卦">arcana</span>
+          <span class="scale-nav-diamond"></span>
+        </button>
+        <button class="scale-nav-node" data-nav="salon" style="left: 50.0%; top: 10px;">
+          <span class="scale-nav-zh" data-surf="占问" data-inner="问卜">占问</span>
+          <span class="scale-nav-fr" data-surf="oraculum" data-inner="卜辞">oraculum</span>
+          <span class="scale-nav-diamond"></span>
+        </button>
+        <button class="scale-nav-node" data-nav="audit" style="left: 67.2%; top: 7px;">
+          <span class="scale-nav-zh" data-surf="星历" data-inner="历象">星历</span>
+          <span class="scale-nav-fr" data-surf="ephemeris" data-inner="节气">ephemeris</span>
+          <span class="scale-nav-diamond"></span>
+        </button>
+        <button class="scale-nav-node" data-nav="settings" style="left: 84.4%; top: -2px;">
+          <span class="scale-nav-zh" data-surf="仪象" data-inner="浑仪">仪象</span>
+          <span class="scale-nav-fr" data-surf="astrolabe" data-inner="枢机">astrolabe</span>
+          <span class="scale-nav-diamond"></span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 双界占卜毛玻璃卡片详情弹窗 -->
+    <div id="card-detail-modal" class="inner-theme" role="dialog" aria-modal="true" aria-label="双界星图签文详情">
+      <div class="cdm-card">
+        <div class="cdm-top-bar">
+          <span class="cdm-realm-tag" id="cdm-realm-tag">里 · 紫微垣 · 周易十二辟卦</span>
+          <div class="cdm-realm-switch" role="group" aria-label="切换表里签文">
+            <button class="cdm-realm-btn" id="cdm-view-surf" type="button">表 · 星占</button>
+            <button class="cdm-realm-btn on" id="cdm-view-inner" type="button">里 · 演卦</button>
+          </div>
+          <button class="cdm-close" id="cdm-close" title="关闭 (Esc)">×</button>
+        </div>
+        <div class="cdm-question-bar" id="cdm-question-bar"></div>
+        <div class="cdm-numeral" id="cdm-numeral">午</div>
+        <div class="cdm-mandorla" id="cdm-svg-wrap"></div>
+        <div class="cdm-title" id="cdm-title">天风姤</div>
+        <div class="cdm-sub" id="cdm-sub">鹑首 · 井 鬼 · 一阴初生</div>
+        <div class="cdm-kw" id="cdm-kw">一阴 · 遇微</div>
+        <div class="cdm-poem" id="cdm-poem"></div>
+        <div class="cdm-oracle" id="cdm-oracle"></div>
+        <div class="cdm-nav-row">
+          <button class="cdm-nav-btn" id="cdm-prev">‹ 上一宫</button>
+          <button class="cdm-nav-btn" id="cdm-next">下一宫 ›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 方案 03：修复版 Gemini 香蕉游乐场 ================= -->
+  <!-- ================= 方案 03：Gemini 香蕉游乐场（1:1 精修 10 卡 + 3 贴纸） ================= -->
+  <div class="gemini-layer" id="geminiLayer"><div class="gemini-stage" id="geminiStage">
+    <!-- 左侧 4 卡 -->
+    <div class="g-card-wrap gw-1"><div class="g-card" data-prompt="深暗丝绒背景下的金红郁金香烟熏玻璃瓶微距摄影，温暖侧逆光"><img id="imgTulip" alt="郁金香静物" /></div></div>
+    <div class="g-card-wrap gw-2"><div class="g-card" data-prompt="地中海阳光洞石庭院与拱廊，午后橄榄树斑驳投影，Kinfolk 杂志质感"><img id="imgCourtyard" alt="地中海庭院" /></div></div>
+    <div class="g-card-wrap gw-3"><div class="g-card" data-prompt="暮色海岸悬崖上的极简悬挑玻璃住宅，温暖室内灯光与深蓝海平线"><img id="imgCliff" alt="海岸玻璃屋" /></div></div>
+    <div class="g-card-wrap gw-4"><div class="g-card" data-prompt="悬浮在柔和浅蓝天空云端之中的现代极简白色微缩建筑模型，梦幻工作室光影"><img id="imgCloud" alt="云端极简建筑" /></div></div>
+
+    <!-- 上方中段 2 卡（含动态字体/格栅 text 选框） -->
+    <div class="g-card-wrap gw-5"><div class="g-card" data-prompt="先锋黑白建筑摄影，雕塑感螺旋清水混凝土楼梯与强烈几何光影"><img id="imgSpiral" alt="螺旋楼梯" /></div></div>
+    <div class="g-card-wrap gw-6">
+      <div class="g-card" id="textMorphCard" data-prompt="字体排版创意设计，哥特花体、粗衬线与像素字体混排海报，极简留白构图" title="点击或自动切换字体风格">
+        <span class="text-handle th-tl"></span><span class="text-handle th-tr"></span>
+        <span class="text-handle th-bl"></span><span class="text-handle th-br"></span>
+        <div class="g-text-stage" id="textMorphStage"><svg class="g-text-svg" id="textMorphSvg" viewBox="0 0 134 72" width="100%" height="100%" aria-label="text"><line x1="0" y1="56" x2="134" y2="56" stroke="rgba(236,130,180,0.42)" stroke-width="0.9"/><g class="g-tf on" data-tf="0" data-caret="115.5"><path d="M23.5 56.5 21.9 55.4 22.7 54.4Q18.2 52.1 15.5 51.7V49.8Q17 49.3 17 46.5V29.9H14V28Q17.9 25.2 19.8 22.5Q21.7 19.7 22.8 15.9H25Q24.7 17.8 24.6 20.2Q24.4 22.6 24.4 25.4H31.8V29.9H24.4V47.2Q28.1 48.9 28.5 48.9Q29.1 48.9 30.9 47.3L32.1 48.7Z M47.1 56.5 45.3 55.6 45.6 54.8Q40.2 53 38.1 50.2Q36.1 47.4 36.1 43.5V34.5Q36.1 32.5 36.5 31.6Q36.9 30.8 38.1 29.9L48.8 22.7H50.2L56.3 31.8Q56.8 32.4 56.8 32.9Q56.8 33.2 56 33.8L43.6 43.2Q43.6 44.7 44.5 45.8Q45.5 47 46.8 47.7Q48.2 48.3 49.5 48.3Q51.3 48.3 52.5 47.8Q53.6 47.3 55.3 45.7L56.6 47.1ZM43.5 40.3 49.8 35.6Q50.3 35.3 50.3 35.1L45.6 27.7Q44.6 28.3 44.2 28.8Q43.8 29.3 43.6 30.1Q43.5 31 43.5 32.7Z M81.1 56.5 79.4 55.5 80.4 54Q79 53.8 77.3 50.6L73.6 43.9L67.2 55.8H65.3Q64.9 54.6 63.4 53.2Q62 51.8 60.9 51.3V49.4Q62.9 48.3 64.8 45.2H66.7Q67.6 47.5 68.7 48.3L72.2 41.5L67.1 32.7Q65.8 30.4 65 30L63.1 31.7L61.6 30.4L68.5 22.3L70.2 23.3L69.8 24.4Q70.9 24.4 72.6 27.3L75.8 33.4L81.8 22.7H83.7Q84.1 24.4 85.3 25.6Q86.5 26.9 87.5 27.2V29.1Q84.9 30.3 83.9 33.3H82Q81.1 31 80.2 30.1L77.2 35.7L83.1 46.8Q83.9 48.3 84.7 48.3Q85.4 48.3 86.5 46.9L87.9 48.1Z M101.4 56.5 99.7 55.4 100.5 54.4Q96 52.1 93.4 51.7V49.8Q94.8 49.3 94.8 46.5V29.9H91.9V28Q95.8 25.2 97.7 22.5Q99.6 19.7 100.7 15.9H102.9Q102.6 17.8 102.4 20.2Q102.3 22.6 102.3 25.4H109.6V29.9H102.3V47.2Q106 48.9 106.4 48.9Q107 48.9 108.7 47.3L110 48.7Z" fill="#0c0c0e"/></g><g class="g-tf" data-tf="1" data-caret="115.5"><path d="M25.7 55.4Q23.5 55.4 21.6 54.5Q19.7 53.7 18.6 51.7Q17.4 49.6 17.4 46.1V31.2H14V28Q15.5 27.7 16.7 26.1Q18 24.5 19 22.1Q19.9 19.8 20.2 17.4Q21.2 17.2 22 17.2Q24.1 17.2 25 18.5Q25.8 19.7 25.8 20.8V26.4H32Q32 27.7 31.9 29Q31.8 30.3 31.2 31.2H25.9V46.4Q25.9 48.2 26.6 48.7Q27.3 49.3 28.4 49.3Q29.5 49.3 30.6 48.7Q31.7 48.2 32.3 47.4Q32.9 47.9 33.1 48.8Q33.3 49.8 33.3 50.3Q33.3 51.4 32.5 52.6Q31.7 53.8 30 54.6Q28.3 55.4 25.7 55.4Z M48.5 55.5Q42.5 55.5 38.9 51.7Q35.3 47.8 35.3 41Q35.3 36.3 37.1 32.9Q38.9 29.5 41.9 27.6Q45 25.8 48.9 25.8Q53.7 25.8 56.6 28.6Q59.6 31.5 59.6 36.6Q59.6 38.6 58.9 40.2Q58.2 41.7 56.1 41.7H44.5Q44.7 45.9 46.5 47.7Q48.3 49.5 51.2 49.5Q53 49.5 54.6 48.9Q56.1 48.4 57.5 47.4Q58 47.8 58.3 48.7Q58.6 49.6 58.6 50.2Q58.6 51 57.3 52.3Q56.1 53.5 53.9 54.5Q51.7 55.5 48.5 55.5ZM44.5 37.6H49.9Q50.8 37.6 51.1 36.9Q51.3 36.2 51.3 35.2Q51.3 31.7 50.5 30.6Q49.7 29.5 48.5 29.5Q47.6 29.5 46.7 30.2Q45.8 30.9 45.2 32.7Q44.6 34.4 44.5 37.6Z M61.8 55Q61.2 54.4 60.8 53.6Q60.4 52.7 60.4 51.9Q61.6 51.7 62.9 50.9Q64.1 50 64.9 49L71.4 41L65.2 32.9Q64.6 32.3 64 31.5Q63.5 30.8 62.9 30.2Q62.2 29.6 61.2 29.6Q61.2 28.7 61.4 27.8Q61.6 26.9 62.3 26.4H74.3Q75 26.9 75.2 27.8Q75.4 28.7 75.4 29.6Q73.6 29.6 73.6 30.8Q73.6 31.1 73.8 31.6Q74 32.1 74.4 32.7L77.1 36.5L79.4 33.6Q80.2 31.6 80.2 31.1Q80.2 30.3 79.6 30Q79.1 29.6 78.5 29.6Q78.5 28.7 78.7 27.8Q78.9 26.9 79.6 26.4H88.9Q89.6 26.9 89.8 27.8Q90 28.7 90 29.6Q88.7 29.6 87.6 30.2Q86.5 30.9 85.3 32.4L79.4 39.5L85.9 48.4Q86.9 49.9 88 50.9Q89 51.9 90.2 51.9Q90.2 52.7 90 53.6Q89.7 54.4 89.2 55H76.3Q75.6 54.4 75.4 53.6Q75.1 52.7 75.1 51.9Q76.2 51.9 76.8 51.4Q77.3 51 77.3 50.4Q77.3 49.5 76.7 48.6L73.6 44.5L70.8 48.4Q70.2 49.2 70.2 49.9Q70.2 50.8 70.8 51.3Q71.5 51.9 72.7 51.9Q72.7 52.7 72.4 53.6Q72.2 54.4 71.6 55Z M102.4 55.4Q100.1 55.4 98.3 54.5Q96.4 53.7 95.2 51.7Q94.1 49.6 94.1 46.1V31.2H90.7V28Q92.1 27.7 93.4 26.1Q94.7 24.5 95.6 22.1Q96.6 19.8 96.9 17.4Q97.8 17.2 98.6 17.2Q100.8 17.2 101.6 18.5Q102.5 19.7 102.5 20.8V26.4H108.7Q108.7 27.7 108.6 29Q108.4 30.3 107.8 31.2H102.6V46.4Q102.6 48.2 103.3 48.7Q104 49.3 105 49.3Q106.1 49.3 107.2 48.7Q108.3 48.2 109 47.4Q109.6 47.9 109.8 48.8Q110 49.8 110 50.3Q110 51.4 109.2 52.6Q108.4 53.8 106.7 54.6Q105 55.4 102.4 55.4Z" fill="#0c0c0e"/></g><g class="g-tf" data-tf="2" data-caret="115.5"><path d="M20.8 55.4V52.1H17.4V42.1H14V36.8H17.4V30.2H22.4V36.8H32.7V42.1H22.4V50.1H31.2V46.8H36.2V52.1H32.7V55.4Z M44.3 55.4V52.1H40.9V40.2H44.3V36.8H56.2V40.2H59.6V45.4H54.6V42.1H45.9V43.4H52.7V48.8H45.9V50.1H54.6V46.8H59.6V52.1H56.2V55.4Z M64.4 55.4V50.1H67.8V46.8H71.2V45.4H67.8V42.1H64.4V36.8H69.3V40.2H72.7V43.4H74.7V40.2H78.1V36.8H83.1V42.1H79.6V45.4H76.2V46.8H79.6V50.1H83.1V55.4H78.1V52.1H74.7V48.8H72.7V52.1H69.3V55.4Z M94.7 55.4V52.1H91.3V42.1H87.8V36.8H91.3V30.2H96.2V36.8H106.5V42.1H96.2V50.1H105V46.8H110V52.1H106.5V55.4Z" fill="#0c0c0e"/></g><g class="g-tf" data-tf="3" data-caret="115.5"><path d="M34.2 26.7 34 27.8H15.1L15.4 26.7ZM21.2 50.4Q20.8 51.8 21.3 52.4Q21.7 53.1 22.7 53.1Q23.8 53.1 25 51.9Q26.1 50.8 27 48.4L27.8 46.1H28.8L27.8 49.3Q26.7 52.6 24.6 54.2Q22.5 55.8 19.6 55.8Q17 55.8 15.7 54.6Q14.3 53.5 14.1 51.5Q13.8 49.5 14.5 47.1L22.7 18.6Q25 18.6 26.9 18.4Q28.8 18.2 30.6 17.8Z M38.7 43.1Q40.9 42.3 42.9 41.2Q45 40.1 46.4 38.8Q48.5 36.9 49.8 34.3Q51.1 31.8 51.1 28.8Q51.1 27.7 50.9 27.4Q50.7 27 50.2 27Q49 27 47.6 28.3Q46.2 29.5 44.9 31.5Q43.5 33.6 42.4 36.2Q41.3 38.8 40.6 41.7Q39.9 44.5 39.9 47.2Q39.9 50.2 41.1 51.4Q42.2 52.5 44.1 52.5Q45.6 52.5 47.8 51.5Q49.9 50.5 52.1 48L52.9 48.4Q51.8 50.2 49.9 51.9Q48.1 53.6 45.6 54.7Q43.2 55.8 40.3 55.8Q37.8 55.8 35.9 54.9Q33.9 54 32.8 52.3Q31.7 50.6 31.7 48.1Q31.7 45.2 32.6 42.1Q33.6 39 35.4 36.2Q37.1 33.3 39.6 31Q42 28.7 45 27.3Q48 26 51.4 26Q53.8 26 55.5 27Q57.1 28.1 57.1 30.3Q57.1 32.4 55.9 34.3Q54.8 36.1 52.8 37.7Q50.8 39.2 48.4 40.4Q46 41.6 43.4 42.5Q40.9 43.4 38.6 43.9Z M77.2 50.4Q77.4 51.8 77.9 52.4Q78.3 52.9 79 52.9Q79.8 52.9 80.6 52Q81.4 51.1 82.3 48.2L83.1 46.2H84.1L82.7 50.2Q82 52.5 80.8 53.7Q79.6 54.9 78.1 55.3Q76.7 55.8 75.4 55.8Q73 55.8 71.3 54.6Q69.7 53.5 69.3 50.4L67.2 31.3Q66.9 29.9 66.4 29.5Q66 29 65.2 29Q64.8 29 64.3 29.3Q63.8 29.6 63.2 30.6Q62.7 31.6 62 33.5L61.3 35.5H60.2L61.6 31.6Q62.4 29.3 63.6 28.1Q64.8 26.9 66.3 26.4Q67.8 26 69.1 26Q71.7 26 73.2 27.2Q74.8 28.3 75.1 31.8ZM79.8 29.9Q78.5 31.4 77.4 33.3Q76.4 35.2 75.7 37.2Q75 39.1 74.5 40.7Q74.5 40.7 73.9 40.7Q73.4 40.6 73.4 40.6Q73.6 39.9 74 38.7Q74.4 37.4 75.1 35.8Q75.7 34.2 76.7 32.5Q77.6 30.8 78.8 29.3Q80.3 27.4 81.8 26.7Q83.3 26 84.8 26Q86.6 26 87.7 26.9Q88.8 27.8 88.8 29.6Q88.8 31.3 87.6 32.4Q86.5 33.5 84.7 33.5Q83.2 33.5 81.8 32.6Q80.5 31.8 79.8 29.9ZM63.8 51.9Q65.9 49.5 67.4 46.5Q68.9 43.5 69.6 41.1Q69.6 41.1 70.1 41.1Q70.7 41.2 70.7 41.2Q70.2 42.7 69.5 44.6Q68.7 46.6 67.6 48.6Q66.4 50.6 65 52.4Q63.4 54.3 61.9 55Q60.3 55.8 58.9 55.8Q57 55.8 56 54.8Q54.9 53.9 54.9 52.3Q54.9 50.5 56.1 49.3Q57.4 48.2 59.1 48.2Q60.9 48.2 62 49.3Q63.2 50.3 63.8 51.9Z M110 26.7 109.8 27.8H90.9L91.1 26.7ZM97 50.4Q96.6 51.8 97.1 52.4Q97.5 53.1 98.5 53.1Q99.6 53.1 100.8 51.9Q101.9 50.8 102.8 48.4L103.6 46.1H104.6L103.6 49.3Q102.5 52.6 100.4 54.2Q98.3 55.8 95.4 55.8Q92.8 55.8 91.5 54.6Q90.1 53.5 89.9 51.5Q89.6 49.5 90.3 47.1L98.5 18.6Q100.8 18.6 102.7 18.4Q104.6 18.2 106.4 17.8Z" fill="#0c0c0e"/></g><g class="g-tf" data-tf="4" data-caret="111.4"><path d="M43 46.5Q43 48.4 42.1 49.5Q40 52 37.6 53.6Q35.2 55.2 32 55.2Q22.2 55.2 22.2 41.5Q22.2 39.4 22.4 37.3H20.5Q19.1 37.3 18.6 36.7Q18.1 36.2 18.1 35.1Q18.1 32.4 20.2 32.4H23Q23.8 27.1 25.5 22.8Q27.1 18.4 29.5 15.8Q31.9 13.2 34.6 13.2Q36.6 13.2 37.7 15Q38.9 16.8 38.9 19.5Q38.9 26.9 32.7 32.4H38Q38.8 32.4 39.1 32.7Q39.5 33 39.5 34Q39.5 37.3 34.1 37.3H28.2Q28.1 39.6 28.1 41Q28.1 46 29.3 48Q30.5 50 33 50Q35.1 50 36.6 48.7Q38.2 47.5 40.4 45Q41 44.3 41.7 44.3Q42.3 44.3 42.7 44.9Q43 45.5 43 46.5ZM28.7 31.7Q31.5 29.2 32.9 26.2Q34.4 23.1 34.4 20.7Q34.4 17.8 33.3 17.8Q32.6 17.8 31.7 19.6Q30.8 21.4 30 24.6Q29.2 27.8 28.7 31.7Z M61.8 46.5Q61.8 48.4 60.9 49.5Q59.1 51.6 55.9 53.4Q52.7 55.2 49 55.2Q44 55.2 41.2 52.5Q38.4 49.8 38.4 45.1Q38.4 41.7 39.8 38.9Q41.2 36.1 43.7 34.4Q46.1 32.7 49.2 32.7Q52 32.7 53.7 34.4Q55.4 36 55.4 38.8Q55.4 42.1 53 44.5Q50.6 46.9 45 48.3Q46.2 50.5 49.5 50.5Q51.7 50.5 54.4 48.9Q57.2 47.4 59.2 45Q59.8 44.3 60.5 44.3Q61.1 44.3 61.4 44.9Q61.8 45.5 61.8 46.5ZM44.2 44.4V44.5Q47 43.9 48.7 42.5Q50.3 41.2 50.3 39.4Q50.3 38.5 49.8 37.9Q49.3 37.4 48.4 37.4Q46.6 37.4 45.4 39.5Q44.2 41.5 44.2 44.4Z M87.1 46.5Q87.1 48.4 86.2 49.5Q84.1 51.9 81.6 53.6Q79.1 55.2 75.9 55.2Q73.5 55.2 71.6 54.3Q69.7 53.4 68.6 51.7Q65.9 55.2 62.1 55.2Q59.5 55.2 58 53.7Q56.5 52.1 56.5 49.6Q56.5 47.2 57.6 45.7Q58.7 44.2 60.7 44.2Q62.4 44.2 62.4 45.5Q62.4 45.9 62.3 46.7Q62.1 48.4 62.1 48.7Q62.1 50.1 63.4 50.1Q64.3 50.1 65.1 49Q66 48 66.5 46.1Q67.1 44.2 67.1 42Q67.1 40.3 66.6 39.1Q66.2 37.9 65.6 37.9Q65.1 37.9 64.8 38.2Q64.6 38.4 64.3 39.1Q64.1 39.8 63.6 40.3Q63.1 40.7 61.9 40.7Q60.9 40.7 60.2 40Q59.6 39.3 59.6 37.7Q59.6 35.3 61.1 33.9Q62.6 32.5 64.9 32.5Q66.9 32.5 68.6 33.5Q70.2 34.5 71 36.3Q72.5 34.4 74.3 33.5Q76.1 32.5 77.8 32.5Q79.7 32.5 80.6 33.4Q81.6 34.2 81.6 36.2Q81.6 38.3 80.8 39.5Q80 40.7 78.8 40.7Q77.8 40.7 77.4 40.3Q77 39.9 76.8 39.1Q76.7 38.5 76.5 38.2Q76.4 37.9 75.9 37.9Q75.3 37.9 74.7 39Q74 40.1 73.6 41.8Q73.1 43.6 73.1 45.5Q73.1 47.8 74.2 49Q75.3 50.2 77.1 50.2Q79 50.2 80.6 48.9Q82.3 47.7 84.5 45Q85.1 44.3 85.8 44.3Q86.4 44.3 86.8 44.9Q87.1 45.5 87.1 46.5Z M105.9 46.5Q105.9 48.4 105 49.5Q102.9 52 100.5 53.6Q98.1 55.2 94.9 55.2Q85.2 55.2 85.2 41.5Q85.2 39.4 85.3 37.3H83.4Q82 37.3 81.5 36.7Q81 36.2 81 35.1Q81 32.4 83.1 32.4H85.9Q86.7 27.1 88.4 22.8Q90 18.4 92.4 15.8Q94.8 13.2 97.5 13.2Q99.5 13.2 100.7 15Q101.8 16.8 101.8 19.5Q101.8 26.9 95.6 32.4H100.9Q101.7 32.4 102 32.7Q102.4 33 102.4 34Q102.4 37.3 97 37.3H91.1Q91 39.6 91 41Q91 46 92.2 48Q93.4 50 95.9 50Q98 50 99.6 48.7Q101.1 47.5 103.3 45Q103.9 44.3 104.6 44.3Q105.2 44.3 105.6 44.9Q105.9 45.5 105.9 46.5ZM91.6 31.7Q94.4 29.2 95.8 26.2Q97.3 23.1 97.3 20.7Q97.3 17.8 96.2 17.8Q95.5 17.8 94.6 19.6Q93.7 21.4 92.9 24.6Q92.1 27.8 91.6 31.7Z" fill="#0c0c0e"/></g><g class="g-tf" data-tf="5" data-caret="115.5"><path d="M14 32.9H31.2V37.4H14ZM19.7 26.8H25.5V55H19.7Z M55.1 47.6H60.7Q60.3 49.9 58.8 51.7Q57.3 53.5 54.6 54.5Q52 55.5 48.2 55.5Q44 55.5 40.7 54.2Q37.5 52.8 35.7 50.2Q33.8 47.6 33.8 44Q33.8 40.3 35.6 37.7Q37.4 35.1 40.6 33.8Q43.8 32.4 48 32.4Q52.4 32.4 55.3 33.8Q58.2 35.1 59.6 37.9Q61 40.7 60.8 45H39.7Q39.9 46.7 40.9 48.1Q42 49.5 43.8 50.3Q45.6 51.1 48.1 51.1Q50.8 51.1 52.7 50.1Q54.5 49.2 55.1 47.6ZM47.8 36.8Q44.6 36.8 42.6 38.2Q40.6 39.6 40 41.6H55Q54.8 39.4 52.9 38.1Q51 36.8 47.8 36.8Z M90.2 32.9 78.7 45.2 70.4 55H63.3L75.3 42L83.1 32.9ZM63.3 32.9H70.4L78.8 41.9L90.8 55H83.7L75.1 45.3Z M92.8 32.9H110V37.4H92.8ZM98.5 26.8H104.3V55H98.5Z" fill="#0c0c0e"/></g><line class="g-text-caret" id="textMorphCaret" x1="114" y1="10" x2="114" y2="62" stroke="rgba(24,24,27,0.58)" stroke-width="1.05"/></svg></div>
+      </div>
+    </div>
+
+    <!-- 右侧 4 卡 -->
+    <div class="g-card-wrap gw-7"><div class="g-card" data-prompt="安藤忠雄风格悬挑清水混凝土美术馆，暮色镜面水池倒影与微雾"><img id="imgPavilion" alt="悬挑美术馆" /></div></div>
+    <div class="g-card-wrap gw-8">
+      <div class="g-card" data-prompt="黑白建筑摄影四格拼贴，强对比几何结构与银盐暗房颗粒">
+        <div class="quad-grid">
+          <img id="imgQ1" alt="" /><img id="imgQ2" alt="" />
+          <img id="imgQ3" alt="" /><img id="imgQ4" alt="" />
+        </div>
+        
+      </div>
+    </div>
+    <div class="g-card-wrap gw-9"><div class="g-card" data-prompt="3D 雕塑感半透明玫红玻璃双耳花瓶，温暖蜜桃橘渐变光影焦散"><img id="imgVase" alt="玻璃花器" /></div></div>
+    <div class="g-card-wrap gw-10"><div class="g-card" data-prompt="当代先锋艺术海报，极简暗影人物立于钴蓝与烈焰珊瑚橙放射光束前"><img id="imgSunburst" alt="放射轮廓海报" /></div></div>
+
+    <!-- 3 个立体/复古贴纸 -->
+    <div class="g-sticker g-cursor" id="gCursor" title="点我随机载入灵感词">
+      <svg viewBox="0 0 48 48" width="100%" height="100%">
+        <path d="M8 4 L8 36 L16 28 L23 42 L29 39 L22 25 L34 25 Z" fill="#efe4ce" stroke="#18181b" stroke-width="3.2" stroke-linejoin="miter"/>
+      </svg>
+    </div>
+    <div class="g-sticker g-eraser" id="eraserClear" title="点击清理或重置香蕉堆">
+      <img id="imgEraser" alt="3D 橡皮擦" />
+    </div>
+    <div class="g-sticker g-bunch" id="bananaBunch" title="点我倾泻一波 3D 卡通香蕉！">
+      <img id="imgBunch" alt="3D 卡通香蕉串" />
+    </div>
+  </div></div>
+
+  <!-- 方案 03 专属 3D 卡通香蕉 2D 刚体物理画布 -->
+  <canvas id="bananaCanvas" aria-label="可拖拽抛掷的 3D 卡通香蕉物理堆"></canvas>
+
+  <!-- 右上角统一控制坞（双风格切换胶囊 + 进入画布 + 空间音效声钮 + 仪象调校） -->
+  <div class="top-right-dock">
+    <div class="style-pick" role="tablist" aria-label="首页风格">
+      <span>首页风格</span>
+      <div class="style-pick-track">
+        <div class="style-pick-thumb" id="styleThumb" aria-hidden="true"></div>
+        <button class="on" data-style="gallery" role="tab" aria-selected="true">表里世界</button>
+        <button data-style="cinema" role="tab" aria-selected="false">Gemini风格</button>
+      </div>
+    </div>
+    <button type="button" class="enter-canvas-btn" id="btn-enter-canvas" title="收起首页直接进入画布（快捷键 Esc）">
+      <span>进入画布</span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+    <div class="settings-trigger-wrap">
+      <button class="audio-toggle-btn" id="btn-toggle-audio" title="开启 / 静音空间音效" aria-label="音效开关">
+        <svg id="audio-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+      </button>
+      <button class="panel-toggle-btn" id="btn-toggle-panel" title="仪象调校与 5 套高级配色" aria-label="仪象调校">⚙</button>
+    </div>
+  </div>
+
+  <!-- 业务回填核心内容与输入舱（03 模式展示，01 模式保持零遮挡并完整保留全部 DOM 钩子） -->
+  <!-- 核心内容与输入舱 -->
+  <div class="home-main">
+    <h1 id="homeTitle">把想法丢上来，<span>剩下的交给画布</span></h1>
+    <p class="sub" id="subText">New look, new tools, new model. 拖起底部 3D 卡通香蕉随便扔着玩！</p>
+
+    <button class="explore-pill" id="exploreBtn" type="button">Explore · 再撒一波香蕉</button>
+
+    <div class="start-box" id="startBox">
+      <div class="attach-strip" id="attachStrip"></div>
+      <input type="file" id="refFileInput" accept="image/*" multiple class="hide" />
+      <textarea id="startInput" placeholder="描述你想要的一张图，或者说「接着改上次那张」…"></textarea>
+      <div class="start-row">
+        <button class="start-plus" id="attachBtn" type="button" title="添加参考图（支持拖拽）" aria-label="添加参考图">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 发送</span>
+        <span class="grow"></span>
+
+        <div class="model-wrap">
+          <button class="mbtn" id="modelBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+            <span class="mbtn-dot"></span>
+            <span id="modelLabel">Nano Banana 3</span>
+            <svg class="ico chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="model-menu" id="modelMenu" role="listbox">
+            <button class="model-opt on" type="button" data-model="Nano Banana 3" role="option" aria-selected="true">
+              <span class="model-opt-top"><span>Nano Banana 3</span><span>推荐</span></span>
+              <span class="model-opt-desc">构图与光影平衡，适合日常方案推敲</span>
+            </button>
+            <button class="model-opt" type="button" data-model="Nano Banana 3 Pro" role="option" aria-selected="false">
+              <span class="model-opt-top"><span>Nano Banana 3 Pro</span><span>精修</span></span>
+              <span class="model-opt-desc">高细节建筑材质与真实自然光照</span>
+            </button>
+            <button class="model-opt" type="button" data-model="Nano Banana 3 Fast" role="option" aria-selected="false">
+              <span class="model-opt-top"><span>Nano Banana 3 Fast</span><span>极速</span></span>
+              <span class="model-opt-desc">快速体块与视角草图发散</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="send" id="startSend" type="button" title="发送（Ctrl+Enter）" aria-label="发送">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="gemini-mode-row" id="geminiModeRow">
+      <button type="button" class="on" data-mode="对话">对话</button>
+      <button type="button" data-mode="画布">画布</button>
+    </div>
+  </div>
+
+  <div class="home-tip" id="homeTip">鼠标可<b>拖拽抛掷</b> 3D 香蕉 · 点橡皮清理 · <b>1 / 2</b> 切风格 · <b>B</b> 撒香蕉 · <b>Esc</b> 进画布</div>
+</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 100% 本地离线脚本栈（零 CDN 外链） -->
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/vendor/lunar.min.js"></script>
+<script src="js/s8_assets_data.js"></script>
+<script src="js/astral_engine.js"></script>
+<script src="js/banana_flagship.js"></script>
+</body>
+</html>

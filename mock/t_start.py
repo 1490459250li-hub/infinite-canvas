@@ -1,0 +1,28 @@
+import pathlib
+from playwright.sync_api import sync_playwright
+ROOT = pathlib.Path(r"E:/无限画布")
+url = "file:///" + str(ROOT / "mock" / "预览-v4.html").replace("\\", "/")
+errs = []
+with sync_playwright() as pw:
+    b = pw.chromium.launch(channel="msedge")
+    pg = b.new_page(viewport={"width": 1440, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until="load"); pg.wait_for_timeout(900)
+    print("开始界面可见:", pg.locator("#viewStart").is_visible())
+    print("背景碎片:", pg.locator("#startBg .shard").count())
+    print("最近画布:", pg.locator("#startRecent .rec").count())
+    pg.screenshot(path=str(ROOT / "mock" / "v4-start.png"))
+    pg.locator("#bananaBtn").click()
+    pg.wait_for_timeout(500)
+    n1 = pg.locator(".banana").count()
+    pg.wait_for_timeout(420)
+    pg.screenshot(path=str(ROOT / "mock" / "v4-start-banana.png"))
+    pg.locator(".banana").last.click(force=True)
+    pg.wait_for_timeout(300)
+    n2 = pg.locator(".banana").count()
+    print("香蕉：点击后", n1, "→ 点掉一个后", n2)
+    pg.locator("#startRecent .rec").first.click()
+    pg.wait_for_timeout(500)
+    print("点最近画布进入主程序:", pg.locator("#viewMain").is_visible())
+    print("errors:", errs)
+    b.close()

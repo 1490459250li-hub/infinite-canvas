@@ -1,0 +1,67 @@
+[
+  {
+    "name": "两块画布各 2 个节点、4 张图都外置成了分片",
+    "ok": true,
+    "detail": "chunks=4 ['b-mxld96kw-gsk6p::g-1', 'b-mxld96kw-gsk6p::g-2', 'b-mxld98td-0q79u::g-3', 'b-mxld98td-0q79u::g-4']"
+  },
+  {
+    "name": "两块画布的分片各 2 个",
+    "ok": true,
+    "detail": "['b-mxld96kw-gsk6p::g-1', 'b-mxld96kw-gsk6p::g-2', 'b-mxld98td-0q79u::g-3', 'b-mxld98td-0q79u::g-4']"
+  },
+  {
+    "name": "冷启动后两块旧画布仍是懒加载",
+    "ok": true,
+    "detail": "[{'id': 'b-mxld9ad8-o2b7w', 'name': '未命名画布', 'lazy': False, 'nodes': 0, 'withImg': 0, 'refs': 0, 'active': True}, {'id': 'b-mxld98td-0q79u', 'name': '画布B', 'lazy': True, 'nodes': 2, 'withImg': 0, 'refs': 2, 'active': False}, {'id': 'b-mxld96kw-gsk6p', 'name': '画布A', 'lazy': True, 'nodes': 2, 'withImg': 0, 'refs': 2, 'active': False}]"
+  },
+  {
+    "name": "懒加载画布的原图没进内存（withImg=0）",
+    "ok": true,
+    "detail": "A=0 B=0"
+  },
+  {
+    "name": "懒加载画布仍保留节点与分片索引",
+    "ok": true,
+    "detail": "A.nodes=2 A.refs=2 B.refs=2"
+  },
+  {
+    "name": "改名后懒加载画布的分片一个都没少",
+    "ok": true,
+    "detail": "before=4 after=4"
+  },
+  {
+    "name": "改名后这块画布仍是懒加载（改名不该为它读原图）",
+    "ok": true,
+    "detail": "{'id': 'b-mxld96kw-gsk6p', 'name': '改名后的A', 'lazy': True, 'nodes': 2, 'withImg': 0, 'refs': 2, 'active': False}"
+  },
+  {
+    "name": "打开后 __lazy 清零、每张卡都拿到 dataUrl",
+    "ok": true,
+    "detail": "{'id': 'b-mxld96kw-gsk6p', 'name': '改名后的A', 'lazy': False, 'nodes': 2, 'withImg': 2, 'refs': 0, 'active': True}"
+  },
+  {
+    "name": "原图字节数与改名前一致（数据没丢）",
+    "ok": true,
+    "detail": "now=[264842, 264790] want=[264842, 264790]"
+  },
+  {
+    "name": "连点两块画布后停在最后一次点的画布 B",
+    "ok": true,
+    "detail": "[{'id': 'b-mxld98td-0q79u', 'name': '画布B', 'lazy': False, 'nodes': 2, 'withImg': 2, 'refs': 0, 'active': True}]"
+  },
+  {
+    "name": "画布 B 也补好了原图",
+    "ok": true,
+    "detail": "[{'id': 'b-mxld98td-0q79u', 'name': '画布B', 'lazy': False, 'nodes': 2, 'withImg': 2, 'refs': 0, 'active': True}]"
+  },
+  {
+    "name": "反复开关不产生重复分片",
+    "ok": true,
+    "detail": "chunks=4"
+  },
+  {
+    "name": "全程无 pageerror",
+    "ok": true,
+    "detail": "[]"
+  }
+]

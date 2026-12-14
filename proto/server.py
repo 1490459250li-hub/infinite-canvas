@@ -224,7 +224,7 @@ ARK_PLAN_TEXT = [
 #
 # max_side 决定前端分辨率档位：4096 → 原图 / 2K / 4K；1536 → 原图 / 1K / 1.5K。
 # mask=True 的供应商走「整图 + 蒙版」真重绘，False 的沿用裁剪回贴。
-PROVIDER_ORDER = ("sensenova", "openai", "google", "seedream", "qwen", "minimax")
+PROVIDER_ORDER = ("sensenova", "openai", "google", "seedream", "qwen", "minimax", "kling")
 
 PROVIDER_SPECS = {
     "sensenova": {
@@ -285,9 +285,24 @@ PROVIDER_SPECS = {
     "google": {
         "label": "Google",
         "tag": "Gemini 4",
-        "hint": "Gemini 4 文本 + Nano Banana 2.1 出图 · 最多 14 张参考图，支持到 4K 与蒙版重绘",
+        "hint": "Gemini 4 文本 + Nano Banana 出图 · 最多 14 张参考图；Nano Banana 3 支持 8K / 蒙版 / 透明底 / 分层 SVG / 直接超分",
         "base": "https://generativelanguage.googleapis.com/v1beta",
         "key_prefix": "",
+        # v3.10 · 视频：Veo 3.1 的 preview 版已随官方 2026-10-22 关停，
+        # 现在走 Gemini Omni（Interactions API，同步返回 base64 MP4）。
+        # 实测：POST /v1beta/interactions，3s 360p 约 26s、6.4k tokens。
+        "video": [
+            {"key": "omni-1-2", "id": "gemini-omni-1.2-flash", "label": "Gemini Omni 1.2",
+             "badge": "3–10s", "durations": [3, 4, 5, 6, 8, 10],
+             "resolutions": ["360p", "720p", "1080p", "4k"],
+             "ratios": ["16:9", "9:16"], "audio": True, "max_images": 3,
+             "note": "新一代视频模型 · 同步出片 · 可带参考图"},
+            {"key": "omni-1-1", "id": "gemini-omni-1.1-flash", "label": "Gemini Omni 1.1",
+             "badge": "3–10s", "durations": [3, 4, 5, 6, 8, 10],
+             "resolutions": ["360p", "720p", "1080p", "4k"],
+             "ratios": ["16:9", "9:16"], "audio": True, "max_images": 3,
+             "note": "上一代 · 同步出片"}
+        ],
         "image": [
             # 2026 换代：gemini-2.5-flash-image 已于 2026-10-02 关停（调了必 404），
             # 现在三档都在 3.x 上。max_side 按各自真实能力写，别再一律 1024 ——
@@ -299,6 +314,25 @@ PROVIDER_SPECS = {
              "note": "2026-10 新代 · 支持蒙版 / 笔迹编辑，只重绘涂抹区 · 1K 约 $0.034/张，比 NB2 便宜一半",
              "max_side": 4096, "mask": True, "max_refs": 14, "think": True,
              "ratios": ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]},
+            # v3.9.0 · 2026-12-08 发布的新一代（底座 Gemini 3.6 Flash，官方没有单独的 Pro 版）。
+            # 能力：点选/圈画/蒙版隔离编辑、拆图层、HEX 换色与指定字体、透明底、
+            #       可要分层 SVG（image/svg+xml，文字是活的）、原生 1K/2K 可升 4K/8K。
+            # ⚠️ 模型 id 尚未实测：第三方资料写 gemini-nano-banana-3，也存在 gemini-3.6-flash-image
+            #    的可能。跑 mock/probe_banana3.py 确认后，改下面这一个字符串即可。
+            {"key": "nano-banana-3", "id": "gemini-nano-banana-3", "label": "Nano Banana 3",
+             "badge": "8K", "note": "2026-12 新代 · 蒙版隔离编辑 / 光栅拆层 / 透明底 / 可编辑分层 SVG · 1K/2K 原生，4K/8K 为放大档",
+             "max_side": 4096, "res8k": True, "mask": True, "max_refs": 14, "think": True,
+             # v3.9.7 · 能力位全部按官方《Gemini Nano Banana 3》文档写：
+             #   svg  = imageConfig.task="SVG_LAYERING"（仅单轮，2K 上限，不能和蒙版/超分混用）
+             #   alpha= imageConfig.background="TRANSPARENT"（必须 png）
+             #   up   = imageConfig.task="UPSCALE"（1–14 张直接超分 2K/4K/8K，不重画）
+             #   layers= 提示词驱动的光栅图层分解（官方无 task 参数）
+             "svg": True, "alpha": True, "layers": True, "layers_max": 6, "up": True,
+             # 官方支持的 14 种比例 + auto（省略 aspectRatio 时由模型从提示词选，缺省 16:9）
+             "ratios": ["auto", "1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4",
+                        "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1"],
+             # 官方 thinkingLevel 只有这三档（大写枚举）
+             "think_levels": ["MINIMAL", "MEDIUM", "HIGH"]},
             {"key": "nano-banana-pro", "id": "gemini-3-pro-image", "label": "Nano Banana Pro",
              "badge": "4K", "note": "指令跟随与文字渲染最强 · 支持 1K/2K/4K · 最多 14 张参考图",
              "max_side": 4096, "mask": False, "max_refs": 14, "think": True,
@@ -332,8 +366,51 @@ PROVIDER_SPECS = {
         "label": "Seedream",
         "tag": "火山方舟",
         "hint": "字节跳动 Seedream 5.5 / 5.0 / 4.0 · 1K–2K 直出，支持原生 RGBA，Agent Plan 套餐可用",
-        "base": "https://ark.cn-beijing.volces.com/api/v3",
+        # v3.10 · 重要：用户用的是「Agent Plan」套餐，它的专属网关是 /api/plan/v3，
+        # 专属 API Key 在标准网关 /api/v3 上会直接被判 401
+        #（官方：Agent Plan 专属 API Key 与平台 API Key 不同，请勿混用）。
+        # 实测：同一把 key，/api/v3 全部 401，/api/plan/v3 正常出图/出视频。
+        "base": "https://ark.cn-beijing.volces.com/api/plan/v3",
+        # 标准方舟 key 的地址，401 时自动回退到这里（见 _ark_retry_alt）
+        "base_alt": "https://ark.cn-beijing.volces.com/api/v3",
         "key_prefix": "",
+        # v3.10 · 视频：同一个火山 Key（Agent Plan 套餐也覆盖），
+        # 异步两步：POST /contents/generations/tasks 拿 id → 轮询直到 succeeded。
+        "video": [
+            # v3.10 · Agent Plan 套餐的视频模型名不带日期（带日期的 404 UnsupportedModel）。
+            # 官方套餐页：seedance-2.0 / 2.0-fast / 2.0-mini / 2.5 / 2.5-flash，
+            # 且只有 Large（500 元/月）和 Max（1000 元/月）档包含视频生成。
+            {"key": "seedance-2-5", "id": "doubao-seedance-2.5", "label": "Seedance 2.5",
+             "badge": "30图/10视频", "durations": [5, 10, 12],
+             "resolutions": ["480p", "720p", "1080p"],
+             "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4", "adaptive"],
+             "audio": True, "max_images": 30,
+             "note": "全模态参考（图/视频/音频）· 原生音频 · 需 Large 及以上套餐"},
+            {"key": "seedance-2-5-flash", "id": "doubao-seedance-2.5-flash", "label": "Seedance 2.5 Flash",
+             "badge": "快", "durations": [5, 10, 12],
+             "resolutions": ["480p", "720p", "1080p"],
+             "ratios": ["16:9", "9:16", "1:1", "adaptive"],
+             "audio": True, "max_images": 30,
+             "note": "速度快、额度省"},
+            {"key": "seedance-2-0", "id": "doubao-seedance-2.0", "label": "Seedance 2.0",
+             "badge": "9图/3视频", "durations": [5, 10, 12],
+             "resolutions": ["480p", "720p", "1080p"],
+             "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4", "adaptive"],
+             "audio": True, "max_images": 9,
+             "note": "上一代 · 异步出片"},
+            {"key": "seedance-2-0-fast", "id": "doubao-seedance-2.0-fast", "label": "Seedance 2.0 Fast",
+             "badge": "快", "durations": [5, 10, 12],
+             "resolutions": ["480p", "720p", "1080p"],
+             "ratios": ["16:9", "9:16", "1:1", "adaptive"],
+             "audio": True, "max_images": 9,
+             "note": "速度快、价格低"},
+            {"key": "seedance-2-0-mini", "id": "doubao-seedance-2.0-mini", "label": "Seedance 2.0 Mini",
+             "badge": "最省", "durations": [5, 10],
+             "resolutions": ["480p", "720p"],
+             "ratios": ["16:9", "9:16", "1:1", "adaptive"],
+             "audio": False, "max_images": 9,
+             "note": "最省额度的一档"}
+        ],
         "image": [
             # v3.4：对照官方「图片生成 API」逐字段核过一遍，这里记下几个容易踩的点：
             # ① size 限制的是「总像素区间 + 宽高比 [1/16,16]」，不是单边 1024–4096；
@@ -414,6 +491,28 @@ PROVIDER_SPECS = {
              "max_side": 2048, "mask": False, "max_refs": 3,
              "ratios": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"]},
         ],
+        # 2026-12 · 视频通道（2026-12-14 按官方文档核对）
+        # happywan：阿里云百炼「全能参考视频」，文生/首尾帧/全模态参考/编辑/延长，
+        #   480P-1080P、最长 45 秒、带对白与音效。
+        # kling 4.0：百炼托管的可灵，关键帧生视频，最长 30 秒、支持 4K 与 21:9。
+        # 两家共用百炼异步协议（创建任务 → 轮询 /api/v1/tasks/{id}），
+        # 且**只认业务空间专属域名**，所以第 2 把密钥要填「业务空间 ID」。
+        "video": [
+            {"key": "happywan", "id": "happywan", "label": "HappyWan", "badge": "全能",
+             "note": "文生 / 首尾帧 / 全模态参考 / 编辑 / 延长 · 最长 45 秒 · 带音",
+             "durations": [5, 10, 15, 20, 30, 45],
+             "resolutions": ["480P", "720P", "1080P"],
+             "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+             "audio": True, "protocol": "dashscope", "need_workspace": True},
+            {"key": "happywan-prime", "id": "happywan-prime", "label": "HappyWan Prime", "badge": "更快",
+             "note": "同能力、出片更快",
+             "durations": [5, 10, 15, 20, 30, 45],
+             "resolutions": ["480P", "720P", "1080P"],
+             "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+             "audio": True, "protocol": "dashscope", "need_workspace": True},
+            # 可灵走官方直连那一家（provider=kling），这里不再重复挂百炼托管的副本，
+            # 否则模型列表里会出现两个「可灵 4.0」，选哪个都对但排障时容易搞混。
+        ],
         # qwen-plus 官方已公告 2027-01-19 下线、推荐迁到 qwen3.8-flash，这里直接换掉。
         "text": [
             {"id": "qwen3.8-flash", "label": "Qwen3.8 Flash", "vision": True},
@@ -446,12 +545,69 @@ PROVIDER_SPECS = {
              "max_side": 4096, "mask": False, "max_refs": 16,
              "ratios": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"]},
         ],
+        # 2026-12 · 视频：MiniMax-H3 系列（2026-07 发布，替代 Hailuo 2.3/02）
+        # 统一多模态输入：文本 / 图片 / 视频 / 音频；768P 或 2K；4–15 秒；原生立体声。
+        # 协议：POST /v2/video_generation 拿 task_id → GET /v2/query/video_generation/{id} 轮询。
+        "video": [
+            {"key": "MiniMax-H3", "id": "MiniMax-H3", "label": "MiniMax H3", "badge": "2K",
+             "note": "文生 / 首尾帧 / 全模态参考 · 4–15 秒 · 原生立体声",
+             "durations": [4, 5, 6, 8, 10, 12, 15],
+             "resolutions": ["768P", "2K"],
+             "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"],
+             "audio": True, "protocol": "minimax"},
+            {"key": "MiniMax-H3-Highspeed", "id": "MiniMax-H3-Highspeed",
+             "label": "H3 Highspeed", "badge": "快",
+             "note": "质量与速度兼顾 · 480P / 768P（无 2K）· 4–15 秒",
+             "durations": [4, 5, 6, 8, 10, 12, 15],
+             "resolutions": ["480P", "768P"],
+             "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"],
+             "audio": True, "protocol": "minimax"},
+            {"key": "MiniMax-H3-Lite", "id": "MiniMax-H3-Lite", "label": "H3 Lite", "badge": "轻",
+             "note": "轻量档 · 480P / 768P · 参考生视频需显式指定比例",
+             "durations": [4, 5, 6, 8, 10, 12, 15],
+             "resolutions": ["480P", "768P"],
+             "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+             "audio": True, "protocol": "minimax"},
+            {"key": "MiniMax-H3-Max", "id": "MiniMax-H3-Max", "label": "H3 Max", "badge": "极速",
+             "note": "极速档 · 480P / 768P · 5–15 秒（不支持 4 秒）",
+             "durations": [5, 6, 8, 10, 12, 15],
+             "resolutions": ["480P", "768P"],
+             "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"],
+             "audio": True, "protocol": "minimax"},
+        ],
         "text": [
             {"id": "MiniMax-M3", "label": "MiniMax-M3", "vision": True},
             {"id": "MiniMax-M3.1-Flash", "label": "MiniMax-M3.1-Flash", "vision": True},
         ],
         "text_dynamic": False,
         "caps": {"sizeAuto": True, "promptExtend": True},
+    },
+    # 2026-12-14 · 可灵官方直连（用户提供的 key 是 api-key-kling- 前缀，
+    # 不是百炼的 sk-，所以单独一家，不走百炼托管那条）。
+    # 端点实测已确认：POST /text-to-video/{model} 只吃 POST（GET 回 1202），
+    # 任务查询走 GET /v1/videos/text2video/{id}（假 id 回 1201「Task not found」，说明路径存在）。
+    "kling": {
+        "label": "可灵 Kling",
+        "tag": "4.0",
+        "hint": "快手可灵官方 API · api-beijing.klingai.com · 4.0 支持 720P/1080P/4K、21:9、最长 30 秒；"
+                "鉴权就是控制台那把 api-key-kling- 开头的 Key",
+        "base": "https://api-beijing.klingai.com",
+        "key_prefix": "api-key-kling-",
+        # 可灵图片（kling-image）暂不接：现在只需要视频，别在设置页塞用不上的选项
+        "image": [],
+        "text": [],
+        "video": [
+            {"key": "kling-v4", "id": "kling-4.0", "label": "可灵 4.0", "badge": "4K",
+             "note": "文生 / 关键帧生视频（首帧·中间帧·尾帧）· 720P / 1080P / 4K · 3–30 秒 · 21:9",
+             # 2026-12-14 实测：4.0 只认 720p / 1080p / 4k，传 480p 会回 1201「resolution invalid」；
+             # 传 std/pro（百炼那套写法）会回「allowed values: 480p, 720p, 1080p, 4k」。
+             "durations": [3, 5, 8, 10, 15, 20, 30],
+             "resolutions": ["720p", "1080p", "4k"],
+             "ratios": ["21:9", "16:9", "9:16", "1:1"],
+             "audio": False, "protocol": "kling"},
+        ],
+        "text_dynamic": False,
+        "caps": {"sizeAuto": False, "promptExtend": False},
     },
 }
 
@@ -712,7 +868,16 @@ def provider_state(pid: str, env=None) -> dict:
         row["provider"] = pid
         row["value"] = "%s:%s" % (pid, item["key"])
         row["ready"] = bool(keys)
+        # v3.9.1 · 单价跟着模型下发（按档位），记录面板直接显示官方价
+        row["price"] = GOOGLE_IMAGE_PRICE.get(item["id"]) or {}
         images.append(row)
+    videos = []
+    for item in spec.get("video") or []:
+        row = dict(item)
+        row["provider"] = pid
+        row["value"] = "%s:%s" % (pid, item["key"])
+        row["ready"] = bool(keys)
+        videos.append(row)
     text = [dict(item, provider=pid, value="%s:%s" % (pid, item["id"]))
             for item in (spec.get("text") or [])]
     return {
@@ -726,6 +891,7 @@ def provider_state(pid: str, env=None) -> dict:
         "keys": [{"id": k["id"], "slot": k["slot"], "label": k["label"], "mask": k["mask"]}
                  for k in keys],
         "image": images,
+        "video": videos,
         "text": text,
         "defaultImage": model_entry(pid, provider_model(pid, env)).get("key", ""),
         "defaultText": (text[0]["value"] if text else ""),
@@ -869,7 +1035,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.8.31"
+APP_VERSION = "3.12.12"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -1043,19 +1209,20 @@ def save_export(payload: dict) -> dict:
     data = payload.get("b64") or ""
     if not isinstance(data, str) or not data:
         return {"ok": False, "error": "没有收到文件内容"}
+    if not NATIVE_DIALOG:
+        return {"ok": False, "error": "当前运行方式不支持系统另存为窗口"}
+    # 先弹「另存为」再解码写盘：避免大图在弹窗前阻塞数秒，且用户取消时零解码开销
+    target = _save_dialog(name, ext, payload.get("label") or "文件")
+    if target is None:
+        return {"ok": False, "error": "系统对话框不可用"}
+    if target == "":
+        return {"ok": True, "canceled": True}
     try:
         raw = base64.b64decode(data, validate=False)
     except Exception as exc:
         return {"ok": False, "error": "数据解码失败：%s" % exc}
     if not raw:
         return {"ok": False, "error": "文件内容是空的"}
-    if not NATIVE_DIALOG:
-        return {"ok": False, "error": "当前运行方式不支持系统另存为窗口"}
-    target = _save_dialog(name, ext, payload.get("label") or "文件")
-    if target is None:
-        return {"ok": False, "error": "系统对话框不可用"}
-    if target == "":
-        return {"ok": True, "canceled": True}
     try:
         parent = os.path.dirname(target)
         if parent and not os.path.isdir(parent):
@@ -1989,7 +2156,11 @@ def classify(status: int, body: str):
                 "invalid model", "unknown model", "no such model")):
             return "model", "模型名不被接受（可能已下线）：" + (detail or "请换一个模型再试")
         if any(k in low for k in ("size", "width", "height", "resolution", "dimension")):
-            return "size", "尺寸不合法：换 1:1 / 16:9，或降低分辨率再试"
+            # v3.9.8 · 必须带上游原文：各家对「尺寸」的定义完全不同（模型尺寸 / 参考图尺寸 /
+            # 输出档位 / 比例），只回一句通用提示，等于把唯一能定位的信息丢掉。
+            # 卡片上的「复制原因」拷的就是这句，带上原文才能一次查清。
+            return "size", ("尺寸不合法：换 1:1 / 16:9，或降低分辨率再试"
+                            + ("　｜　上游原文：" + detail[:220] if detail else ""))
         if "image" in low:
             return "image", "参考图不可用：最多 5 张，格式用 PNG / JPEG / WebP"
         if "model" in low:
@@ -2505,6 +2676,31 @@ def render_openai(key, entry, req):
             "usage": data.get("usage") or {}, "sizeAsked": size}
 
 
+def _google_images(resp_json):
+    """把返回里所有图片类 part 按顺序取出来（含 inlineData 和 fileData）。
+
+    v3.9.0 起 Nano Banana 3 会一次返回多份：分层模式是「SVG + 扁平 PNG 预览」，
+    图层拆分是「底图 + N 个透明层」。老的 _google_parts 只取第一张，会把后面的丢掉。"""
+    out = []
+    for cand in resp_json.get("candidates") or []:
+        for part in ((cand.get("content") or {}).get("parts") or []):
+            # 官方要求：thought=True 的 part 是思考过程，不能当图片存
+            if part.get("thought") or part.get("thoughtSignature") == "thought":
+                continue
+            inline = part.get("inline_data") or part.get("inlineData") or {}
+            if inline.get("data"):
+                out.append({"data": inline["data"],
+                            "mime": inline.get("mime_type") or inline.get("mimeType") or "image/png",
+                            "uri": ""})
+                continue
+            fdata = part.get("file_data") or part.get("fileData") or {}
+            if fdata.get("fileUri") or fdata.get("file_uri"):
+                out.append({"data": "",
+                            "mime": fdata.get("mimeType") or fdata.get("mime_type") or "image/png",
+                            "uri": fdata.get("fileUri") or fdata.get("file_uri") or ""})
+    return out
+
+
 def _google_parts(resp_json):
     """从 generateContent 的返回里挖出第一张图和它的说明文字。"""
     for cand in resp_json.get("candidates") or []:
@@ -2521,12 +2717,525 @@ def _google_parts(resp_json):
     return None, ""
 
 
+def _nearest_ratio(w, h, ratios):
+    """在一组官方比例里找最接近 w:h 的那一档（"auto" 跳过）。返回 None 表示不比。"""
+    if not w or not h:
+        return None
+    want = float(w) / float(h)
+    best, best_d = None, None
+    for r in ratios or []:
+        if not r or r == "auto" or ":" not in r:
+            continue
+        try:
+            a, b = r.split(":")
+            v = float(a) / float(b)
+        except (ValueError, ZeroDivisionError):
+            continue
+        d = abs(math.log(v / want)) if v > 0 and want > 0 else 9
+        if best_d is None or d < best_d:
+            best, best_d = r, d
+    return best
+
+
+# ---------------------------------------------------------------------------
+# 视频通道（v3.10）
+#   统一返回：{ok, b64(mp4), format:"mp4", model, usage, note, elapsed}
+#   两家差异都在下面两个函数里，上层只认这个返回结构。
+# ---------------------------------------------------------------------------
+
+ARK_VIDEO_POLL_TIMEOUT = 600      # 秒；Seedance 1080p 长片会跑好几分钟
+ARK_VIDEO_POLL_STEP = 4
+
+
+def _ark_alt_base(pid, base):
+    """火山有两套网关：Agent Plan 用 /api/plan/v3，标准平台用 /api/v3。
+    同一个 Key 在另一套上会被判 401，所以 401 时往另一边再试一次，
+    两种套餐的 Key 都不用改代码就能用。"""
+    spec = provider_spec(pid) or {}
+    alt = spec.get("base_alt") or ""
+    if not alt or alt == base:
+        return ""
+    return alt
+
+
+def _ark_post(pid, key, base, path, body, timeout=(10, 90)):
+    """POST 到火山；401 就换另一个网关重试一次，并返回实际用的 base。"""
+    url = base.rstrip("/") + path
+    r = requests.post(url, headers={"Authorization": "Bearer " + key,
+                                    "Content-Type": "application/json"},
+                      data=json.dumps(body), timeout=timeout)
+    if r.status_code == 401:
+        alt = _ark_alt_base(pid, base)
+        if alt:
+            r2 = requests.post(alt.rstrip("/") + path,
+                               headers={"Authorization": "Bearer " + key,
+                                        "Content-Type": "application/json"},
+                               data=json.dumps(body), timeout=timeout)
+            if r2.status_code != 401:
+                return r2, alt
+    return r, base
+
+
+def _ark_video_task(key, base, entry, req):
+    """创建火山视频任务 → 轮询 → 下载 mp4。"""
+    model = entry["id"]
+    content = []
+    prompt = str(req.get("prompt") or "").strip()
+    if prompt:
+        content.append({"type": "text", "text": prompt})
+    for u in (req.get("images") or [])[: int(entry.get("max_images") or 9)]:
+        data = _b64_of(u)
+        if data:
+            # 火山接受 base64 data url；_b64_of 已经剥掉了前缀，这里补回去
+            content.append({"type": "image_url",
+                            "image_url": {"url": "data:%s;base64,%s" % (_mime_of(u), data)}})
+    if not content:
+        return {"ok": False, "code": "bad_request", "error": "视频生成需要提示词或参考图"}
+
+    body = {"model": model, "content": content,
+            "duration": int(req.get("duration") or 5),
+            "watermark": False}
+    ratio = str(req.get("ratio") or "").strip()
+    if ratio and ratio != "auto":
+        body["ratio"] = ratio
+    res = str(req.get("resolution") or "").strip()
+    if res:
+        # 火山用 480p/720p/1080p 这样的档位，放在 content 里作为 text 指令更稳；
+        # 官方也支持 --resolution 写法，这里用 JSON 字段，认不出会忽略而不会报错。
+        body["resolution"] = res
+    if req.get("audio") is False:
+        body["generate_audio"] = False
+    else:
+        body["generate_audio"] = True
+
+    try:
+        r, base = _ark_post("seedream", key, base, "/contents/generations/tasks", body)
+    except requests.RequestException as exc:
+        return {"ok": False, "code": "network", "error": "创建视频任务失败：%s" % exc}
+    if r.status_code >= 400:
+        code, msg = classify(r.status_code, r.text)
+        return {"ok": False, "code": code,
+                "error": "火山拒绝创建视频任务：%s" % msg, "raw": r.text[:400]}
+    try:
+        tid = (r.json() or {}).get("id", "")
+    except ValueError:
+        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON"}
+    if not tid:
+        return {"ok": False, "code": "server", "error": "创建任务没拿到 id"}
+
+    # 轮询
+    deadline = time.time() + ARK_VIDEO_POLL_TIMEOUT
+    last = ""
+    while time.time() < deadline:
+        time.sleep(ARK_VIDEO_POLL_STEP)
+        try:
+            q = requests.get(base.rstrip("/") + "/contents/generations/tasks/" + tid,
+                             headers={"Authorization": "Bearer " + key}, timeout=(10, 40))
+        except requests.RequestException:
+            continue
+        if q.status_code >= 400:
+            continue
+        try:
+            d = q.json() or {}
+        except ValueError:
+            continue
+        st = str(d.get("status") or "")
+        last = st
+        if st == "succeeded":
+            vurl = ((d.get("content") or {}).get("video_url")
+                    or ((d.get("data") or {}).get("video_url")) or "")
+            if not vurl:
+                return {"ok": False, "code": "server",
+                        "error": "任务成功但没返回视频地址", "raw": json.dumps(d)[:300]}
+            try:
+                v = requests.get(vurl, timeout=(10, 180))
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "error": "下载视频失败：%s" % exc}
+            if v.status_code >= 400:
+                return {"ok": False, "code": "server",
+                        "error": "下载视频返回 %d" % v.status_code}
+            return {"ok": True, "b64": base64.b64encode(v.content).decode(),
+                    "format": "mp4", "model": model,
+                    "usage": d.get("usage") or {},
+                    "note": "火山 Seedance · 异步任务 %s" % tid,
+                    "elapsed": int(ARK_VIDEO_POLL_TIMEOUT - (deadline - time.time()))}
+        if st in ("failed", "cancelled"):
+            err = d.get("error") or {}
+            return {"ok": False, "code": "server",
+                    "error": "任务%s：%s" % (st, (err.get("message") or json.dumps(err))[:200])}
+        # running / queued：继续等
+    return {"ok": False, "code": "timeout",
+            "error": "视频任务超时（状态停在 %s）。可以稍后在火山控制台看结果。" % (last or "未知")}
+
+
+def _google_video_interaction(key, base, entry, req):
+    """Gemini Omni：Interactions API，同步返回 base64 MP4。"""
+    model = entry["id"]
+    inputs = []
+    prompt = str(req.get("prompt") or "").strip()
+    if prompt:
+        inputs.append({"type": "text", "text": prompt})
+    for u in (req.get("images") or [])[: int(entry.get("max_images") or 3)]:
+        data = _b64_of(u)
+        if data:
+            inputs.append({"type": "image",
+                           "image": {"mime_type": _mime_of(u), "data": data}})
+    if not inputs:
+        return {"ok": False, "code": "bad_request", "error": "视频生成需要提示词或参考图"}
+
+    fmt = {"type": "video"}
+    res = str(req.get("resolution") or "").strip()
+    if res in (entry.get("resolutions") or []):
+        fmt["resolution"] = res
+    try:
+        sec = int(req.get("duration") or 0)
+    except (TypeError, ValueError):
+        sec = 0
+    if sec:
+        fmt["duration"] = "%ds" % max(3, min(10, sec))
+    ratio = str(req.get("ratio") or "").strip()
+    if ratio in (entry.get("ratios") or []):
+        fmt["aspect_ratio"] = ratio
+
+    body = {"model": model, "input": inputs, "response_format": [fmt]}
+    url = base.rstrip("/") + "/interactions"
+    try:
+        r = requests.post(url, headers={"x-goog-api-key": key,
+                                        "Content-Type": "application/json"},
+                          data=json.dumps(body), timeout=(10, 300))
+    except requests.RequestException as exc:
+        return {"ok": False, "code": "network", "error": "请求发不出去：%s" % exc}
+    if r.status_code >= 400:
+        code, msg = classify(r.status_code, r.text)
+        return {"ok": False, "code": code, "error": "Google 拒绝视频生成：%s" % msg,
+                "status": r.status_code, "raw": r.text[:400]}
+    try:
+        d = r.json() or {}
+    except ValueError:
+        return {"ok": False, "code": "server", "error": "返回不是 JSON"}
+
+    # 视频在 steps[type=model_output].content[type=video].data
+    b64, mime = "", ""
+    for step in d.get("steps") or []:
+        if step.get("type") != "model_output":
+            continue
+        for c in step.get("content") or []:
+            if c.get("type") == "video" and c.get("data"):
+                b64 = c["data"]
+                mime = c.get("mime_type") or "video/mp4"
+                break
+        if b64:
+            break
+    if not b64:
+        return {"ok": False, "code": "server",
+                "error": "没有拿到视频数据（状态 %s）" % (d.get("status") or "未知"),
+                "raw": json.dumps({k: v for k, v in d.items() if k != "steps"})[:300]}
+    return {"ok": True, "b64": b64, "format": "mp4" if "mp4" in mime else "mp4",
+            "model": model, "usage": d.get("usage") or {},
+            "note": "Gemini Omni · interaction %s" % (d.get("id") or ""),
+            "elapsed": 0}
+
+
+def _dashscope_video_task(key, entry, req, ws=""):
+    """百炼异步视频（happywan / 可灵 4.0）：创建任务 → 轮询 → 下载 mp4。
+
+    ⚠️ 2026-12-14 按官方文档实现，**尚未用真实 key 跑通过**，
+    第一次接真实账号时请盯一下 parameters 的字段名（各家文档叫法略有出入）。
+    """
+    ws = str(ws or "").strip()
+    if not ws:
+        return {"ok": False, "code": "workspace",
+                "error": "「%s」需要先填业务空间 ID（第二把密钥），在百炼控制台的业务空间页可查"
+                         % (entry.get("label") or entry.get("id") or "这家")}
+    base = "https://%s.cn-beijing.maas.aliyuncs.com/api/v1" % ws
+    create_url = base + "/services/aigc/video-generation/video-synthesis"
+
+    params = {}
+    res = str(req.get("resolution") or "").strip()
+    if res:
+        params["resolution"] = res
+    dur = int(req.get("duration") or 5)
+    params["duration"] = dur
+    ratio = str(req.get("ratio") or "").strip()
+    if ratio and ratio != "adaptive":
+        params["ratio"] = ratio
+    if req.get("audio") is not None:
+        params["audio"] = bool(req.get("audio"))
+
+    body = {"model": entry["id"], "input": {"prompt": str(req.get("prompt") or "")}, "parameters": params}
+    urls = [u for u in (req.get("images") or []) if isinstance(u, str) and u.startswith("data:image")]
+    if urls:
+        body["input"]["media"] = [{"type": "first_frame", "url": urls[0]}]
+
+    headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json",
+               "X-DashScope-Async": "enable"}
+    try:
+        r = requests.post(create_url, json=body, headers=headers, timeout=60)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "code": "network", "error": "创建视频任务失败：%s" % str(exc)[:160]}
+    if r.status_code >= 400:
+        return {"ok": False, "code": "provider",
+                "error": "创建任务被拒（HTTP %s）：%s" % (r.status_code, (r.text or "")[:180])}
+    try:
+        j = r.json()
+    except Exception:  # noqa: BLE001
+        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON"}
+    tid = ((j.get("output") or {}).get("task_id")) or ""
+    if not tid:
+        return {"ok": False, "code": "server", "error": "创建任务没拿到 task_id"}
+
+    q_url = base + "/tasks/" + tid
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        time.sleep(5)
+        try:
+            qr = requests.get(q_url, headers={"Authorization": "Bearer " + key}, timeout=30)
+            jj = qr.json()
+        except Exception:  # noqa: BLE001
+            continue
+        out = jj.get("output") or {}
+        st = str(out.get("task_status") or "").upper()
+        if st in ("SUCCEEDED", "SUCCESS"):
+            url = out.get("video_url") or out.get("url") or ""
+            if not url:
+                return {"ok": False, "code": "server", "error": "任务成功但没返回视频地址"}
+            try:
+                v = requests.get(url, timeout=180)
+                if v.status_code >= 400:
+                    return {"ok": False, "code": "network", "error": "下载视频失败：HTTP %s" % v.status_code}
+                return {"ok": True, "b64": base64.b64encode(v.content).decode(),
+                        "bytes": len(v.content)}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "code": "network", "error": "下载视频失败：%s" % str(exc)[:120]}
+        if st in ("FAILED", "CANCELED", "UNKNOWN"):
+            msg = out.get("message") or (jj.get("message")) or ""
+            return {"ok": False, "code": "provider", "error": "视频任务失败：%s" % str(msg)[:160]}
+    return {"ok": False, "code": "timeout", "error": "视频生成超时（等了 5 分钟）"}
+
+
+def _minimax_video_task(key, base, entry, req):
+    """MiniMax H3 视频：POST /v2/video_generation → GET /v2/query/video_generation/{id}。
+
+    ⚠️ 同样按官方文档实现、尚未用真实 key 验证。
+    """
+    root = "https://api.minimax.cn"
+    content = [{"type": "text", "text": str(req.get("prompt") or "")}]
+    for u in (req.get("images") or []):
+        if isinstance(u, str) and u.startswith("data:image"):
+            content.append({"type": "image_url", "image_url": u, "role": "first_frame"})
+            break     # H3 首帧只收 1 张
+    body = {
+        "model": entry["id"],
+        "content": content,
+        "resolution": str(req.get("resolution") or "768P"),
+        "duration": int(req.get("duration") or 6),
+        "generate_audio": bool(req.get("audio")) if req.get("audio") is not None else True,
+    }
+    ratio = str(req.get("ratio") or "").strip()
+    if ratio:
+        body["ratio"] = ratio
+    headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    try:
+        r = requests.post(root + "/v2/video_generation", json=body, headers=headers, timeout=60)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "code": "network", "error": "创建视频任务失败：%s" % str(exc)[:160]}
+    if r.status_code >= 400:
+        return {"ok": False, "code": "provider",
+                "error": "创建任务被拒（HTTP %s）：%s" % (r.status_code, (r.text or "")[:180])}
+    try:
+        j = r.json()
+    except Exception:  # noqa: BLE001
+        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON"}
+    task = j.get("task") or {}
+    tid = task.get("id") or task.get("task_id") or j.get("task_id") or ""
+    if not tid:
+        return {"ok": False, "code": "server",
+                "error": "创建任务没拿到 task_id：%s" % str(j)[:160]}
+
+    q_url = root + "/v2/query/video_generation/" + str(tid)
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        time.sleep(5)
+        try:
+            qr = requests.get(q_url, headers={"Authorization": "Bearer " + key}, timeout=30)
+            jj = qr.json()
+        except Exception:  # noqa: BLE001
+            continue
+        t = jj.get("task") or jj
+        st = str(t.get("status") or "").lower()
+        if st in ("succeeded", "success"):
+            url = (t.get("content") or {}).get("url") or ""
+            if not url:
+                return {"ok": False, "code": "server", "error": "任务成功但没返回视频地址"}
+            try:
+                v = requests.get(url, timeout=180)
+                if v.status_code >= 400:
+                    return {"ok": False, "code": "network", "error": "下载视频失败：HTTP %s" % v.status_code}
+                return {"ok": True, "b64": base64.b64encode(v.content).decode(),
+                        "bytes": len(v.content)}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "code": "network", "error": "下载视频失败：%s" % str(exc)[:120]}
+        if st in ("failed", "cancelled"):
+            return {"ok": False, "code": "provider", "error": "视频任务失败：%s" % str(t)[:160]}
+    return {"ok": False, "code": "timeout", "error": "视频生成超时（等了 5 分钟）"}
+
+
+KLING_ERR = {
+    1000: "鉴权失败：Key 无效",
+    1001: "鉴权失败：Key 已停用或额度受限",
+    1002: "鉴权失败：这把 Key 不是可灵 API Key（要控制台里 api-key-kling- 开头的那把）",
+    1102: "账户余额不足",
+    1202: "接口方法不对：创建任务必须用 POST",
+    # 1201 在可灵里一个码两种意思：创建时=参数被拒、查询时=任务不存在，
+    # 所以不硬映射，直接把官方 message 透出来（下面 fallback 就是干这个的）。
+}
+
+
+def _kling_video_task(key, base, entry, req):
+    """可灵官方直连：POST /text-to-video/{model} → GET /v1/videos/text2video/{id}。
+
+    2026-12-14 用真实 Key 实测过鉴权与路径：
+    无效 Key 回 1002、有效但没余额回 1102，都是鉴权阶段之后才报的；
+    所以端点、Header 形式（Bearer）已经确认。剩下 `settings` 的字段名按官方文档写，
+    等账户充上值后第一次跑请留意是否要微调。
+    """
+    model = entry.get("id") or "kling-4.0"
+    settings = {}
+    res = str(req.get("resolution") or "").strip()
+    if res:
+        settings["resolution"] = res
+    settings["duration"] = int(req.get("duration") or 5)
+    ratio = str(req.get("ratio") or "").strip()
+    if ratio:
+        settings["aspect_ratio"] = ratio
+    if req.get("audio") is not None:
+        settings["audio"] = "on" if req.get("audio") else "off"
+
+    body = {"prompt": str(req.get("prompt") or ""), "settings": settings}
+    urls = [u for u in (req.get("images") or []) if isinstance(u, str) and u.startswith("data:image")]
+    if urls:
+        body["image"] = urls[0]      # 图生视频-基于首帧
+
+    headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    try:
+        r = requests.post(base + "/text-to-video/" + model, json=body, headers=headers, timeout=60)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "code": "network", "error": "创建视频任务失败：%s" % str(exc)[:160]}
+    try:
+        j = r.json()
+    except Exception:  # noqa: BLE001
+        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON（HTTP %s）" % r.status_code}
+    code = j.get("code")
+    if code not in (0, "0", None):
+        return {"ok": False, "code": "provider",
+                "error": KLING_ERR.get(int(code) if str(code).isdigit() else 0,
+                                       "可灵返回错误 %s：%s" % (code, j.get("message") or ""))}
+    data = j.get("data") or {}
+    tid = data.get("id") or data.get("task_id") or ""
+    if not tid:
+        return {"ok": False, "code": "server", "error": "创建任务没拿到任务 id：%s" % str(j)[:160]}
+
+    q_url = base + "/v1/videos/text2video/" + str(tid)
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        time.sleep(5)
+        try:
+            qr = requests.get(q_url, headers={"Authorization": "Bearer " + key}, timeout=30)
+            jj = qr.json()
+        except Exception:  # noqa: BLE001
+            continue
+        c2 = jj.get("code")
+        if c2 not in (0, "0", None):
+            return {"ok": False, "code": "provider",
+                    "error": KLING_ERR.get(int(c2) if str(c2).isdigit() else 0,
+                                           "查询任务失败 %s：%s" % (c2, jj.get("message") or ""))}
+        d = jj.get("data") or {}
+        st = str(d.get("task_status") or "").lower()
+        if st in ("succeed", "succeeded", "success"):
+            vids = ((d.get("task_result") or {}).get("videos")) or []
+            url = (vids[0].get("url") if vids else "") or ""
+            if not url:
+                return {"ok": False, "code": "server", "error": "任务成功但没返回视频地址"}
+            try:
+                v = requests.get(url, timeout=180)
+                if v.status_code >= 400:
+                    return {"ok": False, "code": "network", "error": "下载视频失败：HTTP %s" % v.status_code}
+                return {"ok": True, "b64": base64.b64encode(v.content).decode(), "bytes": len(v.content)}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "code": "network", "error": "下载视频失败：%s" % str(exc)[:120]}
+        if st in ("failed", "fail"):
+            msg = d.get("task_status_msg") or ""
+            return {"ok": False, "code": "provider", "error": "视频任务失败：%s" % str(msg)[:160]}
+    return {"ok": False, "code": "timeout", "error": "视频生成超时（等了 5 分钟）"}
+
+
+def render_video(pid, key, entry, req):
+    base = (provider_spec(pid) or {}).get("base", "")
+    if pid == "seedream":
+        return _ark_video_task(key, base, entry, req)
+    if pid == "google":
+        return _google_video_interaction(key, base, entry, req)
+    if entry.get("protocol") == "dashscope":
+        ws = _video_workspace(pid)
+        return _dashscope_video_task(key, entry, req, ws)
+    if entry.get("protocol") == "minimax":
+        return _minimax_video_task(key, base, entry, req)
+    if entry.get("protocol") == "kling":
+        return _kling_video_task(key, base, entry, req)
+    return {"ok": False, "code": "provider",
+            "error": "这家还没有视频通道：%s" % pid}
+
+
+def _video_workspace(pid):
+    """业务空间 ID：优先环境变量 <PID>_WORKSPACE，
+    其次找备注里带「空间 / workspace」的那把，最后退回第 2 把密钥。"""
+    env = env_map()
+    hit = (env.get("%s_WORKSPACE" % pid.upper()) or "").strip()
+    if hit:
+        return hit
+    keys = load_keys(pid, env)
+    for k in keys[1:]:
+        label = str(k.get("label") or "").lower()
+        if ("空间" in label) or ("workspace" in label) or label.strip() in ("ws", "id"):
+            return str(k.get("key") or "").strip()
+    if len(keys) >= 2:
+        return str(keys[1].get("key") or "").strip()
+    return ""
+
+
+def pick_video_target(body, env=None):
+    """视频用哪家：显式 provider > 带视频能力的默认分流 > 第一个配了 Key 的。"""
+    env = env_map() if env is None else env
+    want_pid = str(body.get("provider") or "").strip().lower()
+    want_model = str(body.get("model") or "").strip()
+    order = [want_pid] if want_pid else list(PROVIDER_ORDER)
+    for pid in order:
+        spec = provider_spec(pid)
+        if not spec or not spec.get("video"):
+            continue
+        keys = load_keys(pid, env)
+        if not keys:
+            continue
+        entries = spec["video"]
+        hit = None
+        for e in entries:
+            if want_model and (e["key"] == want_model or e["id"] == want_model):
+                hit = e
+                break
+        if not hit:
+            hit = entries[0]
+        return pid, keys[0]["key"], hit, None
+    return "", "", {}, ("provider", "没有可用于视频的通道（需要 Google 或火山方舟的 Key）", 400)
+
+
 def _google_image_size(res) -> str:
     """前端的分辨率数字 → Gemini 的 imageSize 档位（只认 1K/2K/4K 这种大写写法）。"""
     try:
         n = int(res or 0)
     except (TypeError, ValueError):
         n = 0
+    if n >= 7000:
+        return "8K"          # v3.9.0 · 目前只有 Nano Banana 3 走这一档
     if n >= 4000:
         return "4K"
     if n >= 1800:
@@ -2536,42 +3245,145 @@ def _google_image_size(res) -> str:
 
 def render_google(key, entry, req):
     """Google：generateContent + responseModalities=[TEXT, IMAGE]，参考图走 inline_data。"""
+    if req.get("layers"):
+        return split_google_layers(key, entry, req)
     base = provider_spec("google")["base"]
-    parts = [{"text": req["prompt"]}]
-    for u in req["images"]:
-        data = _b64_of(u)
-        if data:
-            parts.append({"inline_data": {"mime_type": _mime_of(u), "data": data}})
-    mask = req.get("mask") or ""
-    if mask:
-        parts.append({"text": "另外附了一张黑白蒙版：白色区域是需要重绘的范围，"
-                              "黑色区域保持像素级不动，交界处自然过渡。"})
-        parts.append({"inline_data": {"mime_type": "image/png", "data": _b64_of(mask)}})
+
+    # 三种特殊模式都按 entry 的能力位开关，且互相排斥（官方明确 SVG 不能与
+    # 蒙版 / UPSCALE 混用）。优先级：蒙版 > SVG > 超分。
+    want_svg  = bool(req.get("svg")) and bool(entry.get("svg"))
+    want_mask = bool(req.get("mask")) and bool(entry.get("mask")) and not want_svg
+    want_up   = bool(req.get("upscale")) and bool(entry.get("up")) and not want_svg and not want_mask
+    want_alpha = str(req.get("background") or "").lower() in ("transparent",) and bool(entry.get("alpha"))
+
+    imgs = [u for u in (req.get("images") or []) if _b64_of(u)]
+    parts = []
+    if want_mask:
+        # 官方《使用二元蒙版编辑图片》的传法：底图标 referenceType=BASE_IMAGE、
+        # 蒙图标 referenceType=MASK，蒙版必须与底图同尺寸、且是**无损 PNG**
+        # （白 >127 可编辑、黑 ≤127 像素级保持）。
+        # 以前我们是「多塞一张图 + 一句文字说明」，官方不认，等于蒙版根本没生效。
+        if not imgs:
+            return {"ok": False, "code": "image", "error": "蒙版编辑需要一张底图"}
+        # 官方硬要求：蒙版宽高必须与（EXIF 校正后的）底图完全一致，否则会 400 或错位。
+        # 这里先自己判一次，报错写清两边尺寸，比让上游回一句 INVALID_ARGUMENT 有用。
+        try:
+            bd = image_dimensions(base64.b64decode(_b64_of(imgs[0])))
+            md = image_dimensions(base64.b64decode(_b64_of(req["mask"])))
+            if bd and md and (bd[0] != md[0] or bd[1] != md[1]):
+                return {"ok": False, "code": "image",
+                        "error": "蒙版尺寸要和底图完全一致：底图 %d×%d，蒙版 %d×%d"
+                                 % (bd[0], bd[1], md[0], md[1])}
+        except Exception:
+            pass
+        parts.append({"inlineData": {"mimeType": _mime_of(imgs[0]), "data": _b64_of(imgs[0])},
+                      "imageMetadata": {"referenceType": "BASE_IMAGE"}})
+        parts.append({"inlineData": {"mimeType": "image/png", "data": _b64_of(req["mask"])},
+                      "imageMetadata": {"referenceType": "MASK"}})
+        for u in imgs[1:]:
+            parts.append({"inlineData": {"mimeType": _mime_of(u), "data": _b64_of(u)}})
+        parts.append({"text": req.get("prompt") or "按蒙版区域重绘，区域外像素保持不变。"})
+    elif want_up:
+        # 官方直接超分：task=UPSCALE，1–14 张，**只放大不重画**，不需要提示词
+        if not imgs:
+            return {"ok": False, "code": "image", "error": "直接超分需要至少一张图"}
+        for u in imgs[:14]:
+            parts.append({"inlineData": {"mimeType": _mime_of(u), "data": _b64_of(u)}})
+    else:
+        parts.append({"text": req.get("prompt") or ""})
+        # 官方 SVG_LAYERING 是「一张位图 → 一份分层矢量」（I2SVG），
+        # 多张参考图不在这个任务的支持范围内，只取第一张。
+        for u in (imgs[:1] if want_svg else imgs):
+            parts.append({"inline_data": {"mime_type": _mime_of(u), "data": _b64_of(u)}})
+
     payload = {"contents": [{"role": "user", "parts": parts}]}
     gc = {"responseModalities": ["TEXT", "IMAGE"]}
-    ratio = req["ratio"]
+    ratio = req.get("ratio") or "auto"
     img_cfg = {}
-    if ratio and ratio != "auto" and ratio in (entry.get("ratios") or []):
+    # 官方最佳实践：小幅就地编辑（蒙版）**不要**设 aspectRatio / imageSize，
+    # 让它跟着底图原尺寸走；直接超分同理（比例由输入图决定）。
+    if (not want_mask) and (not want_up) and ratio and ratio != "auto" \
+            and ratio in (entry.get("ratios") or []):
         img_cfg["aspectRatio"] = ratio
     # 3.x 才认 imageSize，而且只认大写 K（"2K" 行，"2k" 直接被拒）；
     # 只能出 1K 的 Lite 不传，让服务端用默认值，免得白报一次参数错。
-    if int(entry.get("max_side") or 0) > 1024:
-        img_cfg["imageSize"] = _google_image_size(req.get("res"))
+    try:
+        _res_in = int(req.get("res") or 0)
+    except (TypeError, ValueError):
+        _res_in = 0
+    # res<=0 语义是「原图 / 不指定档位」：不发 imageSize，让模型按输入图尺寸走。
+    if int(entry.get("max_side") or 0) > 1024 and not want_mask \
+            and _res_in > 0 and not req.get("res_auto"):
+        size = _google_image_size(_res_in)
+        # 官方硬限制：分层 SVG 只接受 1K/2K（要 4K/8K 只会把扁平预览图放大，
+        # 图层本身还是 2K）；直接超分最低 2K（没有 1K 这一档）。
+        if want_svg and size not in ("1K", "2K"):
+            size = "2K"
+        if want_up and size == "1K":
+            size = "2K"
+        img_cfg["imageSize"] = size
+    # 只给 imageSize、不给 aspectRatio 是非法组合（上游会回 400「尺寸不合法」）。
+    # 用户选「自动」且有底图时，按底图真实比例取最接近的官方档位；
+    # 纯文生图没有底图可依，交给模型自己从提示词判断（保持原行为）。
+    if "imageSize" in img_cfg and "aspectRatio" not in img_cfg and imgs:
+        try:
+            bd = image_dimensions(base64.b64decode(_b64_of(imgs[0])))
+        except Exception:
+            bd = None
+        if bd:
+            got = _nearest_ratio(bd[0], bd[1], entry.get("ratios") or [])
+            if got:
+                img_cfg["aspectRatio"] = got
+    if want_alpha:
+        # 官方：background=TRANSPARENT 必须配 png，配 image/jpeg 直接 400
+        img_cfg["background"] = "TRANSPARENT"
+        img_cfg["imageOutputOptions"] = {"mimeType": "image/png"}
+    if want_svg:
+        # task 必须在 imageConfig 里；官方 REST 枚举是大写 SVG_LAYERING，
+        # 仅单轮 generateContent、客户端超时 ≥300s（我们 read 超时 400s）
+        img_cfg["task"] = "SVG_LAYERING"
+    elif want_up:
+        img_cfg["task"] = "UPSCALE"
     if img_cfg:
         gc["imageConfig"] = img_cfg
-    # 「细节推理」开关：thinkingLevel 只有 3.x 图像模型认，2.1 / Pro / NB2 都支持。
-    # 设成 high 时模型会先推理透视与遮挡再落笔，建筑折线、玻璃网格明显更稳；
-    # 但它也更慢更贵，所以默认不传（= minimal），由用户按任务开。
-    if entry.get("think") and str(req.get("think") or "").lower() in ("high", "minimal", "low", "medium"):
-        gc["thinkingConfig"] = {"thinkingLevel": "high" if str(req["think"]).lower() == "high"
-                                else "minimal"}
+
+    # 「细节推理」开关。官方 thinkingLevel 是枚举（MINIMAL / MEDIUM / HIGH），
+    # NB3 三档都有，所以按 entry.think_levels 挑最近的一档；
+    # 老一代（Pro / 2.1）没有声明档位，保持原来的两档写法不动，免得把跑通的路径改坏。
+    tl = str(req.get("think") or "").lower()
+    if entry.get("think") and tl in ("high", "minimal", "low", "medium"):
+        levels = entry.get("think_levels") or []
+        if levels:
+            if tl in ("minimal", "low"):
+                pick = "MINIMAL" if "MINIMAL" in levels else levels[0]
+            elif tl == "high":
+                pick = "HIGH" if "HIGH" in levels else levels[-1]
+            else:
+                pick = "MEDIUM" if "MEDIUM" in levels else levels[0]
+            gc["thinkingConfig"] = {"thinkingLevel": pick}
+        else:
+            gc["thinkingConfig"] = {"thinkingLevel": "high" if tl == "high" else "minimal"}
+
     payload["generationConfig"] = gc
 
     url = "%s/models/%s:generateContent" % (base, entry["id"])
     # connect 10s / read 300s：网络不通时十秒就能报错，不用挂五分钟
-    resp = requests.post(url, headers={"x-goog-api-key": key,
-                                       "Content-Type": "application/json"},
-                         data=json.dumps(payload), timeout=(10, 300))
+    def _post(p):
+        return requests.post(url, headers={"x-goog-api-key": key,
+                                           "Content-Type": "application/json"},
+                             data=json.dumps(p), timeout=(10, 400))
+
+    resp = _post(payload)
+    note8k = ""
+    # 8K 是「放大档」，有的账号/渠道还没开；被拒就退 4K 重试一次，
+    # 而不是把一次参数错直接甩给用户（图还是能出的，只是小一档）。
+    if resp.status_code >= 400 and img_cfg.get("imageSize") == "8K":
+        payload2 = json.loads(json.dumps(payload))
+        payload2["generationConfig"]["imageConfig"]["imageSize"] = "4K"
+        retry = _post(payload2)
+        if retry.status_code < 400:
+            resp = retry
+            note8k = "该模型这次不接受 8K，已按 4K 出图"
     if resp.status_code >= 400:
         code, message = classify(resp.status_code, resp.text)
         if code in ("unknown", "bad_request"):
@@ -2583,7 +3395,22 @@ def render_google(key, entry, req):
     except ValueError:
         return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
 
-    inline, note = _google_parts(data)
+    imgs = _google_images(data)
+    svg_text, preview = "", None
+    for it in imgs:
+        if it["mime"] == "image/svg+xml" and not svg_text and it["data"]:
+            try:
+                svg_text = base64.b64decode(it["data"]).decode("utf-8", "ignore")
+            except Exception:  # noqa: BLE001
+                svg_text = ""
+            continue
+        if it["mime"] != "image/svg+xml" and preview is None:
+            preview = it
+    inline = preview
+    _, note = _google_parts(data)
+    if svg_text and not inline:
+        # 只要拿到 SVG 也算成功：前端先用预览位图占位，源文件随后补上
+        inline = {"data": "", "mime_type": "image/svg+xml"}
     if not inline:
         block = ""
         for cand in data.get("candidates") or []:
@@ -2592,12 +3419,34 @@ def render_google(key, entry, req):
         if block in ("SAFETY", "PROHIBITED_CONTENT"):
             msg = "被安全策略拦截（%s），换个说法或换张参考图再试" % block
         return {"ok": False, "code": "server", "error": msg}
+    # 官方最佳实践：先确认 finishReason == STOP 再落盘；
+    # 不是 STOP 一般是被截断或触发策略，仍然把图给用户，但在 note 里说明。
+    fr = ""
+    for cand in data.get("candidates") or []:
+        fr = str(cand.get("finishReason") or fr)
+    if fr and fr != "STOP" and fr not in ("", "None"):
+        note = (note + " · " if note else "") + "上游结束原因 " + fr + "（不是正常结束，画面可能不完整）"
+
     b64 = inline.get("data") or ""
     mime = inline.get("mime_type") or inline.get("mimeType") or "image/png"
-    fmt = "png" if "png" in mime else ("webp" if "webp" in mime else "jpeg")
+    # 只有 SVG、没有扁平预览时，mime 是 image/svg+xml：既不是 png 也不是 webp，
+    # 老逻辑会落成 jpeg，前端拼出 "data:image/jpeg;base64,"（空负载）= 破图。
+    fmt = "png" if ("png" in mime or "svg" in mime) else ("webp" if "webp" in mime else "jpeg")
     usage = data.get("usageMetadata") or {}
-    return {"ok": True, "b64": b64, "format": fmt, "model": entry["id"],
-            "usage": usage, "sizeAsked": ratio, "note": note}
+    out = {"ok": True, "b64": b64, "format": fmt, "model": entry["id"],
+           # sizeAsked 之前塞的是 ratio（"16:9"），下游当尺寸字段用会误会；
+           # 改成真实档位（1K/2K/4K/8K），没有就退回比例。
+           "usage": usage, "sizeAsked": img_cfg.get("imageSize") or ratio, "note": note,
+           "alpha": want_alpha and entry.get("alpha") is True}
+    if svg_text:
+        out["svg"] = svg_text                 # 分层 SVG 原文，前端另存一份
+    if len(imgs) > 1:
+        out["layers"] = [{"data": it["data"], "mime": it["mime"], "uri": it["uri"]}
+                         for it in imgs if it["mime"] != "image/svg+xml"]
+    if note8k:
+        out["note"] = (note + " · " + note8k) if note else note8k
+        out["sizeAsked"] = "4K"
+    return out
 
 
 def sniff_image_b64(b64: str, fallback: str = "png") -> str:
@@ -2725,6 +3574,11 @@ def _seedream_attempts(entry, key: str = ""):
         if plan_id and plan_id != entry["id"]:
             seq.append((plan_base, plan_id))          # 套餐通道 + 控制台写法
     seq.append(((entry.get("base") or spec["base"]).rstrip("/"), entry["id"]))
+    # v3.10 · 另一套网关也排上：套餐 key 走 /api/plan/v3，标准 key 走 /api/v3，
+    # 两条都试一次，成功的组合会被缓存，后续不再多打。
+    alt = spec.get("base_alt")
+    if alt:
+        seq.append((alt.rstrip("/"), entry["id"]))
 
     seen, out = set(), []
     for base, model in seq:
@@ -2751,6 +3605,101 @@ def _seedream_retryable(status: int, body: str) -> bool:
     keys = ("model", "invalidendpoint", "not found", "notfound", "invalid endpoint",
             "does not exist", "unsupported", "no permission", "permission")
     return any(k in low for k in keys)
+
+
+# v3.9.6 · 查实结论（官方 python-genai v3.8.0 types + Cloud 文档）：
+# ImageConfig.task 只有两个合法值 —— "UPSCALE" 和 "SVG_LAYERING"。
+# **图层拆分没有 task 参数**，它是「用提示词点名 3–6 个图层」触发的，
+# 返回 3–6 张全画布 RGBA 图（第 1 张是补全过遮挡的背景，其余是透明前景）。
+# 所以这里不再编造任何 task 值；之前那个占位常量已删。
+GOOGLE_LAYER_PROMPT = (
+    "将本图拆为 {n} 个全画布独立图层：第 1 层是完整背景，移除全部前景物体并补全被遮挡的区域；"
+    "其余每层只保留一个主要物体或一组文字，带透明通道；"
+    "所有图层的画布尺寸与坐标与原图完全一致，按顺序叠加可以还原原图。"
+)
+
+
+def split_google_layers(key, entry, req):
+    """Nano Banana 3 · 图层拆分骨架（1 张底图 + N 张透明 PNG）。
+
+    返回结构与 `split_seedream_layers()` **完全对齐**（b64 / z_index / name /
+    description / bounding_box / width / height / text_recognition），
+    所以前端「导出 → 当前图 · 拆分图层 ZIP」那条链路一个字都不用改。
+
+    触发方式是**提示词**（官方没有对应 task 值），不是参数。想让这个入口下线，
+    把 entry 里的 "layers" 标记去掉即可，前端会自然回落到「只有 Seedream 能用」。
+    """
+    if not entry.get("layers"):
+        return {"ok": False, "code": "model", "error": "当前模型不支持图层拆分"}
+    images = req.get("images") or []
+    if len(images) != 1:
+        return {"ok": False, "code": "image", "error": "图层拆分只接收 1 张原图"}
+
+    try:
+        want_n = int(req.get("layer_max") or 0)
+    except (TypeError, ValueError):
+        want_n = 0
+    # 官方能力是 3–6 层；前端传 30 是 Seedream 的口径，这里按 6 收口
+    want_n = max(3, min(6, want_n or 6))
+    base_prompt = str(req.get("prompt") or "").strip()
+    parts = [{"text": (base_prompt + "\n\n" if base_prompt else "") +
+                      GOOGLE_LAYER_PROMPT.format(n=want_n)}]
+    data0 = _b64_of(images[0])
+    if not data0:
+        return {"ok": False, "code": "image", "error": "原图读取失败"}
+    parts.append({"inline_data": {"mime_type": _mime_of(images[0]), "data": data0}})
+
+    # 注意：这里**不能**塞 task —— 图层拆分靠提示词，塞 task 会被判非法参数
+    img_cfg = {}
+    ratio = str(req.get("ratio") or "auto")
+    if ratio and ratio != "auto" and ratio in (entry.get("ratios") or []):
+        img_cfg["aspectRatio"] = ratio
+    # 官方《生成透明图片和图层》：光栅图层分解用 2K + HIGH 思考，图层对齐最稳；
+    # 且**不能**把 background 设成 TRANSPARENT，否则第 0 张底图也会变透明。
+    img_cfg["imageSize"] = "2K"
+    img_cfg["imageOutputOptions"] = {"mimeType": "image/png"}
+
+    payload = {"contents": [{"role": "user", "parts": parts}],
+               "generationConfig": {"responseModalities": ["IMAGE"],
+                                    "thinkingConfig": {"thinkingLevel": "HIGH"},
+                                    "imageConfig": img_cfg}}
+    url = "%s/models/%s:generateContent" % (provider_spec("google")["base"], entry["id"])
+    try:
+        resp = requests.post(url, headers={"x-goog-api-key": key,
+                                           "Content-Type": "application/json"},
+                             data=json.dumps(payload), timeout=(10, 400))
+    except requests.RequestException as exc:
+        return {"ok": False, "code": "network", "error": "请求发不出去：%s" % exc}
+    if resp.status_code >= 400:
+        code, message = classify(resp.status_code, resp.text)
+        return {"ok": False, "code": code,
+                "error": "Google 拒绝图层拆分：%s" % message,
+                "status": resp.status_code, "raw": resp.text[:400]}
+    try:
+        data = resp.json()
+    except ValueError:
+        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+
+    imgs = [it for it in _google_images(data) if it["mime"] != "image/svg+xml"]
+    if len(imgs) < 2:
+        return {"ok": False, "code": "server",
+                "error": "只回了 %d 张图（分层至少要 2 张）。"
+                         "提示词里要明确说「拆为 N 个图层、每层内容、坐标一致」；"
+                         "若仍是一张，说明该账号/该地区还没开放分层。" % len(imgs)}
+    layers = []
+    for i, it in enumerate(imgs):
+        # Google 不返回 z_index / 名称 / 包围盒：第 0 张按底图，其余按顺序编号。
+        # 前端已经支持 name 为空时自己兜底，这里给一个可读的默认值。
+        layers.append({
+            "b64": it["data"], "z_index": i,
+            "name": "底图" if i == 0 else "图层 %d" % i,
+            "description": "", "bounding_box": {},
+            "width": None, "height": None, "text_recognition": None,
+        })
+    return {"ok": True, "layers": layers, "model": entry["id"],
+            "usage": data.get("usageMetadata") or {},
+            # 计费提醒：图层分解按「拆出的张数」计费，拆 6 层 = 6 张图的钱
+            "note": "Google 版不含包围盒；按拆出张数计费（%d 层 = %d 张）" % (len(layers), len(layers))}
 
 
 def split_seedream_layers(key, entry, req):
@@ -3188,6 +4137,9 @@ def render_minimax(key, entry, req):
 GOOGLE_IMAGE_PRICE = {
     "gemini-nano-banana-2.1": {"1K": 0.0336, "2K": 0.0672, "4K": 0.1134},
     "gemini-3.1-flash-image": {"1K": 0.067, "2K": 0.101, "4K": 0.151},
+    # 官方 AI Studio 价目页（2026-12）：图像输出 $30/百万 token
+    #   1K 1120 tok=$0.0336 · 2K 1680=$0.0504 · 4K 3780=$0.113 · 8K 11340=$0.3402
+    "gemini-nano-banana-3": {"1K": 0.0336, "2K": 0.0504, "4K": 0.113, "8K": 0.3402},
     "gemini-3-pro-image": {"1K": 0.134, "2K": 0.134, "4K": 0.24},
     "gemini-3.1-flash-lite-image": {"1K": 0.02},
 }
@@ -3613,32 +4565,51 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
 # 写操作一律由前端先摆成确认卡，用户点执行才真正跑图。
 # 这里不做多步规划、不存会话、不碰画布状态 —— 上下文由前端每次带上来。
 
-AGENT_SYSTEM = """你是「无限画布」的绘图助手。用户用自然语言让你改图、生成新图，或回答关于画面与参数的问题。
+AGENT_SYSTEM = """你是「无限画布」的绘图助手。用户用自然语言让你改图、生成新图、本地超分，或回答关于画面与参数的问题。若附带了参考图或当前选中图的缩略图，请先仔细看图再规划。
 
 只输出一个 JSON 对象，不要 Markdown、不要代码块、不要任何多余解释。
 
 格式：
-{"tool":"generate|edit|reply","say":"给用户看的一句话","args":{...}}
+{"tool":"generate|edit|esrgan|reply","say":"给用户看的一句话","args":{...}}
 
-三个工具：
-1. generate —— 画一张新图
-   args: {"prompt":"完整的中文画面描述","ratio":"auto|1:1|4:3|3:4|16:9|9:16","res":1024|1536|2048|4096,"background":"auto|transparent|opaque"}
+四个工具：
+1. generate —— 画新图（默认 1 张，用户明确要多张方案时可给 count: 2..4）
+   args: {"prompt":"完整的中文画面描述","ratio":"auto|1:1|4:3|3:4|16:9|9:16","res":1024|1536|2048|4096,"background":"auto|transparent|opaque","count":1}
 2. edit —— 改用户选中的那张图，或改上一轮产物
    args: {"nodeId":"上下文里给出的 id","instruction":"要改什么、要保留什么","ratio":"auto","res":2048,"background":"auto|transparent|opaque"}
-3. reply —— 只回答，不动画布
+3. esrgan —— 对上下文中的图执行本地无损超分（Real-ESRGAN，免费不耗 AI 额度，不改构图只放大像素）
+   args: {"nodeId":"上下文里给出的 id","scale":2|4}
+4. reply —— 只回答，不动画布
    args: {"text":"回答内容"}
 
 判断规则：
-- 出现「这张 / 它 / 这个 / 再暖一点 / 亮一些 / 换掉背景 / 放大」且上下文有图 → edit
-- 出现「画一张 / 生成 / 来一张 / 做个方案」或上下文没有图 → generate
-- 在问风格、参数、建议、原因、区别 → reply
-- 一轮只做一件事，绝不返回多个工具，也不要说「我帮你生成三张」。
+- 出现「本地超分 / 无损放大 / 免费放大 / Real-ESRGAN / 超分 2倍 / 超分 4倍」且上下文有图 → esrgan（未指明倍数默认 scale=4）
+- 出现「这张 / 它 / 这个 / 再暖一点 / 亮一些 / 换掉背景 / 重绘放大」且上下文有图 → edit
+- 出现「画一张 / 生成 / 来一张 / 做几个方案」或上下文没有图 → generate（用户明确要 N 张时 count=min(4,N)，否则 1）
+- 在问风格、参数、建议、原因、区别、画面点评 → reply
+- 一轮只返回一个工具 JSON。
 - nodeId 只能用上下文里出现过的 id；拿不到就改用 generate。
 - 【本次设置】里的比例 / 分辨率是用户已经在下拉里选好的，除非用户这句话明确要别的比例或分辨率，否则 generate / edit 的 args 必须原样返回这两个值。
 - 背景不设控件，只看用户这句话：说「透明底 / 去背景 / 抠图 / 不要背景」→ background="transparent"；说「白底 / 不透明 / 实色背景」→ background="opaque"；没说就不带或返回 "auto"。背景要求同时写进 prompt，别只放在参数里。只有【本次设置】里「模型支持透明底」为「是」时才用 transparent / opaque，否则一律 "auto"。
 - say 用一句自然中文，不复述 JSON，不承诺尚未执行的结果。
-- prompt / instruction 要写得具体可执行：主体、构图、光线、材质、氛围；用户没说的细节按上下文合理补全，但不要改变主体。
+- prompt / instruction 要写得具体可执行：主体、构图、光线、材质、氛围；用户没说的细节结合附图合理补全，但不要擅自改变主体。
 """
+
+# v3.11 · 反推提示词：只看图，写一段能复现它的提示词。
+# 刻意要求和生图 prompt 同构（主体→构图→光线→材质→镜头→色调→画幅），
+# 这样反推出来的句子可以直接回填编辑框再出图，不需要人再翻译一遍。
+REVERSE_SYSTEM = """你是「无限画布」的提示词反推器。用户给你一张图，你要写出一段**能复现这张图**的提示词。
+
+要求：
+1. 只输出提示词本身，一段话，中文，不要分点、不要解释、不要"这张图显示…"这类开头。
+2. 按这个顺序覆盖信息：主体是什么 → 构图与视角 → 光线与时间 → 材质与细节 → 镜头与景深 → 色调与风格 → 画幅比例。
+3. 看得见的具体物件要写出来（材质、颜色、数量、位置关系）；看不见的不要编。
+4. 有摄影感就写清焦段与光圈倾向（如 35mm、浅景深），有设计感就写清风格词（如包豪斯、极简、杂志封面）。
+5. 长度 80~220 字，具体到可以直接拿去出图。
+6. 不要写"高清""8K""杰作"这类空泛堆词，用描述代替形容词。
+"""
+
+REVERSE_USER = "请反推这张图：写出能复现它的提示词。"
 
 _AGENT_RATIOS = {"auto", "1:1", "4:3", "3:4", "16:9", "9:16"}
 _AGENT_RES = {1024, 1536, 2048, 4096}
@@ -3734,7 +4705,7 @@ def parse_agent_action(text):
         return None
 
     tool = str(obj.get("tool") or "").strip().lower()
-    if tool not in ("generate", "edit", "reply"):
+    if tool not in ("generate", "edit", "esrgan", "reply"):
         return None
     args = obj.get("args") if isinstance(obj.get("args"), dict) else {}
     say = str(obj.get("say") or "").strip()[:240]
@@ -3755,9 +4726,27 @@ def parse_agent_action(text):
         bg = str(args.get("background") or "auto").strip().lower()
         if bg not in _AGENT_BG:
             bg = "auto"
+        try:
+            cnt = int(args.get("count") or 1)
+        except (TypeError, ValueError):
+            cnt = 1
+        cnt = max(1, min(4, cnt))
         return {"tool": tool, "say": say,
                 "args": {"prompt": prompt[:2000], "ratio": ratio, "res": res,
-                         "background": bg}}
+                         "background": bg, "count": cnt}}
+
+    if tool == "esrgan":
+        node_id = str(args.get("nodeId") or "").strip()
+        if not node_id:
+            return None
+        try:
+            scale = int(args.get("scale") or 4)
+        except (TypeError, ValueError):
+            scale = 4
+        if scale not in (2, 4):
+            scale = 4
+        return {"tool": tool, "say": say,
+                "args": {"nodeId": node_id[:64], "scale": scale}}
 
     if tool == "edit":
         node_id = str(args.get("nodeId") or "").strip()
@@ -3787,12 +4776,12 @@ def parse_agent_action(text):
 
 
 def agent_chat(pid: str, key: str, model: str, system: str, user: str,
-               plan=False, effort="std") -> dict:
-    """规划用的文本调用。和 polish_with 分开写：system 完全不同，
-    而且这里不需要图片、不需要 1800 tokens。
+               plan=False, effort="std", images=None) -> dict:
+    """规划用的多模态文本调用。支持随对话附带选中/参考缩略图，上游不支持识图时自动降级纯文本。
     v3.8.24：effort=fast/std/deep 控制输出预算；deep 额外要求模型把细节想全再写。"""
     started = time.time()
     spec = provider_spec(pid)
+    imgs = list(images or [])[:2]
     budget = {"fast": 600, "std": 900, "deep": 1500}.get(effort, 900)
     if effort == "fast":
         system = system + "\n【思考强度·快速】只做最直接的判断，prompt 精简，不展开解释。"
@@ -3803,17 +4792,26 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
     if pid == "google":
         base = provider_spec("google")["base"]
         model = model or "gemini-4-hydrogen"
-        payload = {
-            "contents": [{"role": "user", "parts": [{"text": system + "\n\n" + user}]}],
-            "generationConfig": {"maxOutputTokens": budget},
-        }
-        try:
-            resp = requests.post("%s/models/%s:generateContent" % (base, model),
-                                 headers={"x-goog-api-key": key,
-                                          "Content-Type": "application/json"},
-                                 data=json.dumps(payload), timeout=(10, 90))
-        except requests.RequestException as exc:
-            return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc}
+        used_imgs = list(imgs)
+        resp = None
+        for attempt in range(2):
+            parts = polish_google_parts(system, user, used_imgs) if used_imgs else [{"text": system + "\n\n" + user}]
+            payload = {
+                "contents": [{"role": "user", "parts": parts}],
+                "generationConfig": {"maxOutputTokens": budget},
+            }
+            try:
+                resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                     headers={"x-goog-api-key": key,
+                                              "Content-Type": "application/json"},
+                                     data=json.dumps(payload), timeout=(10, 90))
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc}
+            if resp.status_code >= 400 and used_imgs and polish_image_rejected(resp):
+                log("agent(google): model rejected images, retrying text-only")
+                used_imgs = []
+                continue
+            break
         if resp.status_code >= 400:
             code, message = classify(resp.status_code, resp.text)
             return {"ok": False, "code": code, "message": message,
@@ -3830,6 +4828,7 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
         if not out.strip():
             return {"ok": False, "code": "empty", "message": "模型没有返回内容"}
         return {"ok": True, "text": out.strip(), "model": model,
+                "imagesUsed": len(used_imgs),
                 "latencyMs": int((time.time() - started) * 1000),
                 "usage": data.get("usageMetadata") or {}}
 
@@ -3842,27 +4841,37 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
     else:
         bases = [spec["base"]]
 
-    payload = {
-        "model": model,
-        "messages": [{"role": "system", "content": system},
-                     {"role": "user", "content": user}],
-        "max_tokens": budget,
-        "stream": False,
-    }
+    used_imgs = list(imgs)
     resp, hit = None, ""
     for base in bases:
-        try:
-            resp = requests.post(base + "/chat/completions",
-                                 headers={"Authorization": "Bearer " + key,
-                                          "Content-Type": "application/json"},
-                                 data=json.dumps(payload),
-                                 timeout=(10, 90) if pid in ("google", "openai") else 90)
-        except requests.RequestException as exc:
-            return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc}
-        if resp.status_code < 400:
-            hit = base
+        for attempt in range(2):
+            ucontent = polish_user_content(user, used_imgs) if used_imgs else user
+            payload = {
+                "model": model,
+                "messages": [{"role": "system", "content": system},
+                             {"role": "user", "content": ucontent}],
+                "max_tokens": budget,
+                "stream": False,
+            }
+            try:
+                resp = requests.post(base + "/chat/completions",
+                                     headers={"Authorization": "Bearer " + key,
+                                              "Content-Type": "application/json"},
+                                     data=json.dumps(payload),
+                                     timeout=(10, 90) if pid in ("google", "openai") else 90)
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc}
+            if resp.status_code < 400:
+                hit = base
+                break
+            if used_imgs and polish_image_rejected(resp):
+                log("agent(%s): model rejected images, retrying text-only" % pid)
+                used_imgs = []
+                continue
             break
-        if resp.status_code in (401, 403, 404):
+        if hit:
+            break
+        if resp is not None and resp.status_code in (401, 403, 404):
             log("agent: channel %s rejected (%s), trying next" % (base, resp.status_code))
             continue
         break
@@ -3881,6 +4890,7 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
     if not out:
         return {"ok": False, "code": "empty", "message": "模型没有返回内容"}
     return {"ok": True, "text": out, "model": data.get("model") or model,
+            "imagesUsed": len(used_imgs),
             "latencyMs": int((time.time() - started) * 1000),
             "usage": data.get("usage") or {},
             "channel": "plan" if hit == spec.get("plan_base") else "standard"}
@@ -3896,6 +4906,13 @@ STATIC_FILES = {
     "/favicon.ico": "app.ico",
     # v3.8.2：标题栏 / 左栏 / 顶栏三处标识用的是这张裁出来的彩色 ∞
     "/mark.png": "mark.png",
+    # v3.9.5 · 实验区（节点工作流）：独立子页。必须和主页面同端口同源，
+    # 否则 iframe 读不到同一份 localStorage（主题、画布 id 都要共用）。
+    "/lab/": "lab/index.html",
+    "/lab/index.html": "lab/index.html",
+    "/lab/style.css": "lab/style.css",
+    "/lab/app.js": "lab/app.js",
+    "/lab/i18n.js": "lab/i18n.js",
 }
 
 # v3.7.4：技能预览图从内联 base64 改成 /art/ 外链。
@@ -3905,8 +4922,28 @@ ART_DIR = "art"
 ART_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 ART_CACHE = "public, max-age=604800"
 
+# v3.11 · 离线双旗舰首页（同源 iframe /home/：表里世界 3D + Gemini风格，100% 离线零外链）
+HOME_DIR = "home"
+HOME_EXT = {".html", ".css", ".js", ".glb", ".woff2", ".jpg", ".jpeg", ".png", ".webp", ".svg"}
+HOME_MIME = {
+    ".html": "text/html",
+    ".css": "text/css",
+    ".js": "application/javascript",
+    ".glb": "model/gltf-binary",
+    ".woff2": "font/woff2",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+}
+HOME_CACHE = "public, max-age=86400"
+
 # 单次请求体上限。20MB 参考图转 base64 约 27MB，再留一倍余量给蒙版和 JSON 结构。
 MAX_BODY_BYTES = 64 * 1024 * 1024
+# 本地超分输入上限（支持对已放大图二次超分）与流式原始文件导出上限（10K+ 无损 PNG 可超 100MB）
+ESRGAN_BODY_LIMIT = 256 * 1024 * 1024
+EXPORT_RAW_LIMIT = 1 * 1024 * 1024 * 1024
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -3943,7 +4980,8 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             self._json({"ok": False, "error": "not found"}, 404)
             return
-        ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+        ext = os.path.splitext(path)[1].lower()
+        ctype = HOME_MIME.get(ext) or mimetypes.guess_type(path)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
             ctype += "; charset=utf-8"
         self.send_response(200)
@@ -3956,20 +4994,71 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def _read_json(self):
+    def _read_json(self, limit=MAX_BODY_BYTES):
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except (TypeError, ValueError):
             length = 0
         if length <= 0:
             return {}
-        if length > MAX_BODY_BYTES:
+        if length > limit:
             # 不读就走，连接会被关掉；do_POST 已经先回过 413 了
             return {}
         try:
             return json.loads(self.rfile.read(length).decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             return {}
+
+    def _handle_save_raw(self):
+        """POST /api/save-raw?name=...&ext=png&label=...：原始二进制流式导出，不经过 JSON/Base64。
+
+        专治 4× 本地超分（如 10368×6976，PNG 体积 60–150MB）走 /api/save-file 时
+        突破 64MB 请求上限报 413 以及主线程 JSON/Base64 拷贝卡顿的问题。
+        先弹系统「另存为」再 1MB 分块落盘，内存峰值仅 1MB。
+        """
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except (TypeError, ValueError):
+            length = 0
+        if length <= 0:
+            self._json({"ok": False, "error": "没有收到文件内容"})
+            return
+        qs = parse_qs(urlparse(self.path).query)
+        name = ((qs.get("name") or ["导出.png"])[0] or "导出.png").strip()
+        ext = ((qs.get("ext") or ["png"])[0] or "png").strip().lstrip(".").lower() or "png"
+        label = ((qs.get("label") or ["PNG 图片"])[0] or "文件").strip()
+        if not NATIVE_DIALOG:
+            self._drain(length)
+            self._json({"ok": False, "error": "当前运行方式不支持系统另存为窗口"})
+            return
+        target = _save_dialog(name, ext, label)
+        if target is None:
+            self._drain(length)
+            self._json({"ok": False, "error": "系统对话框不可用"})
+            return
+        if target == "":
+            self._drain(length)
+            self._json({"ok": True, "canceled": True})
+            return
+        written = 0
+        try:
+            parent = os.path.dirname(target)
+            if parent and not os.path.isdir(parent):
+                os.makedirs(parent, exist_ok=True)
+            with open(target, "wb") as fh:
+                left = length
+                while left > 0:
+                    block = self.rfile.read(min(1 << 20, left))
+                    if not block:
+                        break
+                    fh.write(block)
+                    left -= len(block)
+                    written += len(block)
+        except OSError as exc:
+            self._json({"ok": False, "error": "导出写盘失败：%s" % exc})
+            return
+        log("流式导出 %s (%d bytes)" % (target, written))
+        self._json({"ok": True, "path": target, "bytes": written})
 
     # ---- v3.8.0 存档导出：原始字节流写盘 ----
     def _drain(self, length: int):
@@ -4061,9 +5150,10 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except (TypeError, ValueError):
             length = 0
+        req_path = urlparse(self.path).path
         # v3.8.0 · 存档导出是二进制流（gzip），不能套用 JSON 那条 64MB / application/json 的规则。
         # 单独给一套上限与类型白名单，跨站防护（Origin 必须本机）仍然生效。
-        if urlparse(self.path).path == "/api/backup/save":
+        if req_path == "/api/backup/save":
             if length > BACKUP_LIMIT:
                 self._json({"ok": False, "code": "too_large",
                             "error": "备份超过 %dGB，请先精简画布再导出"
@@ -4075,10 +5165,22 @@ class Handler(BaseHTTPRequestHandler):
                             "error": "存档导出只接受 gzip 二进制流"}, 415)
                 return False
             return True
-        if length > MAX_BODY_BYTES:
+        if req_path == "/api/save-raw":
+            if length > EXPORT_RAW_LIMIT:
+                self._json({"ok": False, "code": "too_large",
+                            "error": "导出文件超过 %dGB" % (EXPORT_RAW_LIMIT // (1024 ** 3))}, 413)
+                return False
+            rtype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if length > 0 and rtype not in ("application/octet-stream", "image/png", "image/jpeg", "image/webp"):
+                self._json({"ok": False, "code": "unsupported",
+                            "error": "流式导出只接受二进制图像流"}, 415)
+                return False
+            return True
+        body_limit = ESRGAN_BODY_LIMIT if req_path == "/api/esrgan" else MAX_BODY_BYTES
+        if length > body_limit:
             self._json({"ok": False, "code": "too_large",
                         "error": "请求体超过 %dMB，请减少参考图张数"
-                                 % (MAX_BODY_BYTES // 1048576)}, 413)
+                                 % (body_limit // 1048576)}, 413)
             return False
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if length > 0 and ctype != "application/json":
@@ -4140,16 +5242,17 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/prompt-pack":
             # v3.8.30：提示词资产走服务端下发；静态 canvas.html 里不再含提示词正文。
-            raw = prompt_pack_json().encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            try:
-                self.wfile.write(raw)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
+            _send_pack(self, prompt_pack_json())
+            return
+
+        if path == "/api/prompt-pack-tw":
+            # v3.12.12 · 繁体整包：结构同简体版，值转繁体（构建期生成，见 tools/gen_pack_i18n.py）
+            _send_pack(self, prompt_pack_tw_json())
+            return
+
+        if path == "/api/prompt-pack-i18n":
+            # v3.12.12 · 技能名 / 说明的 8 语言词条（指令正文不在里面，各语言都保持中文原文）
+            _send_pack(self, prompt_pack_i18n_json())
             return
 
         if path == "/api/providers":
@@ -4219,6 +5322,12 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/art/"):
             self._send_art(path[len("/art/"):])
             return
+        if path == "/home" or path == "/home/":
+            self._send_home("index.html")
+            return
+        if path.startswith("/home/"):
+            self._send_home(path[len("/home/"):])
+            return
 
         name = STATIC_FILES.get(path)
         if not name:
@@ -4227,14 +5336,32 @@ class Handler(BaseHTTPRequestHandler):
         self._file(os.path.join(asset_dir(), name))
 
     def _send_art(self, name: str):
-        """发一张 art 目录下的预览图。文件名里不允许分隔符，扩展名必须在白名单。"""
-        bad = (not name) or ("/" in name) or ("\\" in name) or name.startswith(".")
+        """发 art 目录下的图片。
+
+        v3.10 · 支持一层或多层子目录（首页图片在 art/home/ 下）。
+        安全靠两重校验：① 名字里不许有 .. 或反斜杠；② realpath 必须仍在 art 目录内，
+        所以 /art/../../server.py 这类穿越取不到文件。
+        """
+        bad = (not name) or ("\\" in name) or (".." in name) or name.startswith("/")
         if not bad:
             ext = os.path.splitext(name)[1].lower()
             base = os.path.realpath(os.path.join(asset_dir(), ART_DIR))
-            target = os.path.realpath(os.path.join(base, name))
+            target = os.path.realpath(os.path.join(base, name.replace("/", os.sep)))
             if ext in ART_EXT and target.startswith(base + os.sep):
                 self._file(target, cache=ART_CACHE)
+                return
+        self._json({"ok": False, "error": "not found"}, 404)
+
+    def _send_home(self, name: str):
+        """发 home 目录下的离线双旗舰首页静态资产（双层目录穿越防护 + 扩展名白名单）。"""
+        bad = (not name) or ("\\" in name) or (".." in name) or name.startswith("/")
+        if not bad:
+            ext = os.path.splitext(name)[1].lower()
+            base = os.path.realpath(os.path.join(asset_dir(), HOME_DIR))
+            target = os.path.realpath(os.path.join(base, name.replace("/", os.sep)))
+            if ext in HOME_EXT and target.startswith(base + os.sep):
+                cache = "no-store" if ext in (".html", ".css", ".js") else HOME_CACHE
+                self._file(target, cache=cache)
                 return
         self._json({"ok": False, "error": "not found"}, 404)
 
@@ -4248,7 +5375,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/backup/save":
             self._handle_backup_save()
             return
-        body = self._read_json()
+        # 原始图像二进制流式导出（支持 4× 本地超分 100MB+ 大图，零 JSON/Base64 拷贝）
+        if path == "/api/save-raw":
+            self._handle_save_raw()
+            return
+        body = self._read_json(ESRGAN_BODY_LIMIT if path == "/api/esrgan" else MAX_BODY_BYTES)
 
         # v2.7：导出走系统「另存为」，前端拿不到窗口就自动回退浏览器下载
         if path == "/api/save-file":
@@ -4320,11 +5451,24 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/generate":
             self._handle_generate(body)
             return
+        if path == "/api/video":
+            # v3.10 · 视频单独一条：同步等结果（Gemini 约 30s，火山要轮询几分钟），
+            # 不跟图片共用 /api/generate，免得两边的超时与体积上限互相牵制。
+            self._handle_video(body)
+            return
         if path == "/api/polish":
             self._handle_polish(body)
             return
         if path == "/api/agent/plan":
             self._handle_agent_plan(body)
+            return
+        # v3.11 · 反推提示词：一张图 → 一段可复现它的提示词
+        if path == "/api/reverse":
+            self._handle_reverse(body)
+            return
+        # v3.8.32 · 本地无损超分（Real-ESRGAN）
+        if path == "/api/esrgan":
+            self._handle_esrgan(body)
             return
 
         self._json({"ok": False, "error": "not found"}, 404)
@@ -4584,6 +5728,69 @@ class Handler(BaseHTTPRequestHandler):
                     "error": result.get("message") or "润色失败"}, 200)
 
     # ---- Agent 规划 ----
+    def _handle_reverse(self, body):
+        """一张图 → 一段能复现它的提示词。
+        走的是「设置 → 大模型调用」里的文本通道（polish 路由），不占生图额度。"""
+        env = env_map()
+        routes = load_routes(env)
+        target = routes.get("polish") or DEFAULT_ROUTES["polish"]
+        pid, t_model = (str(target).split(":", 1) + [""])[:2]
+
+        want = str(body.get("model") or "").strip()
+        if ":" in want:
+            wp, wm = want.split(":", 1)
+            if wp in PROVIDER_SPECS:
+                pid, t_model = wp, wm
+        elif want:
+            t_model = want
+
+        keys = load_keys(pid, env)
+        if not keys:
+            for fallback in PROVIDER_ORDER:
+                if fallback == pid:
+                    continue
+                keys = load_keys(fallback, env)
+                if keys:
+                    pid = fallback
+                    t_model = (provider_spec(pid).get("text") or [{}])[0].get("id", "")
+                    break
+        if not keys:
+            self._json({"ok": False, "code": "missing",
+                        "error": "尚未配置任何密钥：设置 → 大模型调用 里填一把"}, 400)
+            return
+
+        images = clean_polish_images(body)[:1]
+        if not images:
+            self._json({"ok": False, "code": "bad_request", "error": "没有收到图片"}, 400)
+            return
+
+        entry = text_entry(pid, t_model)
+        model_id = entry.get("id") or t_model
+        if entry.get("vision") is False:
+            # 老实说清楚，不要让用户以为是"反推失败"
+            self._json({"ok": False, "code": "no_vision", "provider": pid,
+                        "error": "当前文本通道「%s」不支持看图，换一个支持图片输入的模型"
+                                 "（设置 → 大模型调用）" % (entry.get("label") or model_id)}, 200)
+            return
+
+        result = agent_chat(pid, keys[0]["key"], model_id, REVERSE_SYSTEM, REVERSE_USER,
+                            bool(entry.get("plan")), "deep", images)
+        if not result.get("ok"):
+            log("reverse failed: %s %s %s" % (pid, result.get("code"), result.get("message")))
+            self._json({"ok": False, "code": result.get("code", "unknown"),
+                        "provider": pid,
+                        "error": result.get("message") or "反推失败"}, 200)
+            return
+
+        text = (result.get("text") or "").strip()
+        if not text:
+            self._json({"ok": False, "code": "empty", "provider": pid,
+                        "error": "模型没有返回内容，再试一次"}, 200)
+            return
+
+        self._json({"ok": True, "text": text, "provider": pid, "model": model_id,
+                    "latencyMs": result.get("latencyMs") or 0})
+
     def _handle_agent_plan(self, body):
         env = env_map()
         routes = load_routes(env)
@@ -4629,7 +5836,11 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": False, "code": "bad_request", "error": "先写一句话"}, 400)
             return
 
-        result = agent_chat(pid, keys[0]["key"], model_id, AGENT_SYSTEM, user, plan, effort)
+        images = clean_polish_images(body)[:2]
+        if entry.get("vision") is False:
+            images = []
+
+        result = agent_chat(pid, keys[0]["key"], model_id, AGENT_SYSTEM, user, plan, effort, images)
         if not result.get("ok"):
             log("agent plan failed: %s %s %s" %
                 (pid, result.get("code"), result.get("message")))
@@ -4646,20 +5857,73 @@ class Handler(BaseHTTPRequestHandler):
                         "raw": str(result.get("text"))[:400]}, 200)
             return
 
-        log("agent plan ok: %s/%s %dms tool=%s" %
-            (pid, result.get("model"), result.get("latencyMs", 0), action.get("tool")))
+        log("agent plan ok: %s/%s %dms tool=%s imgs=%d" %
+            (pid, result.get("model"), result.get("latencyMs", 0),
+             action.get("tool"), int(result.get("imagesUsed") or 0)))
         self._json({
             "ok": True, "action": action, "provider": pid,
             "model": result.get("model"),
+            "imagesUsed": int(result.get("imagesUsed") or 0),
             "latencyMs": result.get("latencyMs", 0),
             "usageSummary": usage_summary(pid, {"id": result.get("model")},
                                           result.get("usage") or {}, "text"),
         })
 
+    # ---- 本地超分（v3.8.32 · Real-ESRGAN）----
+    def _handle_esrgan(self, body):
+        image = str((body or {}).get("image") or "").strip()
+        if not image:
+            self._json({"ok": False, "error": "没有收到图片"}, 400)
+            return
+        try:
+            scale = int((body or {}).get("scale") or 4)
+        except (TypeError, ValueError):
+            scale = 4
+        res = run_esrgan(image, scale)
+        self._json(res, 200 if res.get("ok") else 400)
+
     # ---- 生成 ----
+    def _handle_video(self, body):
+        """视频生成：同步返回 mp4 的 base64（前端拿 data:video/mp4;base64, 直接播）。"""
+        try:
+            if not isinstance(body, dict):
+                raise ValueError("body")
+            pid, key, entry, err = pick_video_target(body)
+            if err:
+                code, msg, status = err
+                self._json({"ok": False, "code": code, "error": msg}, status)
+                return
+            req = {
+                "prompt": str(body.get("prompt") or "").strip(),
+                "images": body.get("images") or [],
+                "duration": body.get("duration") or 5,
+                "resolution": str(body.get("resolution") or "").strip(),
+                "ratio": str(body.get("ratio") or "").strip(),
+                "audio": body.get("audio"),
+            }
+            t0 = time.time()
+            result = render_video(pid, key, entry, req)
+            result["provider"] = pid
+            result["elapsed"] = result.get("elapsed") or int(time.time() - t0)
+            if result.get("ok"):
+                # 基线体积：一段 5s 720p 大约 1–4 MB，base64 再涨 1/3
+                if len(result.get("b64") or "") > 40 * 1024 * 1024:
+                    self._json({"ok": False, "code": "too_large",
+                                "error": "视频太大（超过 40MB），请降低分辨率或时长"}, 413)
+                    return
+                self._json(result)
+            else:
+                status = 400 if result.get("code") in ("bad_request", "provider", "image") else 502
+                self._json(result, status)
+        except Exception as exc:  # noqa: BLE001
+            self._json({"ok": False, "code": "server",
+                        "error": "视频处理出错：%s" % str(exc)[:200]}, 500)
+
     def _handle_generate(self, body):
         prompt = str(body.get("prompt") or "").strip()
-        if not prompt:
+        # 官方 task=UPSCALE 是「只放大不重画」，本来就不吃提示词；
+        # 其余模式仍然必须有提示词。
+        if not prompt and not body.get("upscale"):
             self._json({"ok": False, "code": "bad_request", "error": "prompt 不能为空"}, 400)
             return
 
@@ -4677,8 +5941,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             body = dict(body)
             body["images"] = one
-            body["provider"] = "seedream"
-            body["model"] = "seedream-5-5"
+            # v3.9.7 · 图层拆分不再只有 Seedream 能做：Nano Banana 3 用提示词
+            # 也能拆 3–6 层（官方没有对应 task 参数）。前端会把当前模型一起发上来，
+            # 这里按它走，别再无条件改写成 seedream-5-5 —— 否则 NB3 的图永远拆不了。
+            cur_pid = str(body.get("provider") or "")
+            cur_model = str(body.get("model") or "")
+            if cur_pid == "google" or cur_model.startswith("nano-banana-3"):
+                body["provider"] = "google"
+                body["model"] = cur_model or "nano-banana-3"
+            else:
+                body["provider"] = "seedream"
+                body["model"] = "seedream-5-5"
             body["task"] = "text2img"
 
         env = env_map()
@@ -4708,7 +5981,7 @@ class Handler(BaseHTTPRequestHandler):
         # 或用户拖进一张 8K 截图时，就是一次白跑的上游请求。
         # 图层拆分官方允许的比例是 1/16–16、总像素 512²–6000²，比普通参考图宽，
         # 不能套 /images/edits 的 3:1 校验，交给上游判。
-        if images and not want_layers:
+        if images and not want_layers and not body.get("upscale"):
             ref_error = validate_ref_images(images)
             if ref_error:
                 log("generate(edit) rejected locally: %s" % ref_error)
@@ -4726,6 +5999,10 @@ class Handler(BaseHTTPRequestHandler):
             "prompt": prompt,
             "images": images,
             "ratio": ratio,
+            # v3.9.8 · 「原图」在界面里是 0。以前这里 `or 2048` 直接吞成 2048，
+            # 于是「原图」实际发的是 imageSize=2K，跟用户选的不一样。
+            # 现在单独留一个 res_auto 标记，render_google 看到它就不发 imageSize。
+            "res_auto": (str(body.get("res") or "").strip() in ("0", "")),
             "res": body.get("res") or 2048,
             "fmt": fmt,
             "mask": mask,
@@ -4738,6 +6015,11 @@ class Handler(BaseHTTPRequestHandler):
             "layer_max": body.get("layerMax"),
             "layer_ocr": bool(body.get("layerOcr")),
             "background": str(body.get("background") or "").strip().lower(),
+            # v3.9.7 · 官方另外两种 work：分层 SVG（task=SVG_LAYERING）与
+            # 直接超分（task=UPSCALE）。都只有 Nano Banana 3 支持，
+            # 别的模型即使传了也会被能力的 entry 判断挡掉。
+            "svg": bool(body.get("svg")),
+            "upscale": bool(body.get("upscale")),
         }
 
         keys = load_keys(pid, env)
@@ -4813,6 +6095,10 @@ class Handler(BaseHTTPRequestHandler):
         self._json({
             "ok": True,
             "b64": b64,
+            # v3.9.7 · 分层 SVG 的源文件必须带出去：前端拿它做「可改字的卡」，
+            # 只回 b64 等于把这张卡最值钱的部分扔了。
+            "svg": result.get("svg") or "",
+            "alpha": bool(result.get("alpha")),
             "size": real_size,
             "width": out_w,
             "height": out_h,
@@ -5194,6 +6480,84 @@ def _icon_path() -> str:
     找不到就返回空串，调用方退回系统默认图标（总比不显示强）。
     """
     return _asset_path("app.ico")
+
+
+# --------------------------------------------------------------------------
+# v3.8.32 · 本地无损超分（Real-ESRGAN / realesrgan-ncnn-vulkan）
+# --------------------------------------------------------------------------
+_ESRGAN_LOCK = threading.Lock()
+
+
+def _esrgan_exe() -> str:
+    """realesrgan-ncnn-vulkan 的位置：打包后在 exe 同目录 esrgan\\ 下，开发在源码 esrgan\\ 下。"""
+    return _asset_path(os.path.join("esrgan", "realesrgan-ncnn-vulkan.exe"))
+
+
+def run_esrgan(data_url: str, scale: int):
+    """本地超分：写临时图 → 调 realesrgan-ncnn-vulkan → 读回 base64。
+
+    返回 {"ok": True, "b64":..., "format":"png", "w":..., "h":...}
+      或 {"ok": False, "error":...}。exe 找不到 / 跑挂 / 超时都落在 error 里。
+    """
+    exe = _esrgan_exe()
+    if not exe:
+        return {"ok": False, "error": "本地超分组件未安装（缺 esrgan）"}
+    if scale not in (2, 4):
+        scale = 4
+    raw, mime = _bytes_of(data_url)
+    if not raw:
+        return {"ok": False, "error": "图片数据为空"}
+    ext = _ext_of(mime) or "png"
+    tmp = os.path.join(data_dir(), "esrgan_tmp")
+    try:
+        os.makedirs(tmp, exist_ok=True)
+    except OSError:
+        tmp = data_dir()
+    stamp = "%d-%s" % (int(time.time() * 1000), secrets.token_hex(4))
+    in_path = os.path.join(tmp, "in-%s.%s" % (stamp, ext))
+    out_path = os.path.join(tmp, "out-%s.png" % stamp)
+    try:
+        with open(in_path, "wb") as fh:
+            fh.write(raw)
+        cmd = [exe, "-i", in_path, "-o", out_path,
+               "-n", "realesrgan-x4plus", "-s", str(scale), "-f", "png"]
+        cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+        with _ESRGAN_LOCK:      # GPU 上串行，别让两张图同时抢显存
+            proc = subprocess.run(
+                cmd, cwd=os.path.dirname(exe),
+                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                creationflags=cflags, timeout=300)
+        if proc.returncode != 0 or not os.path.exists(out_path):
+            err_tail = (proc.stderr or b"").decode("utf-8", "replace").strip().splitlines()
+            detail = err_tail[-1][:180] if err_tail else ""
+            if detail:
+                log("esrgan failed (rc=%s): %s" % (proc.returncode, detail))
+            msg = "本地超分执行失败（返回码 %s）" % proc.returncode
+            if detail and ("vk" in detail.lower() or "vulkan" in detail.lower() or "gpu" in detail.lower()):
+                msg += " · 显卡 Vulkan 初始化异常：" + detail
+            return {"ok": False, "error": msg}
+        with open(out_path, "rb") as fh:
+            out_raw = fh.read()
+        if not out_raw:
+            return {"ok": False, "error": "本地超分没有产出"}
+        b64 = base64.b64encode(out_raw).decode("ascii")
+        w = h = 0
+        try:
+            w, h = image_dimensions(out_raw)
+        except Exception:
+            pass
+        return {"ok": True, "b64": b64, "format": "png", "w": w, "h": h}
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": "本地超分超时，换小一点的图或降为 2× 再试"}
+    except Exception as exc:
+        return {"ok": False, "error": "本地超分失败：" + str(exc)}
+    finally:
+        for p in (in_path, out_path):
+            try:
+                if p and os.path.exists(p):
+                    os.remove(p)
+            except OSError:
+                pass
 
 
 _U32_READY = False
@@ -6663,6 +8027,63 @@ PROMPT_PACK_JSON = r"""{"arco":{"VERSION":"2.4-s123","SOURCE":"D5 Arco 结构化
 def prompt_pack_json() -> str:
     """页面启动时同步拉取的提示词包（JSON）。no-store，避免旧包盖住新版本。"""
     return PROMPT_PACK_JSON
+
+
+# --------------------------------------------------------------------------
+# v3.12.12 · 多语言提示词包（P4）
+# --------------------------------------------------------------------------
+# 繁体整包与技能名/说明词条由 tools/gen_pack_i18n.py 在构建期生成，
+# 运行时只读文件 —— 打包环境里没有 opencc，不能在服务端现场转。
+# 两个文件都走 _asset_path 找：打包后在 exe 同目录，开发时在 server.py 旁边。
+# 找不到就返回空串，前端按「查不到就显示原文」回退简体，界面照常可用。
+_PACK_TW_CACHE = None
+_PACK_I18N_CACHE = None
+
+
+def prompt_pack_tw_json() -> str:
+    """繁体（zh-TW）整包：结构与简体版完全一致，只是值转成了繁体。"""
+    global _PACK_TW_CACHE
+    if _PACK_TW_CACHE is None:
+        path = _asset_path("pack-zh-TW.json")
+        text = ""
+        if path:
+            try:
+                with open(path, "r", encoding="utf-8") as fh:
+                    text = fh.read()
+            except OSError:
+                text = ""
+        _PACK_TW_CACHE = text
+    return _PACK_TW_CACHE
+
+
+def prompt_pack_i18n_json() -> str:
+    """技能名 / 说明的 8 语言词条（只含 name 与 desc，不含指令正文）。"""
+    global _PACK_I18N_CACHE
+    if _PACK_I18N_CACHE is None:
+        path = _asset_path("pack-i18n.json")
+        text = ""
+        if path:
+            try:
+                with open(path, "r", encoding="utf-8") as fh:
+                    text = fh.read()
+            except OSError:
+                text = ""
+        _PACK_I18N_CACHE = text
+    return _PACK_I18N_CACHE
+
+
+def _send_pack(self, raw: str):
+    """提示词包统一发送：拿不到就发空对象，前端回退简体，不让页面开天窗。"""
+    body = (raw or "{}").encode("utf-8")
+    self.send_response(200)
+    self.send_header("Content-Type", "application/json; charset=utf-8")
+    self.send_header("Content-Length", str(len(body)))
+    self.send_header("Cache-Control", "no-store")
+    self.end_headers()
+    try:
+        self.wfile.write(body)
+    except (BrokenPipeError, ConnectionResetError):
+        pass
 
 
 if __name__ == "__main__":
