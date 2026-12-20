@@ -1,0 +1,230 @@
+/* ==========================================================================
+   《无限画布》Celestial × Tarot × Observatory Structural UX Layer (celestial.css)
+   5 Professional Non-Intrusive Mechanics:
+     1. Astrolabe 4-Corner Optical Reticles + Tarot Deal/Flip Card Reveal
+     2. Dual-Ring Counter-Rotating Astrolabe Loader (replaces generic spinners)
+     3. Constellation Linkage Anchor Diamonds & Traveling Starlight Pulse
+     4. Greenwich Vernier Canvas Scale (slides smoothly with pan & zoom)
+     5. Oracle-to-Prompt 3D Card-Flip Micro-Interaction
+   + Universal Icon Centering & Anti-Stretch Guardrails
+   ========================================================================== */
+
+/* ── 0. Universal Anti-Stretch & Dead-Center Icon Guardrails ────────────── */
+#snc .snc-tool,
+#snc .snc-qact,
+#snc .snc-gear,
+#snc .snc-dlg-x,
+#snc .snc-ag-x,
+#snc .snc-ag-plus,
+#snc .snc-ag-send,
+#snc .snc-doc-collapse-btn,
+#snc .snc-doc-unfold-btn,
+#snc .snc-mark,
+#snc .snc-mini-hd button,
+#snc .snc-layers-h button,
+.snc-winbtn,
+.pv-hide {
+  flex: none;
+  flex-shrink: 0;
+  aspect-ratio: 1 / 1;
+  padding: 0 !important;
+  line-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+#snc .snc-tool svg,
+#snc .snc-qact svg,
+#snc .snc-gear svg,
+#snc .snc-dlg-x svg,
+#snc .snc-ag-x svg,
+#snc .snc-ag-plus svg,
+#snc .snc-ag-send svg,
+#snc .snc-doc-collapse-btn svg,
+#snc .snc-doc-unfold-btn svg,
+#snc .snc-mini-hd button svg,
+#snc .snc-layers-h button svg,
+.snc-winbtn svg,
+.pv-hide svg {
+  display: block;
+  margin: 0;
+}
+
+#snc .snc-dlg-x svg,
+#snc .snc-ag-x svg,
+#snc .snc-mini-hd button svg,
+#snc .snc-layers-h button svg,
+.pv-hide svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#snc .snc-mini-hd button,
+#snc .snc-layers-h button {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--ink2);
+  background: var(--glass-subtle);
+  border: 1px solid var(--glass-border);
+}
+#snc .snc-mini-hd button:hover,
+#snc .snc-layers-h button:hover {
+  background: var(--hover);
+  color: var(--inkStrong);
+}
+
+/* ── 1. Astrolabe 4-Corner Optical Reticles + Tarot Card Deal / Flip Reveal ─ */
+#snc .snc-node-reticle {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-apple), inset 240ms var(--ease-spring);
+  z-index: 12;
+  background:
+    linear-gradient(var(--accent-oracle), var(--accent-oracle)) left top / 9px 1.5px no-repeat,
+    linear-gradient(var(--accent-oracle), var(--accent-oracle)) left top / 1.5px 9px no-repeat,
+    linear-gradient(var(--accent-oracle), var(--accent-oracle)) right top / 9px 1.5px no-repeat,
+    linear-gradient(var(--accent-oracle), var(--accent-oracle)) right top / 1.5px 9px no-repeat,
+    linear-gradient(var(--accent-oracle), var(--accent-oracle)) left bottom / 9px 1.5px no-repeat,
+    linear-gradient(var(--accent-oracle), var(--accent-oracle)) left bottom / 1.5px 9px no-repeat,
+    linear-gradient(var(--accent-oracle), var(--accent-oracle)) right bottom / 9px 1.5px no-repeat,
+    linear-gradient(var(--accent-oracle), var(--accent-oracle)) right bottom / 1.5px 9px no-repeat;
+}
+#snc .snc-node:hover .snc-node-reticle { opacity: 0.45; inset: -5px; }
+#snc .snc-node.is-sel .snc-node-reticle { opacity: 0.96; inset: -7px; }
+
+#snc .snc-node-idx {
+  font-family: var(--font-engraved), ui-monospace, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  opacity: 0.90;
+  margin-right: 6px;
+}
+
+/* Tarot Spread Deal Arrival & Flip Reveal */
+@keyframes sncTarotDealIn {
+  0%   { opacity: 0; scale: 0.88; filter: brightness(1.18); }
+  65%  { opacity: 1; scale: 1.018; }
+  100% { opacity: 1; scale: 1; filter: brightness(1); }
+}
+#snc .snc-node.is-dealing .snc-node-body {
+  animation: sncTarotDealIn 460ms var(--ease-spring) both;
+}
+
+@keyframes sncTarotFlipReveal {
+  0%   { transform: perspective(900px) rotateY(-16deg) scale(0.96); filter: brightness(1.22); }
+  55%  { transform: perspective(900px) rotateY(4deg) scale(1.012); }
+  100% { transform: perspective(900px) rotateY(0deg) scale(1); filter: brightness(1); }
+}
+#snc .snc-node.snc-just-done .snc-node-body {
+  animation: sncTarotFlipReveal 540ms var(--ease-astral) 1 both;
+}
+
+/* ── 2. Dual-Ring Counter-Rotating Astrolabe Loader ─────────────────────── */
+.snc-astrolabe-loader {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 2px;
+  display: block;
+  color: var(--accent-oracle);
+}
+.snc-astrolabe-loader .astro-outer {
+  transform-origin: 32px 32px;
+  animation: sncAstroSpinCW 7.2s linear infinite;
+}
+.snc-astrolabe-loader .astro-inner {
+  transform-origin: 32px 32px;
+  animation: sncAstroSpinCCW 4.4s linear infinite;
+}
+.snc-astrolabe-loader .astro-core {
+  transform-origin: 32px 32px;
+  animation: sncAstroPulse 1.8s ease-in-out infinite;
+}
+@keyframes sncAstroSpinCW  { to { transform: rotate(360deg); } }
+@keyframes sncAstroSpinCCW { to { transform: rotate(-360deg); } }
+@keyframes sncAstroPulse   { 0%, 100% { opacity: 0.65; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.12); } }
+
+/* ── 3. Constellation Linkage Anchor Diamonds & Starlight Pulse ─────────── */
+#snc .snc-edges .snc-edge-node {
+  fill: var(--paper);
+  stroke: var(--edge);
+  stroke-width: 1.4;
+  transition: stroke 180ms ease, fill 180ms ease;
+}
+#snc .snc-edges .snc-edge-node.is-hot {
+  fill: var(--accent-oracle);
+  stroke: var(--accent);
+}
+#snc .snc-edges .snc-edge-pulse {
+  fill: var(--accent-bright);
+  filter: drop-shadow(0 0 5px var(--accent));
+}
+
+/* ── 4. Greenwich Vernier Canvas Scale (Bottom Micro-Ruler) ─────────────── */
+#snc .snc-vernier {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.62;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--ink2) 60%, transparent) 0,
+      color-mix(in srgb, var(--ink2) 60%, transparent) 1px,
+      transparent 1px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--accent-oracle) 88%, transparent) 0,
+      color-mix(in srgb, var(--accent-oracle) 88%, transparent) 1px,
+      transparent 1px,
+      transparent 60px
+    );
+  background-size: 12px 5px, 60px 10px;
+  background-repeat: repeat-x;
+  background-position: var(--vernier-x, 0px) bottom, var(--vernier-x, 0px) bottom;
+  -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 18%, #000 82%, transparent 96%);
+  mask-image: linear-gradient(90deg, transparent 4%, #000 18%, #000 82%, transparent 96%);
+}
+#snc .snc-zcoord {
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  font-size: 10px;
+  color: var(--muted);
+  padding: 0 5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 5. Oracle-to-Prompt 3D Card-Flip Micro-Interaction ─────────────────── */
+#snc .snc-oracle-card {
+  transform-style: preserve-3d;
+  transition: transform 340ms var(--ease-astral), opacity 220ms ease;
+}
+#snc .snc-oracle-card.is-flipping {
+  transform: perspective(640px) rotateY(84deg) scale(0.95);
+  opacity: 0.25;
+}
+
+html[data-motion="reduced"] .snc-astrolabe-loader .astro-outer,
+html[data-motion="reduced"] .snc-astrolabe-loader .astro-inner,
+html[data-motion="reduced"] .snc-astrolabe-loader .astro-core,
+html[data-motion="reduced"] #snc .snc-node.is-dealing,
+html[data-motion="reduced"] #snc .snc-node.snc-just-done .snc-node-body {
+  animation: none !important;
+}
+html[data-motion="reduced"] #snc .snc-edges .snc-edge-pulse {
+  display: none;
+}

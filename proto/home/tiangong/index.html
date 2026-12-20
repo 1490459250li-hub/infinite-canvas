@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>无限画布 · 天工浑天玄仪 v19</title>
+  <link rel="stylesheet" href="../css/fonts.css?v=20261218v" />
+  <link rel="stylesheet" href="./css/tiangong.css?v=20261218y" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../shared/vendor/three-r170/three.module.js",
+      "three/addons/": "../shared/vendor/three-r170/addons/"
+    }
+  }
+  </script>
+</head>
+<body data-realm="surface" data-view="lobby" data-channel="01" data-opening="active">
+
+  <!-- 1. 轻量化星穹联动光学波纹层（底景由 WebGL shared/astral-env-shader.js 1 Draw Call 渲染） -->
+  <div id="backdrop-layer">
+    <div id="optical-bg-wave"></div>
+  </div>
+
+  <!-- 2. Three.js 透明 3D 视口 -->
+  <div id="tiangong-stage"></div>
+
+  <!-- 3. 极简无框杂志排版 HUD -->
+  <div class="hud">
+
+    <!-- 右上角唯一极淡无框调校入口（悬停显现，支持快捷键 T） -->
+    <button class="hud-btn studio-trigger" id="btn-open-studio" title="打开/收起精密调校台（快捷键 T）">
+      <span class="st-gem"></span>
+      <span>调校</span>
+    </button>
+
+    <!-- 右侧全收纳精密调校台抽屉（收编形态/材质/透明水晶/外环/背景/镜头/音效/节能） -->
+    <aside class="studio-drawer collapsed" id="studio-drawer">
+      <div class="sd-sec-title">
+        <span>双晶形态与材质</span>
+        <button id="sd-reset" style="background:none;border:none;color:#8fa0b8;font-size:10.5px;cursor:pointer;">恢复默认</button>
+      </div>
+      <div class="sd-btn-grid">
+        <button class="sd-mini shape-pill active" data-pair="dual" title="昼仪阶梯紫萤石 · 宵仪深红熔曜棱柱">昼萤·宵曜</button>
+        <button class="sd-mini shape-pill" data-pair="fluorite" title="表裏双面均为阶梯立方紫萤石">紫萤</button>
+        <button class="sd-mini shape-pill" data-pair="crimson" title="表裏双面均为深红熔曜棱柱">红曜</button>
+      </div>
+      <div class="sd-btn-grid">
+        <button class="sd-mini mat-pill active" data-mat="native"><span class="dot" style="background:linear-gradient(135deg,#765dd6 0%,#c81610 100%);"></span>原生</button>
+        <button class="sd-mini mat-pill" data-mat="obsidian"><span class="dot" style="background:radial-gradient(circle at 30% 30%,#6e829e,#050609);"></span>黑曜</button>
+        <button class="sd-mini mat-pill" data-mat="crystal"><span class="dot" style="background:radial-gradient(circle at 30% 30%,#ffffff,#c9d8ec);"></span>水晶</button>
+      </div>
+      <div class="sd-alpha-presets" id="crystal-alpha-bar">
+        <div class="sd-btn-grid four">
+          <button class="sd-mini alpha-chip" data-alpha="0.92">极透</button>
+          <button class="sd-mini alpha-chip active" data-alpha="0.78">清透</button>
+          <button class="sd-mini alpha-chip" data-alpha="0.55">半透</button>
+          <button class="sd-mini alpha-chip" data-alpha="0.25">凝晶</button>
+        </div>
+      </div>
+
+      <div class="sd-sec-title"><span>光学与参差破碎</span></div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>手动破碎检视 (参差弹坑)</span><span class="val" id="val-frac">0%</span></div>
+        <input id="sl-frac" type="range" min="0.00" max="1.00" step="0.01" value="0.00" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>透明水晶透明度</span><span class="val" id="val-alpha">78%</span></div>
+        <input id="sl-alpha" type="range" min="0.00" max="1.00" step="0.01" value="0.78" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>微漂浮扩散幅度 Drift</span><span class="val" id="val-drift">1.0x</span></div>
+        <input id="sl-drift" type="range" min="0.00" max="2.00" step="0.05" value="1.00" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>折射率 IOR</span><span class="val" id="val-ior">1.43</span></div>
+        <input id="sl-ior" type="range" min="1.30" max="2.45" step="0.02" value="1.43" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>镜面反射强度 Env</span><span class="val" id="val-env">1.68</span></div>
+        <input id="sl-env" type="range" min="0.60" max="4.50" step="0.04" value="1.68" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>棱镜色散火彩 Dispersion</span><span class="val" id="val-disp">0.34</span></div>
+        <input id="sl-disp" type="range" min="0.00" max="2.00" step="0.04" value="0.34" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>晶体比例 Scale</span><span class="val" id="val-cscale">1.00</span></div>
+        <input id="sl-cscale" type="range" min="0.70" max="1.45" step="0.02" value="1.00" />
+      </div>
+
+      <div class="sd-sec-title"><span>浑天外环调控</span></div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>浑天斜环倾角 (4A=1.0x)</span><span class="val" id="val-rrad">1.00</span></div>
+        <input id="sl-rrad" type="range" min="0.00" max="1.75" step="0.05" value="1.00" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>浑天外环转速倍率</span><span class="val" id="val-rspd">1.00</span></div>
+        <input id="sl-rspd" type="range" min="0.00" max="3.50" step="0.10" value="1.00" />
+      </div>
+      <div class="sd-btn-grid two">
+        <button class="sd-mini on" id="tg-hrings">赤道玻璃垫底</button>
+        <button class="sd-mini on" id="tg-dhalos">4A浑天斜环</button>
+      </div>
+
+      <div class="sd-sec-title"><span>背景氛围</span></div>
+      <div class="sd-btn-grid">
+        <button class="sd-mini on" data-bg="split">45°二分</button>
+        <button class="sd-mini" data-bg="dark">深渊纯暗</button>
+        <button class="sd-mini" data-bg="light">冷宣纯白</button>
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>星轨底纹透明度</span><span class="val" id="val-svgop">1.00</span></div>
+        <input id="sl-svgop" type="range" min="0.00" max="1.00" step="0.05" value="1.00" />
+      </div>
+
+      <div class="sd-sec-title"><span>镜头与构图</span></div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>焦距 FOV (°)</span><span class="val" id="val-fov">34</span></div>
+        <input id="sl-fov" type="range" min="22" max="56" step="1" value="34" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>镜头推拉偏移 ΔZ</span><span class="val" id="val-camz">0.00</span></div>
+        <input id="sl-camz" type="range" min="-6.0" max="6.0" step="0.2" value="0.0" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>机位高度偏移 ΔY</span><span class="val" id="val-camy">0.00</span></div>
+        <input id="sl-camy" type="range" min="-3.0" max="5.0" step="0.2" value="0.0" />
+      </div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>表盘斜切角 ΔTilt</span><span class="val" id="val-tilt">0.00</span></div>
+        <input id="sl-tilt" type="range" min="-0.35" max="0.35" step="0.01" value="0.00" />
+      </div>
+      <div class="sd-btn-grid two">
+        <button class="sd-mini" id="tg-orbit">自由360°环视 OFF</button>
+        <button class="sd-mini" id="btn-flip-now">昼·宵 180°翻转</button>
+      </div>
+
+      <div class="sd-sec-title"><span>光学转场与开屏拉镜</span></div>
+      <div class="sd-row">
+        <div class="sd-row-top"><span>昼·宵 翻转光学模式</span><span class="val" id="val-realm-fx">B 蓝宝石折射波</span></div>
+        <div class="sd-btn-grid two">
+          <button class="sd-mini realm-fx-btn active" data-realmfx="wave">B 蓝宝石折射波</button>
+          <button class="sd-mini realm-fx-btn" data-realmfx="slit">C 45°光学裂隙</button>
+        </div>
+      </div>
+      <div class="sd-btn-grid two">
+        <button class="sd-mini" id="btn-replay-opening">重播暗房拉镜</button>
+        <button class="sd-mini" id="btn-test-realm-fx">试映双界光效</button>
+      </div>
+
+      <div class="sd-sec-title"><span>06 无限画布活画模式</span></div>
+      <div class="sd-btn-grid two">
+        <button class="sd-mini pm-drawer-btn active" data-pmode="torch">03 神光活画 (3幅)</button>
+        <button class="sd-mini pm-drawer-btn" data-pmode="stencil">02 异界橱窗</button>
+      </div>
+
+      <div class="sd-sec-title"><span>系统与运行</span></div>
+      <div class="sd-btn-grid two">
+        <button class="sd-mini on" id="btn-audio">金石音效 ON</button>
+        <button class="sd-mini" id="btn-perf">节能模式 OFF</button>
+      </div>
+      <div class="sd-foot-note">
+        <span id="knob-hint">Tiangong v19 · 机枢匣×考据罗盘×神光活画</span>
+        <span>快捷键 T</span>
+      </div>
+    </aside>
+
+    <!-- 左上角：品牌题标 + 同色系明暗 昼·宵 切换 -->
+    <header class="hud-top-left">
+      <div class="brand-row">
+        <span class="brand-name">无限画布</span>
+        <button class="hud-btn realm-toggle" id="btn-realm-toggle" title="点击侧立 180° 翻转昼/宵双仪">
+          <span id="lbl-surf" class="cur">昼</span>
+          <span class="realm-sep">·</span>
+          <span id="lbl-inner">宵</span>
+        </button>
+      </div>
+      <div class="brand-latin">Tiangong Armillary · Dual-Realm Studio</div>
+    </header>
+
+    <!-- 进入态右上角无框微状态计数（复刻参考视频状态条，打开抽屉自动隐去） -->
+    <div class="top-right-status" id="top-right-status">
+      <span id="trs-left">昼仪 · 阶梯紫萤</span>
+      <span class="st-sep"></span>
+      <span class="st-accent" id="trs-right">IOR 1.43</span>
+    </div>
+
+    <!-- 左侧中上部：频道超大主标题 + 96px 菱形标尺 + 三词短签 + 进入态无框交互区 -->
+    <section class="hud-left-hero" id="hud-left-hero">
+      <div class="ch-meter">
+        <span id="ch-num-cur">01</span>
+        <div class="ch-meter-line"><div class="ch-meter-fill" id="ch-meter-fill" style="width: 16.6%;"></div></div>
+        <span>06</span>
+      </div>
+      <h1 class="ch-title" id="ch-title">天枢双晶</h1>
+      <div class="ch-latin" id="ch-latin">Crystallum Armillare</div>
+      <p class="ch-desc" id="ch-desc">紫萤 · 熔曜 · 碎愈</p>
+
+      <!-- 左侧实时时间 · 十二时辰 · 农历干支节气 · 营造创作黄历（复刻意向图 2） -->
+      <div class="almanac-block" id="almanac-block">
+        <div class="alm-full">
+          <div class="alm-eyebrow">
+            <span class="alm-dash"></span>
+            <span>EPHEMERIS · 岁次黄历</span>
+          </div>
+          <div class="alm-hero-row">
+            <span class="alm-time" id="alm-time"><span id="alm-hh">09</span><span class="alm-colon">:</span><span id="alm-mm">52</span></span>
+            <span class="alm-shichen" id="alm-shichen">巳时</span>
+          </div>
+          <div class="alm-lunar-row" id="alm-lunar">
+            <span class="alm-num" id="alm-greg">2026.12.18</span> · <span id="alm-ganzhi">丙午年 冬月初十 · 大雪</span>
+          </div>
+          <div class="alm-yiji-row" id="alm-yiji">
+            <span class="alm-tag yi">宜</span>
+            <span id="alm-yi-txt">深化 · 赋彩 · 丰构</span>
+            <span class="alm-yiji-gap"></span>
+            <span class="alm-tag ji">忌</span>
+            <span id="alm-ji-txt">浅尝</span>
+          </div>
+        </div>
+        <div class="alm-compact-line" id="alm-compact-line">
+          <span id="alm-c-time">09:52</span>
+          <span class="alm-c-zh" id="alm-c-meta">巳时 · 丙午冬月初十 · 大雪</span>
+        </div>
+      </div>
+
+      <!-- 进入态左侧展开区 -->
+      <div class="detail-panel" id="detail-panel">
+        <div class="detail-meta-row">
+          <span class="dm-dash"></span>
+          <span id="detail-meta">双晶光学 · IOR 1.43 · 参差弹坑 0%</span>
+        </div>
+        <div class="seed-line">
+          <input class="seed-input" id="oracle-seed" type="text" maxlength="48" placeholder="输入心念或空间意向…" />
+        </div>
+        <button class="hud-btn detail-action-btn" id="btn-channel-action">
+          <span class="diamond"></span>
+          <span id="act-label">启晶示象</span>
+          <span class="sub-it" id="act-sub">Resonare</span>
+        </button>
+
+        <div class="oracle-result has-border-beam beam-subtle" id="oracle-result">
+          <div class="or-head">
+            <span class="or-title" id="or-title">—</span>
+            <span class="or-sub" id="or-sub">—</span>
+          </div>
+          <div class="or-omen" id="or-omen">—</div>
+          <div class="composer-chips" id="composer-chips">
+            <span class="comp-chip" id="cc-aura">① 气韵(02) · 待定</span>
+            <span class="comp-chip" id="cc-light">② 天光(03) · 待定</span>
+            <span class="comp-chip" id="cc-layout">③ 格局(04) · 待定</span>
+          </div>
+          <div class="or-prompt-label">化象入词 · 建筑/景观提示词（三阶合参）</div>
+          <div class="or-prompt" id="or-prompt">—</div>
+          <div class="or-acts">
+            <button class="hud-btn" id="btn-copy-prompt">复制提示词</button>
+            <button class="hud-btn" id="btn-go-canvas-with-prompt">携词入画布 ↗ →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧弧形表盘刻度索引 + 折线四芒星指示器 + 表裏弧铭（复刻意向图 1） -->
+    <aside class="hud-right-rail" id="right-rail">
+      <svg class="rail-dial-svg" id="rail-dial-svg" viewBox="0 0 320 600" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="rail-arc-fade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#DCE3EE" stop-opacity="0" />
+            <stop offset="14%" stop-color="#DCE3EE" stop-opacity="0.45" />
+            <stop offset="50%" stop-color="#E5C785" stop-opacity="0.58" />
+            <stop offset="86%" stop-color="#DCE3EE" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#DCE3EE" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="rail-outer-fade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#C5A059" stop-opacity="0" />
+            <stop offset="22%" stop-color="#C5A059" stop-opacity="0.28" />
+            <stop offset="78%" stop-color="#C5A059" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#C5A059" stop-opacity="0" />
+          </linearGradient>
+          <path id="rail-path-surf" d="" />
+          <path id="rail-path-inner" d="" />
+        </defs>
+        <!-- 同心渐隐双轨主弧 -->
+        <path id="rail-arc-inner" fill="none" stroke="url(#rail-outer-fade)" stroke-width="0.65" stroke-dasharray="2 6" />
+        <path id="rail-arc-main"  fill="none" stroke="url(#rail-arc-fade)"  stroke-width="1.05" />
+        <path id="rail-arc-outer" fill="none" stroke="url(#rail-outer-fade)" stroke-width="0.7" />
+        <!-- 129 道精密游标刻度齿（切换频道时联动阻尼微旋） -->
+        <g class="rail-dial-ticks" id="rail-dial-ticks"></g>
+        <!-- 上/下沿弧碑铭（随昼·宵翻转高亮对应一端） -->
+        <text class="rail-arc-inscription cur" id="rail-insc-surf"><textPath href="#rail-path-surf" startOffset="50%" text-anchor="middle">DIURNUM · <tspan class="cn">昼 仪</tspan></textPath></text>
+        <text class="rail-arc-inscription" id="rail-insc-inner"><textPath href="#rail-path-inner" startOffset="50%" text-anchor="middle">NOCTURNUM · <tspan class="cn">宵 仪</tspan></textPath></text>
+        <!-- 当前选中区段高光弧 + 45°折线引出 + 四芒星靶心 -->
+        <path class="rail-active-arc" id="rail-active-arc" d="" />
+        <path class="rail-active-elbow" id="rail-active-elbow" d="" />
+        <g id="rail-star-dots"></g>
+        <g class="rail-star-active" id="rail-star-active">
+          <circle cx="0" cy="0" r="8.5" fill="none" stroke="#E5C785" stroke-width="0.75" stroke-opacity="0.78" />
+          <path d="M0 -8.5 L1.55 -1.55 L8.5 0 L1.55 1.55 L0 8.5 L-1.55 1.55 L-8.5 0 L-1.55 -1.55 Z" fill="#FFFFFF" />
+          <circle cx="0" cy="0" r="2.2" fill="#FFF7DF" />
+        </g>
+      </svg>
+      <div class="rail-items-layer" id="rail-items-layer"></div>
+    </aside>
+
+    <!-- 频道 05 进入态专属：右侧弧线节气坐标（配精密 SVG 弧轨） -->
+    <aside class="ephemeris-arc" id="ephemeris-arc">
+      <svg class="eph-arc-svg" viewBox="0 0 196 264" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 152 8 A 230 230 0 0 1 152 256" stroke="#C5A059" stroke-opacity="0.34" stroke-width="1"/>
+        <path d="M 164 16 A 242 242 0 0 1 164 248" stroke="#DCE3EE" stroke-opacity="0.14" stroke-width="0.8" stroke-dasharray="3 6"/>
+      </svg>
+      <button class="hud-btn eph-node" data-deg="180" data-ecl="270"><span class="deg">270°</span><span>冬至 · 子正</span></button>
+      <button class="hud-btn eph-node" data-deg="270" data-ecl="0"><span class="deg">000°</span><span>春分 · 卯正</span></button>
+      <button class="hud-btn eph-node" data-deg="0" data-ecl="90"><span class="deg">090°</span><span>夏至 · 午正</span></button>
+      <button class="hud-btn eph-node" data-deg="90" data-ecl="180"><span class="deg">180°</span><span>秋分 · 酉正</span></button>
+    </aside>
+
+    <!-- 左下角：1:1 纯净极简翻页导引（已彻底剥离工程调试串与按钮） -->
+    <div class="hud-bottom-left">
+      <span class="scroll-guide" id="hint-scroll">
+        <svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23 4.5H1.5M5 1L1.5 4.5L5 8" stroke="currentColor" stroke-width="0.9"/></svg>
+        <span>滚动 · 翻页</span>
+        <svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 4.5H22.5M19 1L22.5 4.5L19 8" stroke="currentColor" stroke-width="0.9"/></svg>
+      </span>
+    </div>
+
+    <!-- 频道 06 专属：高定博物馆画框 × 3 幅文艺复兴神光活画策展栏（按住画作左右拖动切画！） -->
+    <div class="pm-hint" id="portal-mode-hint">按住画作左右拖动切换名画 · 移动光标体验 2.5D 深度视差与动态神光 · 单击切换手稿显影 · 双击入画布</div>
+    <div class="portal-mode-bar" id="portal-mode-bar">
+      <button class="hud-btn pm-btn active" data-pmode="torch"><span class="pm-idx">03</span><span>神光活画</span></button>
+      <button class="hud-btn pm-btn" data-pmode="stencil"><span class="pm-idx">02</span><span>异界橱窗</span></button>
+      <span class="pm-divider"></span>
+      <div class="pm-gallery-nav" id="pm-gallery-nav">
+        <button class="hud-btn pm-art-arrow" id="btn-art-prev" title="上一幅名画">‹</button>
+        <span class="pm-art-pill" id="pm-art-pill">
+          <span class="pm-art-num" id="pm-art-num">01/03</span>
+          <span id="pm-art-title">最后的晚餐 · 达芬奇</span>
+          <span class="pm-art-status" id="pm-art-src">策展</span>
+        </span>
+        <button class="hud-btn pm-art-arrow" id="btn-art-next" title="下一幅名画">›</button>
+      </div>
+      <span class="pm-divider"></span>
+      <button class="hud-btn pm-sub-act" id="btn-pm-action">模式：神光活画</button>
+      <button class="hud-btn pm-sub-act" id="btn-pm-upload" title="本地替换当前展位名画 JPG（自动适配统一画框、2.5D深度与神光）">本地换画</button>
+      <input type="file" id="pm-file-input" accept="image/*" style="display:none" />
+    </div>
+
+    <!-- 右下角：加长菱形测绘底线「进入 Enter →」 / 「回厅 Retour Esc」 -->
+    <div class="hud-bottom-right">
+      <button class="hud-btn enter-line-btn" id="btn-primary-nav">
+        <span id="nav-zh">进入</span>
+        <span class="en" id="nav-en">Enter →</span>
+      </button>
+      <div class="nav-sub-hint" id="nav-sub-hint">点击查看 · 拖动环视 · 滚轮缩放 · Esc 回厅</div>
+    </div>
+  </div>
+
+  <!-- 极薄首帧暗房缓冲（3D 资产就绪后立即无缝溶入暗房微距一镜到底，无进度条违和感） -->
+  <div class="loader" id="loader">
+    <div class="boot-num" id="boot-num">000</div>
+    <div class="boot-slit"><div class="boot-slit-fill" id="loader-fill"></div></div>
+    <div class="boot-sub" id="loader-status">ARMILLARY CALIBRATION</div>
+  </div>
+
+  <!-- 一镜到底暗房微距阶段极克制微铭 -->
+  <div class="opening-whisper" id="opening-whisper">
+    <div class="ow-zh shimmer-text">天工浑天玄仪</div>
+    <div class="ow-en">TIANGONG · ZERO-CUT OPENING</div>
+  </div>
+
+  <!-- 进入无限画布 0% GPU 休眠验证层 -->
+  <div class="portal-overlay" id="portal-overlay">
+    <div class="portal-card">
+      <div class="portal-pill">3D 天工引擎已休眠 · RAF = 0 · GPU = 0%</div>
+      <h2 style="font-size:19px;font-weight:500;letter-spacing:0.16em;">无限画布主工作区（穿膜接入演示）</h2>
+      <p style="font-size:13px;line-height:1.8;color:#8F9DB2;">
+        已完成 720ms 镜头穿膜并自动调用 <code>engine.pause()</code> 彻底释放渲染循环，确保绘图与本地超分 100% 独占显卡算力。
+      </p>
+      <div id="portal-prompt-box" style="padding:10px 12px;border:1px solid rgba(220,227,238,0.14);font-size:12px;line-height:1.6;color:#C8D3E3;">
+        当前携带化象入词：（自由起笔）
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="hud-btn enter-line-btn" id="btn-return-home" style="color:#E8EEF6;">
+          <span>返回玄仪</span><span class="en">Retour</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="homeDropVeil" style="position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(8,10,16,0.72);backdrop-filter:blur(12px);color:#eef2f8;pointer-events:none;" aria-hidden="true">
+    <div style="padding:22px 32px;border-radius:16px;border:1px solid rgba(197,160,89,0.55);text-align:center;">
+      <div style="font-size:20px;color:#e5c785;">✦</div>
+      <div style="font-size:15px;letter-spacing:0.14em;margin-top:6px;">松开参考图 · 携天工提示词直达无限画布</div>
+    </div>
+  </div>
+  <style>#homeDropVeil.on{display:flex !important;}</style>
+
+  <script src="../assets/vendor/lunar.min.js?v=20261218v"></script>
+  <script src="../js/s8_assets_data.js?v=20261218v"></script>
+  <script src="../js/tiangong-almanac-data.js?v=20261218v"></script>
+  <script src="../js/bgm-soundscapes.js?v=20261218v"></script>
+  <script src="../shared/audio-v2.js?v=20261218v"></script>
+  <script src="../shared/snc-metallophone-pack.js?v=20261218v"></script>
+  <script src="../shared/home-bridge-core.js?v=20261218v"></script>
+  <script src="../js/tarot-22-deck-data.js?v=20261218v"></script>
+  <script src="../js/yijing-64-data.js?v=20261218v"></script>
+  <script src="../js/luxury-card-frames.js?v=20261218v"></script>
+  <script src="../js/draw-ritual-overlay.js?v=20261218v"></script>
+  <script src="./js/tiangong-luxury-card-modal.js?v=20261218v"></script>
+  <script type="module" src="./js/hud-controller.js?v=20261218x"></script>
+</body>
+</html>

@@ -1,0 +1,381 @@
+/* ==========================================================================
+   《无限画布》Scheme 03 ·「德系硬核工业画台 · Braun × Teenage Engineering」
+   skin-industrial.css — Solid Anodized Aluminum / Gunmetal Tactile Hardware Studio
+   Scope: html[data-skin="industrial"] | Zero Glass Blur | Pure Tactile Precision
+   ========================================================================== */
+
+html[data-skin="industrial"] {
+  --snc-filter-pill: ;
+  --snc-filter-island: ;
+  --snc-filter-modal: ;
+  --ind-chassis: var(--panel);
+  --ind-chassis-hi: var(--raise);
+  --ind-well: color-mix(in srgb, var(--paper) 74%, var(--panel));
+  --ind-key: var(--card);
+  --ind-border: color-mix(in srgb, var(--ink) 22%, transparent);
+  --ind-bevel-hi: rgba(255, 255, 255, 0.14);
+  --ind-bevel-lo: rgba(0, 0, 0, 0.44);
+  --ind-key-shadow:
+    inset 0 1px 0 var(--ind-bevel-hi),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+    0 2px 0 rgba(0, 0, 0, 0.34);
+  --ind-chassis-shadow:
+    inset 0 1px 0 var(--ind-bevel-hi),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.38),
+    0 12px 28px -8px rgba(0, 0, 0, 0.56);
+}
+
+html[data-skin="industrial"][data-realm="surface"] {
+  --ind-chassis: var(--panel);
+  --ind-chassis-hi: var(--card);
+  --ind-well: var(--raise);
+  --ind-key: var(--card);
+  --ind-border: color-mix(in srgb, var(--ink) 24%, transparent);
+  --ind-bevel-hi: rgba(255, 255, 255, 0.94);
+  --ind-bevel-lo: rgba(15, 22, 32, 0.20);
+  --ind-key-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 22, 32, 0.14),
+    0 2px 0 rgba(15, 22, 32, 0.15);
+  --ind-chassis-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(15, 22, 32, 0.12),
+    0 10px 26px -10px rgba(15, 22, 32, 0.22);
+}
+
+/* 禁用公共玻璃层叠高光，保持纯粹拉丝金属实体 */
+html[data-skin="industrial"] .snc-glass-island::before,
+html[data-skin="industrial"] .snc-glass-pill::before,
+html[data-skin="industrial"] .snc-glass-modal::before,
+html[data-skin="industrial"] .snc-glass-island::after,
+html[data-skin="industrial"] .snc-glass-pill::after,
+html[data-skin="industrial"] .snc-glass-modal::after {
+  display: none !important;
+}
+
+/* 1. 切割垫/精密工程制图台背景 */
+html[data-skin="industrial"] #snc .snc-stage {
+  inset: 0 !important;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 12%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+}
+
+html[data-skin="industrial"] .snc-winbar {
+  background: var(--ind-chassis);
+  border-bottom: 1px solid var(--ind-border);
+}
+
+/* 2. 实体金属机箱浮岛（6px 精密机加工倒角 + 零玻璃模糊） */
+html[data-skin="industrial"] #snc .snc-doc,
+html[data-skin="industrial"] #snc .snc-top,
+html[data-skin="industrial"] #snc .snc-rail,
+html[data-skin="industrial"] #snc .snc-agent,
+html[data-skin="industrial"] #snc .snc-imgbar,
+html[data-skin="industrial"] #snc .snc-zoomer,
+html[data-skin="industrial"] #snc .snc-oracle-drawer,
+html[data-skin="industrial"] #snc .snc-wb,
+html[data-skin="industrial"] #snc .snc-compose,
+html[data-skin="industrial"] #snc .snc-mini,
+html[data-skin="industrial"] #snc .snc-layers,
+html[data-skin="industrial"] #snc .snc-dlg,
+html[data-skin="industrial"] #snc .snc-keys,
+html[data-skin="industrial"] #snc .snc-menu,
+html[data-skin="industrial"] #snc .snc-brandmenu,
+html[data-skin="industrial"] #snc .snc-upmenu {
+  background: var(--ind-chassis) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--ind-border);
+  border-radius: 6px;
+  box-shadow: var(--ind-chassis-shadow);
+  color: var(--ink);
+}
+
+html[data-skin="industrial"] #snc .snc-doc {
+  left: 10px;
+  top: 10px;
+  bottom: 10px;
+  width: 230px;
+  padding: 10px;
+}
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc {
+  width: 54px;
+  padding: 8px 6px;
+  align-items: center;
+}
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-h,
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-new span,
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav span,
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav b,
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-item span,
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-user {
+  display: none;
+}
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-new,
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button,
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-doc .snc-doc-item {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
+html[data-skin="industrial"] #snc .snc-top {
+  top: 10px;
+  left: 250px;
+  right: 12px;
+  height: 44px;
+  padding: 0 10px;
+  border-top: 2px solid var(--accent);
+}
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-top { left: 74px; }
+html[data-skin="industrial"] #snc.has-agent .snc-top { right: calc(var(--agw, 376px) + 22px); }
+html[data-skin="industrial"] #snc.has-agent .snc-top .snc-badge { display: none; }
+
+html[data-skin="industrial"] #snc .snc-rail {
+  left: 250px;
+  top: 64px;
+  padding: 5px;
+  gap: 4px;
+}
+html[data-skin="industrial"].snc-doc-collapsed #snc .snc-rail { left: 74px; }
+
+html[data-skin="industrial"] #snc .snc-agent {
+  top: 10px;
+  right: 10px;
+  bottom: 10px;
+  width: var(--agw, 376px);
+}
+html[data-skin="industrial"] #snc .snc-zoomer {
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 6px;
+}
+html[data-skin="industrial"] #snc.has-agent .snc-zoomer { right: calc(var(--agw, 376px) + 22px); }
+
+/* 3. 德系机械实体按键（物理微凸 + 按下真实下沉 1px + LED 信号点） */
+html[data-skin="industrial"] #snc .snc-doc-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ink2);
+  border-bottom: 1px solid var(--ind-border);
+  padding: 2px 4px 5px;
+  margin-bottom: 2px;
+}
+html[data-skin="industrial"] #snc .snc-doc-h::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--accent);
+  flex: none;
+}
+
+html[data-skin="industrial"] #snc .snc-doc-new,
+html[data-skin="industrial"] #snc .snc-share,
+html[data-skin="industrial"] #snc .snc-ag-send {
+  border-radius: 4px;
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border: 1px solid color-mix(in srgb, #000000 32%, var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 2px 0 color-mix(in srgb, #000000 45%, var(--accent));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
+}
+html[data-skin="industrial"] #snc .snc-doc-new:hover,
+html[data-skin="industrial"] #snc .snc-share:hover,
+html[data-skin="industrial"] #snc .snc-ag-send:hover {
+  filter: brightness(1.08);
+}
+html[data-skin="industrial"] #snc .snc-doc-new:active,
+html[data-skin="industrial"] #snc .snc-share:active,
+html[data-skin="industrial"] #snc .snc-ag-send:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.38);
+}
+
+html[data-skin="industrial"] #snc .snc-top .snc-toolbtn,
+html[data-skin="industrial"] #snc .snc-top .snc-save-btn,
+html[data-skin="industrial"] #snc .snc-top .snc-mode,
+html[data-skin="industrial"] #snc .snc-doc-collapse-btn,
+html[data-skin="industrial"] #snc .snc-doc-nav button,
+html[data-skin="industrial"] #snc .snc-doc-item,
+html[data-skin="industrial"] #snc .snc-tool,
+html[data-skin="industrial"] #snc .snc-imgbar button,
+html[data-skin="industrial"] #snc .snc-zoomer button {
+  border-radius: 4px;
+  background: var(--ind-key);
+  border: 1px solid var(--ind-border);
+  box-shadow: var(--ind-key-shadow);
+  color: var(--ink);
+  transition: transform 70ms ease, box-shadow 70ms ease, background 120ms ease;
+}
+
+html[data-skin="industrial"] #snc .snc-top .snc-toolbtn,
+html[data-skin="industrial"] #snc .snc-top .snc-save-btn,
+html[data-skin="industrial"] #snc .snc-top .snc-mode,
+html[data-skin="industrial"] #snc .snc-top .snc-share {
+  height: 28px;
+}
+
+html[data-skin="industrial"] #snc .snc-top .snc-toolbtn:hover,
+html[data-skin="industrial"] #snc .snc-top .snc-save-btn:hover,
+html[data-skin="industrial"] #snc .snc-doc-nav button:hover,
+html[data-skin="industrial"] #snc .snc-doc-item:hover,
+html[data-skin="industrial"] #snc .snc-tool:hover,
+html[data-skin="industrial"] #snc .snc-imgbar button:hover,
+html[data-skin="industrial"] #snc .snc-zoomer button:hover {
+  background: var(--ind-chassis-hi);
+  color: var(--inkStrong);
+}
+
+html[data-skin="industrial"] #snc .snc-top .snc-toolbtn:active,
+html[data-skin="industrial"] #snc .snc-tool:active,
+html[data-skin="industrial"] #snc .snc-imgbar button:active,
+html[data-skin="industrial"] #snc .snc-zoomer button:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.34);
+}
+
+/* 硬件激活态：高亮指示灯条 + 实体下沉锁止 */
+html[data-skin="industrial"] #snc .snc-doc-nav button.is-on,
+html[data-skin="industrial"] #snc .snc-doc-item.is-on {
+  background: var(--ind-well);
+  border-color: var(--accent);
+  color: var(--inkStrong);
+  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 3px rgba(0, 0, 0, 0.26);
+}
+html[data-skin="industrial"] #snc .snc-tool.is-on {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: color-mix(in srgb, #000000 30%, var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 0 10px -2px var(--accent-glow);
+}
+
+/* 工业拨动式表/里开关模块（带实时发光 LED 点） */
+html[data-skin="industrial"] #snc .snc-realm-toggle {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 4px;
+  background: var(--ind-well);
+  border: 1px solid var(--ind-border);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.32);
+  color: var(--inkStrong);
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+html[data-skin="industrial"] #snc .snc-realm-toggle::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  flex: none;
+}
+html[data-skin="industrial"] #snc .snc-realm-toggle svg { display: none; }
+
+/* 4. 凹陷金属槽（对话流、文档列表、输入槽、缩放读数窗） */
+html[data-skin="industrial"] #snc .snc-doc-list,
+html[data-skin="industrial"] #snc .snc-ag-thread,
+html[data-skin="industrial"] #snc .snc-ag-pill {
+  background: var(--ind-well);
+  border: 1px solid var(--ind-border);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+html[data-skin="industrial"] #snc .snc-doc-list { padding: 5px; }
+html[data-skin="industrial"] #snc .snc-ag-hd {
+  border-bottom: 1px solid var(--ind-border);
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  letter-spacing: 0.08em;
+}
+html[data-skin="industrial"] #snc .snc-ag-mark { color: var(--accent); }
+html[data-skin="industrial"] #snc .snc-ag-thread { margin: 8px; padding: 10px; }
+html[data-skin="industrial"] #snc .snc-ag-msg,
+html[data-skin="industrial"] #snc .snc-ag-confirm {
+  border-radius: 4px;
+  background: var(--ind-chassis);
+  border: 1px solid var(--ind-border);
+}
+html[data-skin="industrial"] #snc .snc-ag-msg.is-user {
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--ind-chassis));
+}
+html[data-skin="industrial"] #snc .snc-ag-rbtn,
+html[data-skin="industrial"] #snc .snc-ag-mid,
+html[data-skin="industrial"] #snc .snc-ag-plus {
+  border-radius: 4px;
+  background: var(--ind-key);
+  border: 1px solid var(--ind-border);
+  box-shadow: var(--ind-key-shadow);
+  color: var(--ink);
+}
+html[data-skin="industrial"] #snc .snc-doc-nav button b {
+  color: var(--ink2);
+}
+html[data-skin="industrial"] #snc .snc-title {
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--inkStrong);
+}
+html[data-skin="industrial"] #snc .snc-zoomer span {
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  font-weight: 700;
+  color: var(--inkStrong);
+}
+
+/* 5. 工业工程卡框与连线 */
+html[data-skin="industrial"] #snc .snc-node,
+html[data-skin="industrial"] #snc .snc-node-body {
+  border-radius: 4px;
+}
+html[data-skin="industrial"] #snc .snc-node-body {
+  border: 1.5px solid var(--ind-border);
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.52);
+}
+html[data-skin="industrial"] #snc .snc-node.is-sel .snc-node-body {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 14px 30px -10px rgba(0, 0, 0, 0.6);
+}
+html[data-skin="industrial"] #snc .snc-card-tag,
+html[data-skin="industrial"] #snc .snc-sizebadge {
+  border-radius: 3px;
+  background: var(--ind-chassis);
+  border: 1px solid var(--ind-border);
+  backdrop-filter: none;
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+}
+html[data-skin="industrial"] #snc .snc-edges path {
+  fill: none !important;
+  stroke: color-mix(in srgb, var(--ink3) 72%, transparent);
+  stroke-width: 1.6px;
+}
+html[data-skin="industrial"] #snc .snc-edges path.is-hot {
+  stroke: var(--accent);
+  stroke-width: 2.2px;
+}
+html[data-skin="industrial"] #snc .snc-toast {
+  background: var(--ind-chassis);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: var(--ind-chassis-shadow);
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+}

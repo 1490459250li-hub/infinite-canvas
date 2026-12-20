@@ -1,0 +1,349 @@
+/* ==========================================================================
+   《无限画布》Scheme 04 ·「黑白瑞士建筑刊物 · Co-Star × Vercel Swiss Editorial」
+   skin-editorial.css — Stark High-Contrast Monochrome Typography & Architectural Grid
+   Scope: html[data-skin="editorial"] | Zero Glass Blur | Razor-Sharp 0-2px Geometry
+   ========================================================================== */
+
+html[data-skin="editorial"] {
+  --snc-filter-pill: ;
+  --snc-filter-island: ;
+  --snc-filter-modal: ;
+  --ed-bg: color-mix(in srgb, var(--paper) 68%, #050506);
+  --ed-panel: color-mix(in srgb, var(--panel) 72%, #0a0a0c);
+  --ed-ink: var(--inkStrong);
+  --ed-ink-sub: var(--ink2);
+  --ed-rule: color-mix(in srgb, var(--ink) 24%, transparent);
+  --ed-rule-strong: var(--inkStrong);
+  --ed-offset: 4px 4px 0 color-mix(in srgb, var(--accent) 44%, transparent);
+}
+
+html[data-skin="editorial"][data-realm="surface"] {
+  --ed-bg: color-mix(in srgb, var(--paper) 58%, #ffffff);
+  --ed-panel: color-mix(in srgb, var(--card) 82%, #ffffff);
+  --ed-ink: var(--inkStrong);
+  --ed-ink-sub: var(--ink2);
+  --ed-rule: color-mix(in srgb, var(--ink) 24%, transparent);
+  --ed-rule-strong: var(--inkStrong);
+  --ed-offset: 4px 4px 0 color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+html[data-skin="editorial"] .snc-glass-island::before,
+html[data-skin="editorial"] .snc-glass-pill::before,
+html[data-skin="editorial"] .snc-glass-modal::before,
+html[data-skin="editorial"] .snc-glass-island::after,
+html[data-skin="editorial"] .snc-glass-pill::after,
+html[data-skin="editorial"] .snc-glass-modal::after {
+  display: none !important;
+}
+
+/* 1. 极致纯粹瑞士建筑排版画布（细线 48px 网格，0 渐变晕染） */
+html[data-skin="editorial"] #snc .snc-stage {
+  inset: 0 !important;
+  background-color: var(--ed-bg);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ed-ink) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ed-ink) 6%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+html[data-skin="editorial"] .snc-winbar {
+  background: var(--ed-panel);
+  border-bottom: 1px solid var(--ed-rule);
+  color: var(--ed-ink);
+}
+html[data-skin="editorial"] .snc-winbar-name { color: var(--ed-ink); }
+
+/* 2. 锐利 0-2px 建筑版式块（零圆角、零毛玻璃、硬线框） */
+html[data-skin="editorial"] #snc .snc-doc,
+html[data-skin="editorial"] #snc .snc-top,
+html[data-skin="editorial"] #snc .snc-rail,
+html[data-skin="editorial"] #snc .snc-agent,
+html[data-skin="editorial"] #snc .snc-imgbar,
+html[data-skin="editorial"] #snc .snc-zoomer,
+html[data-skin="editorial"] #snc .snc-oracle-drawer,
+html[data-skin="editorial"] #snc .snc-wb,
+html[data-skin="editorial"] #snc .snc-compose,
+html[data-skin="editorial"] #snc .snc-mini,
+html[data-skin="editorial"] #snc .snc-layers,
+html[data-skin="editorial"] #snc .snc-dlg,
+html[data-skin="editorial"] #snc .snc-keys,
+html[data-skin="editorial"] #snc .snc-menu,
+html[data-skin="editorial"] #snc .snc-brandmenu,
+html[data-skin="editorial"] #snc .snc-upmenu {
+  background: var(--ed-panel) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--ed-rule);
+  border-radius: 2px !important;
+  box-shadow: none;
+  color: var(--ed-ink);
+}
+
+html[data-skin="editorial"] #snc .snc-imgbar,
+html[data-skin="editorial"] #snc .snc-dlg,
+html[data-skin="editorial"] #snc .snc-keys,
+html[data-skin="editorial"] #snc .snc-menu,
+html[data-skin="editorial"] #snc .snc-brandmenu,
+html[data-skin="editorial"] #snc .snc-upmenu,
+html[data-skin="editorial"] #snc .snc-oracle-drawer {
+  border-color: var(--ed-rule-strong);
+  box-shadow: var(--ed-offset);
+}
+
+/* 贴边无隙瑞士出版物分栏网格 */
+html[data-skin="editorial"] #snc .snc-doc {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 232px;
+  border-left: 0;
+  border-top: 0;
+  border-bottom: 0;
+  padding: 14px 12px 12px;
+}
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc {
+  width: 52px;
+  padding: 10px 6px;
+  align-items: center;
+}
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-h,
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-new span,
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav span,
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav b,
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-item span,
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-user {
+  display: none;
+}
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-new,
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button,
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-doc .snc-doc-item {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
+html[data-skin="editorial"] #snc .snc-top {
+  top: 0;
+  left: 232px;
+  right: 0;
+  height: 46px;
+  padding: 0 14px;
+  border-top: 2px solid var(--accent);
+  border-left: 0;
+  border-right: 0;
+}
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-top { left: 52px; }
+html[data-skin="editorial"] #snc.has-agent .snc-top { right: var(--agw, 376px); }
+html[data-skin="editorial"] #snc.has-agent .snc-top .snc-badge { display: none; }
+
+html[data-skin="editorial"] #snc .snc-rail {
+  left: 246px;
+  top: 62px;
+  padding: 4px;
+  border-color: var(--ed-rule-strong);
+}
+html[data-skin="editorial"].snc-doc-collapsed #snc .snc-rail { left: 66px; }
+
+html[data-skin="editorial"] #snc .snc-agent {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--agw, 376px);
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+html[data-skin="editorial"] #snc .snc-zoomer {
+  right: 16px;
+  bottom: 16px;
+  border-color: var(--ed-rule-strong);
+  padding: 3px 6px;
+}
+html[data-skin="editorial"] #snc.has-agent .snc-zoomer { right: calc(var(--agw, 376px) + 16px); }
+
+/* 3. 刊物级排印与黑白反色交互（Co-Star × Vercel 精髓） */
+html[data-skin="editorial"] #snc .snc-title,
+html[data-skin="editorial"] #snc .snc-ag-hd b,
+html[data-skin="editorial"] #snc .snc-dlg h2,
+html[data-skin="editorial"] #snc .snc-oracle-hd b {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--ed-ink);
+}
+html[data-skin="editorial"] #snc .snc-doc-h {
+  font-family: var(--font-engraved);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--ed-ink-sub);
+  border-top: 1px solid var(--ed-rule);
+  padding: 8px 4px 2px;
+}
+
+/* 主按钮：瑞士黑白反色块 + 醒目主题色标条（工具激活直接使用色盘强调色） */
+html[data-skin="editorial"] #snc .snc-doc-new,
+html[data-skin="editorial"] #snc .snc-share,
+html[data-skin="editorial"] #snc .snc-ag-send {
+  border-radius: 2px !important;
+  background: var(--ed-ink) !important;
+  color: var(--ed-panel) !important;
+  border: 1px solid var(--ed-ink) !important;
+  box-shadow: inset 4px 0 0 var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+html[data-skin="editorial"] #snc .snc-tool.is-on {
+  border-radius: 2px !important;
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--accent) !important;
+  font-weight: 600;
+}
+html[data-skin="editorial"] #snc .snc-doc-new:hover,
+html[data-skin="editorial"] #snc .snc-share:hover,
+html[data-skin="editorial"] #snc .snc-ag-send:hover {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+html[data-skin="editorial"] #snc .snc-top .snc-toolbtn,
+html[data-skin="editorial"] #snc .snc-top .snc-save-btn,
+html[data-skin="editorial"] #snc .snc-top .snc-mode,
+html[data-skin="editorial"] #snc .snc-doc-nav button,
+html[data-skin="editorial"] #snc .snc-doc-item,
+html[data-skin="editorial"] #snc .snc-tool,
+html[data-skin="editorial"] #snc .snc-imgbar button,
+html[data-skin="editorial"] #snc .snc-zoomer button {
+  border-radius: 2px !important;
+  border: 1px solid transparent;
+  color: var(--ed-ink);
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+html[data-skin="editorial"] #snc .snc-top .snc-toolbtn,
+html[data-skin="editorial"] #snc .snc-top .snc-save-btn,
+html[data-skin="editorial"] #snc .snc-top .snc-share {
+  height: 28px;
+}
+html[data-skin="editorial"] #snc .snc-top .snc-toolbtn:hover,
+html[data-skin="editorial"] #snc .snc-top .snc-save-btn:hover,
+html[data-skin="editorial"] #snc .snc-doc-nav button:hover,
+html[data-skin="editorial"] #snc .snc-doc-item:hover,
+html[data-skin="editorial"] #snc .snc-tool:hover,
+html[data-skin="editorial"] #snc .snc-imgbar button:hover,
+html[data-skin="editorial"] #snc .snc-zoomer button:hover {
+  background: var(--ed-ink);
+  color: var(--ed-panel);
+}
+html[data-skin="editorial"] #snc .snc-doc-nav button.is-on,
+html[data-skin="editorial"] #snc .snc-doc-item.is-on {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: 600;
+}
+
+/* 瑞士黑白印刷表/里切换章（含色盘校准方块） */
+html[data-skin="editorial"] #snc .snc-realm-toggle {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 2px !important;
+  border: 1px solid var(--accent);
+  background: var(--accent-wash);
+  color: var(--ed-ink);
+  font-family: var(--font-display);
+  letter-spacing: 0.14em;
+}
+html[data-skin="editorial"] #snc .snc-realm-toggle::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  flex: none;
+}
+html[data-skin="editorial"] #snc .snc-realm-toggle svg { display: none; }
+html[data-skin="editorial"] #snc .snc-realm-toggle:hover {
+  background: var(--ed-ink);
+  color: var(--ed-panel);
+}
+
+html[data-skin="editorial"] #snc .snc-ag-hd { border-bottom: 1px solid var(--ed-rule); }
+html[data-skin="editorial"] #snc .snc-ag-dock { border-top: 1px solid var(--ed-rule); }
+html[data-skin="editorial"] #snc .snc-ag-pill {
+  border-radius: 2px;
+  border: 1px solid var(--ed-rule-strong);
+  background: transparent;
+}
+html[data-skin="editorial"] #snc .snc-ag-msg,
+html[data-skin="editorial"] #snc .snc-ag-confirm {
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--ed-rule);
+  color: var(--ed-ink);
+}
+html[data-skin="editorial"] #snc .snc-ag-msg.is-user {
+  border-color: var(--ed-rule-strong);
+  background: color-mix(in srgb, var(--ed-ink) 6%, transparent);
+}
+html[data-skin="editorial"] #snc .snc-ag-rbtn,
+html[data-skin="editorial"] #snc .snc-ag-mid,
+html[data-skin="editorial"] #snc .snc-ag-plus,
+html[data-skin="editorial"] #snc .snc-doc-collapse-btn {
+  border-radius: 2px;
+  border: 1px solid var(--ed-rule);
+  background: transparent;
+  color: var(--ed-ink);
+}
+
+/* 4. 博物馆画册图版卡片 & 建筑制图虚线连线 */
+html[data-skin="editorial"] #snc .snc-node,
+html[data-skin="editorial"] #snc .snc-node-body {
+  border-radius: 2px !important;
+}
+html[data-skin="editorial"] #snc .snc-node-body {
+  border: 1px solid var(--ed-rule);
+  box-shadow: none;
+}
+html[data-skin="editorial"] #snc .snc-node.is-sel .snc-node-body {
+  border: 2px solid var(--accent);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--accent) 42%, var(--ed-rule));
+}
+html[data-skin="editorial"] #snc .snc-node-label {
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+  color: var(--ink2);
+}
+html[data-skin="editorial"] #snc .snc-node.is-sel .snc-node-label { color: var(--ed-ink); }
+html[data-skin="editorial"] #snc .snc-card-tag,
+html[data-skin="editorial"] #snc .snc-sizebadge {
+  border-radius: 0;
+  background: var(--ed-ink);
+  color: var(--ed-panel);
+  border: 0;
+  backdrop-filter: none;
+  font-family: var(--font-engraved);
+  letter-spacing: 0.08em;
+}
+html[data-skin="editorial"] #snc .snc-edges path {
+  fill: none !important;
+  stroke: var(--ed-ink);
+  stroke-width: 1.2px;
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+html[data-skin="editorial"] #snc .snc-edges path.is-hot {
+  stroke: var(--accent);
+  stroke-width: 1.8px;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+html[data-skin="editorial"] #snc .snc-toast {
+  background: var(--ed-ink);
+  color: var(--ed-panel);
+  border-radius: 2px;
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+}

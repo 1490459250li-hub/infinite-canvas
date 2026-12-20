@@ -21,6 +21,10 @@ NEED = [
     "canvas.html",
     "LICENSE",
     "NOTICE.md",
+    "tokens.css",
+    "audio.js",
+    "home/shared/ui/tokens-v2.css",
+    "home/tiangong/index.html",
     "pack-zh-TW.json",
     "pack-i18n.json",
     "lab/i18n.js",
@@ -53,6 +57,12 @@ def main() -> int:
     html = zf.read(canvas).decode("utf-8", "replace")
     if "applyPackLang" not in html:
         raise SystemExit("canvas.html 疑似混淆版（找不到 applyPackLang），与开源方向冲突")
+
+    # 验随包 LICENSE 为 MITNC-1.0（含 Anthropic 排除声明）
+    lic = next(x for x in names if x.endswith("LICENSE"))
+    lic_text = zf.read(lic).decode("utf-8", "replace")
+    if "MITNC-1.0" not in lic_text or "Anthropic" not in lic_text:
+        raise SystemExit("随包 LICENSE 缺少 MITNC-1.0 或 Anthropic 排除条款")
 
     # 验版本清单与 exe 版本一致
     manifest = next(x for x in names if x.endswith("update.json"))

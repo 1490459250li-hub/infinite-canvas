@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <link rel="icon" href="data:," />
 <title>无限画布 · 多模型</title>
+<link rel="stylesheet" href="/tokens.css" />
+<link rel="stylesheet" href="/home/css/fonts.css?v=20261218z" />
+<script src="/home/js/bgm-soundscapes.js?v=20261218z"></script>
+<script src="/home/shared/audio-v2.js?v=20261218z"></script>
+<script src="/home/shared/snc-metallophone-pack.js?v=20261218z"></script>
 <style>
 /* 无边框外壳：窗口底色由 #sncWinFrame 承担，html/body 必须全透明，
    否则圆角外那四个角就是一块方形的实色，透不出桌面。
@@ -31,20 +36,146 @@ body{ position:fixed; inset:0; }
   html[data-boot="light"] #sncWinFrame{ background:#f7f6f3; }
   html[data-boot="dark"]  #sncWinFrame{ background:#0b0b0d; }
   html[data-boot="warm"]  #sncWinFrame{ background:#0d0e10; }
+
+/* ---- Phase 4 · 全软件控件统一、星雾弹窗动效与视频分段胶囊 ---- */
+#snc .snc-vid-sel-sr{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+#snc .snc-vid-seg-wrap{margin-top:4px;display:flex;width:100%;}
+#snc .snc-vid-seg-wrap .ui-seg-group{width:100%;}
+#snc .snc-set-box, #snc .snc-cut-box, #snc .snc-vid-box, #snc .snc-cam-box, #snc .snc-inp-box{
+  animation:sncModalCondense var(--dur-ui) var(--ease-astral) both;
+}
+@keyframes sncModalCondense{
+  from{opacity:0; transform:translateY(6px) scale(0.968);}
+  to{opacity:1; transform:translateY(0) scale(1);}
+}
+#snc .snc-toolbtn, #snc .snc-rail-btn, #snc .snc-save-btn, #snc .snc-cut-btn{
+  transition:background var(--dur-ui) var(--ease-astral), border-color var(--dur-ui) var(--ease-astral), color var(--dur-micro), transform var(--dur-micro) var(--ease-astral);
+}
+#snc .snc-toolbtn:active, #snc .snc-rail-btn:active, #snc .snc-save-btn:active, #snc .snc-cut-btn:active{
+  transform:scale(0.96);
+}
+#snc .snc-node-h, #snc .snc-h{
+  border-radius:1.5px;
+  transform:rotate(45deg) scale(1);
+  transition:transform var(--dur-micro) var(--ease-oracle);
+}
+#snc .snc-inp-range{accent-color:var(--accent);}
+
+
+/* ---- Phase 5 · 首页 ↔ 画布「穿膜入界」空间转场 ---- */
+#sncHome{
+  transition:opacity var(--dur-realm) var(--ease-astral), transform var(--dur-realm) var(--ease-astral), filter var(--dur-realm) var(--ease-astral);
+}
+#sncHome.is-leaving{
+  opacity:0;
+  transform:scale(1.035);
+  filter:blur(6px);
+  pointer-events:none;
+}
+#snc{
+  transition:opacity var(--dur-realm) var(--ease-astral), transform var(--dur-realm) var(--ease-astral);
+}
+#snc.is-entering{
+  opacity:0;
+  transform:scale(0.985);
+}
+
+
+/* ---- Phase 6 · 星图抽卡 × 周易占卜全链路仪式感 ---- */
+#snc .snc-node.is-gen-busy .snc-node-body::before{
+  content:"";
+  position:absolute; inset:-1.5px; border-radius:13.5px; padding:1.5px;
+  background:conic-gradient(from var(--beam-angle, 0deg), transparent 0deg, #8e75ff 70deg, #c4b5ff 125deg, #dfc085 165deg, transparent 220deg);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  pointer-events:none;
+  z-index:6;
+  animation:astralBeamSpin 3.6s linear infinite;
+}
+#snc .snc-node.snc-just-done .snc-node-body::after{
+  content:""; position:absolute; inset:0; border-radius:12px; pointer-events:none; z-index:7;
+  background:linear-gradient(125deg, transparent 25%, rgba(223,192,133,.28) 50%, transparent 75%);
+  background-size:220% 220%;
+  animation:sncOracleSweep 560ms var(--ease-astral) 1 forwards;
+}
+@keyframes sncOracleSweep{
+  from{ background-position:120% 120%; opacity:.9; }
+  to{ background-position:-40% -40%; opacity:0; }
+}
+#snc .snc-sk{
+  position:relative; overflow:hidden;
+  transition:transform var(--dur-ui) var(--ease-astral), border-color var(--dur-ui), box-shadow var(--dur-ui);
+}
+#snc .snc-sk::before{
+  content:""; position:absolute; top:0; left:18%; right:18%; height:2px;
+  background:linear-gradient(90deg, var(--accent), var(--accent-oracle, #dfc085));
+  transform:scaleX(0.35); opacity:.45;
+  transition:transform var(--dur-ui) var(--ease-astral), opacity var(--dur-ui);
+}
+#snc .snc-sk:hover{
+  transform:translateY(-3px);
+  border-color:var(--accent-line);
+  box-shadow:0 10px 24px -10px rgba(0,0,0,.45);
+}
+#snc .snc-sk:hover::before{ transform:scaleX(1); opacity:1; }
+
+/* 侧边「今日一卦 / 灵感启牌」星仪按钮与轻抽屉 */
+#snc #sncOracleBtn{ width:26px; height:24px; border-radius:8px; display:grid; place-items:center; color:var(--accent-oracle, #dfc085); }
+#snc #sncOracleBtn:hover{ background:var(--hover); color:var(--inkStrong); }
+#snc .snc-oracle-drawer{
+  position:absolute; left:calc(var(--rail) + 14px); bottom:58px; width:300px; z-index:48;
+  border-radius:var(--radius-panel); padding:14px;
+  display:flex; flex-direction:column; gap:10px;
+  animation:sncOracleDrawerIn var(--dur-reveal) var(--ease-astral) both;
+}
+#snc .snc-oracle-drawer[hidden]{ display:none !important; }
+@keyframes sncOracleDrawerIn{
+  from{ opacity:0; transform:translateY(10px) scale(0.96); }
+  to{ opacity:1; transform:translateY(0) scale(1); }
+}
+#snc .snc-oracle-hd{ display:flex; align-items:center; justify-content:space-between; }
+#snc .snc-oracle-hd b{ font-size:13px; color:var(--inkStrong); letter-spacing:.04em; }
+#snc .snc-oracle-close{ width:24px; height:24px; border-radius:6px; display:grid; place-items:center; color:var(--muted); }
+#snc .snc-oracle-close:hover{ background:var(--hover); color:var(--ink); }
+#snc .snc-oracle-card{
+  padding:12px; border-radius:10px; background:var(--card); border:1px solid var(--line2);
+  display:flex; flex-direction:column; gap:6px;
+  transition:transform var(--dur-reveal) var(--ease-oracle);
+}
+#snc .snc-oracle-card.is-flip{ transform:rotateY(14deg) scale(0.97); }
+#snc .snc-oracle-sym{ font-size:18px; color:var(--accent-oracle, #dfc085); letter-spacing:.08em; }
+#snc .snc-oracle-title{ font-size:13px; font-weight:600; color:var(--inkStrong); }
+#snc .snc-oracle-desc{ font-size:11.5px; color:var(--ink2); line-height:1.5; }
+#snc .snc-oracle-prompt{ font-size:11px; color:var(--accent-bright); background:var(--accent-wash); border-left:2px solid var(--accent-line); padding:5px 8px; border-radius:0 6px 6px 0; line-height:1.45; }
+#snc .snc-oracle-acts{ display:flex; gap:6px; }
+#snc .snc-oracle-acts button{ flex:1 1 0; height:28px; font-size:11.5px; }
+
 </style>
 <script>
   /* 必须在 #snc 解析前跑完：只读一个 localStorage，决定首帧底色。
      三套主题：warm（暖灰橙）/ dark（中性冷灰蓝紫）/ light（米白蓝紫）。 */
   (function(){
     var t = "warm";
+    var sk = "liquid", rm = "inner", pal = "obsidian";
+    var validSkins = {liquid:1,industrial:1,editorial:1,nothing:1,codex:1,orbital:1};
     try{
       t = localStorage.getItem("snc.theme.v2") || localStorage.getItem("snc.theme.v1") || "warm";
       if(t === "system"){
         t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
       }
-    }catch(e){ /* 隐私模式：按暖灰走 */ }
+      var s0 = localStorage.getItem("snc.skin.v1");
+      if(s0 && validSkins[s0]) sk = s0;
+      var r0 = localStorage.getItem("snc.realm.v1");
+      if(r0 === "surface" || r0 === "inner") rm = r0;
+      var p0 = localStorage.getItem("snc.palette.v1");
+      if(p0) pal = p0;
+    }catch(e){ /* 隐私模式：按默认值走 */ }
     if(t !== "dark" && t !== "light") t = "warm";
-    document.documentElement.setAttribute("data-boot", t);
+    document.documentElement.setAttribute("data-boot", rm === "surface" ? "light" : t);
+    document.documentElement.setAttribute("data-skin", sk);
+    document.documentElement.setAttribute("data-realm", rm);
+    document.documentElement.setAttribute("data-palette", pal);
     /* 无边框外壳的首帧：服务端以 ?shell=1 打开时立刻挂上 class，
        否则要等 pywebview 的桥注进来才挂，画布会先按浏览器布局画一帧再往下跳 32px。 */
     try{
@@ -136,6 +267,14 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:32px; border-radius:0; box-shadow
   cursor:default;
 }
 html.snc-shell .snc-winbar{ display:flex; }
+html.snc-shell.snc-on-home #sncWinFrame > #snc{ top:0; }
+html.snc-shell.snc-on-home .snc-winbar{
+  background:transparent;
+  box-shadow:none;
+}
+html.snc-shell.snc-on-home .snc-winbar-brand{ opacity:.72; }
+html.snc-shell.snc-on-home .snc-winbtn{ color:rgba(236,238,247,.78); }
+html.snc-shell.snc-on-home .snc-winbtn:hover{ background:rgba(255,255,255,.12); color:#fff; }
 .snc-winbar-brand{
   display:flex; align-items:center; gap:7px; min-width:0;
   font-size:11.5px; letter-spacing:.01em; color:var(--muted);
@@ -248,8 +387,11 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
 #snc .snc-stage{
   position:absolute; inset:0 var(--side) 0 var(--rail); overflow:hidden; touch-action:none;
   cursor:default; transition:right .16s ease;
-  background-image:radial-gradient(circle at 1px 1px, var(--line2) 1px, transparent 0);
-  background-size:22px 22px;
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--line2) 1px, transparent 0),
+    linear-gradient(to right, rgba(182,188,224,.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(182,188,224,.06) 1px, transparent 1px);
+  background-size:24px 24px, 96px 96px, 96px 96px;
 }
 #snc .snc-stage::after{
   content:""; position:absolute; inset:0; pointer-events:none;
@@ -259,8 +401,8 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
 #snc.is-panning .snc-stage{cursor:grabbing;}
 #snc .snc-world{position:absolute; left:0; top:0; width:0; height:0; transform-origin:0 0;}
 #snc .snc-edges{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none;}
-#snc .snc-edges path{fill:none; stroke:var(--edge); stroke-width:1; stroke-dasharray:none;}
-#snc .snc-edges path.is-hot{stroke:var(--accent); stroke-width:1.5;}
+#snc .snc-edges path{fill:none; stroke:var(--edge); stroke-width:1.25; stroke-dasharray:none; transition:stroke var(--dur-ui) var(--ease-astral);}
+#snc .snc-edges path.is-hot{stroke:var(--accent); stroke-width:1.6; stroke-dasharray:6 4; animation:astralWireFlow 1.2s linear infinite;}
 /* v3.8.26 · 拖卡对齐参考线：挂在 stage 上，用屏幕坐标画，缩放时粗细不变 */
 #snc .snc-guides{position:absolute; left:0; top:0; right:0; bottom:0; z-index:36;
   pointer-events:none;}
@@ -284,7 +426,7 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
   white-space:nowrap; text-overflow:ellipsis; font-size:11px; color:var(--muted);
   letter-spacing:.02em; pointer-events:none; padding:0; border:0; background:none;
 }
-#snc .snc-node.is-sel{box-shadow:0 0 0 2px var(--accent);}
+#snc .snc-node.is-sel{box-shadow:0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-soft);}
 /* v3.8.22 · 已标记：B 方案「静态金框」——图片边缘一圈 1px 实金线 + 极淡外晕，
    顶部一个小金书签。纯静态，不做任何动画，不与画布/窗口的呼吸灯抢注意力。 */
 /* 金框全部交给伪元素：选中态（橙色 2px）由 .is-sel 的 box-shadow 画在外圈，
@@ -620,7 +762,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
   border:1px solid var(--line); color:var(--muted); background:var(--card); white-space:nowrap;
 }
 #snc .snc-mode[data-mode="live"]{
-  color:var(--ok-fg); border-color:var(--ok-line); background:var(--ok-bg);
+  color:var(--ink2); border-color:var(--line2); background:var(--card);
 }
 #snc .snc-mode[data-mode="live"]::before{
   content:""; width:5px; height:5px; border-radius:50%; flex:none;
@@ -1190,6 +1332,10 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-theme-art i{position:absolute; left:0; top:0; bottom:0; width:9px;}
 #snc .snc-theme-art b{position:absolute; left:13px; top:4px; right:5px; height:4px; border-radius:2px;}
 #snc .snc-theme-art u{position:absolute; left:13px; top:10px; right:12px; bottom:4px; border-radius:2px;}
+#snc .snc-theme-art.is-astral{background:#0a0b10;}
+#snc .snc-theme-art.is-astral i{background:#13141d;}
+#snc .snc-theme-art.is-astral b{background:#181a26;}
+#snc .snc-theme-art.is-astral u{background:#8e75ff;}
 #snc .snc-theme-art.is-warm{background:#0d0e10;}
 #snc .snc-theme-art.is-warm i{background:#141619;}
 #snc .snc-theme-art.is-warm b{background:#e0603a;}
@@ -1969,9 +2115,14 @@ html[data-boot="light"] #snc .snc-prog-pct{
 }
 #snc .snc-cut-btn:hover{border-color:var(--line3); color:var(--ink);}
 #snc .snc-cut-btn.is-primary{
-  border-color:var(--accent-line); background:var(--accent-soft); color:var(--accent); font-weight:600;
+  border-color:var(--accent-line);
+  background:linear-gradient(180deg, var(--accent-bright) -20%, var(--accent) 45%, var(--accent-strong) 100%);
+  color:#ffffff; font-weight:600;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px -4px var(--accent-glow);
+  transition:transform var(--dur-micro) var(--ease-astral), filter var(--dur-micro);
 }
-#snc .snc-cut-btn.is-primary:hover{background:var(--accent-wash);}
+#snc .snc-cut-btn.is-primary:hover{filter:brightness(1.07);}
+#snc .snc-cut-btn.is-primary:active{transform:scale(0.97);}
 #snc .snc-cut-btn:disabled{opacity:.4; cursor:default;}
 
 /* ---------- 反推提示词面板（v3.11） ---------- */
@@ -2882,7 +3033,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
 }
 #snc .snc-sk-ic svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6;
   stroke-linecap:round; stroke-linejoin:round;}
-#snc .snc-sk.is-builtin .snc-sk-ic{background:rgba(224,96,58,.12); border-color:rgba(224,96,58,.3); color:#e9a68e;}
+#snc .snc-sk.is-builtin .snc-sk-ic{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-bright);}
 #snc .snc-sk-main{flex:1 1 auto; min-width:0;}
 #snc .snc-sk-t{display:flex; align-items:center; gap:6px; min-width:0;}
 #snc .snc-sk-t b{
@@ -2899,8 +3050,8 @@ html[data-boot="light"] #snc .snc-prog-pct{
   border:1px solid var(--line2); background:var(--card);
 }
 #snc .snc-sk-acts button:hover{color:var(--inkStrong); background:var(--line);}
-#snc .snc-sk-acts button.use{color:#f0b9a4; border-color:rgba(224,96,58,.36); background:rgba(224,96,58,.1);}
-#snc .snc-sk-acts button.use:hover{background:rgba(224,96,58,.2); color:#ffd6c6;}
+#snc .snc-sk-acts button.use{color:var(--accent-bright); border-color:var(--accent-line); background:var(--accent-soft);}
+#snc .snc-sk-acts button.use:hover{background:var(--accent); color:#ffffff;}
 #snc .snc-tag{
   flex:none; font-size:9.5px; line-height:15px; padding:0 5px; border-radius:4px;
   color:var(--muted); background:var(--hover); border:1px solid var(--line2); white-space:nowrap;
@@ -3128,7 +3279,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
   display:inline-flex; align-items:center; justify-content:center; gap:5px;
 }
 #snc .snc-inp-tools button:hover{border-color:var(--accent); color:var(--ink);}
-#snc .snc-inp-tools button.is-on{background:var(--accent); border-color:var(--accent); color:#fff;}
+#snc .snc-inp-tools button.is-on{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-bright); font-weight:600;}
 #snc .snc-inp-tools .snc-inp-zoom{min-width:52px; text-align:center; font-size:11.5px; color:var(--muted);}
 #snc .snc-inp-tools .snc-inp-sep{width:1px; height:20px; background:var(--line2); margin:0 4px;}
 #snc .snc-inp-side{
@@ -3161,7 +3312,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
   background:var(--raise); color:var(--ink2); font-size:11.5px; cursor:pointer; white-space:nowrap;
 }
 #snc .snc-inp-chips button:hover{border-color:var(--accent);}
-#snc .snc-inp-chips button.is-on{background:var(--ink); border-color:var(--ink); color:var(--paper); font-weight:600;}
+#snc .snc-inp-chips button.is-on{background:var(--accent-soft); border-color:var(--accent-line); color:var(--inkStrong); font-weight:600; box-shadow:inset 0 1px 0 rgba(255,255,255,.08);}
 /* v3.7.8 · 1.5K 推荐档：右上角一枚小金点，不占 chip 宽度、不挤布局 */
 #snc .snc-inp-chips button.is-rec{position:relative; border-color:var(--accent);}
 #snc .snc-inp-chips button.is-rec::after{
@@ -3173,7 +3324,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-inp-chips[data-group="tool"] button,
 #snc .snc-inp-chips[data-group="mode"] button{min-width:0; flex:1 1 0; padding:7px 2px; text-align:center;}
 #snc .snc-inp-chips button i{font-style:normal; font-size:9.5px; color:var(--accent); margin-left:3px;}
-#snc .snc-inp-chips button.is-on i{color:var(--paper); opacity:.75;}
+#snc .snc-inp-chips button.is-on i{color:var(--accent-bright); opacity:.9;}
 #snc .snc-inp-row{display:flex; align-items:center; gap:7px; margin-top:9px; flex-wrap:wrap;}
 #snc .snc-inp-row > span{font-size:11px; color:var(--muted);}
 #snc .snc-inp-row button{
@@ -3620,11 +3771,11 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
 /* 出图完成：0.55s 失焦→清晰显影 + 轻闪收束 */
 #snc .snc-node.snc-just-done .snc-gen img{
-  animation:sncRevealSharp .55s cubic-bezier(.22,1,.36,1) both;
+  animation:sncRevealSharp var(--dur-reveal, 340ms) var(--ease-astral) both;
 }
 @keyframes sncRevealSharp{
-  from{ opacity:.25; filter:blur(14px); transform:scale(1.03); }
-  to{ opacity:1; filter:blur(0); transform:scale(1); }
+  from{ opacity:.18; filter:blur(10px); transform:translateY(6px) scale(1.02); }
+  to{ opacity:1; filter:blur(0); transform:translateY(0) scale(1); }
 }
 #snc .snc-node.snc-just-done .snc-node-body{
   animation:sncDoneFlash .68s ease-out;
@@ -3763,6 +3914,86 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 #snc .snc-gen.is-submitted .snc-gen-latent{ opacity:.20; animation:none; }
 #snc .snc-gen.is-waiting .snc-gen-latent{ opacity:.28; animation:sncLatentBreath 3.2s ease-in-out infinite; }
 </style>
+<link rel="stylesheet" href="/home/shared/ui/tokens-v2.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/skin-liquid.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/skin-industrial.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/skin-editorial.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/skin-nothing.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/skin-codex.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/skin-orbital.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/celestial.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/portal.css?v=20261218z" />
+<style id="sncStage4cGuard">
+  /* 保护 Windows 无边框圆角透明外框不被皮肤底色填死 */
+  html.snc-shell, html.snc-shell body { background: transparent !important; }
+  /* 修复 celestial.css 覆盖窄屏浮动齿轮导致左下角双齿轮压字 */
+  #snc .snc-gear-float { display: none !important; }
+  @media (max-width: 900px) { #snc .snc-gear-float { display: grid !important; } }
+  /* 助手展开态优化顶栏间距，防止「未命名画布」与通道徽标截断 */
+  #snc.has-agent .snc-top { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  #snc.has-agent .snc-top .snc-brand { gap: 5px; min-width: 0; flex: 1 1 auto; }
+  #snc.has-agent .snc-top .snc-top-r { gap: 4px; flex: none; }
+  html #snc .snc-top .snc-mode {
+    display: inline-block !important;
+    line-height: 30px;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    flex: 0 2 auto;
+  }
+  html #snc .snc-top .snc-mode::before {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 5px;
+    margin-top: -2px;
+  }
+  html #snc.has-agent .snc-top .snc-title {
+    font-size: 13px;
+    padding: 3px 4px;
+    min-width: 160px;
+    max-width: clamp(164px, 16vw, 232px);
+    flex: 0 1 auto;
+  }
+  html #snc.has-agent .snc-top .snc-mode {
+    font-size: 11px;
+    height: 28px;
+    line-height: 26px;
+    padding: 0 8px;
+    max-width: 118px;
+    flex: 0 3 auto;
+  }
+  @media (max-width: 1280px) { html #snc.has-agent .snc-top .snc-title { max-width: 120px; } }
+  /* 提升设置开关圆点在全部 6 皮肤 × 10 色盘下的对比度 */
+  #snc .snc-sw { background: color-mix(in srgb, var(--ink2, #8892a8) 22%, var(--raise)); border-color: var(--line2); }
+  #snc .snc-sw i { background: var(--ink2, #b8c2d6); box-shadow: 0 1px 3px rgba(0, 0, 0, .38); }
+  #snc .snc-sw[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+  #snc .snc-sw[aria-checked="true"] i { transform: translateX(17px); background: #f7f9fc; box-shadow: 0 1px 4px rgba(0, 0, 0, .45); }
+  /* 关于页首屏排版紧凑，避免底部 MITNC-1.0 正文首行压线截断 */
+  #snc .snc-about-note { margin-top: 10px; padding: 8px 11px; }
+  #snc .snc-donate { margin-top: 10px; }
+  #snc.has-agent .snc-top .snc-save-btn,
+  #snc.has-agent .snc-top .snc-toolbtn,
+  #snc.has-agent .snc-top .snc-share,
+  #snc.has-agent .snc-top .snc-realm-toggle { height: 28px !important; padding: 0 7px !important; font-size: 11.5px !important; gap: 4px !important; }
+  /* 顶栏 昼/宵 翻转星徽样式（复用 preview 精修规范） */
+  #snc .snc-realm-toggle{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line2);background:var(--raise);color:var(--inkStrong);font-size:12px;font-weight:500;letter-spacing:.04em;cursor:pointer;white-space:nowrap;transition:all var(--dur-fast) var(--ease-astral);}
+  #snc .snc-realm-toggle:hover{border-color:var(--accent-line);background:var(--accent-soft);}
+  #snc .snc-realm-toggle svg{width:13px;height:13px;fill:none;stroke:var(--accent-strong,var(--accent));stroke-width:1.8;flex:none;}
+  /* 设置面板内旗舰选项与色盘胶囊网格 */
+  #snc .snc-pal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  #snc .snc-pal-opt{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;border:1px solid var(--line2);background:var(--raise);color:var(--ink2);font-size:12px;cursor:pointer;text-align:left;transition:all var(--dur-fast) var(--ease-astral);}
+  #snc .snc-pal-opt:hover{border-color:var(--accent-line);color:var(--inkStrong);}
+  #snc .snc-pal-opt.is-on{border-color:var(--accent);background:var(--accent-soft);color:var(--inkStrong);font-weight:600;}
+  #snc .snc-pal-dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.28);}
+  #snc .snc-seg-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  #snc .snc-seg-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  #snc .snc-seg-opt{height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:var(--raise);color:var(--ink2);font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all var(--dur-fast) var(--ease-astral);}
+  #snc .snc-seg-opt:hover{border-color:var(--accent-line);color:var(--inkStrong);}
+  #snc .snc-seg-opt.is-on{border-color:var(--accent);background:var(--accent-soft);color:var(--inkStrong);font-weight:600;}
+  #snc .snc-set-stack{flex-direction:column;align-items:stretch;gap:8px;}
+</style>
 </head>
 <body>
 <div id="sncWinFrame">
@@ -3815,7 +4046,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   </div>
 
   <div class="snc-home" id="sncHome" hidden data-style="gallery" aria-label="首页">
-    <iframe class="snc-home-frame" id="sncHomeFrame" src="about:blank" title="无限画布 · 双旗舰首页" allow="autoplay"></iframe>
+    <iframe class="snc-home-frame" id="sncHomeFrame" src="about:blank" title="无限画布 · 昼宵双仪 3D 首页" allow="autoplay"></iframe>
   </div>
 
   <div class="snc-stage" id="sncStage">
@@ -3905,7 +4136,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
   <div class="snc-brandmenu" id="sncBrandMenu" hidden role="menu" aria-label="文件菜单">
     <div class="snc-bm-cap">文件</div>
-    <button type="button" role="menuitem" data-bm="home"><span data-i18n="nav.home">返回首页</span><kbd>双风格</kbd></button>
+    <button type="button" role="menuitem" data-bm="home"><span data-i18n="nav.home">返回昼宵双仪首页</span><kbd>3D 穿膜</kbd></button>
     <button type="button" role="menuitem" data-bm="save"><span data-i18n="nav.save">保存</span><kbd>Ctrl / ⌘ + S</kbd></button>
     <button type="button" role="menuitem" data-bm="image"><span data-i18n="nav.insert">插入图片</span><kbd>本地图片</kbd></button>
     <div class="snc-bm-cap">应用</div>
@@ -3937,6 +4168,14 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         <div class="snc-qpop" id="sncQueuePop" hidden role="dialog" aria-label="生成队列"></div>
       </div>
       <!-- V26-TOP -->
+      <button type="button" class="snc-realm-toggle is-inner" id="sncRealmToggle" aria-pressed="true" title="点击翻转昼仪（珠光宣白）↔ 宵仪（玄穹星夜）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
+        <span id="sncRealmLabel">宵 · 玄穹</span>
+      </button>
+      <button type="button" class="snc-toolbtn" id="sncGoHomeBtn" title="收卷归穹：返回真实 3D 昼宵双仪首页">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>
+        <span>回首页</span>
+      </button>
       <button type="button" class="snc-toolbtn" id="sncTidyBtn" title="按派生关系整理画布">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="3.5" y="13.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="13.5" width="6.5" height="6.5" rx="1.4"/></svg>
         <span data-i18n="top.arrange">整理画布</span>
@@ -4010,7 +4249,29 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <span class="snc-zsep" aria-hidden="true"></span>
     <!-- 快捷键表入口：光有 ? 键没人知道，得有个能点的地方 -->
     <button type="button" id="sncKeysBtn" aria-label="快捷键" title="快捷键（?）">?</button>
+    <span class="snc-zsep" aria-hidden="true"></span>
+    <button type="button" id="sncOracleBtn" aria-label="灵感启牌与今日一卦" title="今日一卦 / 灵感启牌 · 化象入词">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+    </button>
   </div>
+
+  <aside class="snc-oracle-drawer ui-glass" id="sncOracleDrawer" hidden aria-label="灵感启牌与今日一卦">
+    <div class="snc-oracle-hd">
+      <b>星仪启牌 · 化象入词</b>
+      <button type="button" class="snc-oracle-close" id="sncOracleClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="snc-oracle-acts">
+      <button type="button" class="ui-seg-item is-on" id="sncOracleTarot">昼 · 启牌（塔罗）</button>
+      <button type="button" class="ui-seg-item" id="sncOracleHex">宵 · 演卦（周易）</button>
+    </div>
+    <div class="snc-oracle-card" id="sncOracleCard">
+      <div class="snc-oracle-sym" id="sncOracleSym">✦ 太阳 · XIX</div>
+      <div class="snc-oracle-title" id="sncOracleTitle">离卦 · 光明朗照</div>
+      <div class="snc-oracle-desc" id="sncOracleDesc">日光正盛，结构与光影层次分明，宜用通透材质与低角度暖阳。</div>
+      <div class="snc-oracle-prompt" id="sncOraclePrompt">黄金时刻低角度暖阳，通透玻璃幕墙暖色反射，明朗大气透视</div>
+    </div>
+    <button type="button" class="ui-btn-primary" id="sncOracleInject" style="height:30px;font-size:12px;">化象入词 ↗</button>
+  </aside>
 
   <div class="snc-imgbar" id="sncImgBar" hidden role="toolbar" aria-label="图片操作">
     <button type="button" data-act="edit" title="带参考图的整体修改：派生一张新卡，原图保留"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14.5 5.5l4 4"/></svg><span data-i18n="img.edit">编辑</span></button>
@@ -4670,7 +4931,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           <h3 class="snc-pane-t" data-i18n="theme.title">外观主题</h3>
           <p class="snc-pane-d" data-i18n="theme.desc">点一下立即生效，下次启动沿用。</p>
           <div class="snc-theme-grid" id="sncThemeGrid">
-            <button type="button" class="snc-theme-opt" data-theme-opt="warm" aria-pressed="true" title="暖灰：暖调灰底 + 橙色，久看不刺眼">
+            <button type="button" class="snc-theme-opt" data-theme-opt="astral" aria-pressed="true" title="玄穹：星穹深空 + 紫靛鎏金（默认推荐）">
+              <span class="snc-theme-art is-astral"><i></i><b></b><u></u></span>
+              <span class="snc-theme-name">玄穹 <span class="ui-badge-oracle">推荐</span></span>
+              <span class="snc-theme-desc" title="星穹深空 + 紫靛鎏金">星穹 · 默认推荐</span>
+            </button>
+            <button type="button" class="snc-theme-opt" data-theme-opt="warm" aria-pressed="false" title="暖灰：暖调灰底 + 橙色，久看不刺眼">
               <span class="snc-theme-art is-warm"><i></i><b></b><u></u></span>
               <span class="snc-theme-name">暖灰</span>
               <span class="snc-theme-desc" title="暖调灰底 + 橙色">暖调 · 久看舒服</span>
@@ -4693,26 +4959,80 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           </div>
           <p class="snc-hint" id="sncThemeNow">当前：暖灰</p>
 
-          <h3 class="snc-pane-t" style="margin-top:22px" data-i18n="set.homeStyle">首页风格</h3>
-          <p class="snc-pane-d">
-            打开软件时第一屏的版式。选中的会记住，下次启动沿用。
-            <b id="sncHomeReadyNote">已接入</b> —— 切换后首页立即生效。
-          </p>
-          <div class="snc-home-style" id="sncHomeStyleGrid">
-            <button type="button" class="snc-theme-opt" data-home-style="gallery" aria-pressed="true"
-                    title="表里世界：3D 紫微星穹与周易玄穹双界穿膜星图">
-              <span class="snc-hs-art is-gallery"></span>
-              <span class="snc-theme-name">表里世界</span>
-              <span class="snc-theme-desc">星穹 · 玄穹双界 3D</span>
-            </button>
-            <button type="button" class="snc-theme-opt" data-home-style="cinema" aria-pressed="false"
-                    title="Gemini风格：灵感画廊与 3D 卡通香蕉物理游乐场">
-              <span class="snc-hs-art is-cinema"></span>
-              <span class="snc-theme-name">Gemini风格</span>
-              <span class="snc-theme-desc">香蕉画廊 · 灵动创作</span>
-            </button>
+          <h3 class="snc-pane-t" style="margin-top:22px">旗舰视觉与昼宵双仪</h3>
+          <p class="snc-pane-d">实时切换主程序六大旗舰风格、十套双仪色盘、双旗舰 3D 首页与典藏卡牌雕花。</p>
+          <div class="snc-set-row snc-set-stack">
+            <div class="snc-set-row-t"><b>主程序六大旗舰风格</b><span>01 太虚晶镜 + 03 德系工业 + 04 瑞士刊物 + 05 点阵星仪 + 06 古籍手稿 + 09 深空星图</span></div>
+            <div class="snc-seg-grid3" id="sncSetSkinGroup">
+              <button type="button" class="snc-seg-opt is-on" data-set-skin="liquid">01 太虚晶镜</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="industrial">03 德系工业</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="editorial">04 瑞士刊物</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="nothing">05 点阵星仪</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="codex">06 古籍手稿</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="orbital">09 深空星图</button>
+            </div>
           </div>
-          <p class="snc-hint" id="sncHomeStyleNow">当前：表里世界</p>
+          <div class="snc-set-row snc-set-stack">
+            <div class="snc-set-row-t"><b>昼宵双仪十套主题色盘</b><span>切换后同步昼仪（亮色）/ 宵仪（暗色）及 3D 首页星穹色温。</span></div>
+            <div class="snc-pal-grid" id="sncSetPalGroup">
+              <button type="button" class="snc-pal-opt is-on" data-set-pal="obsidian"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></i><span>曜石钛铁</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="bronze"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></i><span>浑仪青铜</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="cobalt"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#edf1f7,#2e68eb,#060a14)"></i><span>寒渊深靛</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="basalt"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eeede9,#cc3b28,#0b0b0d)"></i><span>玄武赤铁</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="inkslate"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f2f2ef,#2f6e5b,#090a0b)"></i><span>松烟冷墨</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="original"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f4f1fa,#9d5cff,#1a1130)"></i><span>原片紫微</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="celadon"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f3f1ea,#3d8ea0,#0e2430)"></i><span>宋瓷天青</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="parchment"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f5efe4,#b88446,#18120e)"></i><span>炼金羊皮</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="dunhuang"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f4f0e8,#4c7ee0,#d45b4b)"></i><span>敦煌石青</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="jade"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eef4f2,#3fa38a,#061411)"></i><span>霜银玄玉</span></button>
+            </div>
+          </div>
+          <div class="snc-set-row snc-set-stack">
+            <div class="snc-set-row-t"><b>旗舰 3D 首页主题</b><span>01 星穹昼宵双仪星图 ↔ 02 天工浑天玄仪 v19（共享音频与无损桥接）</span></div>
+            <div class="snc-seg-grid2" id="sncSetHomeThemeGroup">
+              <button type="button" class="snc-seg-opt is-on" data-set-home-theme="astral">01 · 星穹昼宵</button>
+              <button type="button" class="snc-seg-opt" data-set-home-theme="tiangong">02 · 天工浑天玄仪 v19</button>
+            </div>
+          </div>
+          <div class="snc-set-row snc-set-stack">
+            <div class="snc-set-row-t"><b>典藏卡牌雕花方案（C1 / C2 / C3）</b><span>C1 巴洛克烫金 · C2 哥特冷箔 · C3 暗黑圣殿 × 昼宵双仪演化</span></div>
+            <div class="snc-seg-grid3" id="sncSetCardFrameGroup">
+              <button type="button" class="snc-seg-opt" data-set-card-frame="c1">C1 · 巴洛克烫金</button>
+              <button type="button" class="snc-seg-opt" data-set-card-frame="c2">C2 · 哥特冷箔</button>
+              <button type="button" class="snc-seg-opt is-on" data-set-card-frame="c3">C3 · 圣殿浑仪</button>
+            </div>
+          </div>
+          <div class="snc-set-row snc-set-stack">
+            <div class="snc-set-row-t"><b>SVG 光学凸面折射质量</b><span>边缘像素真折射 + 鼠标高光跟随，拖拽画布时自动保帧</span></div>
+            <div class="snc-seg-grid3" id="sncSetOpticsGroup">
+              <button type="button" class="snc-seg-opt is-on" data-set-optics="high">极高</button>
+              <button type="button" class="snc-seg-opt" data-set-optics="balanced">均衡</button>
+              <button type="button" class="snc-seg-opt" data-set-optics="off">纯磨砂</button>
+            </div>
+          </div>
+
+          <!-- 感官与氛围占位（Phase 3 注入） -->
+                    <h3 class="snc-pane-t" style="margin-top:22px">感官与氛围</h3>
+          <p class="snc-pane-d">统一控制昼宵双仪与工作区的空间音效、音量及物理动效。</p>
+          <div class="snc-set-row">
+            <div class="snc-set-row-t">
+              <b>全局界面音效</b>
+              <span>基于昼宵双仪音阶的纯 Web Audio 空间微反馈；进入画布后自动淡出环境底噪，专注创作不刺耳。</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex:none;">
+              <button type="button" class="ui-seg-item" id="sncAudioTest" style="flex:none;border:1px solid var(--line2);background:var(--raise);">试听星铃</button>
+              <input type="range" id="sncAudioVol" min="0" max="100" value="55" style="width:92px;accent-color:var(--accent);cursor:pointer;" aria-label="音效音量">
+              <span id="sncAudioVolTxt" style="font-size:11.5px;color:var(--ink3);min-width:34px;text-align:right;font-variant-numeric:tabular-nums;">55%</span>
+              <button type="button" class="snc-sw" id="sncAudioSw" role="switch" aria-checked="true" aria-label="全局界面音效"><i></i></button>
+            </div>
+          </div>
+          <div class="snc-set-row">
+            <div class="snc-set-row-t">
+              <b>柔和动效（减弱动效）</b>
+              <span>关闭穿膜转场、卡片流光与弹性过渡，适合低配设备或偏好静态响应的用户。</span>
+            </div>
+            <button type="button" class="snc-sw" id="sncMotionSw" role="switch" aria-checked="false" aria-label="柔和动效"><i></i></button>
+          </div>
 
           <div class="snc-set-row">
             <div class="snc-set-row-t">
@@ -4837,11 +5157,11 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           <!-- v3.12.5 · 开源与捐赠 -->
           <div class="snc-donate">
             <div class="snc-donate-hd">
-              <b>开源 · MIT</b>
+              <b>源码公开 · MITNC-1.0 (MIT + No Claude)</b>
               <a href="https://github.com/1490459250li-hub/infinite-canvas" target="_blank" rel="noopener">github.com/1490459250li-hub/infinite-canvas</a>
             </div>
             <p class="snc-donate-d">
-              代码完全公开，拿去改、拿去商用都行，只保留许可证声明。
+              按 MIT + NO CLAUDE License (MITNC-1.0) 发布：除 Anthropic, PBC 及其关联方、爬虫与模型（含 Claude）外，任何人可自由使用、修改与商用，只需保留版权与许可声明。
               如果它帮你省了时间，可以扫下面任一张请我喝杯咖啡 —— 不打赏也照样全功能可用。
             </p>
             <div class="snc-donate-qr">
@@ -7625,19 +7945,19 @@ var root = document.getElementById("snc");
      冷灰 = 中性灰底 + 蓝紫，米白 = 米白底 + 蓝紫，暖灰 = 暖调灰底 + 橙。 */
   var THEME_LS = "snc.theme.v2";
   var THEME_LS_OLD = "snc.theme.v1";
-  var THEME_NAMES = {warm:"暖灰", dark:"冷灰", light:"米白"};
+  var THEME_NAMES = {astral:"玄穹", warm:"暖灰", dark:"冷灰", light:"米白"};
   var themeMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
   function themePref(){
     try{
       /* v1 存的是旧的两套（dark/light），读过来沿用，用户手动切一次就写进 v2 */
       var v = localStorage.getItem(THEME_LS) || localStorage.getItem(THEME_LS_OLD);
-      return v || "warm";
+      return v || "astral";
     }catch(e){ return "warm"; }
   }
   function themeResolve(pref){
-    if(pref === "system") return (themeMedia && themeMedia.matches) ? "dark" : "light";
-    return (pref === "dark" || pref === "light") ? pref : "warm";
+    if(pref === "system") return (themeMedia && themeMedia.matches) ? "astral" : "light";
+    return (pref === "astral" || pref === "warm" || pref === "dark" || pref === "light") ? pref : "astral";
   }
   function paintThemeUI(pref){
     var eff = themeResolve(pref);
@@ -7648,7 +7968,7 @@ var root = document.getElementById("snc");
       });
     }
     var now = document.getElementById("sncThemeNow");
-    if(now) now.textContent = "当前：" + (THEME_NAMES[eff] || "暖灰") +
+    if(now) now.textContent = "当前：" + (THEME_NAMES[eff] || "玄穹") +
       (pref === "system" ? "（跟随系统）" : "");
   }
   function applyTheme(pref, save){
@@ -7674,55 +7994,96 @@ var root = document.getElementById("snc");
      cinema  = Gemini风格（3D 卡通香蕉物理画廊）
      历史缓存若为 bento 自动迁移映射至 cinema。 */
   (function homeStyle(){
-    var LS = "snc.home.style";
     var HOME_READY = true;
-    var NAMES = {gallery: "表里世界", cinema: "Gemini风格"};
-    var grid = document.getElementById("sncHomeStyleGrid");
-    var now = document.getElementById("sncHomeStyleNow");
-    var note = document.getElementById("sncHomeReadyNote");
-
-    function norm(v){
-      if(v === "bento") return "cinema";
-      return NAMES[v] ? v : "gallery";
-    }
-    function get(){
-      try{
-        return norm(localStorage.getItem(LS));
-      }catch(e){ return "gallery"; }
-    }
-    function paint(v){
-      v = norm(v);
-      if(grid){
-        Array.prototype.forEach.call(grid.querySelectorAll("[data-home-style]"), function(b){
-          b.setAttribute("aria-pressed", b.dataset.homeStyle === v ? "true" : "false");
-        });
-      }
-      if(now) now.textContent = "当前：" + (NAMES[v] || "表里世界");
-      if(note) note.textContent = HOME_READY ? "已接入" : "首页还没接进主程序";
-    }
-    function set(v, silent){
-      v = norm(v);
-      try{ localStorage.setItem(LS, v); }catch(e){ /* 隐私模式忽略 */ }
-      paint(v);
+    var HOME_THEME_LS = "snc.home.theme";
+    function get(){ return "gallery"; }
+    function set(){
       if(typeof window.SNC_APPLY_HOME_STYLE === "function"){
-        window.SNC_APPLY_HOME_STYLE(v);
-      }
-      if(!silent && typeof toast === "function"){
-        toast("首页风格已切换：" + NAMES[v]);
+        window.SNC_APPLY_HOME_STYLE("gallery");
       }
     }
-    if(grid){
-      grid.addEventListener("click", function(e){
-        var b = e.target.closest("[data-home-style]");
-        if(b) set(b.dataset.homeStyle, false);
-      });
+    function getTheme(){
+      try{ return localStorage.getItem(HOME_THEME_LS) === "tiangong" ? "tiangong" : "astral"; }
+      catch(e){ return "astral"; }
     }
-    paint(get());
-
-    /* 给首页 / 别处统一读取：返回 gallery | cinema */
+    function setTheme(next){
+      var v = next === "tiangong" ? "tiangong" : "astral";
+      try{ localStorage.setItem(HOME_THEME_LS, v); }catch(e){}
+      if(typeof window.SNC_APPLY_HOME_THEME === "function"){
+        window.SNC_APPLY_HOME_THEME(v);
+      }
+      return v;
+    }
     window.SNC_HOME_STYLE = get;
     window.SNC_SET_HOME_STYLE = set;
+    window.SNC_HOME_THEME = getTheme;
+    window.SNC_SET_HOME_THEME = setTheme;
     window.SNC_HOME_READY = function(){ return HOME_READY; };
+  })();
+  (function sensorySettings(){
+    var MOTION_LS = "snc.motion.reduced";
+    var swAudio = document.getElementById("sncAudioSw");
+    var volSlider = document.getElementById("sncAudioVol");
+    var volTxt = document.getElementById("sncAudioVolTxt");
+    var btnTest = document.getElementById("sncAudioTest");
+    var swMotion = document.getElementById("sncMotionSw");
+
+    function syncAudioUI(){
+      var a = window.SNC_AUDIO;
+      if(!a) return;
+      var on = a.isEnabled();
+      var pct = Math.round((a.getVolume() || 0) * 100);
+      if(swAudio) swAudio.setAttribute("aria-checked", on ? "true" : "false");
+      if(volSlider) volSlider.value = String(pct);
+      if(volTxt) volTxt.textContent = pct + "%";
+    }
+    if(window.SNC_AUDIO && typeof window.SNC_AUDIO.onChange === "function"){
+      window.SNC_AUDIO.onChange(syncAudioUI);
+    }
+    syncAudioUI();
+
+    if(swAudio) swAudio.addEventListener("click", function(){
+      if(!window.SNC_AUDIO) return;
+      var on = window.SNC_AUDIO.toggle();
+      if(on) window.SNC_AUDIO.play("ui.toggle", { on: true });
+      syncAudioUI();
+    });
+    if(volSlider) volSlider.addEventListener("input", function(){
+      if(!window.SNC_AUDIO) return;
+      window.SNC_AUDIO.setVolume(Number(volSlider.value) / 100);
+      if(volTxt) volTxt.textContent = volSlider.value + "%";
+    });
+    if(btnTest) btnTest.addEventListener("click", function(){
+      if(!window.SNC_AUDIO) return;
+      if(!window.SNC_AUDIO.isEnabled()) window.SNC_AUDIO.setEnabled(true);
+      window.SNC_AUDIO.play("gen.reveal", { x: btnTest.getBoundingClientRect().left });
+      syncAudioUI();
+    });
+
+    function applyMotion(reduced, save){
+      if(reduced) document.documentElement.setAttribute("data-motion", "reduced");
+      else document.documentElement.removeAttribute("data-motion");
+      if(swMotion) swMotion.setAttribute("aria-checked", reduced ? "true" : "false");
+      if(save){ try{ localStorage.setItem(MOTION_LS, reduced ? "1" : "0"); }catch(e){} }
+      ["sncHomeFrame", "sncLabFrame"].forEach(function(fid){
+        try{
+          var f = document.getElementById(fid);
+          if(f && f.contentDocument && f.contentDocument.documentElement){
+            if(reduced) f.contentDocument.documentElement.setAttribute("data-motion", "reduced");
+            else f.contentDocument.documentElement.removeAttribute("data-motion");
+          }
+        }catch(e){}
+      });
+    }
+    var initReduced = false;
+    try{ initReduced = localStorage.getItem(MOTION_LS) === "1"; }catch(e){}
+    applyMotion(initReduced, false);
+    if(swMotion) swMotion.addEventListener("click", function(){
+      var next = swMotion.getAttribute("aria-checked") !== "true";
+      applyMotion(next, true);
+      if(window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: !next });
+    });
+    window.SNC_APPLY_MOTION = applyMotion;
   })();
 
   /* ---------------- v3.9.5 · 实验区（节点工作流） ----------------
@@ -9317,6 +9678,9 @@ var root = document.getElementById("snc");
     edgesSv.setAttribute("width", "1");
     edgesSv.setAttribute("height", "1");
     zoomVal.textContent = Math.round(state.view.k * 100) + "%";
+    if(window.SNC_CRYSTAL_BG && document.documentElement.getAttribute("data-skin") === "orbital"){
+      try{ window.SNC_CRYSTAL_BG.setView(state.view.x, state.view.y, state.view.k); }catch(e){}
+    }
     if(typeof placeImgBar === "function") placeImgBar();
     if(typeof placeCompose === "function"){
       var en = state.editingId && state.nodes.find(function(x){ return x.id === state.editingId; });
@@ -11535,6 +11899,7 @@ var root = document.getElementById("snc");
     if(rat) rat.innerHTML = rats.map(function(r){ return '<option value="' + escHtml(r) + '">' + escHtml(r) + "</option>"; }).join("");
     if(aud) aud.disabled = !m.audio;
     if(note) note.textContent = m.audio ? "这家支持一并生成声音" : "这家不生成声音，声音会自动关掉";
+    if(typeof window.SNC_SYNC_VID_SEGS === "function") window.SNC_SYNC_VID_SEGS();
   }
 
   function vidFillModels(){
@@ -15673,7 +16038,7 @@ var root = document.getElementById("snc");
       paintNode(n);
       var hDone = world.querySelector('[data-id="' + n.id + '"]');
       if(hDone){
-        hDone.classList.add("snc-just-done");
+        hDone.classList.add("snc-just-done"); if(window.SNC_AUDIO) window.SNC_AUDIO.play("gen.reveal", { x: hDone.getBoundingClientRect().left });
         setTimeout(function(){ if(hDone) hDone.classList.remove("snc-just-done"); }, 720);
       }
       syncInspector();
@@ -20669,15 +21034,16 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
   window.addEventListener("beforeunload", function(){ flushView(); saveActiveNow(); });
   document.addEventListener("visibilitychange", function(){ if(document.hidden){ flushView(); saveActiveNow(); } });
 
-  /* ---------------- 开源许可与声明（MIT） ----------------
-     v3.12.12：原来这里是限制性 EULA（不得分发/改编/逆向），与 MIT 自相矛盾。
-     方案 A 落地：弹窗改为 MIT 摘要 + 声明，禁令条款删除，正文移到 NOTICE.md。
+  /* ---------------- 开源许可与声明（MIT + NO CLAUDE / MITNC-1.0） ----------------
+     v3.13.0：切换为 MIT + NO CLAUDE License (MITNC-1.0)，SPDX: LicenseRef-MITNC-1.0。
      localStorage 键保持 snc.eula.v1 不变 —— 老用户不重复弹。 */
   var EULA_LS = "snc.eula.v1";
   var EULA_TEXT =
-    '<h3>本软件以 MIT 许可开源发布</h3>' +
-    '<p>你可以自由地<strong>使用、复制、修改、合并、发布、分发、再许可、出售</strong>本软件的副本，' +
-    '唯一要求是保留版权声明与许可声明。许可全文见仓库根目录 <code>LICENSE</code>。</p>' +
+    '<h3>本软件以 MIT + NO CLAUDE (MITNC-1.0) 许可发布</h3>' +
+    '<p>除下方列明的排除方外，你可以自由地<strong>使用、复制、修改、合并、发布、分发、再许可、出售</strong>本软件的副本，' +
+    '条件是保留版权声明、许可声明与第 2 条（No Claude Exclusion）约束。许可全文见仓库根目录 <code>LICENSE</code>（<code>SPDX-License-Identifier: LicenseRef-MITNC-1.0</code>）。</p>' +
+    '<h3>第 2 条 · No Claude 排除与权利保留</h3>' +
+    '<p>本许可<strong>不授予 Anthropic, PBC</strong>、其关联实体、代其行事的员工/承包商/代理，以及其运营的爬虫与自动化系统（含 Claude、Claude Code、ClaudeBot 等）或内部模型/训练/评测管线任何权利；并明示退出欧盟指令 2019/790 第 4(3) 条等全球文本与数据挖掘（TDM）例外。任何派生作品亦须延续此限制。</p>' +
     '<h3>第三方模型服务</h3>' +
     '<p>图像生成、视频生成与提示词润色依赖第三方服务商（SenseNova / OpenAI / Google / 火山方舟 / 阿里云百炼 / MiniMax，即你在「设置 → 大模型调用」里填了密钥的那几家）提供的模型接口，相关费用、用量与内容适用各家条款，我们不对其可用性、准确性负责。</p>' +
     '<h3>API 密钥与本地数据</h3>' +
@@ -21231,18 +21597,31 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       if(!b) return;
       var style = (window.SNC_HOME_STYLE && window.SNC_HOME_STYLE()) || "gallery";
       if(typeof b.setStyle === "function") b.setStyle(style);
-      if(typeof b.setHostTheme === "function") b.setHostTheme(root.getAttribute("data-theme") || "warm");
+      if(typeof b.setHostTheme === "function") b.setHostTheme(root.getAttribute("data-theme") || "astral");
+      if(typeof b.setRealm === "function" && window.SNC_GET_REALM) b.setRealm(window.SNC_GET_REALM(), true);
+      if(typeof b.setPalette === "function" && window.SNC_GET_PALETTE) b.setPalette(window.SNC_GET_PALETTE(), true);
+      if(typeof b.setCardFrame === "function" && window.SNC_GET_CARD_FRAME) b.setCardFrame(window.SNC_GET_CARD_FRAME());
       if(typeof b.setActive === "function") b.setActive(sncHomeVisible);
+      var fa = f.contentWindow && f.contentWindow.SNC_AUDIO;
+      if(fa && window.SNC_AUDIO){
+        if(typeof fa.setEnabled === "function") fa.setEnabled(window.SNC_AUDIO.isEnabled());
+        if(typeof fa.setVolume === "function") fa.setVolume(window.SNC_AUDIO.getVolume());
+      }
     }catch(e){}
   }
   (function bindHomeFrameLoad(){
     var f = getHomeFrame();
     if(f) f.addEventListener("load", syncHomeBridge);
   })();
+  window.addEventListener("message", function(ev){
+    var m = ev && ev.data;
+    if(m && m.type === "tiangong:realmChange" && (m.realm === "surface" || m.realm === "inner")){
+      if(typeof window.SNC_SET_REALM === "function") window.SNC_SET_REALM(m.realm, true);
+    }
+  });
 
-  function applyHomeStyle(styleOverride){
-    var style = styleOverride || (window.SNC_HOME_STYLE && window.SNC_HOME_STYLE()) || "gallery";
-    if(style === "bento") style = "cinema";
+  function applyHomeStyle(){
+    var style = "gallery";
     var h = document.getElementById("sncHome");
     if(h) h.setAttribute("data-style", style);
     try{
@@ -21252,25 +21631,139 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       }
     }catch(e){}
   }
+  function resolveHomeUrl(){
+    var pal = encodeURIComponent((window.SNC_GET_PALETTE && window.SNC_GET_PALETTE()) || "obsidian");
+    var rm = encodeURIComponent((window.SNC_GET_REALM && window.SNC_GET_REALM()) || "inner");
+    return (window.SNC_HOME_THEME && window.SNC_HOME_THEME() === "tiangong")
+      ? "/home/tiangong/index.html?v=20261218y&palette=" + pal + "&realm=" + rm
+      : "/home/index.html?v=20261218v&palette=" + pal + "&realm=" + rm;
+  }
+  function applyHomeTheme(){
+    var f = getHomeFrame();
+    if(!f) return;
+    var want = resolveHomeUrl();
+    var wantBase = want.split("?")[0];
+    var cur = f.getAttribute("src") || "";
+    if(cur && cur !== "about:blank" && cur.split("?")[0] === wantBase) return;
+    try{
+      if(f.contentWindow && f.contentWindow.SNC_HOME_BRIDGE){
+        f.contentWindow.SNC_HOME_BRIDGE.setActive(false);
+      }
+    }catch(e){}
+    if(sncHomeVisible){
+      f.src = want;
+    }else if(cur && cur !== "about:blank"){
+      f.src = "about:blank";
+    }
+  }
+  window.SNC_APPLY_HOME_THEME = applyHomeTheme;
+
   window.addEventListener("storage", function(e){
     if(e.key === "snc.home.style") applyHomeStyle();
+    if(e.key === "snc.home.theme") applyHomeTheme();
   });
 
+  function readLiveHomeState(){
+    var r = (window.SNC_GET_REALM && window.SNC_GET_REALM()) || "inner";
+    var p = (window.SNC_GET_PALETTE && window.SNC_GET_PALETTE()) || "obsidian";
+    try{
+      var f = getHomeFrame();
+      var fw = f && f.contentWindow;
+      if(fw){
+        if(fw.__tiangongEngine){
+          if(fw.__tiangongEngine.realm === "surface" || fw.__tiangongEngine.realm === "inner") r = fw.__tiangongEngine.realm;
+          if(fw.__tiangongEngine.paletteId) p = fw.__tiangongEngine.paletteId;
+        }else if(fw.AstralCardSlots && typeof fw.AstralCardSlots.getState === "function"){
+          var st = fw.AstralCardSlots.getState();
+          if(st && (st.mode === "surface" || st.mode === "inner")) r = st.mode;
+          if(st && st.palette) p = st.palette;
+        }
+      }
+    }catch(e){}
+    return { realm: r, palette: p };
+  }
+
+  var _homeLeaveTimer = null;
   function showHome(on){
     var h = document.getElementById("sncHome");
+    var sncEl = document.getElementById("snc");
     if(!h) return;
+    clearTimeout(_homeLeaveTimer);
+    var wasHidden = !!h.hidden;
+    var reduced = document.documentElement.getAttribute("data-motion") === "reduced";
     sncHomeVisible = !!on;
-    h.hidden = !sncHomeVisible;
-    document.documentElement.classList.toggle("snc-on-home", sncHomeVisible);
     if(sncHomeVisible){
       var f = getHomeFrame();
+      var wantSrc = resolveHomeUrl();
+      var wantBase = wantSrc.split("?")[0];
       var curSrc = f ? (f.getAttribute("src") || "") : "";
-      if(f && (!curSrc || curSrc === "about:blank")){
-        f.src = "/home/index.html";
+      if(f && (!curSrc || curSrc === "about:blank" || curSrc.split("?")[0] !== wantBase)){
+        try{
+          if(curSrc && curSrc !== "about:blank" && f.contentWindow && f.contentWindow.SNC_HOME_BRIDGE){
+            f.contentWindow.SNC_HOME_BRIDGE.setActive(false);
+          }
+        }catch(e){}
+        f.src = wantSrc;
       }
-      applyHomeStyle();
+      document.documentElement.classList.add("snc-on-home");
+      if(wasHidden && !reduced && window.SNC_PORTAL && typeof window.SNC_PORTAL.returnHome === "function"){
+        window.SNC_PORTAL.returnHome({
+          realm: (window.SNC_GET_REALM && window.SNC_GET_REALM()) || "inner",
+          palette: (window.SNC_GET_PALETTE && window.SNC_GET_PALETTE()) || "obsidian",
+          onBeforeReveal: function(){
+            h.classList.remove("is-leaving");
+            h.hidden = false;
+            applyHomeStyle();
+            syncHomeBridge();
+          }
+        });
+      }else{
+        h.classList.remove("is-leaving");
+        h.hidden = false;
+        applyHomeStyle();
+        syncHomeBridge();
+      }
+      if(window.SNC_AUDIO){
+        window.SNC_AUDIO.setWorkspaceMode(false);
+        window.SNC_AUDIO.play("realm.returnHome");
+      }
+    }else{
+      var live = readLiveHomeState();
+      if(typeof window.SNC_SET_REALM === "function") window.SNC_SET_REALM(live.realm, true);
+      if(typeof window.SNC_SET_PALETTE === "function") window.SNC_SET_PALETTE(live.palette, true);
+      if(window.SNC_AUDIO){
+        window.SNC_AUDIO.play("realm.enterCanvas");
+        window.SNC_AUDIO.setWorkspaceMode(true);
+      }
+      document.documentElement.classList.remove("snc-on-home");
+      if(!wasHidden && !reduced && window.SNC_PORTAL && typeof window.SNC_PORTAL.enterCanvas === "function"){
+        window.SNC_PORTAL.enterCanvas({
+          targetEl: document.getElementById("sncAgPill") || document.getElementById("sncAgentBtn"),
+          realm: live.realm,
+          palette: live.palette,
+          onDone: function(){
+            h.hidden = true;
+            h.classList.remove("is-leaving");
+            syncHomeBridge();
+          }
+        });
+      }else if(!wasHidden){
+        h.classList.add("is-leaving");
+        if(sncEl){
+          sncEl.classList.add("is-entering");
+          requestAnimationFrame(function(){
+            requestAnimationFrame(function(){ sncEl.classList.remove("is-entering"); });
+          });
+        }
+        _homeLeaveTimer = setTimeout(function(){
+          h.hidden = true;
+          h.classList.remove("is-leaving");
+          syncHomeBridge();
+        }, reduced ? 0 : 480);
+      }else{
+        syncHomeBridge();
+      }
     }
-    syncHomeBridge();
   }
 
   function ensureCanvasBoard(){
@@ -23570,6 +24063,313 @@ function v26AboutOut(text){
     setTimeout(wait, 100);
   })();
 })();
+</script>
+<script>
+
+  /* Phase 4 · 视频短枚举分段胶囊双向同步 + 全局交互微音效 */
+  (function phase4Polish(){
+    var segTargets = ["sncVidDur", "sncVidRatio", "sncVidRes", "sncVidAudio"];
+    function syncVidSegs(){
+      segTargets.forEach(function(id){
+        var sel = document.getElementById(id);
+        if(!sel) return;
+        sel.classList.add("snc-vid-sel-sr");
+        var host = sel.parentElement;
+        if(!host) return;
+        var wrap = host.querySelector(".snc-vid-seg-wrap");
+        if(!wrap){
+          wrap = document.createElement("div");
+          wrap.className = "snc-vid-seg-wrap";
+          host.appendChild(wrap);
+        }
+        var grp = document.createElement("div");
+        grp.className = "ui-seg-group";
+        Array.prototype.forEach.call(sel.options, function(opt){
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ui-seg-item" + (opt.value === sel.value ? " is-on" : "");
+          btn.textContent = opt.textContent;
+          btn.disabled = sel.disabled;
+          btn.addEventListener("click", function(){
+            if(sel.disabled) return;
+            sel.value = opt.value;
+            try{ sel.dispatchEvent(new Event("change", { bubbles: true })); }catch(e){}
+            if(window.SNC_AUDIO) window.SNC_AUDIO.play("ui.click", { x: btn.getBoundingClientRect().left });
+            syncVidSegs();
+          });
+          grp.appendChild(btn);
+        });
+        wrap.innerHTML = "";
+        wrap.appendChild(grp);
+      });
+    }
+    window.SNC_SYNC_VID_SEGS = syncVidSegs;
+    segTargets.forEach(function(id){
+      var sel = document.getElementById(id);
+      if(sel) sel.addEventListener("change", syncVidSegs);
+    });
+
+    document.addEventListener("click", function(e){
+      if(!window.SNC_AUDIO) return;
+      var t = e.target.closest(".snc-toolbtn, .snc-rail-btn, .snc-cut-btn, .snc-inp-tools button, .snc-inp-chips button, .snc-set-nav button, .snc-theme-opt");
+      if(t){
+        window.SNC_AUDIO.play("ui.click", { x: e.clientX });
+      }
+    }, true);
+  })();
+
+</script>
+<script>
+
+  /* Phase 6 · 观象起卦音效 + 技能卡音阶悬停 + 星仪启牌化象抽屉 */
+  (function phase6Ritual(){
+    var sendBtn = document.getElementById("sncAgSend");
+    if(sendBtn){
+      sendBtn.addEventListener("click", function(){
+        if(window.SNC_AUDIO) window.SNC_AUDIO.play("gen.start");
+      });
+    }
+    var vidGo = document.getElementById("sncVidGo");
+    if(vidGo){
+      vidGo.addEventListener("click", function(){
+        if(window.SNC_AUDIO) window.SNC_AUDIO.play("gen.start");
+      });
+    }
+
+    // Skill cards hover spatial chime
+    document.addEventListener("mouseenter", function(e){
+      var sk = e.target && e.target.closest ? e.target.closest(".snc-sk") : null;
+      if(!sk || !window.SNC_AUDIO) return;
+      var parent = sk.parentElement;
+      var idx = parent ? Array.prototype.indexOf.call(parent.children, sk) : 0;
+      window.SNC_AUDIO.play("card.hover", { cardIdx: Math.max(0, idx), x: e.clientX || (window.innerWidth * 0.5) });
+    }, true);
+
+    var ORACLES_TAROT = [
+      { sym:"✦ 太阳 · XIX", title:"破晓明光", desc:"画面宜通透饱满，突出建筑体块与暖阳穿射。", prompt:"黄金时刻低角度暖阳，通透玻璃幕墙暖色反射，明朗大气透视" },
+      { sym:"☽ 月亮 · XVIII", title:"暮色微雾", desc:"以低饱和冷调衬托室内暖光，营造静谧水景氛围。", prompt:"蓝调时刻细雨初歇，湿润石材倒影，林间轻雾与温暖室内点光源" },
+      { sym:"❖ 隐士 · IX", title:"素净留白", desc:"收束多余装饰，突出清水混凝土肌理与禅意空间。", prompt:"静谧清晨微光，素雅清水混凝土与枯山水留白，极简建筑摄影" },
+      { sym:"⚡ 战车 · VII", title:"凌空推进", desc:"适合广角低空运镜与强烈体积光对比，张力十足。", prompt:"电影级无人机低空推进运镜，强对比云隙丁达尔光，动感广角" },
+      { sym:"✧ 星辰 · XVII", title:"星夜水映", desc:"暮风轻拂树冠，水景倒映星光与建筑轮廓。", prompt:"暮色微风拂动林冠，水景星光倒影，通透浪漫夜景氛围" }
+    ];
+    var ORACLES_HEX = [
+      { sym:"䷝ 离为火", title:"离卦 · 光明附丽", desc:"双火重明，光影交织，宜强化立面反射与暖色点缀。", prompt:"黄金时刻低角度暖阳，通透玻璃幕墙暖色反射，明朗大气透视" },
+      { sym:"䷜ 坎为水", title:"坎卦 · 润物静水", desc:"水润林幽，蓝调时刻倒影最显空间深邃。", prompt:"蓝调时刻细雨初歇，湿润石材倒影，林间轻雾与温暖室内点光源" },
+      { sym:"䷳ 艮为山", title:"艮卦 · 静穆磐石", desc:"稳重厚朴，适合极简体块、素雅石材与晨光留白。", prompt:"静谧清晨微光，素雅清水混凝土与枯山水留白，极简建筑摄影" },
+      { sym:"䷲ 震为雷", title:"震卦 · 破云惊澜", desc:"动势破空，适合戏剧性云隙光与大跨度动感透视。", prompt:"电影级无人机低空推进运镜，强对比云隙丁达尔光，动感广角" },
+      { sym:"䷸ 巽为风", title:"巽卦 · 清风入林", desc:"轻盈通透，风动植物与水光星影相映成趣。", prompt:"暮色微风拂动林冠，水景星光倒影，通透浪漫夜景氛围" }
+    ];
+
+    var btnOpen = document.getElementById("sncOracleBtn");
+    var drawer = document.getElementById("sncOracleDrawer");
+    var btnClose = document.getElementById("sncOracleClose");
+    var btnTarot = document.getElementById("sncOracleTarot");
+    var btnHex = document.getElementById("sncOracleHex");
+    var cardEl = document.getElementById("sncOracleCard");
+    var symEl = document.getElementById("sncOracleSym");
+    var titleEl = document.getElementById("sncOracleTitle");
+    var descEl = document.getElementById("sncOracleDesc");
+    var promptEl = document.getElementById("sncOraclePrompt");
+    var btnInject = document.getElementById("sncOracleInject");
+    var curPick = ORACLES_TAROT[0];
+
+    function drawOracle(kind){
+      var pool = kind === "hex" ? ORACLES_HEX : ORACLES_TAROT;
+      curPick = pool[Math.floor(Math.random() * pool.length)];
+      if(btnTarot) btnTarot.classList.toggle("is-on", kind !== "hex");
+      if(btnHex) btnHex.classList.toggle("is-on", kind === "hex");
+      if(cardEl){
+        cardEl.classList.add("is-flip");
+        setTimeout(function(){ cardEl.classList.remove("is-flip"); }, 180);
+      }
+      if(symEl) symEl.textContent = curPick.sym;
+      if(titleEl) titleEl.textContent = curPick.title;
+      if(descEl) descEl.textContent = curPick.desc;
+      if(promptEl) promptEl.textContent = curPick.prompt;
+      if(window.SNC_AUDIO) window.SNC_AUDIO.play("gen.reveal", { isInner: kind === "hex", x: drawer ? drawer.getBoundingClientRect().left : 180 });
+    }
+
+    if(btnOpen && drawer){
+      btnOpen.addEventListener("click", function(){
+        var next = drawer.hidden;
+        drawer.hidden = !next;
+        if(window.SNC_AUDIO) window.SNC_AUDIO.play(next ? "modal.open" : "modal.close");
+      });
+    }
+    if(btnClose && drawer){
+      btnClose.addEventListener("click", function(){
+        drawer.hidden = true;
+        if(window.SNC_AUDIO) window.SNC_AUDIO.play("modal.close");
+      });
+    }
+    if(btnTarot) btnTarot.addEventListener("click", function(){ drawOracle("tarot"); });
+    if(btnHex) btnHex.addEventListener("click", function(){ drawOracle("hex"); });
+    if(btnInject){
+      btnInject.addEventListener("click", function(){
+        var ag = document.getElementById("sncAgInput");
+        if(ag && curPick && curPick.prompt){
+          var old = String(ag.value || "").trim();
+          ag.value = old ? (old.replace(/[，,。\s]+$/, "") + "，" + curPick.prompt) : curPick.prompt;
+          try{ ag.dispatchEvent(new Event("input", { bubbles: true })); }catch(e){}
+          try{ if(typeof agOpen === "function") agOpen(true); }catch(e){}
+          try{ ag.focus(); }catch(e){}
+        }
+        if(window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: true });
+        if(typeof toast === "function") toast("已化象入词：" + curPick.title);
+      });
+    }
+  })();
+
+  /* ===== Stage 4C · 旗舰视觉皮肤 / 昼宵双仪 / 十套色盘 / 双首页 / 光学引擎总控 ===== */
+  (function stage4cController(){
+    var LS_SKIN = "snc.skin.v1";
+    var LS_REALM = "snc.realm.v1";
+    var LS_PAL = "snc.palette.v1";
+    var LS_OPTICS = "snc.optics.v1";
+    var LS_FRAME_DOT = "snc.card.frame.scheme";
+    var LS_FRAME_UND = "snc_card_frame_scheme";
+    var SKINS = { liquid: "01 太虚晶镜", industrial: "03 德系工业", editorial: "04 瑞士刊物", nothing: "05 点阵星仪", codex: "06 古籍手稿", orbital: "09 深空星图" };
+    var PALS = { obsidian: "曜石钛铁", bronze: "浑仪青铜", cobalt: "寒渊深靛", basalt: "玄武赤铁", inkslate: "松烟冷墨", original: "原片紫微", celadon: "宋瓷天青", parchment: "炼金羊皮", dunhuang: "敦煌石青", jade: "霜银玄玉" };
+    var curSkin = "liquid", curRealm = "inner", curPal = "obsidian", curFrame = "c3", curOptics = "high";
+    try{
+      var s0 = localStorage.getItem(LS_SKIN); if(s0 && SKINS[s0]) curSkin = s0;
+      var r0 = localStorage.getItem(LS_REALM); if(r0 === "surface" || r0 === "inner") curRealm = r0;
+      var p0 = localStorage.getItem(LS_PAL); if(p0 && PALS[p0]) curPal = p0;
+      var f0 = localStorage.getItem(LS_FRAME_DOT) || localStorage.getItem(LS_FRAME_UND); if(f0 === "c1" || f0 === "c2" || f0 === "c3") curFrame = f0;
+      var o0 = localStorage.getItem(LS_OPTICS); if(o0 === "high" || o0 === "balanced" || o0 === "off") curOptics = o0;
+    }catch(e){}
+
+    function toggleBtns(sel, attr, val){
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function(b){
+        b.classList.toggle("is-on", b.getAttribute(attr) === val);
+      });
+    }
+    function syncWinFrameAttrs(){
+      var sncEl = document.getElementById("snc");
+      var wf = document.getElementById("sncWinFrame");
+      var themeKey = curRealm === "surface" ? "light" : "astral";
+      [document.documentElement, sncEl, wf].forEach(function(el){
+        if(!el) return;
+        el.setAttribute("data-skin", curSkin);
+        el.setAttribute("data-realm", curRealm);
+        el.setAttribute("data-palette", curPal);
+      });
+      [sncEl, wf].forEach(function(el){ if(el) el.setAttribute("data-theme", themeKey); });
+      document.documentElement.setAttribute("data-boot", themeKey);
+    }
+    function homeBridge(){
+      try{
+        var hf = document.getElementById("sncHomeFrame");
+        return (hf && hf.contentWindow && hf.contentWindow.SNC_HOME_BRIDGE) || null;
+      }catch(e){ return null; }
+    }
+    function setSkin(skin, silent){
+      if(!SKINS[skin]) skin = "liquid";
+      curSkin = skin;
+      try{ localStorage.setItem(LS_SKIN, skin); }catch(e){}
+      syncWinFrameAttrs();
+      toggleBtns("[data-set-skin]", "data-set-skin", skin);
+      var stg = document.getElementById("sncStage");
+      if(window.SNC_CRYSTAL_BG){
+        if(skin === "orbital" && stg){
+          window.SNC_CRYSTAL_BG.mount(stg);
+          window.SNC_CRYSTAL_BG.setActive(true);
+          window.SNC_CRYSTAL_BG.setTheme(curRealm, curPal);
+        }else{
+          window.SNC_CRYSTAL_BG.setActive(false);
+        }
+      }
+      if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("skin.switch", { palette: curPal });
+    }
+    function setRealm(realm, silent){
+      curRealm = realm === "surface" ? "surface" : "inner";
+      var isInner = curRealm === "inner";
+      try{ localStorage.setItem(LS_REALM, curRealm); }catch(e){}
+      syncWinFrameAttrs();
+      var btn = document.getElementById("sncRealmToggle");
+      var lbl = document.getElementById("sncRealmLabel");
+      if(btn){ btn.classList.toggle("is-inner", isInner); btn.setAttribute("aria-pressed", String(isInner)); }
+      if(lbl) lbl.textContent = isInner ? "宵 · 玄穹" : "昼 · 星穹";
+      if(window.SNC_AUDIO && typeof window.SNC_AUDIO.syncRealmMix === "function") window.SNC_AUDIO.syncRealmMix(isInner ? 1 : 0);
+      if(window.SNC_CRYSTAL_BG && curSkin === "orbital") window.SNC_CRYSTAL_BG.setTheme(curRealm, curPal);
+      var b = homeBridge(); if(b && typeof b.setRealm === "function") b.setRealm(curRealm, Boolean(silent));
+      if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("realm.flip", { toInner: isInner });
+    }
+    function setPalette(pal, silent){
+      if(!PALS[pal]) pal = "obsidian";
+      curPal = pal;
+      try{ localStorage.setItem(LS_PAL, pal); }catch(e){}
+      syncWinFrameAttrs();
+      toggleBtns("[data-set-pal]", "data-set-pal", pal);
+      if(window.SNC_CRYSTAL_BG && curSkin === "orbital") window.SNC_CRYSTAL_BG.setTheme(curRealm, curPal);
+      var b = homeBridge(); if(b && typeof b.setPalette === "function") b.setPalette(pal, Boolean(silent));
+      if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("skin.switch", { palette: pal });
+    }
+    function setCardFrame(scheme, silent){
+      var v = (scheme === "c1" || scheme === "c2" || scheme === "c3") ? scheme : "c3";
+      curFrame = v;
+      try{ localStorage.setItem(LS_FRAME_DOT, v); localStorage.setItem(LS_FRAME_UND, v); }catch(e){}
+      toggleBtns("[data-set-card-frame]", "data-set-card-frame", v);
+      var b = homeBridge(); if(b && typeof b.setCardFrame === "function") b.setCardFrame(v);
+      if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: true });
+    }
+    function setOptics(q, silent){
+      var v = (q === "high" || q === "balanced" || q === "off") ? q : "high";
+      curOptics = v;
+      try{ localStorage.setItem(LS_OPTICS, v); }catch(e){}
+      toggleBtns("[data-set-optics]", "data-set-optics", v);
+      if(window.SNC_OPTICS && typeof window.SNC_OPTICS.setQuality === "function") window.SNC_OPTICS.setQuality(v);
+      if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: v !== "off" });
+    }
+    function syncHomeThemeBtns(){
+      var ht = (window.SNC_HOME_THEME && window.SNC_HOME_THEME()) || "astral";
+      toggleBtns("[data-set-home-theme]", "data-set-home-theme", ht);
+    }
+
+    window.SNC_GET_REALM = function(){ return curRealm; };
+    window.SNC_GET_PALETTE = function(){ return curPal; };
+    window.SNC_GET_CARD_FRAME = function(){ return curFrame; };
+    window.SNC_SET_SKIN = setSkin;
+    window.SNC_SET_REALM = setRealm;
+    window.SNC_SET_PALETTE = setPalette;
+    window.SNC_SET_CARD_FRAME = setCardFrame;
+    window.SNC_SET_OPTICS = setOptics;
+
+    var rtBtn = document.getElementById("sncRealmToggle");
+    if(rtBtn) rtBtn.addEventListener("click", function(){ setRealm(curRealm === "inner" ? "surface" : "inner", false); });
+    var ghBtn = document.getElementById("sncGoHomeBtn");
+    if(ghBtn) ghBtn.addEventListener("click", function(){ if(typeof window.SNC_SHOW_HOME === "function") window.SNC_SHOW_HOME(true); });
+
+    document.addEventListener("click", function(ev){
+      var t = ev.target && ev.target.closest ? ev.target : null;
+      if(!t) return;
+      var sb = t.closest("[data-set-skin]"); if(sb){ setSkin(sb.getAttribute("data-set-skin"), false); return; }
+      var pb = t.closest("[data-set-pal]"); if(pb){ setPalette(pb.getAttribute("data-set-pal"), false); return; }
+      var hb = t.closest("[data-set-home-theme]"); if(hb){ if(typeof window.SNC_SET_HOME_THEME === "function") window.SNC_SET_HOME_THEME(hb.getAttribute("data-set-home-theme")); syncHomeThemeBtns(); return; }
+      var fb = t.closest("[data-set-card-frame]"); if(fb){ setCardFrame(fb.getAttribute("data-set-card-frame"), false); return; }
+      var ob = t.closest("[data-set-optics]"); if(ob){ setOptics(ob.getAttribute("data-set-optics"), false); return; }
+    });
+
+    if(window.SNC_OPTICS && typeof window.SNC_OPTICS.init === "function") window.SNC_OPTICS.init();
+    setRealm(curRealm, true);
+    setPalette(curPal, true);
+    setSkin(curSkin, true);
+    setCardFrame(curFrame, true);
+    setOptics(curOptics, true);
+    syncHomeThemeBtns();
+  })();
+
+</script>
+<script src="/home/shared/ui/optics.js?v=20261218z"></script>
+<script src="/home/shared/ui/crystal-bg.js?v=20261218z"></script>
+<script src="/home/shared/ui/portal.js?v=20261218z"></script>
+<script>
+  try{
+    if(window.SNC_OPTICS && typeof window.SNC_OPTICS.init === "function") window.SNC_OPTICS.init();
+    var _o = localStorage.getItem("snc.optics.v1") || "high";
+    if(typeof window.SNC_SET_OPTICS === "function") window.SNC_SET_OPTICS(_o, true);
+    if(document.documentElement.getAttribute("data-skin") === "orbital" && typeof window.SNC_SET_SKIN === "function") window.SNC_SET_SKIN("orbital", true);
+  }catch(_e){}
 </script>
 </body>
 </html>

@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>玄穹牌意实验室 · C1 / C2 / C3 典藏雕花对比工坊</title>
+  <link rel="stylesheet" href="../home/css/fonts.css?v=20261218f">
+  <style>
+    :root {
+      --font-zh: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+      --font-en: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
+      --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(1100px 620px at 50% -8%, rgba(214, 98, 32, 0.14), transparent 62%),
+        radial-gradient(900px 580px at 15% 110%, rgba(110, 145, 210, 0.08), transparent 65%),
+        #090b10;
+      color: #edf1f8;
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+    .lab-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 24px 44px;
+    }
+
+    /* Floating Glass Control Bar */
+    .lab-toolbar {
+      position: sticky;
+      top: 12px;
+      z-index: 60;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 11px 16px;
+      border-radius: 16px;
+      background: rgba(14, 17, 24, 0.86);
+      backdrop-filter: blur(22px) saturate(1.25);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .lab-bar-left, .lab-bar-center, .lab-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .lab-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e4e9f2;
+      text-decoration: none;
+      font-size: 12px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .lab-back-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+    .lab-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .lab-title-main {
+      font-family: var(--font-zh);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #f6f8fc;
+    }
+    .lab-title-sub {
+      font-size: 11px;
+      color: #9ba6b8;
+      letter-spacing: 0.04em;
+    }
+
+    .lab-seg {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      gap: 2px;
+    }
+    .lab-seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #b4bece;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .lab-seg-btn.is-active {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .lab-select {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.07);
+      color: #eef2f8;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      max-width: 220px;
+    }
+    .lab-select option {
+      background: #121620;
+      color: #eef2f8;
+    }
+
+    .lab-swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .lab-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+    }
+    .lab-swatch:hover { transform: scale(1.16); }
+    .lab-swatch.is-active {
+      transform: scale(1.18);
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+    }
+    .lab-palette-name {
+      font-size: 11px;
+      color: #cbd5e4;
+      margin-left: 4px;
+      min-width: 56px;
+    }
+
+    /* Comparison Stage */
+    .lab-stage {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+      flex-wrap: wrap;
+      margin-top: 26px;
+    }
+    .lab-slot {
+      width: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .lab-slot-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+    }
+    .lab-slot-badge {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+      color: #d9e2f2;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .lab-slot-flip {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #dfe6f2;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .lab-slot-flip:hover { background: rgba(255, 255, 255, 0.14); }
+    .lab-slot-meta {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+    .lab-slot-name {
+      font-family: var(--font-zh);
+      font-size: 14px;
+      font-weight: 600;
+      color: #f4f7fc;
+    }
+    .lab-slot-lineage {
+      font-size: 11px;
+      color: #9ba8bd;
+      margin-top: 2px;
+    }
+    .lab-slot-notes {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #c7d1e0;
+      margin-top: 5px;
+    }
+
+    /* 3D Collector Card Container (Exact 380x610) */
+    .lab-card-persp {
+      width: 380px;
+      height: 610px;
+      perspective: 1250px;
+    }
+    .lab-card-rotator {
+      position: relative;
+      width: 380px;
+      height: 610px;
+      transform-style: preserve-3d;
+      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .lab-card-persp.is-flipped .lab-card-rotator {
+      transform: rotateY(180deg);
+    }
+
+    .cdm-face {
+      position: absolute;
+      inset: 0;
+      width: 380px;
+      height: 610px;
+      border-radius: 20px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.58),
+        0 4px 16px rgba(0, 0, 0, 0.32),
+        inset 0 0 0 1px var(--card-edge, rgba(160, 140, 100, 0.25));
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+    .cdm-face-front {
+      background: var(--card-bg, #f6f7fa);
+      color: var(--ink-main, #161b26);
+    }
+    .cdm-face-back {
+      transform: rotateY(180deg);
+      background: var(--back-bg, radial-gradient(circle at 50% 42%, #192030 0%, #090b10 85%));
+      color: #edf1f8;
+    }
+
+    .cdm-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.46;
+      background: radial-gradient(
+        circle 240px at var(--mx, 50%) var(--my, 35%),
+        var(--sheen-hi, rgba(255, 250, 235, 0.45)) 0%,
+        transparent 68%
+      );
+      mix-blend-mode: soft-light;
+      transition: opacity 0.25s ease;
+    }
+
+    .cdm-foil-layer {
+      position: absolute;
+      inset: 0;
+      width: 380px;
+      height: 610px;
+      pointer-events: none;
+      z-index: 6;
+      transform: translateZ(10px);
+    }
+    .cdm-foil-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Strict Safe Zone: y in [21, 51], clears top borders [8..15] */
+    .cdm-top-bar {
+      position: absolute;
+      top: 21px;
+      left: 32px;
+      right: 32px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      transform: translateZ(16px);
+    }
+    .cdm-realm-tag {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-accent, #7a461c);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 118px;
+    }
+    .cdm-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .cdm-realm-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 999px;
+      background: var(--pill-track, rgba(20, 26, 38, 0.08));
+      border: 1px solid var(--pill-border, rgba(20, 26, 38, 0.16));
+    }
+    .cdm-realm-btn {
+      width: 78px;
+      height: 26px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-sub, #394254);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .cdm-realm-btn.is-active {
+      background: var(--btn-active-bg, #1b2230);
+      color: var(--btn-active-fg, #ffffff);
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+    .cdm-close {
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+      min-height: 30px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1px solid var(--pill-border, rgba(20, 26, 38, 0.16));
+      background: var(--pill-track, rgba(20, 26, 38, 0.07));
+      color: var(--ink-main, #161b26);
+      font-size: 15px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .cdm-close:hover {
+      background: var(--pill-border, rgba(20, 26, 38, 0.16));
+    }
+
+    /* Strict Safe Zone: centered at y=65 (y in [56, 74]), inside plateau [132..248] */
+    .cdm-numeral {
+      position: absolute;
+      top: 56px;
+      left: 132px;
+      right: 132px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-en);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--ink-accent, #7a461c);
+      z-index: 15;
+      transform: translateZ(14px);
+      white-space: nowrap;
+    }
+    .cdm-rev-tag {
+      font-family: var(--font-ui);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.35;
+      background: var(--ink-accent, #934112);
+      color: var(--rev-fg, #ffffff);
+      display: none;
+    }
+    .lab-card-persp.is-reversed .cdm-rev-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Strict Safe Zone: center (190, 199), size 164x198 -> top:100, left:108 */
+    .cdm-mandorla {
+      position: absolute;
+      top: 100px;
+      left: 108px;
+      width: 164px;
+      height: 198px;
+      border-radius: 50%;
+      overflow: hidden;
+      color: var(--mandorla-ink, #f4f6ff);
+      background: var(--mandorla-bg, radial-gradient(circle at 50% 40%, #241942 0%, #100c20 74%, #070510 100%));
+      box-shadow:
+        inset 0 0 26px rgba(0, 0, 0, 0.72),
+        0 10px 24px rgba(0, 0, 0, 0.34);
+      z-index: 12;
+      transform: translateZ(26px);
+    }
+    .cdm-mandorla-rotator {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lab-card-persp.is-reversed .cdm-mandorla-rotator {
+      transform: rotate(180deg);
+    }
+    .cdm-emblem-svg {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .cdm-star-dot {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff;
+      pointer-events: none;
+      animation: cdmTwinkle 3.2s ease-in-out infinite alternate;
+      z-index: 1;
+    }
+    @keyframes cdmTwinkle {
+      0%   { opacity: 0.22; transform: scale(0.8); }
+      100% { opacity: 0.96; transform: scale(1.2); }
+    }
+
+    /* Strict Safe Zone: y in [322, 536], x in [40, 340] */
+    .cdm-body {
+      position: absolute;
+      top: 322px;
+      left: 40px;
+      right: 40px;
+      bottom: 74px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      z-index: 16;
+      transform: translateZ(18px);
+      overflow: hidden;
+    }
+    .cdm-title {
+      font-family: var(--font-zh);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      color: var(--ink-main, #161b26);
+      line-height: 1.22;
+    }
+    .cdm-sub {
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-style: italic;
+      letter-spacing: 0.09em;
+      color: var(--ink-accent, #7a461c);
+      margin-top: 2px;
+    }
+    .cdm-keywords {
+      margin-top: 7px;
+      padding: 2.5px 12px;
+      border-radius: 999px;
+      font-family: var(--font-zh);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      background: var(--pill-bg, rgba(20, 26, 38, 0.06));
+      border: 1px solid var(--pill-border, rgba(20, 26, 38, 0.16));
+      color: var(--ink-main, #161b26);
+    }
+    .cdm-poem {
+      margin-top: 8px;
+      font-family: var(--font-zh);
+      font-size: 11.5px;
+      line-height: 1.54;
+      color: var(--ink-main, #1c2230);
+      max-width: 288px;
+    }
+    .cdm-oracle {
+      margin-top: auto;
+      margin-bottom: 2px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--oracle-bg, rgba(20, 26, 38, 0.045));
+      border: 1px dashed var(--pill-border, rgba(20, 26, 38, 0.18));
+      font-family: var(--font-zh);
+      font-size: 11px;
+      line-height: 1.48;
+      color: var(--ink-sub, #2e3647);
+    }
+
+    /* Strict Safe Zone: bottom 26px -> y in [554, 584], clears divider [543] & borders [592..602] */
+    .cdm-nav {
+      position: absolute;
+      bottom: 26px;
+      left: 42px;
+      right: 42px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      transform: translateZ(16px);
+    }
+    .cdm-nav-btn {
+      flex: 1;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--pill-border, rgba(20, 26, 38, 0.18));
+      background: var(--pill-bg, rgba(20, 26, 38, 0.05));
+      color: var(--ink-main, #161b26);
+      font-family: var(--font-zh);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .cdm-nav-btn:hover {
+      background: var(--pill-border, rgba(20, 26, 38, 0.14));
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 1240px) {
+      .lab-stage { gap: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="lab-shell">
+    <header class="lab-toolbar">
+      <div class="lab-bar-left">
+        <a class="lab-back-btn" href="./preview.html?v=20261218f">← 返回主界面预览</a>
+        <div class="lab-title-group">
+          <div class="lab-title-main">玄穹塔罗 · 典藏雕花对比工坊</div>
+          <div class="lab-title-sub">22 张全量阿卡纳 + 64 卦《周易》 · C1 / C2 / C3 全套实装并在设置内可切换</div>
+        </div>
+      </div>
+
+      <div class="lab-bar-center">
+        <div class="lab-seg" role="group" aria-label="全局视角切换">
+          <button class="lab-seg-btn is-active" data-global-mode="surface">表界 · 22阿卡纳</button>
+          <button class="lab-seg-btn" data-global-mode="inner">里界 · 64卦</button>
+          <button class="lab-seg-btn" data-global-mode="back">典藏卡背</button>
+        </div>
+
+        <select id="lab-card-select" class="lab-select" aria-label="切换样牌"></select>
+
+        <div class="lab-seg" role="group" aria-label="正逆位切换">
+          <button class="lab-seg-btn is-active" data-orientation="upright">正位</button>
+          <button class="lab-seg-btn" data-orientation="reversed">逆位 180°</button>
+        </div>
+      </div>
+
+      <div class="lab-bar-right">
+        <div class="lab-swatches" id="lab-swatches" title="切换 10 套 3D 表里主题色"></div>
+        <span class="lab-palette-name" id="lab-palette-label">曜石钛铁</span>
+      </div>
+    </header>
+
+    <main class="lab-stage" id="lab-stage"></main>
+  </div>
+
+  <script src="../home/js/s8_assets_data.js?v=20261218f"></script>
+  <script src="../home/js/tarot-22-deck-data.js?v=20261218f"></script>
+  <script src="../home/js/yijing-64-data.js?v=20261218f"></script>
+  <script src="./luxury-card-frames.js?v=20261218f"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var DATA_CN_STARS = typeof S7_CN_STARS !== 'undefined' ? S7_CN_STARS : {};
+      var DATA_WEST_STARS = typeof S7_WEST_STARS !== 'undefined' ? S7_WEST_STARS : {};
+      var DATA_VERIFIED_SVGS = typeof GEMINI_VERIFIED_SVGS !== 'undefined' ? GEMINI_VERIFIED_SVGS : {};
+      var DATA_ESOTERIC = typeof S7_ESOTERIC_PATHS !== 'undefined' ? S7_ESOTERIC_PATHS : {};
+      var DATA_ORACLE = typeof S7_DUAL_ORACLE !== 'undefined' ? S7_DUAL_ORACLE : {};
+      var DATA_PALETTES = typeof S8_PALETTES !== 'undefined' ? S8_PALETTES : {};
+      var TAROT_22 = window.SNC_TAROT_22_DATA || {};
+      var YIJING_64 = window.SNC_YIJING_64_DATA || {};
+
+      var EXISTING_TAROT_12 = [
+        { id: 'I', numeral: 'I', title: '魔术师 · 水星', frenchTarot: 'LE BATELEUR', frenchSub: 'Mercurius · Initium', esotericIcon: 'planet-mercury' },
+        { id: 'II', numeral: 'II', title: '女祭司 · 太阴', frenchTarot: 'LA PAPESSE', frenchSub: 'Luna · Arcanum', esotericIcon: 'planet-moon' },
+        { id: 'III', numeral: 'III', title: '皇后 · 金星', frenchTarot: "L'IMPÉRATRICE", frenchSub: 'Venus · Flora', esotericIcon: 'planet-venus' },
+        { id: 'VI', numeral: 'VI', title: '恋人 · 双子', frenchTarot: "L'AMOUREUX", frenchSub: 'Gemini · Foedus', esotericIcon: 'sign-gemini' },
+        { id: 'VII', numeral: 'VII', title: '战车 · 巨蟹', frenchTarot: 'LE CHARIOT', frenchSub: 'Cancer · Triumphus', esotericIcon: 'sign-cancer' },
+        { id: 'IX', numeral: 'IX', title: '隐者 · 处女', frenchTarot: "L'ERMITE", frenchSub: 'Virgo · Sophia', esotericIcon: 'sign-virgo' },
+        { id: 'X', numeral: 'X', title: '命运之轮 · 木星', frenchTarot: 'LA ROUE DE FORTUNE', frenchSub: 'Jupiter · Rota', esotericIcon: 'planet-jupiter' },
+        { id: 'XI', numeral: 'XI', title: '力量 · 狮子', frenchTarot: 'LA FORCE', frenchSub: 'Leo · Fortitudo', esotericIcon: 'sign-leo' },
+        { id: 'XIV', numeral: 'XIV', title: '节制 · 射手', frenchTarot: 'TEMPÉRANCE', frenchSub: 'Sagittarius · Temperantia', esotericIcon: 'sign-sagittarius' },
+        { id: 'XVII', numeral: 'XVII', title: '星星 · 水瓶', frenchTarot: "L'ÉTOILE", frenchSub: 'Aquarius · Stella', esotericIcon: 'sign-aquarius' },
+        { id: 'XVIII', numeral: 'XVIII', title: '月亮 · 双鱼', frenchTarot: 'LA LUNE', frenchSub: 'Pisces · Noctis', esotericIcon: 'sign-pisces' },
+        { id: 'XXI', numeral: 'XXI', title: '世界 · 土星', frenchTarot: 'LE MONDE', frenchSub: 'Saturnus · Corona', esotericIcon: 'planet-saturn' }
+      ];
+
+      var ARCANA_ORDER = ['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
+      var specById = {};
+      EXISTING_TAROT_12.forEach(function (s) { specById[s.id] = s; });
+      (TAROT_22.NEW_ARCANA_SPECS || []).forEach(function (s) {
+        specById[s.id] = {
+          id: s.id,
+          numeral: s.numeral || s.id,
+          title: s.title || s.name || s.id,
+          frenchTarot: s.frenchTarot || s.fr || '',
+          frenchSub: s.frenchSub || s.latin || '',
+          esotericIcon: s.esotericIcon || 'planet-sun'
+        };
+      });
+      var DECK_22 = ARCANA_ORDER.map(function (id) { return specById[id]; }).filter(Boolean);
+
+      var STATION_TO_CN_STAR = {
+        '实沈': 'I', '大火': 'II', '析木': 'III', '星纪': 'VI',
+        '鹑尾': 'VII', '鹑首': 'IX', '寿星': 'X', '玄枵': 'XI',
+        '娵訾': 'XIV', '降娄': 'XVII', '大梁': 'XVIII', '鹑火': 'XXI'
+      };
+      var DECK_64 = (YIJING_64.BY_NUM || []).slice();
+
+      var PALETTE_FOIL_TOKENS = {
+        obsidian: {
+          foilSurf: ['#854114', '#b85a1c', '#df7d3e', '#f5c39c'],
+          foilInner: ['#8f4d20', '#d6783a', '#f4bd92', '#fff0e2'],
+          bgSurf: 'linear-gradient(165deg, #f8f9fc 0%, #eff2f7 100%)',
+          bgInner: 'linear-gradient(165deg, #11151d 0%, #090b10 100%)',
+          accentSurf: '#934112', accentInner: '#f0b689',
+          mandorla: 'radial-gradient(circle at 50% 38%, #1d2432 0%, #0d1118 72%, #06080c 100%)'
+        },
+        bronze: {
+          foilSurf: ['#195b54', '#7a5a24', '#bd954c', '#ebd39e'],
+          foilInner: ['#2c7d73', '#b88f46', '#e6c883', '#fff5d8'],
+          bgSurf: 'linear-gradient(165deg, #faf8f2 0%, #efece2 100%)',
+          bgInner: 'linear-gradient(165deg, #0d1b1b 0%, #071010 100%)',
+          accentSurf: '#195c55', accentInner: '#e4c47d',
+          mandorla: 'radial-gradient(circle at 50% 38%, #122c2a 0%, #091817 72%, #040b0b 100%)'
+        },
+        cobalt: {
+          foilSurf: ['#1b4299', '#2b5cc9', '#6692ea', '#bdd5ff'],
+          foilInner: ['#2b54b8', '#5685ec', '#a6c4ff', '#eef4ff'],
+          bgSurf: 'linear-gradient(165deg, #f5f8fd 0%, #eaf0fb 100%)',
+          bgInner: 'linear-gradient(165deg, #0b142b 0%, #050914 100%)',
+          accentSurf: '#1d46a8', accentInner: '#9dc0ff',
+          mandorla: 'radial-gradient(circle at 50% 38%, #142654 0%, #0a142e 72%, #050a18 100%)'
+        },
+        basalt: {
+          foilSurf: ['#8e2416', '#b83524', '#de6a58', '#f5b3a8'],
+          foilInner: ['#8c2b1f', '#cf503e', '#f29e90', '#ffe6e2'],
+          bgSurf: 'linear-gradient(165deg, #faf9f7 0%, #efedeb 100%)',
+          bgInner: 'linear-gradient(165deg, #161418 0%, #09090b 100%)',
+          accentSurf: '#932617', accentInner: '#f09c8e',
+          mandorla: 'radial-gradient(circle at 50% 38%, #261a1d 0%, #130e10 72%, #080608 100%)'
+        },
+        inkslate: {
+          foilSurf: ['#1f5042', '#2f6d5a', '#63a38f', '#b5dfd1'],
+          foilInner: ['#265c4c', '#4b8f7a', '#95cfc0', '#e2f7f0'],
+          bgSurf: 'linear-gradient(165deg, #f6f8f7 0%, #ecf1ef 100%)',
+          bgInner: 'linear-gradient(165deg, #0d1614 0%, #060a09 100%)',
+          accentSurf: '#1e5243', accentInner: '#9ad3c1',
+          mandorla: 'radial-gradient(circle at 50% 38%, #162b26 0%, #0b1614 72%, #050b0a 100%)'
+        },
+        original: {
+          foilSurf: ['#5e2791', '#8940bd', '#c783ee', '#efd6ff'],
+          foilInner: ['#7038a8', '#b868e8', '#e2b2ff', '#faf0ff'],
+          bgSurf: 'linear-gradient(165deg, #faf8fe 0%, #f1ecf9 100%)',
+          bgInner: 'linear-gradient(165deg, #18102b 0%, #0b0716 100%)',
+          accentSurf: '#652699', accentInner: '#dfb0ff',
+          mandorla: 'radial-gradient(circle at 50% 38%, #2b194d 0%, #150c29 72%, #090514 100%)'
+        },
+        celadon: {
+          foilSurf: ['#6e5628', '#8f7238', '#bfa367', '#ecdfb9'],
+          foilInner: ['#2e6678', '#a68b52', '#dec58c', '#faf1d8'],
+          bgSurf: 'linear-gradient(165deg, #f8f7f1 0%, #edf1f0 100%)',
+          bgInner: 'linear-gradient(165deg, #0e2029 0%, #071117 100%)',
+          accentSurf: '#205161', accentInner: '#dec68f',
+          mandorla: 'radial-gradient(circle at 50% 38%, #173440 0%, #0b1b22 72%, #050d11 100%)'
+        },
+        parchment: {
+          foilSurf: ['#6b4c1f', '#936a2e', '#c69b5c', '#f0d8ab'],
+          foilInner: ['#7c5826', '#bd8e48', '#e9ca8f', '#fff4dc'],
+          bgSurf: 'linear-gradient(165deg, #fcf8f0 0%, #f3ead9 100%)',
+          bgInner: 'linear-gradient(165deg, #1b140e 0%, #0c0906 100%)',
+          accentSurf: '#744f1c', accentInner: '#e7c688',
+          mandorla: 'radial-gradient(circle at 50% 38%, #2c2015 0%, #16100a 72%, #0a0704 100%)'
+        },
+        dunhuang: {
+          foilSurf: ['#8f3327', '#b5493b', '#d97a6c', '#f5c2b9'],
+          foilInner: ['#2f579e', '#c95e4e', '#f0a697', '#fde9e5'],
+          bgSurf: 'linear-gradient(165deg, #f9f7f2 0%, #edf0f7 100%)',
+          bgInner: 'linear-gradient(165deg, #0f1b38 0%, #060b1a 100%)',
+          accentSurf: '#963226', accentInner: '#f0a294',
+          mandorla: 'radial-gradient(circle at 50% 38%, #162957 0%, #0a142e 72%, #040917 100%)'
+        },
+        jade: {
+          foilSurf: ['#1c5c4e', '#2c7e6c', '#5eb39f', '#b8eadc'],
+          foilInner: ['#256e5d', '#49a38d', '#93dec9', '#e3faf3'],
+          bgSurf: 'linear-gradient(165deg, #f5faf8 0%, #e9f3f0 100%)',
+          bgInner: 'linear-gradient(165deg, #0b1d19 0%, #050d0b 100%)',
+          accentSurf: '#195a4c', accentInner: '#8cdbc5',
+          mandorla: 'radial-gradient(circle at 50% 38%, #13332c 0%, #091a16 72%, #040c0a 100%)'
+        }
+      };
+
+      var state = {
+        palette: 'obsidian',
+        tarotIndex: 1, // Default I 魔术师
+        hexIndex: 1,   // Default 第2卦 坤为地
+        reversed: false,
+        globalRealm: 'surface',
+        cards: {
+          c1: { realm: 'surface', back: false },
+          c2: { realm: 'surface', back: false },
+          c3: { realm: 'surface', back: false }
+        }
+      };
+
+      var SCHEMES = ['c1', 'c2', 'c3'];
+
+      function buildHexagramMarkup(hex) {
+        var bits = (hex && hex.bits) || [0, 0, 0, 0, 0, 0];
+        var cx = 120, cy = 266, totalW = 88, totalH = 66;
+        var halfW = totalW * 0.5, gapHalf = totalW * 0.11;
+        var barH = Math.max(2.6, totalH * 0.088), tip = barH * 0.7;
+        var offsets = [0.50, 0.32, 0.14, -0.14, -0.32, -0.50];
+        function barPath(x0, x1, y) {
+          var h2 = barH * 0.5;
+          return 'M' + x0.toFixed(1) + ',' + y.toFixed(1) +
+            ' L' + (x0 + tip).toFixed(1) + ',' + (y - h2).toFixed(1) +
+            ' L' + (x1 - tip).toFixed(1) + ',' + (y - h2).toFixed(1) +
+            ' L' + x1.toFixed(1) + ',' + y.toFixed(1) +
+            ' L' + (x1 - tip).toFixed(1) + ',' + (y + h2).toFixed(1) +
+            ' L' + (x0 + tip).toFixed(1) + ',' + (y + h2).toFixed(1) + ' Z';
+        }
+        var out = '<g fill="rgba(248,236,204,0.92)">';
+        for (var i = 0; i < 6; i++) {
+          var y = cy + offsets[i] * totalH;
+          if (bits[i]) {
+            out += '<path d="' + barPath(cx - halfW, cx + halfW, y) + '"/>';
+          } else {
+            out += '<path d="' + barPath(cx - halfW, cx - gapHalf, y) + '"/>';
+            out += '<path d="' + barPath(cx + gapHalf, cx + halfW, y) + '"/>';
+          }
+        }
+        out += '</g>';
+        return out;
+      }
+
+      function buildEmblemSvg(spec, hex, realm) {
+        if (realm !== 'inner') {
+          var wData = DATA_WEST_STARS[spec.id] || (TAROT_22.NEW_ARCANA_WEST_STARS && TAROT_22.NEW_ARCANA_WEST_STARS[spec.id]);
+          var ico = DATA_ESOTERIC[spec.esotericIcon];
+          var bgLayer = '<g opacity="0.28" stroke="currentColor" fill="currentColor" stroke-linecap="round">' +
+            '<circle cx="120" cy="166" r="88" fill="none" stroke-width="0.9" stroke-dasharray="3 5"/>';
+          if (wData) {
+            (wData.lines || []).forEach(function (poly) {
+              if (poly.length < 2) return;
+              var pts = poly.map(function (p) { return (120 + p[0] * 78).toFixed(1) + ',' + (162 + p[1] * 86).toFixed(1); }).join(' ');
+              bgLayer += '<polyline points="' + pts + '" fill="none" stroke-width="1.0"/>';
+            });
+            (wData.stars || []).forEach(function (s) {
+              bgLayer += '<circle cx="' + (120 + s[0] * 78).toFixed(1) + '" cy="' + (162 + s[1] * 86).toFixed(1) + '" r="' + (s[2] >= 2 ? 2.1 : 1.4) + '"/>';
+            });
+          }
+          bgLayer += '</g>';
+          var rawSvg = DATA_VERIFIED_SVGS[spec.id] || (TAROT_22.NEW_ARCANA_SVGS && TAROT_22.NEW_ARCANA_SVGS[spec.id]) || '';
+          var innerContent = rawSvg.replace(/^[\s\S]*?<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
+          var icoSvg = ico ? '<g transform="translate(108,292)" fill="currentColor" opacity="0.92"><path d="' + ico.d + '"/></g>' : '';
+          return '<svg class="cdm-emblem-svg" viewBox="0 0 240 340" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+            bgLayer +
+            '<g transform="translate(0,-10) scale(0.95) translate(6,8)">' + innerContent + '</g>' +
+            icoSvg +
+            '</svg>';
+        } else {
+          var cnKey = STATION_TO_CN_STAR[hex.cnStation] || 'III';
+          var cnData = DATA_CN_STARS[cnKey] || DATA_CN_STARS.III;
+          var s = '<svg class="cdm-emblem-svg" viewBox="0 0 240 340" xmlns="http://www.w3.org/2000/svg">';
+          s += '<g stroke="currentColor" fill="none" opacity="0.24">';
+          s += '<circle cx="120" cy="122" r="74" stroke-width="0.9"/>';
+          s += '<circle cx="120" cy="122" r="50" stroke-width="0.8" stroke-dasharray="3 5"/>';
+          s += '<line x1="120" y1="36" x2="120" y2="202" stroke-width="0.7"/>';
+          s += '<line x1="38" y1="122" x2="202" y2="122" stroke-width="0.7"/>';
+          s += '</g>';
+          if (cnData) {
+            s += '<g stroke="currentColor" fill="currentColor" stroke-linecap="round" stroke-linejoin="round">';
+            (cnData.lines || []).forEach(function (poly) {
+              if (poly.length < 2) return;
+              var pts = poly.map(function (p) { return (120 + p[0] * 58).toFixed(1) + ',' + (122 + p[1] * 58).toFixed(1); }).join(' ');
+              s += '<polyline points="' + pts + '" fill="none" stroke-width="1.85" opacity="0.90"/>';
+            });
+            (cnData.stars || []).forEach(function (st, i) {
+              var px = (120 + st[0] * 58).toFixed(1);
+              var py = (122 + st[1] * 58).toFixed(1);
+              var bright = st[2] >= 3 || i === 0;
+              var r = bright ? 3.8 : (st[2] >= 2 ? 2.9 : 2.2);
+              s += '<circle cx="' + px + '" cy="' + py + '" r="' + r + '" opacity="0.98"/>';
+              if (bright) s += '<circle cx="' + px + '" cy="' + py + '" r="' + (r + 3.0) + '" fill="none" stroke-width="1.15" opacity="0.65"/>';
+            });
+            s += '</g>';
+          }
+          s += '<g stroke="currentColor" fill="currentColor">';
+          s += '<line x1="56" y1="212" x2="112" y2="212" stroke-width="0.9" opacity="0.46"/>';
+          s += '<line x1="128" y1="212" x2="184" y2="212" stroke-width="0.9" opacity="0.46"/>';
+          s += '<polygon points="120,208 124,212 120,216 116,212" opacity="0.88"/>';
+          s += '</g>';
+          s += buildHexagramMarkup(hex);
+          s += '</svg>';
+          return s;
+        }
+      }
+
+      function starDotsMarkup() {
+        var pts = [
+          [20, 32, 1.8, 0.2], [136, 38, 1.5, 0.8], [32, 88, 1.4, 1.4],
+          [134, 102, 2.0, 0.5], [24, 142, 1.6, 1.9], [138, 156, 1.4, 1.1],
+          [80, 22, 1.5, 0.4], [82, 174, 1.7, 1.6], [46, 54, 1.2, 2.1],
+          [118, 62, 1.3, 0.9], [52, 162, 1.3, 1.3], [114, 166, 1.4, 0.7]
+        ];
+        return pts.map(function (p) {
+          return '<span class="cdm-star-dot" style="left:' + p[0] + 'px;top:' + p[1] + 'px;width:' + p[2] + 'px;height:' + p[2] + 'px;animation-delay:' + p[3] + 's"></span>';
+        }).join('');
+      }
+
+      function getPaletteStyleVars(paletteId, realm) {
+        var t = PALETTE_FOIL_TOKENS[paletteId] || PALETTE_FOIL_TOKENS.obsidian;
+        var isInner = realm === 'inner';
+        var foil = isInner ? t.foilInner : t.foilSurf;
+        return [
+          '--foil-a:' + foil[0],
+          '--foil-b:' + foil[1],
+          '--foil-c:' + foil[2],
+          '--foil-d:' + foil[3],
+          '--card-bg:' + (isInner ? t.bgInner : t.bgSurf),
+          '--back-bg:' + t.bgInner,
+          '--card-edge:' + (isInner ? 'rgba(255,255,255,0.16)' : 'rgba(24,30,42,0.14)'),
+          '--ink-main:' + (isInner ? '#eff3fa' : '#141923'),
+          '--ink-sub:' + (isInner ? '#c2cde0' : '#353e50'),
+          '--ink-accent:' + (isInner ? t.accentInner : t.accentSurf),
+          '--rev-fg:' + (isInner ? '#0b0e15' : '#ffffff'),
+          '--pill-bg:' + (isInner ? 'rgba(255,255,255,0.07)' : 'rgba(20,26,38,0.055)'),
+          '--pill-track:' + (isInner ? 'rgba(255,255,255,0.08)' : 'rgba(20,26,38,0.065)'),
+          '--pill-border:' + (isInner ? 'rgba(255,255,255,0.19)' : 'rgba(20,26,38,0.18)'),
+          '--btn-active-bg:' + (isInner ? foil[2] : '#192130'),
+          '--btn-active-fg:' + (isInner ? '#0b0e15' : '#ffffff'),
+          '--oracle-bg:' + (isInner ? 'rgba(255,255,255,0.045)' : 'rgba(20,26,38,0.04)'),
+          '--mandorla-bg:' + t.mandorla,
+          '--sheen-hi:' + (isInner ? 'rgba(255,248,230,0.22)' : 'rgba(255,255,255,0.68)')
+        ].join(';');
+      }
+
+      function populateDeckSelect() {
+        var sel = document.getElementById('lab-card-select');
+        var list = state.globalRealm === 'inner' ? DECK_64 : DECK_22;
+        if (state.globalRealm === 'inner') {
+          sel.innerHTML = list.map(function (h, i) {
+            return '<option value="' + i + '">第 ' + h.num + ' 卦 · ' + h.fullName + '（' + h.cnStation + '）</option>';
+          }).join('');
+          sel.value = String(state.hexIndex);
+        } else {
+          sel.innerHTML = list.map(function (c, i) {
+            return '<option value="' + i + '">' + c.numeral + ' · ' + c.title + '</option>';
+          }).join('');
+          sel.value = String(state.tarotIndex);
+        }
+      }
+
+      function buildCardSlotHtml(scheme) {
+        var meta = window.SNC_CARD_FRAMES.meta[scheme];
+        return (
+          '<section class="lab-slot" data-scheme="' + scheme + '">' +
+          '  <div class="lab-slot-head">' +
+          '    <span class="lab-slot-badge">' + meta.badge + '</span>' +
+          '    <button type="button" class="lab-slot-flip" data-flip-scheme="' + scheme + '">↻ 翻看卡背</button>' +
+          '  </div>' +
+          '  <div class="lab-card-persp" id="persp-' + scheme + '">' +
+          '    <div class="lab-card-rotator">' +
+          '      <article class="cdm-face cdm-face-front" id="front-' + scheme + '"></article>' +
+          '      <article class="cdm-face cdm-face-back" id="back-' + scheme + '"></article>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="lab-slot-meta">' +
+          '    <div class="lab-slot-name">' + meta.name + '</div>' +
+          '    <div class="lab-slot-lineage">谱系参考：' + meta.lineage + '</div>' +
+          '    <div class="lab-slot-notes">' + meta.notes + '</div>' +
+          '  </div>' +
+          '</section>'
+        );
+      }
+
+      function renderCard(scheme) {
+        var spec = DECK_22[state.tarotIndex] || DECK_22[0];
+        var hex = DECK_64[state.hexIndex] || DECK_64[0] || {
+          num: 2, fullName: '坤为地', palace: '坤宫', cnStation: '析木', cnXiu: '尾 箕',
+          bits: [0,0,0,0,0,0], innerKeywords: '纯阴 · 厚载', innerVerse: '', innerOracle: ''
+        };
+        var o22 = (TAROT_22.ARCANA_22_ORACLES && TAROT_22.ARCANA_22_ORACLES[spec.id]) || {};
+        var o12 = DATA_ORACLE[spec.id] || {};
+        var cs = state.cards[scheme];
+        var isInner = cs.realm === 'inner';
+        var isRev = !isInner && state.reversed;
+        var persp = document.getElementById('persp-' + scheme);
+        var front = document.getElementById('front-' + scheme);
+        var back = document.getElementById('back-' + scheme);
+
+        persp.classList.toggle('is-flipped', !!cs.back);
+        persp.classList.toggle('is-reversed', isRev);
+        front.setAttribute('style', getPaletteStyleVars(state.palette, cs.realm));
+        back.setAttribute('style', getPaletteStyleVars(state.palette, 'inner'));
+
+        var frameHtml = window.SNC_CARD_FRAMES.renderFrameSvg(scheme, cs.realm, 'lab-' + scheme);
+        var backFrameHtml = window.SNC_CARD_FRAMES.renderBackSvg(scheme, 'lab-bk-' + scheme);
+
+        var topTag = isInner
+          ? ('里 · 第' + hex.num + '卦 · ' + hex.palace)
+          : ('表 · ARCANA ' + spec.numeral);
+        var numeralText = isInner ? hex.fullName : spec.numeral;
+        var titleText = isInner ? (hex.fullName + ' · ' + hex.cnXiu) : spec.title;
+        var subText = isInner
+          ? (hex.cnStation + ' · ' + hex.upperTrigram + '上' + hex.lowerTrigram + '下')
+          : (spec.frenchTarot + ' · ' + spec.frenchSub);
+        var kwText = isInner
+          ? (hex.innerKeywords || '天象演卦')
+          : (isRev ? (o22.reversedKeywords || o12.surfaceKeywords) : (o22.uprightKeywords || o12.surfaceKeywords));
+        var verseText = isInner
+          ? (hex.innerVerse || hex.judgmentCn || '')
+          : (isRev ? (o22.reversedVerse || o12.surfaceVerse) : (o22.uprightVerse || o12.surfaceVerse));
+        var oracleText = isInner
+          ? ('占断：' + (hex.innerOracle || hex.tuanSummary || ''))
+          : ('星谕：' + (isRev ? (o22.reversedOracle || o12.surfaceOracle) : (o22.uprightOracle || o12.surfaceOracle)));
+
+        front.innerHTML =
+          '<div class="cdm-sheen"></div>' +
+          '<div class="cdm-foil-layer">' + frameHtml + '</div>' +
+          '<div class="cdm-top-bar">' +
+          '  <span class="cdm-realm-tag">' + topTag + '</span>' +
+          '  <div class="cdm-controls">' +
+          '    <div class="cdm-realm-pill">' +
+          '      <button type="button" class="cdm-realm-btn ' + (!isInner ? 'is-active' : '') + '" data-card-realm="' + scheme + ':surface">表 · 星占</button>' +
+          '      <button type="button" class="cdm-realm-btn ' + (isInner ? 'is-active' : '') + '" data-card-realm="' + scheme + ':inner">里 · 演卦</button>' +
+          '    </div>' +
+          '    <button type="button" class="cdm-close" data-close-flip="' + scheme + '" title="翻转卡背">×</button>' +
+          '  </div>' +
+          '</div>' +
+          '<div class="cdm-numeral"><span>' + numeralText + '</span><span class="cdm-rev-tag">逆位</span></div>' +
+          '<div class="cdm-mandorla"><div class="cdm-mandorla-rotator">' + starDotsMarkup() + buildEmblemSvg(spec, hex, cs.realm) + '</div></div>' +
+          '<div class="cdm-body">' +
+          '  <h2 class="cdm-title">' + titleText + '</h2>' +
+          '  <div class="cdm-sub">' + subText + '</div>' +
+          '  <div class="cdm-keywords">' + kwText + '</div>' +
+          '  <p class="cdm-poem">' + verseText + '</p>' +
+          '  <div class="cdm-oracle">' + oracleText + '</div>' +
+          '</div>' +
+          '<div class="cdm-nav">' +
+          '  <button type="button" class="cdm-nav-btn" data-nav-step="-1">' + (isInner ? '‹ 上一卦' : '‹ 上一牌') + '</button>' +
+          '  <button type="button" class="cdm-nav-btn" data-nav-step="1">' + (isInner ? '下一卦 ›' : '下一牌 ›') + '</button>' +
+          '</div>';
+
+        back.setAttribute('data-flip-scheme', scheme);
+        back.setAttribute('title', '点击翻回正面');
+        back.style.cursor = 'pointer';
+        back.innerHTML =
+          '<div class="cdm-sheen"></div>' +
+          '<div class="cdm-foil-layer">' + backFrameHtml + '</div>';
+
+        var flipBtn = document.querySelector('[data-flip-scheme="' + scheme + '"]');
+        if (flipBtn) {
+          flipBtn.textContent = cs.back ? '↻ 翻回正面' : '↻ 翻看卡背';
+        }
+      }
+
+      function renderAllCards() {
+        SCHEMES.forEach(renderCard);
+      }
+
+      function initSwatches() {
+        var box = document.getElementById('lab-swatches');
+        var labelEl = document.getElementById('lab-palette-label');
+        var palettes = DATA_PALETTES;
+        var keys = Object.keys(palettes);
+        box.innerHTML = keys.map(function (k) {
+          var p = palettes[k];
+          return '<button type="button" class="lab-swatch ' + (k === state.palette ? 'is-active' : '') + '" data-palette="' + k + '" title="' + p.label + '" style="background:' + p.swatch + '"></button>';
+        }).join('');
+        if (palettes[state.palette]) {
+          labelEl.textContent = palettes[state.palette].label;
+        }
+      }
+
+      function bindParallaxTilt() {
+        SCHEMES.forEach(function (scheme) {
+          var persp = document.getElementById('persp-' + scheme);
+          var rotator = persp.querySelector('.lab-card-rotator');
+          persp.addEventListener('pointermove', function (e) {
+            var rect = persp.getBoundingClientRect();
+            var nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+            var ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+            var rx = (-ny * 6.5).toFixed(2);
+            var ry = (nx * 8.0).toFixed(2);
+            var baseY = state.cards[scheme].back ? 180 : 0;
+            rotator.style.transition = 'transform 0.08s ease-out';
+            rotator.style.transform = 'rotateY(' + (baseY + Number(ry)) + 'deg) rotateX(' + rx + 'deg)';
+
+            var pctX = (((nx + 1) * 0.5) * 100).toFixed(1) + '%';
+            var pctY = (((ny + 1) * 0.5) * 100).toFixed(1) + '%';
+            persp.querySelectorAll('.cdm-face').forEach(function (face) {
+              face.style.setProperty('--mx', pctX);
+              face.style.setProperty('--my', pctY);
+            });
+            persp.querySelectorAll('.cdm-foil-svg').forEach(function (svg) {
+              window.SNC_CARD_FRAMES.updateFoilAngle(svg, nx, ny);
+            });
+          });
+          persp.addEventListener('pointerleave', function () {
+            var baseY = state.cards[scheme].back ? 180 : 0;
+            rotator.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
+            rotator.style.transform = baseY ? 'rotateY(180deg)' : '';
+          });
+        });
+      }
+
+      var stage = document.getElementById('lab-stage');
+      stage.innerHTML = SCHEMES.map(buildCardSlotHtml).join('');
+      initSwatches();
+      populateDeckSelect();
+      renderAllCards();
+      bindParallaxTilt();
+
+      document.getElementById('lab-card-select').addEventListener('change', function (e) {
+        var idx = Number(e.target.value) || 0;
+        if (state.globalRealm === 'inner') state.hexIndex = idx;
+        else state.tarotIndex = idx;
+        renderAllCards();
+      });
+
+      document.addEventListener('click', function (e) {
+        var gm = e.target.closest('[data-global-mode]');
+        if (gm) {
+          var mode = gm.getAttribute('data-global-mode');
+          document.querySelectorAll('[data-global-mode]').forEach(function (b) {
+            b.classList.toggle('is-active', b === gm);
+          });
+          if (mode === 'surface' || mode === 'inner') {
+            state.globalRealm = mode;
+            populateDeckSelect();
+          }
+          SCHEMES.forEach(function (s) {
+            if (mode === 'back') {
+              state.cards[s].back = true;
+            } else {
+              state.cards[s].back = false;
+              state.cards[s].realm = mode;
+            }
+          });
+          renderAllCards();
+          return;
+        }
+
+        var ori = e.target.closest('[data-orientation]');
+        if (ori) {
+          state.reversed = ori.getAttribute('data-orientation') === 'reversed';
+          document.querySelectorAll('[data-orientation]').forEach(function (b) {
+            b.classList.toggle('is-active', b === ori);
+          });
+          renderAllCards();
+          return;
+        }
+
+        var sw = e.target.closest('[data-palette]');
+        if (sw) {
+          var pid = sw.getAttribute('data-palette');
+          state.palette = pid;
+          document.querySelectorAll('[data-palette]').forEach(function (b) {
+            b.classList.toggle('is-active', b === sw);
+          });
+          document.getElementById('lab-palette-label').textContent = DATA_PALETTES[pid].label;
+          renderAllCards();
+          return;
+        }
+
+        var cr = e.target.closest('[data-card-realm]');
+        if (cr) {
+          var parts = cr.getAttribute('data-card-realm').split(':');
+          state.cards[parts[0]].realm = parts[1];
+          state.cards[parts[0]].back = false;
+          renderCard(parts[0]);
+          return;
+        }
+
+        var fl = e.target.closest('[data-flip-scheme]');
+        if (fl) {
+          var sch = fl.getAttribute('data-flip-scheme');
+          state.cards[sch].back = !state.cards[sch].back;
+          renderCard(sch);
+          return;
+        }
+
+        var cl = e.target.closest('[data-close-flip]');
+        if (cl) {
+          var sch2 = cl.getAttribute('data-close-flip');
+          state.cards[sch2].back = true;
+          renderCard(sch2);
+          return;
+        }
+
+        var nv = e.target.closest('[data-nav-step]');
+        if (nv) {
+          var step = Number(nv.getAttribute('data-nav-step')) || 1;
+          var slotEl = nv.closest('.lab-slot');
+          var schKey = slotEl ? slotEl.getAttribute('data-scheme') : 'c1';
+          var inRealm = state.cards[schKey].realm === 'inner';
+          if (inRealm) {
+            state.hexIndex = (state.hexIndex + step + DECK_64.length) % DECK_64.length;
+          } else {
+            state.tarotIndex = (state.tarotIndex + step + DECK_22.length) % DECK_22.length;
+          }
+          if (state.globalRealm === (inRealm ? 'inner' : 'surface')) {
+            document.getElementById('lab-card-select').value = String(inRealm ? state.hexIndex : state.tarotIndex);
+          }
+          renderAllCards();
+        }
+      });
+
+      window.__CARD_LAB_STATE__ = state;
+    })();
+  </script>
+</body>
+</html>

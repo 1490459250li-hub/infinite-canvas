@@ -1035,7 +1035,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.12.12"
+APP_VERSION = "3.13.0"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -4913,6 +4913,8 @@ STATIC_FILES = {
     "/lab/style.css": "lab/style.css",
     "/lab/app.js": "lab/app.js",
     "/lab/i18n.js": "lab/i18n.js",
+    "/tokens.css": "tokens.css",
+    "/audio.js": "audio.js",
 }
 
 # v3.7.4：技能预览图从内联 base64 改成 /art/ 外链。
@@ -7606,7 +7608,7 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
 
     api = WindowApi()
     base = dict(width=1440, height=920, min_size=(1024, 680),
-                background_color="#0D0E10", text_select=True)
+                background_color="#0A0B10", text_select=True)
     if frameless:
         # 带上 shell=1，页面首帧就按无边框布局画，不会先跳一下再下移 32px
         url = url + ("&shell=1" if "?" in url else "?shell=1")

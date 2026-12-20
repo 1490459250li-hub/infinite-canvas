@@ -555,7 +555,7 @@ function svgDoc(n){
       '<rect y="104" width="240" height="46" fill="#1d2228"/>' +
     '</g>' +
     '<g id="object"' + off('object') + '>' +
-      '<rect x="96" y="52" width="48" height="62" rx="10" fill="#e0603a"/>' +
+      '<rect x="96" y="52" width="48" height="62" rx="10" fill="var(--accent)"/>' +
       '<rect x="108" y="38" width="24" height="16" rx="4" fill="#c9532f"/>' +
     '</g>' +
     '<g id="text"' + off('text') + '>' +
@@ -603,7 +603,7 @@ function exportSvg(n){
 
 function renderLinks(){
   var svg = $('#links');
-  svg.innerHTML = '';
+  svg.innerHTML = '<defs><linearGradient id="labWireGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="var(--edge, #8d92ab)" stop-opacity="0.72"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.92"/></linearGradient></defs>';
   S.links.forEach(function(l){
     var a = byId(l.from), b = byId(l.to);
     if(!a || !b) return;
@@ -612,8 +612,10 @@ function renderLinks(){
     var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     p.setAttribute('d', bez(x1, y1, x2, y2));
     p.setAttribute('fill', 'none');
-    p.setAttribute('stroke', 'var(--line3)');
-    p.setAttribute('stroke-width', '1.4');
+    var hot = S.sel && (S.sel.indexOf(a.id) >= 0 || S.sel.indexOf(b.id) >= 0);
+    p.setAttribute('stroke', hot ? 'url(#labWireGrad)' : 'var(--line3)');
+    p.setAttribute('stroke-width', hot ? '1.6' : '1.35');
+    if(hot || a.busy || b.busy) p.setAttribute('class', 'is-flow');
     p.setAttribute('data-link', l.id);
     svg.appendChild(p);
   });
@@ -1646,11 +1648,11 @@ function applyTheme(t){
   document.documentElement.setAttribute("data-theme", t);
 }
 function readStoredTheme(){
-  try{ return localStorage.getItem("snc.theme.v2") || "warm"; }catch(e){ return "warm"; }
+  try{ return localStorage.getItem("snc.theme.v2") || "astral"; }catch(e){ return "astral"; }
 }
 function closeSelf(){
   if(window.parent && window.parent !== window) {
-    try{ window.parent.postMessage({ type: "snc-lab:close" }, "*"); }catch(e){}
+    try{ window.parent.postMessage({ type: "snc-lab:close" }, window.location.origin); }catch(e){}
   }
 }
 
@@ -1729,16 +1731,17 @@ function initBridge(){
     /* 皮肤：三套和主程序一致，切完写回同一个 key，主画布下次换肤读到的是同一个值 */
     var bt = $("#btn-theme");
     if(bt) bt.addEventListener("click", function(){
-      var cur = document.documentElement.getAttribute("data-theme") || "warm";
-      var order = ["warm", "dark", "light"];
+      var cur = document.documentElement.getAttribute("data-theme") || "astral";
+      var order = ["astral", "warm", "dark", "light"];
       var next = order[(order.indexOf(cur) + 1) % order.length];
       applyTheme(next);
       try{ localStorage.setItem("snc.theme.v2", next); }catch(e){}
-      toast("皮肤：" + ({warm:"暖灰", dark:"冷灰", light:"米白"})[next]);
+      toast("皮肤：" + ({astral:"玄穹", warm:"暖灰", dark:"冷灰", light:"米白"})[next]);
     });
   })();
 
   window.addEventListener("message", function(e){
+    if(e.origin !== window.location.origin) return;
     var d = e.data;
     if(!d || typeof d !== "object" || d.type !== "snc-lab:init") return;
     S.boardId = String(d.boardId || "default");
@@ -1747,7 +1750,7 @@ function initBridge(){
     if(d.theme) applyTheme(d.theme);
     bootLab();
   });
-  try{ window.parent.postMessage({ type: "snc-lab:ready" }, "*"); }catch(e){}
+  try{ window.parent.postMessage({ type: "snc-lab:ready" }, window.location.origin); }catch(e){}
   /* 父页没回话（独立打开 / 被直接访问）时，按默认画布自启，别留一片空白 */
   setTimeout(function(){ if(!booted) bootLab(); }, 800);
 }

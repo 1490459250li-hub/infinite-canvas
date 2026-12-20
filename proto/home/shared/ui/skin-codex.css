@@ -1,0 +1,305 @@
+/* ==========================================================================
+   《无限画布》Scheme 06 ·「宋代古籍博物手稿 · Aesop × Reverse: 1999 Archival Codex」
+   skin-codex.css — Fine Cotton-Paper / Ebony Lacquer Double-Rule Folio & Cinnabar Seal
+   Scope: html[data-skin="codex"] | Zero Plastic Glow | Classical Archival Craft
+   ========================================================================== */
+
+html[data-skin="codex"] {
+  --snc-filter-pill: ;
+  --snc-filter-island: ;
+  --snc-filter-modal: ;
+  --cdx-bg: color-mix(in srgb, #120f0c 26%, var(--paper));
+  --cdx-folio: color-mix(in srgb, #1a1511 26%, var(--panel));
+  --cdx-folio-hi: color-mix(in srgb, #241e18 26%, var(--raise));
+  --cdx-ink: var(--inkStrong);
+  --cdx-ink-sub: var(--muted);
+  --cdx-rule-outer: color-mix(in srgb, var(--accent-oracle) 56%, var(--line3));
+  --cdx-rule-inner: color-mix(in srgb, var(--accent-oracle) 26%, var(--line));
+  --cdx-seal: var(--accent);
+  --cdx-seal-hi: color-mix(in srgb, var(--accent) 88%, #000000);
+  --cdx-gold: var(--accent-oracle);
+  --cdx-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.72);
+}
+
+html[data-skin="codex"][data-realm="surface"] {
+  --cdx-bg: color-mix(in srgb, #f2ece0 28%, var(--paper));
+  --cdx-folio: color-mix(in srgb, #faf6ec 30%, var(--panel));
+  --cdx-folio-hi: color-mix(in srgb, #efe8d8 28%, var(--raise));
+  --cdx-ink: var(--inkStrong);
+  --cdx-ink-sub: var(--muted);
+  --cdx-rule-outer: color-mix(in srgb, var(--accent-oracle) 48%, var(--line3));
+  --cdx-rule-inner: color-mix(in srgb, var(--accent-oracle) 22%, var(--line));
+  --cdx-seal: var(--accent);
+  --cdx-seal-hi: color-mix(in srgb, var(--accent) 84%, #000000);
+  --cdx-gold: var(--accent-oracle);
+  --cdx-shadow: 0 12px 30px -10px rgba(42, 30, 16, 0.18);
+}
+
+html[data-skin="codex"] .snc-glass-island::before,
+html[data-skin="codex"] .snc-glass-pill::before,
+html[data-skin="codex"] .snc-glass-modal::before,
+html[data-skin="codex"] .snc-glass-island::after,
+html[data-skin="codex"] .snc-glass-pill::after,
+html[data-skin="codex"] .snc-glass-modal::after {
+  display: none !important;
+}
+
+/* 1. 宣纸古卷轴 / 乌木漆底画布舞台（微棉纸纤维纹理 + 古籍乌丝栏纵横线） */
+html[data-skin="codex"] #snc .snc-stage {
+  inset: 0 !important;
+  background-color: var(--cdx-bg);
+  background-image:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--cdx-gold) 8%, transparent) 0%, transparent 55%),
+    repeating-linear-gradient(90deg, transparent 0, transparent 71px, color-mix(in srgb, var(--cdx-rule-inner) 55%, transparent) 71px, color-mix(in srgb, var(--cdx-rule-inner) 55%, transparent) 72px),
+    repeating-linear-gradient(0deg, transparent 0, transparent 71px, color-mix(in srgb, var(--cdx-rule-inner) 40%, transparent) 71px, color-mix(in srgb, var(--cdx-rule-inner) 40%, transparent) 72px);
+}
+
+html[data-skin="codex"] .snc-winbar {
+  background: var(--cdx-folio);
+  border-bottom: 1px solid var(--cdx-rule-outer);
+  color: var(--cdx-ink);
+}
+html[data-skin="codex"] .snc-winbar-name { color: var(--cdx-ink); font-family: var(--font-display); }
+
+/* 2. 古籍双线文武框（外粗内细双栏装帧） */
+html[data-skin="codex"] #snc .snc-doc,
+html[data-skin="codex"] #snc .snc-top,
+html[data-skin="codex"] #snc .snc-rail,
+html[data-skin="codex"] #snc .snc-agent,
+html[data-skin="codex"] #snc .snc-imgbar,
+html[data-skin="codex"] #snc .snc-zoomer,
+html[data-skin="codex"] #snc .snc-oracle-drawer,
+html[data-skin="codex"] #snc .snc-wb,
+html[data-skin="codex"] #snc .snc-compose,
+html[data-skin="codex"] #snc .snc-mini,
+html[data-skin="codex"] #snc .snc-layers,
+html[data-skin="codex"] #snc .snc-dlg,
+html[data-skin="codex"] #snc .snc-keys,
+html[data-skin="codex"] #snc .snc-menu,
+html[data-skin="codex"] #snc .snc-brandmenu,
+html[data-skin="codex"] #snc .snc-upmenu {
+  background: var(--cdx-folio) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1.5px solid var(--cdx-rule-outer);
+  border-radius: 4px !important;
+  box-shadow:
+    inset 0 0 0 3px var(--cdx-folio),
+    inset 0 0 0 4px var(--cdx-rule-inner),
+    var(--cdx-shadow);
+  color: var(--cdx-ink);
+}
+
+html[data-skin="codex"] #snc .snc-doc {
+  left: 12px; top: 12px; bottom: 12px; width: 234px; padding: 14px 12px 12px;
+}
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc {
+  width: 56px; padding: 10px 6px; align-items: center;
+}
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-h,
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-new span,
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav span,
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav b,
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-item span,
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-user { display: none; }
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-new,
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button,
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-doc .snc-doc-item {
+  width: 36px; height: 36px; padding: 0; justify-content: center;
+}
+
+html[data-skin="codex"] #snc .snc-top {
+  top: 12px; left: 258px; right: 14px; height: 48px; padding: 0 12px;
+}
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-top { left: 80px; }
+html[data-skin="codex"] #snc.has-agent .snc-top { right: calc(var(--agw, 376px) + 24px); }
+html[data-skin="codex"] #snc.has-agent .snc-top .snc-badge { display: none; }
+html[data-skin="codex"] #snc.has-agent .snc-top .snc-toolbtn,
+html[data-skin="codex"] #snc.has-agent .snc-top .snc-save-btn,
+html[data-skin="codex"] #snc.has-agent .snc-top .snc-share { padding: 0 7px; font-size: 11.5px; }
+
+html[data-skin="codex"] #snc .snc-rail {
+  left: 258px; top: 72px; padding: 7px 6px;
+}
+html[data-skin="codex"].snc-doc-collapsed #snc .snc-rail { left: 80px; }
+
+html[data-skin="codex"] #snc .snc-agent {
+  top: 12px; right: 12px; bottom: 12px; width: var(--agw, 376px);
+}
+html[data-skin="codex"] #snc .snc-zoomer {
+  right: 14px; bottom: 14px; padding: 5px 8px;
+}
+html[data-skin="codex"] #snc.has-agent .snc-zoomer { right: calc(var(--agw, 376px) + 24px); }
+
+/* 3. 朱雀仿宋古籍书目字体 + 朱砂泥印章主钮 */
+html[data-skin="codex"] #snc .snc-title,
+html[data-skin="codex"] #snc .snc-ag-hd b,
+html[data-skin="codex"] #snc .snc-doc-nav button,
+html[data-skin="codex"] #snc .snc-doc-item,
+html[data-skin="codex"] #snc .snc-dlg h2,
+html[data-skin="codex"] #snc .snc-oracle-hd b {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--cdx-ink);
+}
+html[data-skin="codex"] #snc .snc-doc-h {
+  font-family: var(--font-engraved);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: var(--cdx-gold);
+  border-bottom: 1px dashed var(--cdx-rule-outer);
+  padding: 4px 6px 5px;
+}
+
+/* 印章主钮（随 10 套色盘显色，严守 WCAG AA 白字高对比） */
+html[data-skin="codex"] #snc .snc-doc-new,
+html[data-skin="codex"] #snc .snc-share,
+html[data-skin="codex"] #snc .snc-ag-send,
+html[data-skin="codex"] #snc .snc-tool.is-on {
+  border-radius: 3px !important;
+  background: var(--cdx-seal) !important;
+  color: #ffffff !important;
+  border: 1px solid color-mix(in srgb, #ffffff 28%, var(--cdx-seal)) !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18), 0 4px 12px -4px var(--accent-glow);
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+}
+html[data-skin="codex"] #snc .snc-doc-new:hover,
+html[data-skin="codex"] #snc .snc-share:hover,
+html[data-skin="codex"] #snc .snc-ag-send:hover {
+  background: var(--cdx-seal-hi) !important;
+  filter: brightness(1.06);
+}
+
+html[data-skin="codex"] #snc .snc-top .snc-toolbtn,
+html[data-skin="codex"] #snc .snc-top .snc-save-btn,
+html[data-skin="codex"] #snc .snc-top .snc-mode,
+html[data-skin="codex"] #snc .snc-doc-nav button,
+html[data-skin="codex"] #snc .snc-doc-item,
+html[data-skin="codex"] #snc .snc-tool,
+html[data-skin="codex"] #snc .snc-imgbar button,
+html[data-skin="codex"] #snc .snc-zoomer button {
+  border-radius: 3px;
+  border: 1px solid transparent;
+  color: var(--cdx-ink);
+  transition: background 180ms ease, border-color 180ms ease;
+}
+html[data-skin="codex"] #snc .snc-top .snc-toolbtn,
+html[data-skin="codex"] #snc .snc-top .snc-save-btn,
+html[data-skin="codex"] #snc .snc-top .snc-mode,
+html[data-skin="codex"] #snc .snc-top .snc-share { height: 28px; }
+
+html[data-skin="codex"] #snc .snc-top .snc-toolbtn:hover,
+html[data-skin="codex"] #snc .snc-top .snc-save-btn:hover,
+html[data-skin="codex"] #snc .snc-doc-nav button:hover,
+html[data-skin="codex"] #snc .snc-doc-item:hover,
+html[data-skin="codex"] #snc .snc-tool:hover,
+html[data-skin="codex"] #snc .snc-imgbar button:hover,
+html[data-skin="codex"] #snc .snc-zoomer button:hover {
+  background: var(--cdx-folio-hi);
+  border-color: var(--cdx-rule-outer);
+}
+html[data-skin="codex"] #snc .snc-doc-nav button.is-on,
+html[data-skin="codex"] #snc .snc-doc-item.is-on {
+  background: color-mix(in srgb, var(--cdx-gold) 14%, var(--cdx-folio-hi));
+  border-color: var(--cdx-gold);
+  box-shadow: inset 3px 0 0 var(--cdx-seal);
+}
+
+/* 古铜蚀刻表/里牌匾钮 */
+html[data-skin="codex"] #snc .snc-realm-toggle {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 3px;
+  border: 1px solid var(--cdx-gold);
+  background: color-mix(in srgb, var(--cdx-gold) 14%, transparent);
+  color: var(--cdx-ink);
+  font-family: var(--font-display);
+  letter-spacing: 0.12em;
+}
+html[data-skin="codex"] #snc .snc-realm-toggle svg { color: var(--cdx-gold); }
+
+html[data-skin="codex"] #snc .snc-ag-hd { border-bottom: 1px dashed var(--cdx-rule-outer); }
+html[data-skin="codex"] #snc .snc-ag-mark { color: var(--cdx-seal); }
+html[data-skin="codex"] #snc .snc-ag-pill {
+  border-radius: 4px;
+  border: 1px solid var(--cdx-rule-outer);
+  background: var(--cdx-folio-hi);
+}
+html[data-skin="codex"] #snc .snc-ag-msg,
+html[data-skin="codex"] #snc .snc-ag-confirm {
+  border-radius: 4px;
+  background: var(--cdx-folio-hi);
+  border: 1px solid var(--cdx-rule-inner);
+  color: var(--cdx-ink);
+}
+html[data-skin="codex"] #snc .snc-ag-msg.is-user {
+  border-left: 3px solid var(--cdx-seal);
+}
+html[data-skin="codex"] #snc .snc-ag-rbtn,
+html[data-skin="codex"] #snc .snc-ag-mid,
+html[data-skin="codex"] #snc .snc-ag-plus,
+html[data-skin="codex"] #snc .snc-doc-collapse-btn {
+  border-radius: 3px;
+  border: 1px solid var(--cdx-rule-outer);
+  background: var(--cdx-folio-hi);
+  color: var(--cdx-ink);
+}
+
+/* 4. 博物古籍装裱画框与鎏金朱丝连线 */
+html[data-skin="codex"] #snc .snc-node,
+html[data-skin="codex"] #snc .snc-node-body { border-radius: 4px; }
+html[data-skin="codex"] #snc .snc-node-body {
+  border: 1.5px solid var(--cdx-rule-outer);
+  box-shadow: var(--cdx-shadow);
+}
+html[data-skin="codex"] #snc .snc-node.is-sel .snc-node-body {
+  border-color: var(--cdx-gold);
+  box-shadow: 0 0 0 2px var(--cdx-bg), 0 0 0 3.5px var(--cdx-gold), var(--cdx-shadow);
+}
+html[data-skin="codex"] #snc .snc-node.is-marked::after {
+  content: "藏";
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--cdx-seal);
+  color: #fcf7ed;
+  font-family: var(--font-display);
+  font-size: 11px;
+  border: 1px solid #f7e9ce;
+  border-radius: 2px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  z-index: 14;
+  pointer-events: none;
+}
+html[data-skin="codex"] #snc .snc-card-tag,
+html[data-skin="codex"] #snc .snc-sizebadge {
+  border-radius: 2px;
+  background: var(--cdx-folio);
+  border: 1px solid var(--cdx-rule-outer);
+  color: var(--cdx-ink);
+  backdrop-filter: none;
+  font-family: var(--font-display);
+}
+html[data-skin="codex"] #snc .snc-edges path {
+  fill: none !important;
+  stroke: var(--cdx-gold);
+  stroke-width: 1.6px;
+  opacity: 0.72;
+}
+html[data-skin="codex"] #snc .snc-edges path.is-hot {
+  stroke: var(--cdx-seal);
+  stroke-width: 2.2px;
+  opacity: 1;
+}
+html[data-skin="codex"] #snc .snc-toast {
+  background: var(--cdx-folio);
+  border: 1.5px solid var(--cdx-gold);
+  border-radius: 4px;
+  font-family: var(--font-display);
+  color: var(--cdx-ink);
+}

@@ -1,0 +1,272 @@
+/* ==========================================================================
+   《无限画布》Scheme 09 ·「深空测控星图司令台 · Starfield NASA-Punk × Observatory HUD」
+   skin-orbital.css — 45deg Chamfered Spacecraft Armor, Astrolabe Radar & Orbital Telemetry
+   Scope: html[data-skin="orbital"] | Hard-Edge Sci-Fi Observatory Console
+   ========================================================================== */
+
+html[data-skin="orbital"] {
+  --snc-filter-pill: ;
+  --snc-filter-island: ;
+  --snc-filter-modal: ;
+  --orb-bg: var(--paper);
+  --orb-panel: color-mix(in srgb, var(--panel) 84%, transparent);
+  --orb-panel-solid: color-mix(in srgb, var(--panel) 96%, var(--paper));
+  --orb-line: color-mix(in srgb, var(--accent-oracle) 36%, var(--line2));
+  --orb-accent: var(--accent);
+  --orb-cyan: var(--accent-oracle);
+  --orb-glow: color-mix(in srgb, var(--accent) 42%, transparent);
+  --orb-chamfer: polygon(10px 0%, calc(100% - 10px) 0%, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0% calc(100% - 10px), 0% 10px);
+  --orb-btn-cut: polygon(6px 0%, 100% 0%, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0% 100%, 0% 6px);
+}
+
+html[data-skin="orbital"][data-realm="surface"] {
+  --orb-panel: color-mix(in srgb, var(--panel) 88%, transparent);
+  --orb-panel-solid: color-mix(in srgb, var(--panel) 96%, #ffffff);
+  --orb-line: color-mix(in srgb, var(--accent) 34%, var(--line3));
+}
+
+html[data-skin="orbital"] .snc-glass-island::before,
+html[data-skin="orbital"] .snc-glass-pill::before,
+html[data-skin="orbital"] .snc-glass-modal::before,
+html[data-skin="orbital"] .snc-glass-island::after,
+html[data-skin="orbital"] .snc-glass-pill::after,
+html[data-skin="orbital"] .snc-glass-modal::after {
+  display: none !important;
+}
+
+/* 1. 深空同心雷达星图舞台（搭配 crystal-bg.js 二十八宿星轨实时渲染） */
+html[data-skin="orbital"] #snc .snc-stage {
+  inset: 0 !important;
+  background-color: var(--orb-bg);
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 18%, color-mix(in srgb, var(--orb-cyan) 12%, transparent) calc(18% + 1px), transparent calc(18% + 2px)),
+    radial-gradient(circle at 50% 50%, transparent 36%, color-mix(in srgb, var(--orb-cyan) 10%, transparent) calc(36% + 1px), transparent calc(36% + 2px)),
+    radial-gradient(circle at 50% 50%, transparent 56%, color-mix(in srgb, var(--orb-accent) 12%, transparent) calc(56% + 1px), transparent calc(56% + 2px)),
+    linear-gradient(to right, transparent calc(50% - 0.5px), color-mix(in srgb, var(--orb-cyan) 9%, transparent) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in srgb, var(--orb-cyan) 9%, transparent) 50%, transparent calc(50% + 0.5px)),
+    var(--paper-grad);
+}
+html[data-skin="orbital"] #snc .snc-stage > .snc-crystal-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+html[data-skin="orbital"] .snc-winbar {
+  background: var(--orb-panel-solid);
+  border-bottom: 1px solid var(--orb-line);
+}
+
+/* 2. 45° 航天舱甲切角浮岛 */
+html[data-skin="orbital"] #snc .snc-doc,
+html[data-skin="orbital"] #snc .snc-top,
+html[data-skin="orbital"] #snc .snc-rail,
+html[data-skin="orbital"] #snc .snc-agent,
+html[data-skin="orbital"] #snc .snc-imgbar,
+html[data-skin="orbital"] #snc .snc-zoomer,
+html[data-skin="orbital"] #snc .snc-oracle-drawer,
+html[data-skin="orbital"] #snc .snc-wb,
+html[data-skin="orbital"] #snc .snc-compose,
+html[data-skin="orbital"] #snc .snc-mini,
+html[data-skin="orbital"] #snc .snc-layers,
+html[data-skin="orbital"] #snc .snc-dlg,
+html[data-skin="orbital"] #snc .snc-keys,
+html[data-skin="orbital"] #snc .snc-menu,
+html[data-skin="orbital"] #snc .snc-brandmenu,
+html[data-skin="orbital"] #snc .snc-upmenu {
+  background: var(--orb-panel) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  border: 1px solid var(--orb-line);
+  border-radius: 2px !important;
+  clip-path: var(--orb-chamfer);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orb-cyan) 18%, transparent), inset 0 2px 0 var(--orb-accent);
+  color: var(--ink);
+}
+
+/* 弹出菜单保留外轮廓不裁剪内部子元素 */
+html[data-skin="orbital"] #snc .snc-top { overflow: visible; clip-path: none; border-top: 2px solid var(--orb-accent); }
+
+html[data-skin="orbital"] #snc .snc-doc {
+  left: 12px; top: 12px; bottom: 12px; width: 232px;
+}
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc {
+  width: 54px; padding: 10px 6px; align-items: center;
+}
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-h,
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-new span,
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav span,
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav b,
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-item span,
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-user { display: none; }
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-new,
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button,
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-doc .snc-doc-item {
+  width: 36px; height: 36px; padding: 0; justify-content: center;
+}
+
+html[data-skin="orbital"] #snc .snc-top {
+  top: 12px; left: 256px; right: 14px; height: 46px; padding: 0 12px;
+}
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-top { left: 78px; }
+html[data-skin="orbital"] #snc.has-agent .snc-top { right: calc(var(--agw, 376px) + 24px); }
+html[data-skin="orbital"] #snc.has-agent .snc-top .snc-badge { display: none; }
+html[data-skin="orbital"] #snc.has-agent .snc-top .snc-toolbtn,
+html[data-skin="orbital"] #snc.has-agent .snc-top .snc-save-btn,
+html[data-skin="orbital"] #snc.has-agent .snc-top .snc-share { padding: 0 7px; font-size: 11.5px; }
+
+html[data-skin="orbital"] #snc .snc-rail {
+  left: 256px; top: 70px; padding: 8px 6px;
+}
+html[data-skin="orbital"].snc-doc-collapsed #snc .snc-rail { left: 78px; }
+
+html[data-skin="orbital"] #snc .snc-agent {
+  top: 12px; right: 12px; bottom: 12px; width: var(--agw, 376px);
+}
+html[data-skin="orbital"] #snc .snc-zoomer {
+  right: 14px; bottom: 14px; padding: 4px 10px;
+}
+html[data-skin="orbital"] #snc.has-agent .snc-zoomer { right: calc(var(--agw, 376px) + 24px); }
+
+/* 3. 测控舱标尺排版与 45° 斜切指令键 */
+html[data-skin="orbital"] #snc .snc-doc-h {
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--orb-cyan);
+  border-left: 2px solid var(--orb-accent);
+  padding: 2px 6px;
+}
+html[data-skin="orbital"] #snc .snc-title,
+html[data-skin="orbital"] #snc .snc-ag-hd b,
+html[data-skin="orbital"] #snc .snc-zoomer span {
+  font-family: var(--font-engraved), ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  color: var(--inkStrong);
+}
+
+html[data-skin="orbital"] #snc .snc-doc-new,
+html[data-skin="orbital"] #snc .snc-share,
+html[data-skin="orbital"] #snc .snc-ag-send,
+html[data-skin="orbital"] #snc .snc-tool.is-on {
+  border-radius: 0 !important;
+  clip-path: var(--orb-btn-cut);
+  background: var(--orb-accent) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+html[data-skin="orbital"] #snc .snc-doc-new:hover,
+html[data-skin="orbital"] #snc .snc-share:hover,
+html[data-skin="orbital"] #snc .snc-ag-send:hover {
+  filter: brightness(1.14);
+}
+
+html[data-skin="orbital"] #snc .snc-top .snc-toolbtn,
+html[data-skin="orbital"] #snc .snc-top .snc-save-btn,
+html[data-skin="orbital"] #snc .snc-top .snc-mode,
+html[data-skin="orbital"] #snc .snc-doc-nav button,
+html[data-skin="orbital"] #snc .snc-doc-item,
+html[data-skin="orbital"] #snc .snc-tool,
+html[data-skin="orbital"] #snc .snc-imgbar button,
+html[data-skin="orbital"] #snc .snc-zoomer button {
+  border-radius: 2px;
+  border: 1px solid transparent;
+  color: var(--ink);
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+html[data-skin="orbital"] #snc .snc-top .snc-toolbtn,
+html[data-skin="orbital"] #snc .snc-top .snc-save-btn,
+html[data-skin="orbital"] #snc .snc-top .snc-mode,
+html[data-skin="orbital"] #snc .snc-top .snc-share { height: 28px; }
+
+html[data-skin="orbital"] #snc .snc-top .snc-toolbtn:hover,
+html[data-skin="orbital"] #snc .snc-top .snc-save-btn:hover,
+html[data-skin="orbital"] #snc .snc-doc-nav button:hover,
+html[data-skin="orbital"] #snc .snc-doc-item:hover,
+html[data-skin="orbital"] #snc .snc-tool:hover,
+html[data-skin="orbital"] #snc .snc-imgbar button:hover,
+html[data-skin="orbital"] #snc .snc-zoomer button:hover {
+  background: color-mix(in srgb, var(--orb-accent) 16%, transparent);
+  border-color: var(--orb-line);
+  color: var(--inkStrong);
+}
+html[data-skin="orbital"] #snc .snc-doc-nav button.is-on,
+html[data-skin="orbital"] #snc .snc-doc-item.is-on {
+  background: color-mix(in srgb, var(--orb-accent) 18%, transparent);
+  border-color: var(--orb-accent);
+  color: var(--inkStrong);
+  box-shadow: inset 3px 0 0 var(--orb-accent);
+}
+
+/* 战术扇区表/里切换甲片 */
+html[data-skin="orbital"] #snc .snc-realm-toggle {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 0;
+  clip-path: var(--orb-btn-cut);
+  background: color-mix(in srgb, var(--orb-accent) 16%, var(--panel));
+  border: 1px solid var(--orb-accent);
+  color: var(--inkStrong);
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+html[data-skin="orbital"] #snc .snc-realm-toggle svg { color: var(--orb-accent); }
+
+html[data-skin="orbital"] #snc .snc-ag-hd { border-bottom: 1px solid var(--orb-line); }
+html[data-skin="orbital"] #snc .snc-ag-mark { color: var(--orb-accent); }
+html[data-skin="orbital"] #snc .snc-ag-pill {
+  border-radius: 2px;
+  border: 1px solid var(--orb-line);
+  background: color-mix(in srgb, var(--paper) 65%, transparent);
+}
+html[data-skin="orbital"] #snc .snc-ag-msg,
+html[data-skin="orbital"] #snc .snc-ag-confirm {
+  border-radius: 2px;
+  border: 1px solid var(--orb-line);
+  background: color-mix(in srgb, var(--paper) 50%, transparent);
+}
+html[data-skin="orbital"] #snc .snc-ag-msg.is-user {
+  border-left: 2px solid var(--orb-accent);
+}
+
+/* 4. 光学测距准星卡框 & 航天弹道星轨连线 */
+html[data-skin="orbital"] #snc .snc-node,
+html[data-skin="orbital"] #snc .snc-node-body { border-radius: 3px; }
+html[data-skin="orbital"] #snc .snc-node-body {
+  border: 1px solid var(--orb-line);
+}
+html[data-skin="orbital"] #snc .snc-node.is-sel .snc-node-body {
+  border-color: var(--orb-accent);
+  box-shadow: 0 0 24px -6px var(--orb-glow);
+}
+html[data-skin="orbital"] #snc .snc-card-tag,
+html[data-skin="orbital"] #snc .snc-sizebadge {
+  border-radius: 2px;
+  background: var(--orb-panel-solid);
+  border: 1px solid var(--orb-line);
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+}
+html[data-skin="orbital"] #snc .snc-edges path {
+  fill: none !important;
+  stroke: var(--orb-line);
+  stroke-width: 1.5px;
+}
+html[data-skin="orbital"] #snc .snc-edges path.is-hot {
+  stroke: var(--orb-accent);
+  stroke-width: 2.2px;
+  filter: drop-shadow(0 0 6px var(--orb-glow));
+}
+html[data-skin="orbital"] #snc .snc-toast {
+  background: var(--orb-panel-solid);
+  border: 1px solid var(--orb-accent);
+  clip-path: var(--orb-btn-cut);
+  border-radius: 0;
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+}

@@ -1,0 +1,330 @@
+/* ==========================================================================
+   《无限画布》全软件单一真相源设计令牌（表里世界 · 玄穹设计系统）
+   托管路径：/tokens.css（主画布、实验区、首页共享）
+   ========================================================================== */
+
+:root {
+  /* 3 条物理缓动曲线 */
+  --ease-astral: cubic-bezier(0.16, 1, 0.3, 1);      /* 星轨丝滑减速：面板/抽屉/缩放/入场 */
+  --ease-oracle: cubic-bezier(0.22, 1.12, 0.36, 1);  /* 极微晶体回弹：分段滑块/启牌/徽章点亮 */
+  --ease-exit:   cubic-bezier(0.4, 0, 1, 1);         /* 利落收束退场：弹窗关闭/Toast 消失 */
+
+  /* 4 档动效时序 */
+  --dur-micro:  120ms;  /* 按钮按压、描边高亮、图标微动 */
+  --dur-ui:     220ms;  /* 弹窗、悬浮菜单、分段游标滑动 */
+  --dur-reveal: 340ms;  /* AI 出图启牌显影、星仪抽屉展开 */
+  --dur-realm:  480ms;  /* 首页 ↔ 画布穿膜转场 */
+
+  /* 统一圆角 */
+  --radius-ctrl:  8px;
+  --radius-panel: 12px;
+  --radius-modal: 18px;
+
+  /* 默认兜底：玄穹（astral）主题变量 */
+  --paper: #0a0b10;
+  --panel: #13141d;
+  --card:  #181a26;
+  --raise: #212436;
+  --hover: #282b40;
+  --line:  rgba(226, 230, 255, .08);
+  --line2: rgba(226, 230, 255, .14);
+  --line3: rgba(226, 230, 255, .24);
+  --edge:  rgba(182, 188, 224, .42);
+
+  --ink:       #eceef7;
+  --inkStrong: #ffffff;
+  --ink2:      #b9bdd2;
+  --ink3:      #8d92ab;
+  --muted:     #737891;
+  --faint:     #585d75;
+  --faint2:    #454a62;
+
+  --glass: rgba(20, 22, 34, .84);
+  --dot:   rgba(176, 184, 230, .14);
+
+  --ok-fg:   #5fd1a5; --ok-bg:   rgba(95, 209, 165, .10); --ok-line:   rgba(95, 209, 165, .28);
+  --err-fg:  #f2797d; --err-bg:  #1a1418;                 --err-line:  #3d242b;
+  --warn-fg: #d7b45f; --warn-bg: #1f1c15;                 --warn-line: #443c22;
+  --scrim:   rgba(4, 5, 12, .68);
+
+  /* 主色：星穹紫靛 */
+  --accent:        #8e75ff;
+  --accent-strong: #7357eb;
+  --accent-bright: #c4b5ff;
+  --accent-soft:   rgba(142, 117, 255, .17);
+  --accent-line:   rgba(142, 117, 255, .46);
+  --accent-wash:   rgba(142, 117, 255, .09);
+  --accent-glow:   rgba(142, 117, 255, .42);
+
+  /* 仪式点缀：占卜鎏金 */
+  --accent-oracle:      #dfc085;
+  --accent-oracle-soft: rgba(223, 192, 133, .14);
+  --accent-oracle-line: rgba(223, 192, 133, .36);
+
+  --shadow:       0 1px 2px rgba(0, 0, 0, .58), 0 18px 40px -20px rgba(0, 0, 0, .94);
+  --float-shadow: 0 18px 44px -18px rgba(4, 5, 12, .94);
+  color-scheme: dark;
+}
+
+/* ---- 主题 1：玄穹（星穹暗 · 默认推荐） ---- */
+html[data-theme="astral"],
+#snc[data-theme="astral"],
+#sncWinFrame[data-theme="astral"] {
+  --paper: #0a0b10;
+  --panel: #13141d;
+  --card:  #181a26;
+  --raise: #212436;
+  --hover: #282b40;
+  --line:  rgba(226, 230, 255, .08);
+  --line2: rgba(226, 230, 255, .14);
+  --line3: rgba(226, 230, 255, .24);
+  --edge:  rgba(182, 188, 224, .42);
+  --ink:       #eceef7;
+  --inkStrong: #ffffff;
+  --ink2:      #b9bdd2;
+  --ink3:      #8d92ab;
+  --muted:     #737891;
+  --faint:     #585d75;
+  --faint2:    #454a62;
+  --glass: rgba(20, 22, 34, .84);
+  --dot:   rgba(176, 184, 230, .14);
+  --ok-fg:   #5fd1a5; --ok-bg:   rgba(95, 209, 165, .10); --ok-line:   rgba(95, 209, 165, .28);
+  --err-fg:  #f2797d; --err-bg:  #1a1418;                 --err-line:  #3d242b;
+  --warn-fg: #d7b45f; --warn-bg: #1f1c15;                 --warn-line: #443c22;
+  --scrim:   rgba(4, 5, 12, .68);
+  --accent:        #8e75ff;
+  --accent-strong: #7357eb;
+  --accent-bright: #c4b5ff;
+  --accent-soft:   rgba(142, 117, 255, .17);
+  --accent-line:   rgba(142, 117, 255, .46);
+  --accent-wash:   rgba(142, 117, 255, .09);
+  --accent-glow:   rgba(142, 117, 255, .42);
+  --accent-oracle:      #dfc085;
+  --accent-oracle-soft: rgba(223, 192, 133, .14);
+  --accent-oracle-line: rgba(223, 192, 133, .36);
+  --shadow:       0 1px 2px rgba(0, 0, 0, .58), 0 18px 40px -20px rgba(0, 0, 0, .94);
+  --float-shadow: 0 18px 44px -18px rgba(4, 5, 12, .94);
+  color-scheme: dark;
+}
+
+/* ---- 主题 2：暖灰（warm） ---- */
+html[data-theme="warm"],
+#snc[data-theme="warm"],
+#sncWinFrame[data-theme="warm"] {
+  --paper: #0d0e10;
+  --panel: #141619;
+  --card:  #1a1d21;
+  --raise: #1f2329;
+  --hover: #242830;
+  --line:  #262b32;
+  --line2: #2e333a;
+  --line3: #3a4149;
+  --edge:  #4a5058;
+  --ink:       #e9e7e2;
+  --inkStrong: #f3efe8;
+  --ink2:      #c9c5bd;
+  --ink3:      #a8a49c;
+  --muted:     #8f8c85;
+  --faint:     #6f6b64;
+  --faint2:    #5f5c56;
+  --glass: rgba(26, 29, 33, .92);
+  --dot:   #2a2e34;
+  --ok-fg:   #8fc9a8; --ok-bg:   #16211c; --ok-line:   #2f4a3c;
+  --err-fg:  #e0704f; --err-bg:  #1d1614; --err-line:  #3d2a23;
+  --warn-fg: #c9a86a; --warn-bg: #1d1a14; --warn-line: #3d3527;
+  --scrim:   rgba(6, 7, 9, .62);
+  --accent:        #e0603a;
+  --accent-strong: #c9532f;
+  --accent-bright: #ff9c78;
+  --accent-soft:   rgba(224, 96, 58, .16);
+  --accent-line:   rgba(224, 96, 58, .32);
+  --accent-wash:   rgba(224, 96, 58, .09);
+  --accent-glow:   rgba(224, 96, 58, .50);
+  --accent-oracle:      #dfc085;
+  --accent-oracle-soft: rgba(223, 192, 133, .14);
+  --accent-oracle-line: rgba(223, 192, 133, .36);
+  --shadow:       0 1px 2px rgba(0, 0, 0, .5), 0 18px 40px -20px rgba(0, 0, 0, .9);
+  --float-shadow: 0 18px 44px -18px rgba(0, 0, 0, .9);
+  color-scheme: dark;
+}
+
+/* ---- 主题 3：冷灰（dark） ---- */
+html[data-theme="dark"],
+#snc[data-theme="dark"],
+#sncWinFrame[data-theme="dark"] {
+  --paper: #0b0b0d;
+  --panel: #131316;
+  --card:  #16161a;
+  --raise: #1c1c21;
+  --hover: #232329;
+  --line:  #242429;
+  --line2: #2b2b33;
+  --line3: #3a3a44;
+  --edge:  #4a4a55;
+  --ink:       #f0f0f3;
+  --inkStrong: #fafafd;
+  --ink2:      #c4c4cc;
+  --ink3:      #9c9ca6;
+  --muted:     #85858f;
+  --faint:     #6a6a74;
+  --faint2:    #5a5a63;
+  --glass: rgba(22, 22, 26, .92);
+  --dot:   #242429;
+  --ok-fg:   #63d3a8; --ok-bg:   #0f2220; --ok-line:   #204a41;
+  --err-fg:  #f2797d; --err-bg:  #1a1418; --err-line:  #3d242b;
+  --warn-fg: #d7b45f; --warn-bg: #1f1c15; --warn-line: #443c22;
+  --scrim:   rgba(0, 0, 0, .66);
+  --accent:        #4d6bfe;
+  --accent-strong: #3f5cf2;
+  --accent-bright: #8ba4ff;
+  --accent-soft:   rgba(77, 107, 254, .16);
+  --accent-line:   rgba(77, 107, 254, .34);
+  --accent-wash:   rgba(77, 107, 254, .10);
+  --accent-glow:   rgba(77, 107, 254, .50);
+  --accent-oracle:      #dfc085;
+  --accent-oracle-soft: rgba(223, 192, 133, .14);
+  --accent-oracle-line: rgba(223, 192, 133, .36);
+  --shadow:       0 1px 2px rgba(0, 0, 0, .6), 0 18px 40px -20px rgba(0, 0, 0, .95);
+  --float-shadow: 0 18px 44px -18px rgba(0, 0, 0, .95);
+  color-scheme: dark;
+}
+
+/* ---- 主题 4：米白（light） ---- */
+html[data-theme="light"],
+#snc[data-theme="light"],
+#sncWinFrame[data-theme="light"] {
+  --paper: #f7f6f3;
+  --panel: #fdfcfa;
+  --card:  #ffffff;
+  --raise: #f3f1ec;
+  --hover: #eae7e0;
+  --line:  #e7e4dd;
+  --line2: #d9d5cc;
+  --line3: #c7c2b7;
+  --edge:  #aca69a;
+  --ink:       #1c1c22;
+  --inkStrong: #0d0d12;
+  --ink2:      #3c3c45;
+  --ink3:      #55555f;
+  --muted:     #72727c;
+  --faint:     #8a8a94;
+  --faint2:    #a2a2ab;
+  --glass: rgba(253, 252, 250, .95);
+  --dot:   #ddd8cf;
+  --ok-fg:   #0f6b48; --ok-bg:   #eaf6ef; --ok-line:   #bfe0cb;
+  --err-fg:  #c03a48; --err-bg:  #fdf4f5; --err-line:  #f0d2d7;
+  --warn-fg: #8a6418; --warn-bg: #fdf5e6; --warn-line: #eeddb8;
+  --scrim:   rgba(28, 28, 34, .26);
+  --accent:        #4d6bfe;
+  --accent-strong: #3f5cf2;
+  --accent-bright: #7e98ff;
+  --accent-soft:   rgba(77, 107, 254, .12);
+  --accent-line:   rgba(77, 107, 254, .30);
+  --accent-wash:   rgba(77, 107, 254, .07);
+  --accent-glow:   rgba(77, 107, 254, .40);
+  --accent-oracle:      #9e7328;
+  --accent-oracle-soft: rgba(158, 115, 40, .12);
+  --accent-oracle-line: rgba(158, 115, 40, .32);
+  --shadow:       0 1px 2px rgba(30, 30, 40, .10), 0 18px 40px -20px rgba(30, 30, 40, .26);
+  --float-shadow: 0 16px 36px -18px rgba(30, 30, 40, .20);
+  color-scheme: light;
+}
+
+/* ---- 全局无障碍与减弱动效降级 ---- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-micro: 0ms; --dur-ui: 0ms; --dur-reveal: 0ms; --dur-realm: 0ms; }
+}
+html[data-motion="reduced"] {
+  --dur-micro: 0ms; --dur-ui: 0ms; --dur-reveal: 0ms; --dur-realm: 0ms;
+}
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* ---- 跨端 4 类基础控件与物理动效 ---- */
+.ui-btn-primary {
+  background: linear-gradient(180deg, var(--accent-bright) -20%, var(--accent) 45%, var(--accent-strong) 100%);
+  border: 1px solid var(--accent-line);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: var(--radius-ctrl);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 4px 14px -4px var(--accent-glow);
+  transition: transform var(--dur-micro) var(--ease-astral), filter var(--dur-micro), box-shadow var(--dur-ui) var(--ease-astral);
+}
+.ui-btn-primary:hover { filter: brightness(1.07); }
+.ui-btn-primary:active { transform: scale(0.97); }
+
+.ui-seg-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-ctrl);
+  background: var(--paper);
+  border: 1px solid var(--line2);
+}
+.ui-seg-item {
+  flex: 1 1 0;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: calc(var(--radius-ctrl) - 2px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink3);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-ui) var(--ease-astral),
+    border-color var(--dur-ui) var(--ease-astral),
+    color var(--dur-micro) var(--ease-astral),
+    transform var(--dur-micro) var(--ease-astral),
+    box-shadow var(--dur-ui) var(--ease-astral);
+}
+.ui-seg-item:hover { color: var(--ink); }
+.ui-seg-item:active { transform: scale(0.97); }
+.ui-seg-item.is-on,
+.ui-seg-item[aria-pressed="true"] {
+  background: var(--raise);
+  border-color: var(--accent-line);
+  color: var(--inkStrong);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 1px 4px rgba(0, 0, 0, .25);
+}
+
+.ui-glass {
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--line2);
+  box-shadow: 0 12px 36px rgba(4, 5, 12, .52), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.ui-badge-oracle {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-oracle-soft);
+  border: 1px solid var(--accent-oracle-line);
+  color: var(--accent-oracle);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes astralBeamSpin {
+  to { --beam-angle: 360deg; }
+}
+@keyframes astralWireFlow {
+  to { stroke-dashoffset: -28; }
+}

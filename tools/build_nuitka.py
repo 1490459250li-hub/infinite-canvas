@@ -84,6 +84,9 @@ def main() -> int:
         "--include-data-files=lab/app.js=lab/app.js",
         # v3.12.11 · 实验区多语言字典（漏了就是装完切语言没反应）
         "--include-data-files=lab/i18n.js=lab/i18n.js",
+        # v3.13.0 · 共享基础样式与旧实验区音频脚本（主画布与实验区均引用）
+        "--include-data-files=tokens.css=tokens.css",
+        "--include-data-files=audio.js=audio.js",
         # v3.12.12 · P4 多语言提示词包（漏了就是装完切繁体/英文技能名不变）
         # 由 tools/gen_pack_i18n.py 在构建期生成，运行时只读，不依赖 opencc。
         "--include-data-files=pack-zh-TW.json=pack-zh-TW.json",

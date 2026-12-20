@@ -610,6 +610,36 @@ function buildOrderedRingTexture(variant) {
   const cx = size / 2, cy = size / 2;
   ctx.clearRect(0, 0, size, size);
 
+  function drawArcCenteredText(str, radius, centerAng, fontSpec, color, extraGapPx, haloColor) {
+    const chars = Array.from(str);
+    if (!chars.length) return;
+    ctx.save();
+    ctx.font = fontSpec;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const gap = extraGapPx || 0;
+    const widths = chars.map((ch) => ctx.measureText(ch).width + gap);
+    const totalPx = widths.reduce((a, b) => a + b, 0) - gap;
+    let curAng = centerAng - (totalPx * 0.5) / radius;
+    for (let i = 0; i < chars.length; i++) {
+      const chAngCenter = curAng + ((widths[i] - gap) * 0.5) / radius;
+      ctx.save();
+      ctx.translate(cx + Math.cos(chAngCenter) * radius, cy + Math.sin(chAngCenter) * radius);
+      ctx.rotate(chAngCenter + Math.PI / 2);
+      if (haloColor) {
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = haloColor;
+        ctx.strokeText(chars[i], 0, 0);
+      }
+      ctx.fillText(chars[i], 0, 0);
+      ctx.restore();
+      curAng += widths[i] / radius;
+    }
+    ctx.restore();
+  }
+
   if (variant === 0) {
     // ① 最内层：紧贴水晶心的 360 分度精密白线罗盘环
     const rOut = 965, rMid = 875, rIn = 810;
@@ -706,8 +736,8 @@ function buildOrderedRingTexture(variant) {
       const is15 = i % 15 === 0;
       const is5 = i % 5 === 0;
       ctx.strokeStyle = is15 ? 'rgba(255,255,255,0.95)' : 'rgba(235,222,255,0.48)';
-      ctx.lineWidth = is15 ? 2.3 : 1.15;
-      const len = is15 ? 27 : (is5 ? 15 : 8.5);
+      ctx.lineWidth = is15 ? 2.2 : 1.1;
+      const len = is15 ? 18 : (is5 ? 12 : 7);
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * (rA - len), cy + Math.sin(a) * (rA - len));
       ctx.lineTo(cx + Math.cos(a) * rA, cy + Math.sin(a) * rA);
@@ -716,10 +746,10 @@ function buildOrderedRingTexture(variant) {
       if (is15) {
         const idx = (i / 15) | 0;
         ctx.save();
-        ctx.translate(cx + Math.cos(a) * 928, cy + Math.sin(a) * 928);
+        ctx.translate(cx + Math.cos(a) * 920, cy + Math.sin(a) * 920);
         ctx.rotate(a + Math.PI / 2);
         ctx.fillStyle = 'rgba(255, 252, 255, 0.94)';
-        ctx.font = '500 25px ' + S7_EN_ENGRAVED;
+        ctx.font = '500 24px ' + S7_EN_ENGRAVED;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(romans[idx], 0, 0);
@@ -728,11 +758,11 @@ function buildOrderedRingTexture(variant) {
         const idx = Math.floor(i / 15) % 12;
         const ico = S7_ESOTERIC_PATHS[zKeys[idx]];
         ctx.save();
-        ctx.translate(cx + Math.cos(a) * 928, cy + Math.sin(a) * 928);
+        ctx.translate(cx + Math.cos(a) * 920, cy + Math.sin(a) * 920);
         ctx.rotate(a + Math.PI / 2);
         if (ico && ico.d && typeof Path2D !== 'undefined') {
-          ctx.fillStyle = 'rgba(236, 222, 255, 0.78)';
-          ctx.scale(1.05, 1.05);
+          ctx.fillStyle = 'rgba(236, 222, 255, 0.80)';
+          ctx.scale(1.02, 1.02);
           ctx.translate(-12, -12);
           ctx.fill(new Path2D(ico.d));
         } else {
@@ -746,60 +776,117 @@ function buildOrderedRingTexture(variant) {
       }
     }
   } else {
-    // ⑥ 第 6 层（表世界外环）：大尺幅宣纸西洋黄道十二宫与拉丁星历环（深紫灰铜版细字）
-    const r1 = 965, r2 = 895, r3 = 825;
-    ctx.strokeStyle = 'rgba(84, 66, 128, 0.36)';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(cx, cy, r1, 0, Math.PI * 2); ctx.stroke();
+    // ⑥ 第 6 层（R1 重构 · 三子轨分室弧排西洋黄道星历环：度数断口让字 / 十二宫弧排居中零压线 / 10°旬度微轨）
+    const rOuterRim = 982;
+    const rDegMid   = 958;
+    const rDegBot   = 934;
+    const rSignMid  = 898;
+    const rSignBot  = 862;
+    const rDecanIn  = 836;
+    const rDash     = 812;
 
-    ctx.strokeStyle = 'rgba(94, 76, 138, 0.24)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(cx, cy, r2, 0, Math.PI * 2); ctx.stroke();
+    // 1) 同心分界框线（外度数框线 / 宫室中隔线 / 旬度内线 / 内虚线地平轨）
+    ctx.strokeStyle = 'rgba(84, 66, 128, 0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, cy, rOuterRim, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(88, 70, 132, 0.28)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(cx, cy, rDegBot, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(94, 76, 138, 0.26)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath(); ctx.arc(cx, cy, rSignBot, 0, Math.PI * 2); ctx.stroke();
 
     ctx.save();
-    ctx.setLineDash([6, 12]);
+    ctx.setLineDash([6, 11]);
     ctx.strokeStyle = 'rgba(102, 84, 146, 0.22)';
-    ctx.beginPath(); ctx.arc(cx, cy, r3, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, rDash, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    for (let i = 0; i < 72; i++) {
-      const a = (i / 72) * Math.PI * 2;
-      const isMaj = i % 3 === 0;
-      ctx.strokeStyle = isMaj ? 'rgba(84, 66, 128, 0.28)' : 'rgba(94, 76, 138, 0.14)';
-      ctx.lineWidth = isMaj ? 1.4 : 0.9;
+    // 2) 外子轨 rDegMid=958 断口基线：在每 30° 边界度数前后让出 ±0.052 rad 净空，确保数字绝不被环线穿透
+    ctx.strokeStyle = 'rgba(94, 76, 138, 0.20)';
+    ctx.lineWidth = 1.0;
+    for (let k = 0; k < 12; k++) {
+      const a0 = (k / 12) * Math.PI * 2 - Math.PI / 2;
+      const a1 = ((k + 1) / 12) * Math.PI * 2 - Math.PI / 2;
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * (isMaj ? r3 : r2 - 14), cy + Math.sin(a) * (isMaj ? r3 : r2 - 14));
-      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.arc(cx, cy, rDegMid, a0 + 0.052, a1 - 0.052);
       ctx.stroke();
     }
 
-    const zodiacRing = [
-      'ARIES','30°','TAURUS','60°','GEMINI','90°','CANCER','120°',
-      'LEO','150°','VIRGO','180°','LIBRA','210°','SCORPIO','240°',
-      'SAGITTARIUS','270°','CAPRICORNUS','300°','AQUARIUS','330°','PISCES','0°'
+    // 3) 内子轨 10° 旬度 (Decan, 36格) 与 2.5° 精密细分刻度 (144格)，严格止步于 rSignBot=862 绝不侵占中轨文字
+    for (let i = 0; i < 144; i++) {
+      const a = (i / 144) * Math.PI * 2 - Math.PI / 2;
+      if (i % 12 === 0) continue; // 整 30° 宫界线单独在下方绘制
+      const isDecan = i % 4 === 0;
+      ctx.strokeStyle = isDecan ? 'rgba(84, 66, 128, 0.36)' : 'rgba(98, 80, 142, 0.16)';
+      ctx.lineWidth = isDecan ? 1.35 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * (isDecan ? rDecanIn : rSignBot - 13), cy + Math.sin(a) * (isDecan ? rDecanIn : rSignBot - 13));
+      ctx.lineTo(cx + Math.cos(a) * rSignBot, cy + Math.sin(a) * rSignBot);
+      ctx.stroke();
+    }
+
+    // 4) 十二宫边界经度度数 (0°–330° 位于边界 aBound) & 居中弧排十二宫名 (strictly at k*30°+15°)
+    const signs = [
+      'ARIES', 'TAURUS', 'GEMINI', 'CANCER', 'LEO', 'VIRGO',
+      'LIBRA', 'SCORPIO', 'SAGITTARIUS', 'CAPRICORNUS', 'AQUARIUS', 'PISCES'
     ];
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    zodiacRing.forEach((txt, i) => {
-      const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
+    for (let k = 0; k < 12; k++) {
+      const aBound = (k / 12) * Math.PI * 2 - Math.PI / 2;
+      const aMid   = ((k + 0.5) / 12) * Math.PI * 2 - Math.PI / 2;
+
+      // 宫界分割墙：仅画至 rDegBot=934（外子轨止步让出度数文字），并在外缘点缀小针尖短标
+      ctx.strokeStyle = 'rgba(78, 60, 122, 0.34)';
+      ctx.lineWidth = 1.45;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(aBound) * rDash, cy + Math.sin(aBound) * rDash);
+      ctx.lineTo(cx + Math.cos(aBound) * rDegBot, cy + Math.sin(aBound) * rDegBot);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(aBound) * (rOuterRim - 8), cy + Math.sin(aBound) * (rOuterRim - 8));
+      ctx.lineTo(cx + Math.cos(aBound) * rOuterRim, cy + Math.sin(aBound) * rOuterRim);
+      ctx.stroke();
+
+      // 宫界星点锚节（仅置于分隔线与 rSignBot=862 交点，不压文字）
+      const jx = cx + Math.cos(aBound) * rSignBot;
+      const jy = cy + Math.sin(aBound) * rSignBot;
+      ctx.fillStyle = 'rgba(248, 245, 255, 0.94)';
+      ctx.strokeStyle = 'rgba(62, 46, 102, 0.58)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(jx, jy, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // 境界度数刻度值（0°, 30°, ... 150°, 180°, ... 330°）严格置于断口净空处
       ctx.save();
-      ctx.translate(cx + Math.cos(a) * 930, cy + Math.sin(a) * 930);
-      ctx.rotate(a + Math.PI / 2);
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(62, 48, 98, 0.60)' : 'rgba(82, 66, 120, 0.44)';
-      ctx.font = i % 2 === 0 ? ('400 18px ' + S7_EN_ENGRAVED) : ('400 16px ' + S7_EN_SC);
-      ctx.fillText(txt, 0, 0);
+      ctx.translate(cx + Math.cos(aBound) * rDegMid, cy + Math.sin(aBound) * rDegMid);
+      ctx.rotate(aBound + Math.PI / 2);
+      ctx.font = '600 17px ' + S7_EN_SC;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = 'rgba(250, 247, 255, 0.76)';
+      ctx.strokeText((k * 30) + '°', 0, 0);
+      ctx.fillStyle = 'rgba(42, 28, 78, 0.90)';
+      ctx.fillText((k * 30) + '°', 0, 0);
       ctx.restore();
 
-      const dx = cx + Math.cos(a) * r2;
-      const dy = cy + Math.sin(a) * r2;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(60, 44, 96, 0.65)' : 'rgba(248, 245, 255, 0.9)';
-      ctx.strokeStyle = 'rgba(60, 44, 96, 0.56)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(dx, dy, i % 6 === 0 ? 4.8 : 3.0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    });
+      // 十二宫名：沿圆弧居中排布在两个宫界墙之间（VIRGO 正居 150°–180° 正中 165°，四周宽裕留白）
+      const signName = signs[k];
+      const gapPx = signName.length >= 10 ? 2.4 : 4.2;
+      drawArcCenteredText(
+        signName,
+        rSignMid,
+        aMid,
+        '600 22px ' + S7_EN_ENGRAVED,
+        'rgba(34, 22, 66, 0.92)',
+        gapPx,
+        'rgba(250, 247, 255, 0.76)'
+      );
+    }
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -1321,8 +1408,9 @@ function buildInnerCardEmblemHandle(spec) {
  * 3C-6. 为卡片弹窗生成 100% 锐利实时内联 SVG（表：西洋星座+塔罗线稿+Esoteric符；里：真二十八宿+六爻卦画）
  */
 function buildModalEmblemSvg(spec, isInner, customTarotSvg) {
+  const t22 = (typeof window !== 'undefined' && window.SNC_TAROT_22_DATA) ? window.SNC_TAROT_22_DATA : {};
   if (!isInner) {
-    const wData = S7_WEST_STARS[spec.id];
+    const wData = S7_WEST_STARS[spec.id] || (t22.NEW_ARCANA_WEST_STARS && t22.NEW_ARCANA_WEST_STARS[spec.id]);
     const ico = S7_ESOTERIC_PATHS[spec.esotericIcon];
     let bgLayer = '<g opacity="0.28" stroke="currentColor" fill="currentColor" stroke-linecap="round">';
     bgLayer += '<circle cx="120" cy="166" r="88" fill="none" stroke-width="0.9" stroke-dasharray="3 5"/>';
@@ -1339,8 +1427,8 @@ function buildModalEmblemSvg(spec, isInner, customTarotSvg) {
     bgLayer += '</g>';
 
     // 提取塔罗主线稿内部路径叠加
-    const rawSvg = customTarotSvg || GEMINI_VERIFIED_SVGS[spec.id] || '';
-    const innerContent = rawSvg.replace(/^[sS]*?<svg[^>]*>/i, '').replace(/</svg>s*$/i, '');
+    const rawSvg = customTarotSvg || GEMINI_VERIFIED_SVGS[spec.id] || (t22.NEW_ARCANA_SVGS && t22.NEW_ARCANA_SVGS[spec.id]) || '';
+    const innerContent = rawSvg.replace(/^[\s\S]*?<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
     const icoSvg = ico ? '<g transform="translate(108,292) scale(1.0)" fill="currentColor" opacity="0.92"><path d="' + ico.d + '"/></g>' : '';
     return '<svg class="tarot-stroke" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
       + bgLayer
@@ -1348,7 +1436,7 @@ function buildModalEmblemSvg(spec, isInner, customTarotSvg) {
       + icoSvg
       + '</svg>';
   } else {
-    const cnData = S7_CN_STARS[spec.id];
+    const cnData = S7_CN_STARS[spec.cnStarKey || spec.id] || S7_CN_STARS.III;
     let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340">';
     s += '<g stroke="currentColor" fill="none" opacity="0.24">';
     s += '<circle cx="120" cy="122" r="74" stroke-width="0.9"/>';
@@ -1996,30 +2084,7 @@ function buildSanctuaryRingTexture(variant) {
     ctx.restore();
   }
 
-  if (variant === 0) {
-    // 内第 1 层：最靠近碎裂水晶心的极细法文罗盘圈
-    const rOut = 928, rIn = 860, rTxt = 894;
-    ctx.strokeStyle = 'rgba(232, 220, 255, 0.42)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(cx, cy, rOut, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(210, 194, 245, 0.28)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(cx, cy, rIn, 0, Math.PI * 2); ctx.stroke();
-
-    for (let i = 0; i < 120; i++) {
-      const a = (i / 120) * Math.PI * 2;
-      const maj = i % 10 === 0;
-      ctx.strokeStyle = maj ? 'rgba(246, 238, 255, 0.65)' : 'rgba(218, 202, 250, 0.26)';
-      ctx.lineWidth = maj ? 1.8 : 1.0;
-      const len = maj ? 22 : 10;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * (rIn - len), cy + Math.sin(a) * (rIn - len));
-      ctx.lineTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
-      ctx.stroke();
-    }
-    const str = "紫 微 垣 · 北 辰 枢 极 · 太 微 垣 · 天 市 垣 · 乾 兑 离 震 巽 坎 艮 坤 · ";
-    drawCurvedText(str, rTxt, '400 28px ' + S7_ZH_FONT, 'rgba(248, 240, 255, 0.90)', 1.0);
-  } else if (variant === 1) {
+  if (variant === 1) {
     // 内第 2 层（里世界专属）：中华三垣 · 十二星次 · 十二辟卦朱雀仿宋主细环
     const rOut = 964, rIn = 898, rTxt = 931;
     ctx.strokeStyle = 'rgba(248, 238, 255, 0.68)';
@@ -2031,34 +2096,12 @@ function buildSanctuaryRingTexture(variant) {
 
     const str = "星纪复 ◆ 玄枵临 ◆ 娵訾泰 ◆ 降娄壮 ◆ 大梁夬 ◆ 实沈乾 ◆ 鹑首姤 ◆ 鹑火遯 ◆ 鹑尾否 ◆ 寿星观 ◆ 大火剥 ◆ 析木坤 ◆ ";
     drawCurvedText(str, rTxt, '400 31px ' + S7_ZH_FONT, 'rgba(255, 250, 255, 0.96)', 1.0);
-  } else if (variant === 2) {
-    // 内第 3 层：紧贴主圣殿光环内侧的细密分度与点线
-    const rA = 960, rB = 922;
-    ctx.save();
-    ctx.setLineDash([6, 12]);
-    ctx.strokeStyle = 'rgba(232, 212, 255, 0.44)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(cx, cy, rA, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-
-    for (let i = 0; i < 180; i++) {
-      const a = (i / 180) * Math.PI * 2;
-      const is15 = i % 15 === 0;
-      const is5 = i % 5 === 0;
-      ctx.strokeStyle = is15 ? 'rgba(255, 248, 255, 0.82)' : (is5 ? 'rgba(232, 214, 255, 0.44)' : 'rgba(216, 198, 248, 0.22)');
-      ctx.lineWidth = is15 ? 2.0 : 1.0;
-      const len = is15 ? 30 : (is5 ? 16 : 9);
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * (rB - len), cy + Math.sin(a) * (rB - len));
-      ctx.lineTo(cx + Math.cos(a) * rB, cy + Math.sin(a) * rB);
-      ctx.stroke();
-    }
   } else if (variant === 3) {
-    // 圣殿主正圆光环外缘精密刻度 + 24 枚空心菱形节点 ◇（紧贴 R_halo = 1.96，外扩至 plane R = 2.18）
-    const rHalo = 918; // 对应 1.96 / 2.18 * 1024
-    const rOuterLine = 954;
-    ctx.strokeStyle = 'rgba(246, 224, 255, 0.34)';
-    ctx.lineWidth = 1.4;
+    // 圣殿主正圆光环外缘精密刻度 + 24 枚空心菱形节点 ◇ + 24 节气安全留边（rHalo=856 严格对应正圆主光环）
+    const rHalo = 856;
+    const rOuterLine = 930;
+    ctx.strokeStyle = 'rgba(246, 228, 255, 0.54)';
+    ctx.lineWidth = 1.7;
     ctx.beginPath(); ctx.arc(cx, cy, rOuterLine, 0, Math.PI * 2); ctx.stroke();
 
     for (let i = 0; i < 144; i++) {
@@ -2066,16 +2109,16 @@ function buildSanctuaryRingTexture(variant) {
       const isNode = i % 6 === 0; // 24 枚空心菱形
       const isHalf = i % 3 === 0;
       if (isNode) {
-        const dx = cx + Math.cos(a) * (rHalo + 19);
-        const dy = cy + Math.sin(a) * (rHalo + 19);
+        const dx = cx + Math.cos(a) * (rHalo + 44);
+        const dy = cy + Math.sin(a) * (rHalo + 44);
         ctx.save();
         ctx.translate(dx, dy);
         ctx.rotate(a);
-        ctx.strokeStyle = 'rgba(255, 244, 255, 0.92)';
-        ctx.fillStyle = 'rgba(248, 210, 255, 0.24)';
-        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = 'rgba(255, 248, 255, 0.98)';
+        ctx.fillStyle = 'rgba(248, 210, 255, 0.36)';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(10, 0); ctx.lineTo(0, 6.5); ctx.lineTo(-10, 0); ctx.lineTo(0, -6.5);
+        ctx.moveTo(13.5, 0); ctx.lineTo(0, 9); ctx.lineTo(-13.5, 0); ctx.lineTo(0, -9);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -2083,21 +2126,25 @@ function buildSanctuaryRingTexture(variant) {
         const terms24 = ['冬至','小寒','大寒','立春','雨水','惊蛰','春分','清明','谷雨','立夏','小满','芒种','夏至','小暑','大暑','立秋','处暑','白露','秋分','寒露','霜降','立冬','小雪','大雪'];
         const ti = (i / 6) | 0;
         ctx.save();
-        ctx.translate(cx + Math.cos(a) * (rOuterLine + 24), cy + Math.sin(a) * (rOuterLine + 24));
+        ctx.translate(cx + Math.cos(a) * (rOuterLine + 40), cy + Math.sin(a) * (rOuterLine + 40));
         ctx.rotate(a + Math.PI / 2);
-        ctx.fillStyle = 'rgba(244, 232, 255, 0.72)';
-        ctx.font = '400 20px ' + S7_ZH_FONT;
+        ctx.font = '600 26px ' + S7_ZH_FONT;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = 'rgba(255, 250, 255, 0.95)';
+        ctx.strokeText(terms24[ti % 24], 0, 0);
+        ctx.fillStyle = 'rgba(255, 250, 255, 0.98)';
         ctx.fillText(terms24[ti % 24], 0, 0);
         ctx.restore();
       } else {
-        ctx.strokeStyle = isHalf ? 'rgba(246, 226, 255, 0.62)' : 'rgba(232, 210, 255, 0.32)';
-        ctx.lineWidth = isHalf ? 1.6 : 1.0;
-        const len = isHalf ? 22 : 12;
+        ctx.strokeStyle = isHalf ? 'rgba(246, 226, 255, 0.78)' : 'rgba(232, 210, 255, 0.44)';
+        ctx.lineWidth = isHalf ? 1.8 : 1.2;
+        const len = isHalf ? 24 : 13;
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * (rHalo + 6), cy + Math.sin(a) * (rHalo + 6));
-        ctx.lineTo(cx + Math.cos(a) * (rHalo + 6 + len), cy + Math.sin(a) * (rHalo + 6 + len));
+        ctx.moveTo(cx + Math.cos(a) * (rHalo + 14), cy + Math.sin(a) * (rHalo + 14));
+        ctx.lineTo(cx + Math.cos(a) * (rHalo + 14 + len), cy + Math.sin(a) * (rHalo + 14 + len));
         ctx.stroke();
       }
     }
@@ -2217,32 +2264,47 @@ async function initStage2v3() {
 
   // ================= 4.2 环境底景 GLSL：表世界飘散雾气裂谷 / 里世界纯净深紫星空 =================
 
-  // ================= 4.1B 阶段 8 · 5 套博物馆级 3D+HUD 全域配色总线（默认 = 原片紫微 100% 无损！） =================
+  // ================= 4.1B 阶段 8 · 10 套博物馆/硬朗工业 3D+HUD 全域配色总线（默认 = 曜石钛铁 obsidian） =================
+  const _initPalParam = (() => {
+    try { return new URLSearchParams(window.location.search).get('palette') || 'obsidian'; } catch (_e) { return 'obsidian'; }
+  })();
+  const _initRealm = (() => {
+    try {
+      if (window.__SNC_INIT_REALM === 'inner' || window.__SNC_INIT_REALM === 'surface') return window.__SNC_INIT_REALM;
+      const q = new URLSearchParams(window.location.search).get('realm');
+      if (q === 'inner' || q === 'surface') return q;
+      const ls = localStorage.getItem('snc.realm.v1');
+      if (ls === 'inner' || ls === 'surface') return ls;
+    } catch (_e) {}
+    return 'surface';
+  })();
+  const _initModeNum = _initRealm === 'inner' ? 1.0 : 0.0;
+  const _initPal = S8_PALETTES[_initPalParam] || S8_PALETTES.obsidian || S8_PALETTES.original;
   const palState = {
-    currentId: 'original',
-    target: S8_PALETTES.original,
-    cPaperTint:    new THREE.Color(...S8_PALETTES.original.paperTint),
-    cAmbientMist:  new THREE.Color(...S8_PALETTES.original.ambientMist),
-    cTlOuter:      new THREE.Color(...S8_PALETTES.original.tlOuter),
-    cTlInner:      new THREE.Color(...S8_PALETTES.original.tlInner),
-    cPaleFog:      new THREE.Color(...S8_PALETTES.original.paleFog),
-    cSmokyFog:     new THREE.Color(...S8_PALETTES.original.smokyFog),
-    cCosmosA:      new THREE.Color(...S8_PALETTES.original.cosmosA),
-    cCosmosB:      new THREE.Color(...S8_PALETTES.original.cosmosB),
-    cCosmosGlow:   new THREE.Color(...S8_PALETTES.original.cosmosGlow),
-    cInnerSkyA:    new THREE.Color(...S8_PALETTES.original.innerSkyA),
-    cInnerSkyB:    new THREE.Color(...S8_PALETTES.original.innerSkyB),
-    cInnerNebA:    new THREE.Color(...S8_PALETTES.original.innerNebA),
-    cInnerNebB:    new THREE.Color(...S8_PALETTES.original.innerNebB),
-    cDomeHalo:     new THREE.Color(...S8_PALETTES.original.domeHalo),
-    cMistRefl:     new THREE.Color(...S8_PALETTES.original.mistRefl),
-    cRingBase0:    new THREE.Color(...S8_PALETTES.original.ringBase0),
-    cRingCore0:    new THREE.Color(...S8_PALETTES.original.ringCore0),
-    cRingBase1:    new THREE.Color(...S8_PALETTES.original.ringBase1),
-    cRingCore1:    new THREE.Color(...S8_PALETTES.original.ringCore1),
-    cCrystFilter:  new THREE.Color(...S8_PALETTES.original.crystFilter),
-    cCrystCaustic: new THREE.Color(...S8_PALETTES.original.crystCaustic),
-    cCrystEnvHi:   new THREE.Color(...S8_PALETTES.original.crystEnvHi),
+    currentId: _initPal.id,
+    target: _initPal,
+    cPaperTint:    new THREE.Color(..._initPal.paperTint),
+    cAmbientMist:  new THREE.Color(..._initPal.ambientMist),
+    cTlOuter:      new THREE.Color(..._initPal.tlOuter),
+    cTlInner:      new THREE.Color(..._initPal.tlInner),
+    cPaleFog:      new THREE.Color(..._initPal.paleFog),
+    cSmokyFog:     new THREE.Color(..._initPal.smokyFog),
+    cCosmosA:      new THREE.Color(..._initPal.cosmosA),
+    cCosmosB:      new THREE.Color(..._initPal.cosmosB),
+    cCosmosGlow:   new THREE.Color(..._initPal.cosmosGlow),
+    cInnerSkyA:    new THREE.Color(..._initPal.innerSkyA),
+    cInnerSkyB:    new THREE.Color(..._initPal.innerSkyB),
+    cInnerNebA:    new THREE.Color(..._initPal.innerNebA),
+    cInnerNebB:    new THREE.Color(..._initPal.innerNebB),
+    cDomeHalo:     new THREE.Color(..._initPal.domeHalo),
+    cMistRefl:     new THREE.Color(..._initPal.mistRefl),
+    cRingBase0:    new THREE.Color(..._initPal.ringBase0),
+    cRingCore0:    new THREE.Color(..._initPal.ringCore0),
+    cRingBase1:    new THREE.Color(..._initPal.ringBase1),
+    cRingCore1:    new THREE.Color(..._initPal.ringCore1),
+    cCrystFilter:  new THREE.Color(..._initPal.crystFilter),
+    cCrystCaustic: new THREE.Color(..._initPal.crystCaustic),
+    cCrystEnvHi:   new THREE.Color(..._initPal.crystEnvHi),
     tTmp:          new THREE.Color()
   };
   let realmHoverTarget = 0.0;
@@ -2256,7 +2318,7 @@ async function initStage2v3() {
     uTime:         { value: 0.0 },
     uAspect:       { value: window.innerWidth / window.innerHeight },
     uParallax:     { value: new THREE.Vector2(0, 0) },
-    uMode:         { value: 0.0 },
+    uMode:         { value: _initModeNum },
     uShowContext:  { value: 1.0 },
     uWashBoost:    { value: 1.00 },
     uRiftWidth:    { value: 1.00 },
@@ -2336,6 +2398,52 @@ async function initStage2v3() {
           }
           return v;
         }
+        vec3 planckStarColor(float h, vec3 themeTint) {
+          vec3 col = h < 0.30
+            ? vec3(0.80, 0.89, 1.00)
+            : (h < 0.74 ? vec3(1.00, 0.99, 0.97) : vec3(1.00, 0.87, 0.68));
+          return mix(col, mix(vec3(1.0), themeTint, 0.55), 0.16);
+        }
+        vec3 sampleAstralStars(vec2 p, vec2 par, float t, vec3 themeTint, float density) {
+          // 1) 三等微尘星（高密度亚像素艾里斑圆点，彻底消灭方块颗粒）
+          vec2 g3 = (p + par * 0.25) * (64.0 * density);
+          vec2 id3 = floor(g3);
+          vec2 f3  = fract(g3) - 0.5;
+          float r3 = hash(id3);
+          vec2 j3  = vec2(hash(id3 + 13.7) - 0.5, hash(id3 + 37.9) - 0.5) * 0.64;
+          vec2 d3  = f3 - j3;
+          float dust3 = exp(-dot(d3, d3) * 240.0) * smoothstep(0.66, 0.96, r3);
+          float tw3   = 0.62 + 0.38 * sin(t * 1.8 + r3 * 62.0);
+          vec3 col = mix(vec3(0.92, 0.90, 1.00), themeTint, 0.18) * dust3 * tw3 * 0.58;
+
+          // 2) 二等恒星（柔和光学圆核 + 淡晕 + 普朗克真实星体色温）
+          vec2 g2 = (p + par * 0.44) * (29.0 * density) + vec2(11.4, 7.2);
+          vec2 id2 = floor(g2);
+          vec2 f2  = fract(g2) - 0.5;
+          float r2 = hash(id2);
+          vec2 j2  = vec2(hash(id2 + 19.3) - 0.5, hash(id2 + 53.1) - 0.5) * 0.62;
+          vec2 d2  = f2 - j2;
+          float dd2 = dot(d2, d2);
+          float star2 = (exp(-dd2 * 190.0) + exp(-dd2 * 28.0) * 0.22) * step(0.84, r2);
+          float tw2   = 0.66 + 0.34 * sin(t * 1.45 + r2 * 48.0);
+          col += planckStarColor(fract(r2 * 17.3), themeTint) * star2 * tw2 * 0.86;
+
+          // 3) 一等主星（极稀疏锐利圆核 + 纤细光学四芒衍射十字星芒）
+          vec2 g1 = (p + par * 0.62) * (14.5 * density) + vec2(23.7, 5.9);
+          vec2 id1 = floor(g1);
+          vec2 f1  = fract(g1) - 0.5;
+          float r1 = hash(id1);
+          vec2 j1  = vec2(hash(id1 + 29.1) - 0.5, hash(id1 + 71.7) - 0.5) * 0.58;
+          vec2 d1  = f1 - j1;
+          float dd1 = dot(d1, d1);
+          float cross1 = exp(-abs(d1.x) * 28.0) * exp(-abs(d1.y) * 155.0)
+                       + exp(-abs(d1.y) * 28.0) * exp(-abs(d1.x) * 155.0);
+          float star1 = (exp(-dd1 * 320.0) + exp(-dd1 * 36.0) * 0.28 + cross1 * 0.46) * step(0.932, r1);
+          float tw1   = 0.68 + 0.32 * sin(t * 1.15 + r1 * 39.0);
+          col += planckStarColor(fract(r1 * 31.7), themeTint) * star1 * tw1 * 1.05;
+
+          return col;
+        }
 
         void main() {
           vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0) + uParallax;
@@ -2372,8 +2480,7 @@ async function initStage2v3() {
           float tlDist = length((p - tlCenter) * vec2(0.88, 1.32)) + (tlCloudN - 0.5) * 0.32;
           float tlMask = (1.0 - smoothstep(0.10, 0.58, tlDist)) * clamp(uWashBoost, 0.0, 1.35);
           vec3 tlCol = mix(uTlOuter, uTlInner, smoothstep(0.50, 0.08, tlDist));
-          float tlStar = smoothstep(0.988, 0.999, hash(floor((vUv + uParallax * 0.45) * 520.0)));
-          tlCol += vec3(0.96, 0.93, 1.0) * tlStar * 0.75;
+          tlCol += sampleAstralStars(p, uParallax * 0.45, uTime, uCosmosGlow, 1.05) * 0.82;
           paper = mix(paper, tlCol, clamp(tlMask * 0.88, 0.0, 0.92));
 
           // 3) 斜向 -20° 深空星云雾谷（全程为飘散烟雾过渡，彻底告别干笔飞白与墨滴！）
@@ -2406,13 +2513,7 @@ async function initStage2v3() {
           vec3 cosmos = mix(uCosmosA, uCosmosB, smoothstep(0.24, 0.82, neb1));
           cosmos += uCosmosGlow * smoothstep(0.56, 0.90, neb2) * 0.42;
           cosmos += (uCosmosB * 1.55) * exp(-length(rp * vec2(1.8, 3.2)) * 1.7) * 0.45;
-
-          float s1 = hash(floor((vUv + uParallax * 0.6) * 660.0));
-          float s2 = hash(floor((vUv + uParallax * 0.6) * 330.0 + 19.3));
-          float tw1 = 0.68 + 0.32 * sin(uTime * 2.0 + s1 * 62.0);
-          float tw2 = 0.62 + 0.38 * sin(uTime * 1.5 + s2 * 48.0);
-          cosmos += vec3(0.96, 0.93, 1.0) * smoothstep(0.987, 0.999, s1) * tw1 * 1.1;
-          cosmos += vec3(0.92, 0.78, 1.0) * smoothstep(0.993, 0.9995, s2) * tw2 * 1.35;
+          cosmos += sampleAstralStars(p, uParallax * 0.60, uTime, uCosmosGlow, 1.15) * 1.12;
 
           // 柔和飘散的烟紫雾气叠加（完全没有锯齿墨滴与硬笔刷）
           vec3 paleLavenderFog = uPaleFog;
@@ -2435,37 +2536,23 @@ async function initStage2v3() {
           float outerDomeRim  = exp(-pow((rInner - 0.565) * 55.0, 2.0)) * 0.09;
           innerSky += uDomeHalo * outerDomeHalo + mix(uDomeHalo, vec3(1.0), 0.55) * outerDomeRim;
           innerSky += uInnerNebA * exp(-pow(rInner * 2.55, 2.0)) * 0.14;
+          innerSky += sampleAstralStars(p, uParallax * 0.48, uTime, uDomeHalo, 1.02) * 1.06;
 
-          // 亚像素抗锯齿圆形星点 + 微星芒（零方块噪点）
-          vec2 sp1 = (p + uParallax * 0.35) * 44.0;
-          vec2 id1 = floor(sp1);
-          vec2 f1  = fract(sp1) - 0.5;
-          float r1 = hash(id1);
-          vec2 j1  = vec2(hash(id1 + 17.3) - 0.5, hash(id1 + 41.7) - 0.5) * 0.68;
-          float star1 = smoothstep(0.085, 0.012, length(f1 - j1)) * step(0.78, r1) * (0.55 + 0.45 * sin(uTime * 1.9 + r1 * 50.0));
-
-          vec2 sp2 = (p + uParallax * 0.55) * 19.0 + vec2(9.2, 4.1);
-          vec2 id2 = floor(sp2);
-          vec2 f2  = fract(sp2) - 0.5;
-          float r2 = hash(id2);
-          vec2 dv2 = f2 - vec2(hash(id2 + 23.1) - 0.5, hash(id2 + 71.9) - 0.5) * 0.65;
-          float cross2 = smoothstep(0.14, 0.0, abs(dv2.x)) * smoothstep(0.025, 0.0, abs(dv2.y))
-                       + smoothstep(0.14, 0.0, abs(dv2.y)) * smoothstep(0.025, 0.0, abs(dv2.x));
-          float star2 = (smoothstep(0.065, 0.008, length(dv2)) + cross2 * 0.38) * step(0.925, r2) * (0.62 + 0.38 * sin(uTime * 1.4 + r2 * 40.0));
-          innerSky += vec3(0.92, 0.89, 1.00) * star1 * 0.72 + vec3(0.98, 0.93, 1.00) * star2 * 0.95;
-
-          // 复用表世界完全相同的 billow / wisp Domain-Warped FBM 云雾场，仅切换显示范围至底部 25% 卷云雾海！
-          float sideRise = pow(abs(vUv.x - 0.5) * 2.0, 1.7) * 0.095;
-          float dBottomMist = vUv.y - (0.20 + sideRise) + (billow - 0.50) * 0.22 * uMistSoft + (wisp - 0.50) * 0.10 * uMistSoft;
-          float bOuterHaze = (1.0 - smoothstep(-0.02, 0.20 + 0.05 * uMistSoft, dBottomMist)) * clamp(uMistSeaBoost, 0.0, 1.4);
-          float bMidCloud  = (1.0 - smoothstep(-0.06, 0.11 + 0.03 * uMistSoft, dBottomMist)) * clamp(uMistSeaBoost, 0.0, 1.4);
-          float bCoreWhite = (1.0 - smoothstep(-0.10, 0.04, dBottomMist)) * clamp(uMistSeaBoost, 0.0, 1.35);
+          // 复用表世界完全相同的 billow / wisp Domain-Warped FBM 云雾场，仅切换显示范围至底部卷云雾海（克制高度以保障底部刻度文字清晰可读）
+          float sideRise = pow(abs(vUv.x - 0.5) * 2.0, 1.7) * 0.064;
+          float dBottomMist = vUv.y - (0.095 + sideRise) + (billow - 0.50) * 0.15 * uMistSoft + (wisp - 0.50) * 0.07 * uMistSoft;
+          float bOuterHaze = (1.0 - smoothstep(-0.02, 0.13 + 0.035 * uMistSoft, dBottomMist)) * clamp(uMistSeaBoost, 0.0, 1.20);
+          float bMidCloud  = (1.0 - smoothstep(-0.05, 0.068 + 0.02 * uMistSoft, dBottomMist)) * clamp(uMistSeaBoost, 0.0, 1.15);
+          float bCoreWhite = (1.0 - smoothstep(-0.09, 0.012, dBottomMist)) * clamp(uMistSeaBoost, 0.0, 1.10);
+          float navClearX = 1.0 - smoothstep(0.18, 0.34, abs(vUv.x - 0.5));
+          float navClearY = 1.0 - smoothstep(0.06, 0.145, vUv.y);
+          float navSoften = 1.0 - 0.24 * navClearX * navClearY;
 
           // 使用与表世界宣纸同源的纯白珍珠云雾色阶（外层淡烟紫过渡 -> 中层柔白云峰 -> 底层纯净白雾）
           vec3 pureSeaPaper = mix(paper, vec3(0.985, 0.980, 0.998), 0.78);
-          vec3 innerCol = mix(innerSky, smokyPlumFog, clamp(bOuterHaze * (0.48 + 0.36 * billow), 0.0, 0.72));
-          innerCol = mix(innerCol, paleLavenderFog * 1.12, clamp(bMidCloud * (0.62 + 0.34 * wisp), 0.0, 0.86));
-          innerCol = mix(innerCol, pureSeaPaper, clamp(bCoreWhite * 0.98, 0.0, 0.98));
+          vec3 innerCol = mix(innerSky, smokyPlumFog, clamp(bOuterHaze * (0.36 + 0.28 * billow), 0.0, 0.50));
+          innerCol = mix(innerCol, paleLavenderFog * 1.08, clamp(bMidCloud * (0.42 + 0.24 * wisp), 0.0, 0.50));
+          innerCol = mix(innerCol, pureSeaPaper, clamp(bCoreWhite * 0.58 * navSoften, 0.0, 0.58));
           // 圣殿正圆下方在同源白雾中折射出一抹极温柔的粉紫光晕
           float sancRefl = exp(-pow((vUv.x - 0.5) * 4.4, 2.0)) * bMidCloud * (1.0 - smoothstep(0.04, 0.28, vUv.y));
           innerCol = mix(innerCol, uMistRefl, sancRefl * 0.22);
@@ -2516,6 +2603,91 @@ async function initStage2v3() {
     surfaceEnvGroup.add(sp);
     mistPuffs.push(sp);
   }
+
+  // S3 · 115 颗真 3D 视差景深光学散景圆星（零方块！表世界沿裂谷幽浮，里世界全天穹深空纵深透视）
+  const bokehCount = 115;
+  const bokehPos   = new Float32Array(bokehCount * 3);
+  const bokehSeed  = new Float32Array(bokehCount * 4);
+  const bokehBias  = new Float32Array(bokehCount);
+  const randBokeh  = createSeededRandom(88421);
+  for (let i = 0; i < bokehCount; i++) {
+    const inCorridor = i < 56;
+    if (inCorridor) {
+      const along = (randBokeh() - 0.5) * 9.4;
+      const cross = (randBokeh() - 0.5) * 1.75;
+      bokehPos[i * 3]     = along * Math.cos(riftAngRad) - cross * Math.sin(riftAngRad);
+      bokehPos[i * 3 + 1] = along * Math.sin(riftAngRad) + cross * Math.cos(riftAngRad) - 0.08;
+      bokehPos[i * 3 + 2] = -2.6 + randBokeh() * 4.4;
+      bokehBias[i] = 1.0;
+    } else {
+      const ang = randBokeh() * Math.PI * 2;
+      const rad = 1.65 + randBokeh() * 4.45;
+      bokehPos[i * 3]     = Math.cos(ang) * rad;
+      bokehPos[i * 3 + 1] = (randBokeh() - 0.42) * 5.2;
+      bokehPos[i * 3 + 2] = -3.4 + randBokeh() * 5.0;
+      bokehBias[i] = 0.0;
+    }
+    bokehSeed[i * 4]     = randBokeh() * Math.PI * 2;
+    bokehSeed[i * 4 + 1] = 0.55 + randBokeh() * 1.35;
+    bokehSeed[i * 4 + 2] = 4.2 + Math.pow(randBokeh(), 2.2) * 11.5;
+    bokehSeed[i * 4 + 3] = randBokeh();
+  }
+  const bokehGeo = new THREE.BufferGeometry();
+  bokehGeo.setAttribute('position', new THREE.BufferAttribute(bokehPos, 3));
+  bokehGeo.setAttribute('aSeed', new THREE.BufferAttribute(bokehSeed, 4));
+  bokehGeo.setAttribute('aRiftBias', new THREE.BufferAttribute(bokehBias, 1));
+  const bokehMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: envUniforms.uTime,
+      uMode: envUniforms.uMode,
+      uDpr:  { value: dpr }
+    },
+    vertexShader: `
+      attribute vec4 aSeed;
+      attribute float aRiftBias;
+      uniform float uTime;
+      uniform float uMode;
+      uniform float uDpr;
+      varying float vAlpha;
+      varying float vDefocus;
+      varying float vTemp;
+      void main() {
+        vec3 p = position;
+        p.x += sin(uTime * 0.14 * aSeed.y + aSeed.x) * 0.09;
+        p.y += cos(uTime * 0.11 * aSeed.y + aSeed.x * 1.3) * 0.07;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        vDefocus = clamp(abs(p.z) / 2.6, 0.0, 1.0);
+        gl_PointSize = aSeed.z * uDpr * (1.0 + vDefocus * 0.85) * (6.2 / max(1.4, -mv.z));
+        float realmVis = mix(aRiftBias, 1.0, smoothstep(0.15, 0.85, uMode));
+        float tw = 0.56 + 0.44 * sin(uTime * aSeed.y * 1.45 + aSeed.x * 5.0);
+        vAlpha = realmVis * tw * (0.48 + 0.38 * (1.0 - vDefocus * 0.45));
+        vTemp = aSeed.w;
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      varying float vDefocus;
+      varying float vTemp;
+      void main() {
+        if (vAlpha < 0.01) discard;
+        float r = length(gl_PointCoord - 0.5) * 2.0;
+        if (r > 1.0) discard;
+        float sharp = exp(-r * r * 7.8);
+        float disk = smoothstep(1.0, 0.18, r) * (0.46 + 0.54 * smoothstep(0.32, 0.76, r));
+        float intensity = mix(sharp, disk, vDefocus * 0.68);
+        vec3 starCol = vTemp < 0.30
+          ? vec3(0.80, 0.89, 1.00)
+          : (vTemp < 0.74 ? vec3(1.00, 0.99, 0.97) : vec3(1.00, 0.88, 0.70));
+        gl_FragColor = vec4(starCol, intensity * vAlpha * 0.78);
+      }
+    `
+  });
+  const bokehStarPoints = new THREE.Points(bokehGeo, bokehMat);
+  mistGhostScene.add(bokehStarPoints);
 
   // 保留 ghostGroup 兼容句柄（原 9 张平面幽灵卡已由统一第 5 环 12 卡公转下弧暗态自然接管）
   const ghostGroup = new THREE.Group();
@@ -2578,7 +2750,7 @@ async function initStage2v3() {
     uPhase1:     { value: 0.0 },
     uPhase2:     { value: 0.0 },
     uIntensity:  { value: 1.00 },
-    uRealmBlend: { value: 1.00 },
+    uRealmBlend: { value: _initModeNum },
     uHaloBoost:  { value: 1.00 },
     uMistBoost:  { value: 1.00 },
     uRingBase0:  { value: palState.cRingBase0 },
@@ -2607,6 +2779,7 @@ async function initStage2v3() {
         varying vec3 vNormalV;
         varying vec3 vViewDir;
         varying vec3 vWorldPos;
+        varying vec2 vScreenUv;
         void main() {
           vUv = uv;
           vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -2615,6 +2788,7 @@ async function initStage2v3() {
           vNormalV = normalize(normalMatrix * normal);
           vViewDir = normalize(-mv.xyz);
           gl_Position = projectionMatrix * mv;
+          vScreenUv = (gl_Position.xy / max(0.0001, gl_Position.w)) * 0.5 + 0.5;
         }
       `,
       fragmentShader: `
@@ -2631,6 +2805,7 @@ async function initStage2v3() {
         varying vec3 vNormalV;
         varying vec3 vViewDir;
         varying vec3 vWorldPos;
+        varying vec2 vScreenUv;
         void main() {
           float ang = (vUv.x - ${phaseName}) * 6.2831853;
           float wave = 0.5 + 0.5 * cos(ang * 2.0);
@@ -2650,7 +2825,11 @@ async function initStage2v3() {
             ? 'mix(1.0, 1.26 * uHaloBoost, uRealmBlend)'
             : 'mix(1.0, 0.24 * uHaloBoost, uRealmBlend)'};
           float mistAtten = mix(1.0, 0.14 + 0.86 * smoothstep(-2.05, -0.82, vWorldPos.y), uRealmBlend * clamp(uMistBoost, 0.0, 1.0));
-          float alpha = (baseAlpha + effSwell * swellAlpha) * feather * mix(uIntensity, 1.0, uRealmBlend * 0.5) * realmScale * mistAtten;
+          // 昼仪下柔化穿过底部输入胶囊区及两侧外翼的亮星环光晕
+          vec2 capD = (vScreenUv - vec2(0.50, 0.165)) / vec2(0.32, 0.115);
+          float capMask = 1.0 - smoothstep(0.45, 1.25, length(capD));
+          float capsuleAtten = mix(1.0, 1.0 - 0.86 * capMask, 1.0 - uRealmBlend);
+          float alpha = (baseAlpha + effSwell * swellAlpha) * feather * mix(uIntensity, 1.0, uRealmBlend * 0.5) * realmScale * mistAtten * capsuleAtten;
           gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
         }
       `
@@ -2727,7 +2906,7 @@ async function initStage2v3() {
     uRefl:       { value: 0.36 },
     uRefr:       { value: 0.55 },
     uEdgeBoost:  { value: 0.46 },
-    uMode:       { value: 0.0 },
+    uMode:       { value: _initModeNum },
     uShatter:    { value: 0.0 },
     uDrift:        { value: 1.0 },
     uTime:         { value: 0.0 },
@@ -3341,6 +3520,23 @@ async function initStage2v3() {
           float d2 = length(p - vec2(+0.10817, 0.0)) - 0.39317;
           return max(d1, d2);
         }
+        vec3 sampleCardAlmondStars(vec2 uv, float t) {
+          vec2 p = uv * vec2(1.0, 1.48);
+          vec2 g1 = p * 26.0;
+          vec2 id1 = floor(g1), f1 = fract(g1) - 0.5;
+          float r1 = hash2(id1);
+          vec2 d1 = f1 - vec2(hash2(id1 + 13.1) - 0.5, hash2(id1 + 37.3) - 0.5) * 0.62;
+          float s1 = exp(-dot(d1, d1) * 175.0) * step(0.76, r1);
+          float tw1 = 0.62 + 0.38 * sin(t * 2.1 + r1 * 48.0);
+
+          vec2 g2 = p * 13.5 + vec2(7.4, 3.2);
+          vec2 id2 = floor(g2), f2 = fract(g2) - 0.5;
+          float r2 = hash2(id2);
+          vec2 d2 = f2 - vec2(hash2(id2 + 21.7) - 0.5, hash2(id2 + 53.9) - 0.5) * 0.58;
+          float s2 = (exp(-dot(d2, d2) * 145.0) + exp(-dot(d2, d2) * 28.0) * 0.28) * step(0.87, r2);
+          float tw2 = 0.68 + 0.32 * sin(t * 1.5 + r2 * 41.0);
+          return vec3(0.97, 0.94, 1.00) * s1 * tw1 * 0.95 + vec3(0.90, 0.84, 1.00) * s2 * tw2 * 1.15;
+        }
 
         void main() {
           vec2 screenUv = gl_FragCoord.xy / uResolution;
@@ -3376,11 +3572,7 @@ async function initStage2v3() {
           float neb2 = fbm2(cp * 1.9 - vec2(uTime * 0.03, uTime * 0.02) + 3.1);
           vec3 cosmos = mix(vec3(0.042, 0.026, 0.095), vec3(0.21, 0.13, 0.37), smoothstep(0.24, 0.82, neb1));
           cosmos += vec3(0.45, 0.28, 0.72) * smoothstep(0.54, 0.88, neb2) * 0.46;
-          float st1 = hash2(floor(vUv * vec2(170.0, 250.0)));
-          float st2 = hash2(floor(vUv * vec2(95.0, 140.0) + 11.7));
-          float tw = 0.65 + 0.35 * sin(uTime * 2.2 + st1 * 48.0);
-          cosmos += vec3(0.97, 0.94, 1.00) * smoothstep(0.975, 0.996, st1) * tw * 1.05;
-          cosmos += vec3(0.92, 0.82, 1.00) * smoothstep(0.986, 0.998, st2) * 1.25;
+          cosmos += sampleCardAlmondStars(vUv, uTime);
           cosmos = mix(cosmos, bgCol * vec3(0.32, 0.24, 0.48), 0.14);
 
           float frostN = fbm2(cp * 1.4 + vec2(-uTime * 0.02, uTime * 0.015));
@@ -3717,11 +3909,13 @@ async function initStage2v3() {
       vertexShader: `
         varying vec2 vUv;
         varying vec3 vWorldPos;
+        varying vec2 vScreenUv;
         void main() {
           vUv = uv;
           vec4 wp = modelMatrix * vec4(position, 1.0);
           vWorldPos = wp.xyz;
           gl_Position = projectionMatrix * viewMatrix * wp;
+          vScreenUv = (gl_Position.xy / max(0.0001, gl_Position.w)) * 0.5 + 0.5;
         }
       `,
       fragmentShader: `
@@ -3733,25 +3927,31 @@ async function initStage2v3() {
         uniform float uIsOblique;
         varying vec2 vUv;
         varying vec3 vWorldPos;
+        varying vec2 vScreenUv;
         void main() {
           float show = smoothstep(0.32, 0.96, uRealmBlend);
           if (show < 0.005) discard;
           vec4 s = texture2D(tMap, vUv);
           if (s.a < 0.01) discard;
-          float mistSub = smoothstep(-2.40, -1.15, vWorldPos.y);
-          float mistFade = mix(1.0, 0.28 + 0.72 * mistSub, clamp(uMistBoost, 0.0, 1.0));
-          vec3 darkOverMist = vec3(0.40, 0.32, 0.60);
-          vec3 col = mix(s.rgb, mix(darkOverMist, s.rgb, mistSub), uIsOblique * clamp(uMistBoost, 0.0, 1.0) * 0.76);
-          gl_FragColor = vec4(col, clamp(s.a * uOpacity * show * uHaloBoost * mistFade, 0.0, 1.0));
+          float mistSub = smoothstep(-1.05, -0.42, vWorldPos.y);
+          vec3 darkOverMist = vec3(0.09, 0.05, 0.20);
+          float inkMix = clamp(uMistBoost, 0.0, 1.0);
+          vec3 col = mix(s.rgb, mix(darkOverMist, s.rgb, mistSub), inkMix);
+          float alphaBoost = mix(1.22, 1.0, mistSub);
+          float navClearX = 1.0 - smoothstep(0.22, 0.38, abs(vScreenUv.x - 0.5));
+          float navClearY = 1.0 - smoothstep(0.085, 0.145, vScreenUv.y);
+          float navFade = 1.0 - 0.94 * navClearX * navClearY;
+          gl_FragColor = vec4(col, clamp(s.a * alphaBoost * uOpacity * show * uHaloBoost * navFade, 0.0, 1.0));
         }
       `
     });
   }
 
   const haloTickMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.78, 4.78),
+    new THREE.PlaneGeometry(5.12, 5.12),
     createUnifiedRingDecoMat(buildSanctuaryRingTexture(3), 0.90, false)
   );
+  haloTickMesh.scale.set(glowRing1Spec.sx, glowRing1Spec.sy, 1);
   haloTickMesh.position.z = -0.01;
   glowRing1.gMain.add(haloTickMesh);
 
@@ -4060,16 +4260,161 @@ async function initStage2v3() {
     rec.innerTier = slot.tier;
   });
 
-  // ---- 4) 阶段 7：双界占卜毛玻璃卡片详情弹窗（完整接入网页版 Gemini 12.1.md 签文 + 问卜心念 + 表/里视图切换 + SVG 真实星图/六爻！） ----
+  // ---- 4) 阶段 7 + D2 双界解耦全牌库（22 大阿卡纳正/逆位 + 64 卦《周易》 + C1/C2/C3 典藏雕花） ----
   const DEFAULT_CARD_LORE = S7_DUAL_ORACLE;
+  const TAROT_22_DATA = window.SNC_TAROT_22_DATA || {};
+  const YIJING_64_DATA = window.SNC_YIJING_64_DATA || {};
+
+  const ARCANA_ORDER_22 = ['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
+  const SURFACE_SPEC_MAP = new Map();
+  RING5_CARD_SPECS.forEach((s) => SURFACE_SPEC_MAP.set(s.id, s));
+  (TAROT_22_DATA.NEW_ARCANA_SPECS || []).forEach((s) => {
+    SURFACE_SPEC_MAP.set(s.id, {
+      id: s.id,
+      numeral: s.numeral || s.id,
+      title: s.title || s.name || s.id,
+      frenchTarot: s.frenchTarot || s.fr || '',
+      frenchSub: s.frenchSub || s.latin || '',
+      esotericIcon: s.esotericIcon || 'planet-sun'
+    });
+  });
+  const SURFACE_DECK_22 = ARCANA_ORDER_22.map((id) => SURFACE_SPEC_MAP.get(id)).filter(Boolean);
+
+  const STATION_TO_CN_STAR = {
+    '实沈': 'I', '大火': 'II', '析木': 'III', '星纪': 'VI',
+    '鹑尾': 'VII', '鹑首': 'IX', '寿星': 'X', '玄枵': 'XI',
+    '娵訾': 'XIV', '降娄': 'XVII', '大梁': 'XVIII', '鹑火': 'XXI'
+  };
+  const HEXAGRAM_DECK_64 = (YIJING_64_DATA.BY_NUM || []).map((h) => ({
+    id: 'hex-' + h.num,
+    num: h.num,
+    binKey: h.binKey,
+    fullName: h.fullName,
+    palace: h.palace,
+    upperTrigram: h.upperTrigram,
+    lowerTrigram: h.lowerTrigram,
+    cnStation: h.cnStation,
+    cnXiu: h.cnXiu,
+    cnHexBits: h.bits,
+    cnStarKey: STATION_TO_CN_STAR[h.cnStation] || 'III',
+    judgmentCn: h.judgmentCn,
+    tuanSummary: h.tuanSummary,
+    yaoLines: h.yaoLines || [],
+    innerKeywords: h.innerKeywords,
+    innerVerse: h.innerVerse,
+    innerOracle: h.innerOracle
+  }));
+
+  const CDM_PALETTE_TOKENS = {
+    obsidian: {
+      foilSurf: ['#854114', '#b85a1c', '#df7d3e', '#f5c39c'],
+      foilInner: ['#8f4d20', '#d6783a', '#f4bd92', '#fff0e2'],
+      bgSurf: 'linear-gradient(165deg, #f8f9fc 0%, #eff2f7 100%)',
+      bgInner: 'linear-gradient(165deg, #11151d 0%, #090b10 100%)',
+      accentSurf: '#934112', accentInner: '#f0b689',
+      mandorla: 'radial-gradient(circle at 50% 38%, #1d2432 0%, #0d1118 72%, #06080c 100%)'
+    },
+    bronze: {
+      foilSurf: ['#195b54', '#7a5a24', '#bd954c', '#ebd39e'],
+      foilInner: ['#2c7d73', '#b88f46', '#e6c883', '#fff5d8'],
+      bgSurf: 'linear-gradient(165deg, #faf8f2 0%, #efece2 100%)',
+      bgInner: 'linear-gradient(165deg, #0d1b1b 0%, #071010 100%)',
+      accentSurf: '#195c55', accentInner: '#e4c47d',
+      mandorla: 'radial-gradient(circle at 50% 38%, #122c2a 0%, #091817 72%, #040b0b 100%)'
+    },
+    cobalt: {
+      foilSurf: ['#1b4299', '#2b5cc9', '#6692ea', '#bdd5ff'],
+      foilInner: ['#2b54b8', '#5685ec', '#a6c4ff', '#eef4ff'],
+      bgSurf: 'linear-gradient(165deg, #f5f8fd 0%, #eaf0fb 100%)',
+      bgInner: 'linear-gradient(165deg, #0b142b 0%, #050914 100%)',
+      accentSurf: '#1d46a8', accentInner: '#9dc0ff',
+      mandorla: 'radial-gradient(circle at 50% 38%, #142654 0%, #0a142e 72%, #050a18 100%)'
+    },
+    basalt: {
+      foilSurf: ['#8e2416', '#b83524', '#de6a58', '#f5b3a8'],
+      foilInner: ['#8c2b1f', '#cf503e', '#f29e90', '#ffe6e2'],
+      bgSurf: 'linear-gradient(165deg, #faf9f7 0%, #efedeb 100%)',
+      bgInner: 'linear-gradient(165deg, #161418 0%, #09090b 100%)',
+      accentSurf: '#932617', accentInner: '#f09c8e',
+      mandorla: 'radial-gradient(circle at 50% 38%, #261a1d 0%, #130e10 72%, #080608 100%)'
+    },
+    inkslate: {
+      foilSurf: ['#1f5042', '#2f6d5a', '#63a38f', '#b5dfd1'],
+      foilInner: ['#265c4c', '#4b8f7a', '#95cfc0', '#e2f7f0'],
+      bgSurf: 'linear-gradient(165deg, #f6f8f7 0%, #ecf1ef 100%)',
+      bgInner: 'linear-gradient(165deg, #0d1614 0%, #060a09 100%)',
+      accentSurf: '#1e5243', accentInner: '#9ad3c1',
+      mandorla: 'radial-gradient(circle at 50% 38%, #162b26 0%, #0b1614 72%, #050b0a 100%)'
+    },
+    original: {
+      foilSurf: ['#5e2791', '#8940bd', '#c783ee', '#efd6ff'],
+      foilInner: ['#7038a8', '#b868e8', '#e2b2ff', '#faf0ff'],
+      bgSurf: 'linear-gradient(165deg, #faf8fe 0%, #f1ecf9 100%)',
+      bgInner: 'linear-gradient(165deg, #18102b 0%, #0b0716 100%)',
+      accentSurf: '#652699', accentInner: '#dfb0ff',
+      mandorla: 'radial-gradient(circle at 50% 38%, #2b194d 0%, #150c29 72%, #090514 100%)'
+    },
+    celadon: {
+      foilSurf: ['#6e5628', '#8f7238', '#bfa367', '#ecdfb9'],
+      foilInner: ['#2e6678', '#a68b52', '#dec58c', '#faf1d8'],
+      bgSurf: 'linear-gradient(165deg, #f8f7f1 0%, #edf1f0 100%)',
+      bgInner: 'linear-gradient(165deg, #0e2029 0%, #071117 100%)',
+      accentSurf: '#205161', accentInner: '#dec68f',
+      mandorla: 'radial-gradient(circle at 50% 38%, #173440 0%, #0b1b22 72%, #050d11 100%)'
+    },
+    parchment: {
+      foilSurf: ['#6b4c1f', '#936a2e', '#c69b5c', '#f0d8ab'],
+      foilInner: ['#7c5826', '#bd8e48', '#e9ca8f', '#fff4dc'],
+      bgSurf: 'linear-gradient(165deg, #fcf8f0 0%, #f3ead9 100%)',
+      bgInner: 'linear-gradient(165deg, #1b140e 0%, #0c0906 100%)',
+      accentSurf: '#744f1c', accentInner: '#e7c688',
+      mandorla: 'radial-gradient(circle at 50% 38%, #2c2015 0%, #16100a 72%, #0a0704 100%)'
+    },
+    dunhuang: {
+      foilSurf: ['#8f3327', '#b5493b', '#d97a6c', '#f5c2b9'],
+      foilInner: ['#2f579e', '#c95e4e', '#f0a697', '#fde9e5'],
+      bgSurf: 'linear-gradient(165deg, #f9f7f2 0%, #edf0f7 100%)',
+      bgInner: 'linear-gradient(165deg, #0f1b38 0%, #060b1a 100%)',
+      accentSurf: '#963226', accentInner: '#f0a294',
+      mandorla: 'radial-gradient(circle at 50% 38%, #162957 0%, #0a142e 72%, #040917 100%)'
+    },
+    jade: {
+      foilSurf: ['#1c5c4e', '#2c7e6c', '#5eb39f', '#b8eadc'],
+      foilInner: ['#256e5d', '#49a38d', '#93dec9', '#e3faf3'],
+      bgSurf: 'linear-gradient(165deg, #f5faf8 0%, #e9f3f0 100%)',
+      bgInner: 'linear-gradient(165deg, #0b1d19 0%, #050d0b 100%)',
+      accentSurf: '#195a4c', accentInner: '#8cdbc5',
+      mandorla: 'radial-gradient(circle at 50% 38%, #13332c 0%, #091a16 72%, #040c0a 100%)'
+    }
+  };
 
   let activeModalIndex = -1;
+  let activeTarotIdx = 0;
+  let activeHexIdx = 0;
+  let activeTarotReversed = false;
+  let enableReversedCast = true;
+  try {
+    const savedRev = localStorage.getItem('snc_allow_reversed');
+    if (savedRev === 'false') enableReversedCast = false;
+  } catch (_e) {}
+
+  let cardFrameScheme = 'c3';
+  try {
+    const savedFrame = localStorage.getItem('snc_card_frame_scheme');
+    if (savedFrame === 'c1' || savedFrame === 'c2' || savedFrame === 'c3') cardFrameScheme = savedFrame;
+  } catch (_e) {}
+
   let activeModalRealm = null; // null = 跟随当前场景，也可在弹窗内切换对比表/里
   let activeOracleQuestion = '';
+  let activeModalFx = 'b'; // 'a' 流光真翻牌 | 'b' 多层视差星龛
   const modalBackdrop = document.getElementById('card-detail-modal');
+  const modalCardEl   = document.getElementById('cdm-card');
+  const modalFoilEl   = document.getElementById('cdm-foil-layer');
+  const modalMandorla = document.getElementById('cdm-mandorla');
+  const modalStarEl   = document.getElementById('cdm-starfield');
   const modalSvgWrap  = document.getElementById('cdm-svg-wrap');
   const modalRealmTag = document.getElementById('cdm-realm-tag');
-  const modalNumEl    = document.getElementById('cdm-numeral');
+  const modalNumEl    = document.getElementById('cdm-numeral-text') || document.getElementById('cdm-numeral');
   const modalTitleEl  = document.getElementById('cdm-title');
   const modalSubEl    = document.getElementById('cdm-sub');
   const modalKwEl     = document.getElementById('cdm-kw');
@@ -4078,21 +4423,208 @@ async function initStage2v3() {
   const modalQBarEl   = document.getElementById('cdm-question-bar');
   const btnCdmSurf    = document.getElementById('cdm-view-surf');
   const btnCdmInner   = document.getElementById('cdm-view-inner');
+  const btnCdmOri     = document.getElementById('cdm-ori-btn');
+  const btnCdmYao     = document.getElementById('cdm-yao-btn');
+  const cdmYaoDrawer  = document.getElementById('cdm-yao-drawer');
+  const cdmYaoTitle   = document.getElementById('cdm-yao-title');
+  const cdmYaoList    = document.getElementById('cdm-yao-list');
+  const btnCdmYaoClose = document.getElementById('cdm-yao-close');
+  const btnCdmPrev    = document.getElementById('cdm-prev');
+  const btnCdmNext    = document.getElementById('cdm-next');
 
-  function renderModalCard(idx, questionText, forcedRealm) {
-    if (idx < 0 || idx >= allCardRecords.length) return;
-    activeModalIndex = idx;
+  function syncModalPaletteVars(paletteId, isInner) {
+    if (!modalCardEl) return;
+    const t = CDM_PALETTE_TOKENS[paletteId] || CDM_PALETTE_TOKENS.obsidian;
+    const foil = isInner ? t.foilInner : t.foilSurf;
+    const st = modalCardEl.style;
+    st.setProperty('--foil-a', foil[0]);
+    st.setProperty('--foil-b', foil[1]);
+    st.setProperty('--foil-c', foil[2]);
+    st.setProperty('--foil-d', foil[3]);
+    st.setProperty('--card-bg', isInner ? t.bgInner : t.bgSurf);
+    st.setProperty('--card-edge', isInner ? 'rgba(255,255,255,0.16)' : 'rgba(24,30,42,0.14)');
+    st.setProperty('--ink-main', isInner ? '#eff3fa' : '#141923');
+    st.setProperty('--ink-sub', isInner ? '#c2cde0' : '#353e50');
+    st.setProperty('--ink-accent', isInner ? t.accentInner : t.accentSurf);
+    st.setProperty('--rev-fg', isInner ? '#0b0e15' : '#ffffff');
+    st.setProperty('--pill-bg', isInner ? 'rgba(255,255,255,0.07)' : 'rgba(20,26,38,0.055)');
+    st.setProperty('--pill-track', isInner ? 'rgba(255,255,255,0.08)' : 'rgba(20,26,38,0.065)');
+    st.setProperty('--pill-border', isInner ? 'rgba(255,255,255,0.19)' : 'rgba(20,26,38,0.18)');
+    st.setProperty('--btn-active-bg', isInner ? foil[2] : '#192130');
+    st.setProperty('--btn-active-fg', isInner ? '#0b0e15' : '#ffffff');
+    st.setProperty('--oracle-bg', isInner ? 'rgba(255,255,255,0.045)' : 'rgba(20,26,38,0.04)');
+    st.setProperty('--mandorla-bg', t.mandorla);
+  }
+
+  function renderModalFrameLayer(isInner) {
+    if (!modalFoilEl || !window.SNC_CARD_FRAMES) return;
+    modalFoilEl.innerHTML = window.SNC_CARD_FRAMES.renderFrameSvg(cardFrameScheme, isInner ? 'inner' : 'surface', 'cdm-home');
+    if (modalBackdrop) modalBackdrop.setAttribute('data-frame', cardFrameScheme);
+  }
+
+  // 预播撒方案 B 椭圆星龛 14 颗微浮星尘
+  if (modalStarEl && modalStarEl.children.length === 0) {
+    const _randStar = createSeededRandom(20261218);
+    for (let i = 0; i < 14; i++) {
+      const dot = document.createElement('i');
+      dot.className = 'cdm-star-dot';
+      const sz = (1.6 + _randStar() * 2.2).toFixed(1);
+      dot.style.width = sz + 'px';
+      dot.style.height = sz + 'px';
+      dot.style.left = (12 + _randStar() * 76).toFixed(1) + '%';
+      dot.style.top = (10 + _randStar() * 80).toFixed(1) + '%';
+      dot.style.setProperty('--tw-dur', (2.6 + _randStar() * 3.0).toFixed(2) + 's');
+      dot.style.setProperty('--tw-del', (-_randStar() * 3.0).toFixed(2) + 's');
+      modalStarEl.appendChild(dot);
+    }
+  }
+
+  // 弹簧阻尼 3D 倾角 + Apple Card 金属扫光（静止后自动停表零开销）
+  const cdmTilt = { rx: 0, ry: 0, tx: 0, ty: 0, sx: 50, sy: 50, tsx: 50, tsy: 50, op: 0, top: 0, raf: 0 };
+  const cdmReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cdmFlipBusy = false;
+  let cdmFlipTimer = null;
+
+  function tickModalTilt() {
+    cdmTilt.raf = 0;
+    if (!modalCardEl || !modalBackdrop || !modalBackdrop.classList.contains('open')) return;
+    const k = 0.18;
+    cdmTilt.rx += (cdmTilt.tx - cdmTilt.rx) * k;
+    cdmTilt.ry += (cdmTilt.ty - cdmTilt.ry) * k;
+    cdmTilt.sx += (cdmTilt.tsx - cdmTilt.sx) * k;
+    cdmTilt.sy += (cdmTilt.tsy - cdmTilt.sy) * k;
+    cdmTilt.op += (cdmTilt.top - cdmTilt.op) * 0.22;
+
+    modalCardEl.style.setProperty('--cdm-rx', cdmTilt.rx.toFixed(2) + 'deg');
+    modalCardEl.style.setProperty('--cdm-ry', cdmTilt.ry.toFixed(2) + 'deg');
+    modalCardEl.style.setProperty('--cdm-sx', cdmTilt.sx.toFixed(1) + '%');
+    modalCardEl.style.setProperty('--cdm-sy', cdmTilt.sy.toFixed(1) + '%');
+    modalCardEl.style.setProperty('--cdm-gx', (100 - cdmTilt.sx).toFixed(1) + '%');
+    modalCardEl.style.setProperty('--cdm-gy', (100 - cdmTilt.sy).toFixed(1) + '%');
+    modalCardEl.style.setProperty('--cdm-sheen-op', cdmTilt.op.toFixed(3));
+    modalCardEl.style.setProperty('--cdm-px', ((cdmTilt.ry / 9) * 8).toFixed(2) + 'px');
+    modalCardEl.style.setProperty('--cdm-py', ((-cdmTilt.rx / 9) * 8).toFixed(2) + 'px');
+    modalCardEl.style.setProperty('--cdm-shx', ((-cdmTilt.ry / 9) * 14).toFixed(1) + 'px');
+    modalCardEl.style.setProperty('--cdm-shy', (28 + (cdmTilt.rx / 9) * 10).toFixed(1) + 'px');
+
+    const delta = Math.abs(cdmTilt.tx - cdmTilt.rx) + Math.abs(cdmTilt.ty - cdmTilt.ry) + Math.abs(cdmTilt.top - cdmTilt.op);
+    if (delta > 0.015) {
+      cdmTilt.raf = requestAnimationFrame(tickModalTilt);
+    }
+  }
+  function kickModalTilt() {
+    if (cdmReducedMotion) return;
+    if (!cdmTilt.raf) cdmTilt.raf = requestAnimationFrame(tickModalTilt);
+  }
+  if (modalCardEl) {
+    modalCardEl.addEventListener('pointermove', (e) => {
+      if (cdmReducedMotion || cdmFlipBusy || !modalBackdrop.classList.contains('open')) return;
+      const r = modalCardEl.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      cdmTilt.tx = -ny * 8.5;
+      cdmTilt.ty = nx * 8.5;
+      cdmTilt.tsx = 50 - nx * 42;
+      cdmTilt.tsy = 50 - ny * 42;
+      cdmTilt.top = 0.92;
+      modalCardEl.classList.remove('is-resting');
+      if (modalFoilEl && window.SNC_CARD_FRAMES) {
+        const foilSvg = modalFoilEl.querySelector('.cdm-foil-svg');
+        if (foilSvg) window.SNC_CARD_FRAMES.updateFoilAngle(foilSvg, nx, ny);
+      }
+      kickModalTilt();
+    });
+    modalCardEl.addEventListener('pointerleave', () => {
+      cdmTilt.tx = 0; cdmTilt.ty = 0; cdmTilt.tsx = 50; cdmTilt.tsy = 50; cdmTilt.top = 0;
+      modalCardEl.classList.add('is-resting');
+      if (modalFoilEl && window.SNC_CARD_FRAMES) {
+        const foilSvg = modalFoilEl.querySelector('.cdm-foil-svg');
+        if (foilSvg) window.SNC_CARD_FRAMES.updateFoilAngle(foilSvg, 0, 0);
+      }
+      kickModalTilt();
+    });
+  }
+
+  // 铜版蚀刻星象纹章描线入场
+  function runEtchReveal() {
+    if (!modalSvgWrap || !modalCardEl) return;
+    modalCardEl.classList.remove('is-etching');
+    if (cdmReducedMotion) return;
+    const svg = modalSvgWrap.querySelector('svg');
+    if (!svg) return;
+    const els = svg.querySelectorAll('path, polyline, line, circle, polygon');
+    els.forEach((el) => {
+      if (el.getAttribute('stroke-dasharray')) return;
+      if (typeof el.getTotalLength !== 'function') return;
+      try {
+        const len = el.getTotalLength();
+        if (!isFinite(len) || len <= 0) return;
+        el.setAttribute('data-etch', '1');
+        el.style.strokeDasharray = String(len.toFixed(1));
+        el.style.strokeDashoffset = String(len.toFixed(1));
+      } catch (_e) {}
+    });
+    void modalSvgWrap.offsetWidth;
+    modalCardEl.classList.add('is-etching');
+    requestAnimationFrame(() => {
+      svg.querySelectorAll('[data-etch="1"]').forEach((el) => {
+        el.style.strokeDashoffset = '0';
+      });
+    });
+    setTimeout(() => {
+      svg.querySelectorAll('[data-etch="1"]').forEach((el) => {
+        el.style.strokeDasharray = '';
+        el.style.strokeDashoffset = '';
+        el.removeAttribute('data-etch');
+      });
+    }, 560);
+  }
+
+  function setModalFxMode() {
+    activeModalFx = 'b';
+    if (modalBackdrop) modalBackdrop.setAttribute('data-fx', 'b');
+  }
+  setModalFxMode();
+
+  function renderModalCard(idx, questionText, forcedRealm, opts) {
+    const cfg = opts || {};
+    if (!cfg.fromDeck && typeof idx === 'number' && idx >= 0 && idx < allCardRecords.length) {
+      activeModalIndex = idx;
+      const rec = allCardRecords[idx];
+      const tIdx = SURFACE_DECK_22.findIndex((s) => s.id === rec.spec.id);
+      if (tIdx >= 0) activeTarotIdx = tIdx;
+      const hIdx = HEXAGRAM_DECK_64.findIndex((h) => h.fullName === rec.spec.cnHexName);
+      if (hIdx >= 0) activeHexIdx = hIdx;
+      if (cfg.reversed === undefined) activeTarotReversed = false;
+    } else if (cfg.fromDeck) {
+      if (typeof idx === 'number' && activeModalIndex < 0) activeModalIndex = 0;
+    } else {
+      if (idx < 0 || idx >= allCardRecords.length) return;
+      activeModalIndex = idx;
+    }
+
+    if (typeof cfg.tarotIdx === 'number' && SURFACE_DECK_22.length) {
+      activeTarotIdx = ((cfg.tarotIdx % SURFACE_DECK_22.length) + SURFACE_DECK_22.length) % SURFACE_DECK_22.length;
+    }
+    if (typeof cfg.hexIdx === 'number' && HEXAGRAM_DECK_64.length) {
+      activeHexIdx = ((cfg.hexIdx % HEXAGRAM_DECK_64.length) + HEXAGRAM_DECK_64.length) % HEXAGRAM_DECK_64.length;
+    }
+    if (typeof cfg.reversed === 'boolean') activeTarotReversed = cfg.reversed;
     if (typeof questionText === 'string') activeOracleQuestion = questionText;
     if (forcedRealm !== undefined) activeModalRealm = forcedRealm;
 
-    const rec = allCardRecords[idx];
-    const sp = rec.spec;
-    const lore = DEFAULT_CARD_LORE[sp.id] || {};
     const isInner = activeModalRealm !== null ? (activeModalRealm === 'inner') : (state.mode === 'inner');
+    const isRev = !isInner && activeTarotReversed;
 
     modalBackdrop.classList.toggle('inner-theme', isInner);
+    modalBackdrop.classList.toggle('is-reversed', isRev);
     if (btnCdmSurf) btnCdmSurf.classList.toggle('on', !isInner);
     if (btnCdmInner) btnCdmInner.classList.toggle('on', isInner);
+    if (cdmYaoDrawer) cdmYaoDrawer.hidden = true;
+
+    syncModalPaletteVars(palState.currentId, isInner);
+    renderModalFrameLayer(isInner);
 
     if (modalQBarEl) {
       if (activeOracleQuestion) {
@@ -4103,29 +4635,145 @@ async function initStage2v3() {
       }
     }
 
-    if (isInner) {
-      modalRealmTag.textContent = '里 · 紫微垣 · 周易十二辟卦';
-      modalNumEl.textContent = sp.cnBranch + ' 宫';
-      modalTitleEl.textContent = sp.cnHexName;
-      modalSubEl.textContent = sp.cnStation + ' · ' + sp.cnXiu + '宿 · ' + sp.cnHexPhase;
-      modalKwEl.textContent = lore.innerKeywords || sp.cnStation;
-      modalPoemEl.textContent = lore.innerVerse || '';
-      if (modalOracleEl) modalOracleEl.textContent = '占断：' + (lore.innerOracle || '');
+    if (isInner && HEXAGRAM_DECK_64.length) {
+      const hex = HEXAGRAM_DECK_64[activeHexIdx] || HEXAGRAM_DECK_64[0];
+      modalRealmTag.textContent = '宵 · 第' + hex.num + '卦 · ' + hex.palace;
+      modalNumEl.textContent = hex.fullName;
+      modalTitleEl.textContent = hex.fullName + ' · ' + hex.cnXiu;
+      modalSubEl.textContent = hex.cnStation + ' · ' + hex.upperTrigram + '上' + hex.lowerTrigram + '下（' + (activeHexIdx + 1) + '/64）';
+      modalKwEl.textContent = hex.innerKeywords || '周易演卦';
+      modalPoemEl.textContent = hex.innerVerse || hex.judgmentCn || '';
+      if (modalOracleEl) modalOracleEl.textContent = '占断：' + (hex.innerOracle || hex.tuanSummary || '');
+      if (btnCdmOri) btnCdmOri.hidden = true;
+      if (btnCdmYao) {
+        btnCdmYao.hidden = false;
+        btnCdmYao.classList.remove('on');
+      }
+      if (cdmYaoTitle) cdmYaoTitle.textContent = hex.fullName + ' · 六爻爻辞（自下而上）';
+      if (cdmYaoList) {
+        cdmYaoList.innerHTML = (hex.yaoLines || []).map((line) => '<div class="cdm-yao-item">' + line + '</div>').join('');
+      }
+      if (btnCdmPrev) btnCdmPrev.textContent = '‹ 上一卦';
+      if (btnCdmNext) btnCdmNext.textContent = '下一卦 ›';
+      modalSvgWrap.innerHTML = buildModalEmblemSvg(hex, true, null);
     } else {
-      modalRealmTag.textContent = "表 · TABULA CAELESTIS · À L'ENDROIT";
+      const sp = SURFACE_DECK_22[activeTarotIdx] || SURFACE_DECK_22[0] || allCardRecords[0].spec;
+      const o22 = (TAROT_22_DATA.ARCANA_22_ORACLES && TAROT_22_DATA.ARCANA_22_ORACLES[sp.id]) || {};
+      const o12 = DEFAULT_CARD_LORE[sp.id] || {};
+      const ringRec = cardSlotMap.get(sp.id);
+      const customSvg = (ringRec && ringRec.emblemHandle && ringRec.emblemHandle.isCustomSvg) ? ringRec.emblemHandle.lastSvgStr : null;
+
+      modalRealmTag.textContent = '昼 · ARCANA ' + sp.numeral + ' (' + (activeTarotIdx + 1) + '/22)';
       modalNumEl.textContent = sp.numeral;
       modalTitleEl.textContent = sp.title;
       modalSubEl.textContent = sp.frenchTarot + ' · ' + sp.frenchSub;
-      modalKwEl.textContent = lore.surfaceKeywords || sp.frenchTarot;
-      modalPoemEl.textContent = lore.surfaceVerse || '';
-      if (modalOracleEl) modalOracleEl.textContent = '星谕：' + (lore.surfaceOracle || '');
+      modalKwEl.textContent = isRev
+        ? (o22.reversedKeywords || o12.surfaceKeywords || sp.frenchTarot)
+        : (o22.uprightKeywords || o12.surfaceKeywords || sp.frenchTarot);
+      modalPoemEl.textContent = isRev
+        ? (o22.reversedVerse || o12.surfaceVerse || '')
+        : (o22.uprightVerse || o12.surfaceVerse || '');
+      if (modalOracleEl) {
+        modalOracleEl.textContent = '星谕：' + (isRev
+          ? (o22.reversedOracle || o12.surfaceOracle || '')
+          : (o22.uprightOracle || o12.surfaceOracle || ''));
+      }
+      if (btnCdmOri) {
+        btnCdmOri.hidden = false;
+        btnCdmOri.textContent = isRev ? '切回正位' : '切换逆位';
+        btnCdmOri.classList.toggle('on', isRev);
+      }
+      if (btnCdmYao) btnCdmYao.hidden = true;
+      if (btnCdmPrev) btnCdmPrev.textContent = '‹ 上一牌';
+      if (btnCdmNext) btnCdmNext.textContent = '下一牌 ›';
+      modalSvgWrap.innerHTML = buildModalEmblemSvg(sp, false, customSvg);
     }
 
-    modalSvgWrap.innerHTML = buildModalEmblemSvg(sp, isInner, rec.emblemHandle.isCustomSvg ? rec.emblemHandle.lastSvgStr : null);
     modalBackdrop.classList.add('open');
+    runEtchReveal();
+  }
+
+  function flipModalRealm(targetRealm) {
+    if (!modalBackdrop.classList.contains('open')) return;
+    const currentlyInner = modalBackdrop.classList.contains('inner-theme');
+    const wantInner = targetRealm === 'inner';
+    if (currentlyInner === wantInner) return;
+    if (cdmReducedMotion || !modalCardEl) {
+      renderModalCard(undefined, undefined, targetRealm, { fromDeck: true });
+      if (window._s7Audio) window._s7Audio.playCardHover(activeTarotIdx % 12, wantInner ? 0.25 : -0.25, wantInner);
+      return;
+    }
+    if (cdmFlipBusy) return;
+    cdmFlipBusy = true;
+    clearTimeout(cdmFlipTimer);
+    modalCardEl.classList.remove('is-flip-in', 'is-resting');
+    modalCardEl.style.setProperty('--cdm-flip-y', '90deg');
+    modalCardEl.classList.add('is-flip-out');
+    if (window._s7Audio) window._s7Audio.playCardHover(activeTarotIdx % 12, wantInner ? 0.25 : -0.25, wantInner);
+
+    cdmFlipTimer = setTimeout(() => {
+      modalCardEl.classList.remove('is-flip-out');
+      modalCardEl.style.transition = 'none';
+      modalCardEl.style.setProperty('--cdm-flip-y', '-90deg');
+      modalCardEl.style.setProperty('--cdm-scale', '0.96');
+      renderModalCard(undefined, undefined, targetRealm, { fromDeck: true });
+      void modalCardEl.offsetWidth;
+      modalCardEl.style.transition = '';
+      modalCardEl.classList.add('is-flip-in');
+      modalCardEl.style.setProperty('--cdm-flip-y', '0deg');
+      modalCardEl.style.setProperty('--cdm-scale', '1');
+      cdmFlipTimer = setTimeout(() => {
+        modalCardEl.classList.remove('is-flip-in');
+        cdmFlipBusy = false;
+      }, 360);
+    }, 205);
+  }
+
+  function slideModalCard(dir) {
+    if (!modalBackdrop.classList.contains('open')) return;
+    const isInner = modalBackdrop.classList.contains('inner-theme');
+    const stepNext = () => {
+      if (isInner && HEXAGRAM_DECK_64.length) {
+        activeHexIdx = (activeHexIdx + dir + HEXAGRAM_DECK_64.length) % HEXAGRAM_DECK_64.length;
+      } else if (SURFACE_DECK_22.length) {
+        activeTarotIdx = (activeTarotIdx + dir + SURFACE_DECK_22.length) % SURFACE_DECK_22.length;
+      }
+      renderModalCard(undefined, undefined, undefined, { fromDeck: true });
+    };
+    if (window._s7Audio) window._s7Audio.playCardHover((isInner ? activeHexIdx : activeTarotIdx) % 12, dir > 0 ? 0.35 : -0.35, isInner);
+    if (cdmReducedMotion || !modalCardEl) {
+      stepNext();
+      return;
+    }
+    modalCardEl.classList.remove('is-slide-in', 'is-resting');
+    modalCardEl.classList.add('is-slide-out');
+    modalCardEl.style.setProperty('--cdm-slide-x', (dir > 0 ? -28 : 28) + 'px');
+    setTimeout(() => {
+      modalCardEl.classList.remove('is-slide-out');
+      modalCardEl.style.transition = 'none';
+      modalCardEl.style.setProperty('--cdm-slide-x', (dir > 0 ? 28 : -28) + 'px');
+      stepNext();
+      void modalCardEl.offsetWidth;
+      modalCardEl.style.transition = '';
+      modalCardEl.classList.add('is-slide-in');
+      modalCardEl.style.setProperty('--cdm-slide-x', '0px');
+      setTimeout(() => modalCardEl.classList.remove('is-slide-in'), 280);
+    }, 135);
   }
 
   function closeCardModal() {
+    clearTimeout(cdmFlipTimer);
+    cdmFlipBusy = false;
+    if (cdmTilt.raf) { cancelAnimationFrame(cdmTilt.raf); cdmTilt.raf = 0; }
+    if (modalCardEl) {
+      modalCardEl.classList.remove('is-flip-out', 'is-flip-in', 'is-slide-out', 'is-slide-in', 'is-resonating');
+      modalCardEl.style.setProperty('--cdm-flip-y', '0deg');
+      modalCardEl.style.setProperty('--cdm-rx', '0deg');
+      modalCardEl.style.setProperty('--cdm-ry', '0deg');
+      modalCardEl.style.setProperty('--cdm-slide-x', '0px');
+      modalCardEl.style.setProperty('--cdm-sheen-op', '0');
+    }
+    if (cdmYaoDrawer) cdmYaoDrawer.hidden = true;
     modalBackdrop.classList.remove('open');
     activeModalIndex = -1;
     activeModalRealm = null;
@@ -4133,38 +4781,51 @@ async function initStage2v3() {
   }
 
   document.getElementById('cdm-close').addEventListener('click', closeCardModal);
-  if (btnCdmSurf) btnCdmSurf.addEventListener('click', (e) => {
+  if (btnCdmSurf) btnCdmSurf.addEventListener('click', (e) => { e.stopPropagation(); flipModalRealm('surface'); });
+  if (btnCdmInner) btnCdmInner.addEventListener('click', (e) => { e.stopPropagation(); flipModalRealm('inner'); });
+  if (btnCdmOri) btnCdmOri.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (activeModalIndex >= 0) {
-      renderModalCard(activeModalIndex, undefined, 'surface');
-      if (window._s7Audio) window._s7Audio.playCardHover(activeModalIndex, -0.25, false);
-    }
+    activeTarotReversed = !activeTarotReversed;
+    renderModalCard(undefined, undefined, 'surface', { fromDeck: true, reversed: activeTarotReversed });
   });
-  if (btnCdmInner) btnCdmInner.addEventListener('click', (e) => {
+  if (btnCdmYao && cdmYaoDrawer) {
+    btnCdmYao.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = cdmYaoDrawer.hidden;
+      cdmYaoDrawer.hidden = !willOpen;
+      btnCdmYao.classList.toggle('on', willOpen);
+    });
+  }
+  if (btnCdmYaoClose && cdmYaoDrawer) {
+    btnCdmYaoClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cdmYaoDrawer.hidden = true;
+      if (btnCdmYao) btnCdmYao.classList.remove('on');
+    });
+  }
+  if (modalMandorla) modalMandorla.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (activeModalIndex >= 0) {
-      renderModalCard(activeModalIndex, undefined, 'inner');
-      if (window._s7Audio) window._s7Audio.playCardHover(activeModalIndex, 0.25, true);
-    }
+    const isInnerNow = modalBackdrop.classList.contains('inner-theme');
+    flipModalRealm(isInnerNow ? 'surface' : 'inner');
   });
-  document.getElementById('cdm-prev').addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (activeModalIndex >= 0) {
-      const nextIdx = (activeModalIndex - 1 + allCardRecords.length) % allCardRecords.length;
-      renderModalCard(nextIdx);
-      if (window._s7Audio) window._s7Audio.playCardHover(nextIdx, -0.35, state.mode === 'inner');
-    }
-  });
-  document.getElementById('cdm-next').addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (activeModalIndex >= 0) {
-      const nextIdx = (activeModalIndex + 1) % allCardRecords.length;
-      renderModalCard(nextIdx);
-      if (window._s7Audio) window._s7Audio.playCardHover(nextIdx, 0.35, state.mode === 'inner');
-    }
-  });
+  if (modalKwEl && modalCardEl) {
+    modalKwEl.addEventListener('pointerenter', () => {
+      if (activeModalFx === 'b') modalCardEl.classList.add('is-resonating');
+    });
+    modalKwEl.addEventListener('pointerleave', () => {
+      modalCardEl.classList.remove('is-resonating');
+    });
+    modalKwEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (activeModalFx !== 'b') return;
+      modalCardEl.classList.toggle('is-resonating');
+      if (window._s7Audio) window._s7Audio.playOracleChime(modalBackdrop.classList.contains('inner-theme'));
+    });
+  }
+  document.getElementById('cdm-prev').addEventListener('click', (e) => { e.stopPropagation(); slideModalCard(-1); });
+  document.getElementById('cdm-next').addEventListener('click', (e) => { e.stopPropagation(); slideModalCard(1); });
   modalBackdrop.addEventListener('click', (e) => {
-    if (e.target === modalBackdrop) closeCardModal();
+    if (e.target === modalBackdrop || e.target.classList.contains('cdm-stage')) closeCardModal();
   });
 
   window.AstralCardSlots.setCardLore = function (loreMap) {
@@ -4177,13 +4838,60 @@ async function initStage2v3() {
         DEFAULT_CARD_LORE[key] = entry;
       }
     });
-    if (activeModalIndex >= 0) renderModalCard(activeModalIndex);
+    if (modalBackdrop && modalBackdrop.classList.contains('open')) {
+      renderModalCard(undefined, undefined, undefined, { fromDeck: true });
+    }
   };
-  window.AstralCardSlots.openModal = function (cardId) {
-    const rec = resolveCardRecord(cardId);
-    if (!rec) return;
-    const idx = allCardRecords.indexOf(rec);
-    if (idx >= 0) renderModalCard(idx);
+  window.AstralCardSlots.openModal = function (cardId, opts) {
+    const cfg = opts || {};
+    const q = typeof cfg.question === 'string' ? cfg.question : undefined;
+    if (cardId && typeof cardId === 'object') {
+      const key = String(cardId.binKey || cardId.fullName || cardId.id || cardId.num || '').trim();
+      const hObjIdx = HEXAGRAM_DECK_64.findIndex((h) => h.binKey === key || h.id === key || h.fullName === key || String(h.num) === key);
+      if (hObjIdx >= 0) {
+        renderModalCard(undefined, q, 'inner', { fromDeck: true, hexIdx: hObjIdx });
+        return;
+      }
+    }
+    const str = String(cardId || '').trim();
+    if (cfg.realm === 'inner' || cfg.binKey || /^[01]{6}$/.test(str)) {
+      const bin = String(cfg.binKey || str).trim();
+      const hIdx = HEXAGRAM_DECK_64.findIndex((h) => h.binKey === bin || h.id === str || h.fullName === str || String(h.num) === str);
+      if (hIdx >= 0) {
+        renderModalCard(undefined, q, 'inner', { fromDeck: true, hexIdx: hIdx });
+        return;
+      }
+    }
+    if (cfg.realm === 'surface' || typeof cfg.reversed === 'boolean' || cfg.fromRitual) {
+      const tIdx = SURFACE_DECK_22.findIndex((s) => s.id === str || s.numeral === str || s.title === str);
+      if (tIdx >= 0) {
+        renderModalCard(undefined, q, 'surface', { fromDeck: true, tarotIdx: tIdx, reversed: !!cfg.reversed });
+        return;
+      }
+    }
+    const rec = resolveCardRecord(str);
+    if (rec) {
+      const idx = allCardRecords.indexOf(rec);
+      if (idx >= 0) { renderModalCard(idx, q, undefined, cfg); return; }
+    }
+    const tIdx = SURFACE_DECK_22.findIndex((s) => s.id === str || s.numeral === str || s.title === str);
+    if (tIdx >= 0) {
+      renderModalCard(undefined, q, 'surface', { fromDeck: true, tarotIdx: tIdx, reversed: !!cfg.reversed });
+      return;
+    }
+    const hIdx = HEXAGRAM_DECK_64.findIndex((h) => h.binKey === str || h.id === str || h.fullName === str || String(h.num) === str);
+    if (hIdx >= 0) {
+      renderModalCard(undefined, q, 'inner', { fromDeck: true, hexIdx: hIdx });
+    }
+  };
+  window.AstralCardSlots.getSurfaceDeck22 = function () {
+    return SURFACE_DECK_22.map((s) => ({
+      id: s.id,
+      numeral: s.numeral,
+      name: s.title,
+      en: s.frenchTarot || s.frenchSub || '',
+      glyph: s.esotericIcon || '✦'
+    }));
   };
   window.AstralCardSlots.closeModal = closeCardModal;
   window.AstralCardSlots.setRealmBlend = function (v) {
@@ -4215,8 +4923,8 @@ async function initStage2v3() {
 
   // ---- 5) 平滑连续双界过渡控制器 ----
   const realmAnim = {
-    current: 1.0,
-    target: 1.0,
+    current: _initModeNum,
+    target: _initModeNum,
     manual: false,
     mouseX: 0,
     mouseY: 0,
@@ -4516,8 +5224,8 @@ async function initStage2v3() {
   }
 
   function formatBeatLabel(t) {
-    if (t <= 0.01) return '0.00 · 表世界静帧';
-    if (t >= 0.99) return '1.00 · 里世界圣殿';
+    if (t <= 0.01) return '0.00 · 昼仪静帧';
+    if (t >= 0.99) return '1.00 · 宵仪圣殿';
     if (t < 0.28)  return `${t.toFixed(2)} · 00:05.4 俯冲蓄力`;
     if (t < 0.50)  return `${t.toFixed(2)} · 00:06.0 极速穿膜`;
     if (t < 0.76)  return `${t.toFixed(2)} · 00:06.5 爆发冲击`;
@@ -4792,10 +5500,10 @@ async function initStage2v3() {
       varying float vAlpha;
       void main() {
         if (vAlpha < 0.01) discard;
-        vec2 uv = abs(gl_PointCoord - 0.5);
-        float d = uv.x + uv.y;
-        if (d > 0.44) discard;
-        gl_FragColor = vec4(vec3(0.98, 0.96, 1.0), smoothstep(0.44, 0.04, d) * vAlpha * 0.72);
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.48) discard;
+        float glow = exp(-d * d * 20.0) * smoothstep(0.48, 0.12, d);
+        gl_FragColor = vec4(vec3(0.98, 0.96, 1.0), glow * vAlpha * 0.82);
       }
     `
   });
@@ -4837,235 +5545,77 @@ async function initStage2v3() {
   // ============================================================================
   // 4.6B 阶段 7 · 方案 A：5 组纯 Web Audio API 本地合成空间音效引擎 + 静音控制
   // ============================================================================
-  const s7Audio = (function createSpatialAudioEngine() {
-    let ctx = null, masterGain = null, surfDroneGain = null, innerDroneGain = null;
-    let enabled = false;
-    let initialized = false;
-    let lastHoverCardId = null;
-    let lastHoverTime = 0;
-
-    // 表世界：清亮星阶 Lydian（D5 域）；里世界：中华古编磬五声羽调（C4/D4/E4/G4/A4 域）
-    const SURF_SCALE = [587.33, 659.25, 739.99, 830.61, 880.00, 987.77, 1108.73, 1174.66, 1318.51, 1479.98, 1567.98, 1760.00];
-    const INNER_SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
-
-    function initCtx() {
-      if (initialized) return;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      ctx = new AC();
-      masterGain = ctx.createGain();
-      masterGain.gain.value = 0.0001;
-      masterGain.connect(ctx.destination);
-
-      // 第 1 组：双界空间微风与空灵和声底噪（表：高频玻璃泛音；里：古磬低频圣殿共振）
-      surfDroneGain = ctx.createGain();
-      surfDroneGain.gain.value = 0.0;
-      surfDroneGain.connect(masterGain);
-
-      [293.66, 440.0, 659.25].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        g.gain.value = idx === 0 ? 0.022 : (idx === 1 ? 0.014 : 0.008);
-        osc.connect(g); g.connect(surfDroneGain);
-        osc.start();
-      });
-
-      innerDroneGain = ctx.createGain();
-      innerDroneGain.gain.value = 0.0;
-      innerDroneGain.connect(masterGain);
-
-      [130.81, 196.00, 293.66, 392.00].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = idx === 0 ? 'triangle' : 'sine';
-        osc.frequency.value = freq;
-        g.gain.value = idx === 0 ? 0.026 : (idx === 1 ? 0.018 : 0.009);
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 520;
-        osc.connect(lp); lp.connect(g); g.connect(innerDroneGain);
-        osc.start();
-      });
-
-      initialized = true;
-    }
-
+  const s7Audio = (function createSpatialAudioAdapter() {
+    function api() { return window.SNC_AUDIO || null; }
+    const BGM_SHORT = { 0: '静谧展厅', 1: '星穹钢琴', 2: '天工编磬', 3: '弦乐潮汐' };
     function updateAudioIcon() {
+      const a = api();
+      const on = a ? a.isEnabled() : false;
+      const bgmId = (a && typeof a.getBgmPreset === 'function') ? a.getBgmPreset() : 1;
       const btn = document.getElementById('btn-toggle-audio');
       const svg = document.getElementById('audio-icon-svg');
-      if (btn) btn.classList.toggle('active', enabled);
+      if (btn) btn.classList.toggle('active', on);
       if (svg) {
-        svg.innerHTML = enabled
+        svg.innerHTML = on
           ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>'
           : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>';
       }
-    }
-
-    function setEnabled(on) {
-      enabled = !!on;
-      if (enabled) {
-        initCtx();
-        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-      }
-      if (ctx && masterGain) {
-        const now = ctx.currentTime;
-        masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(enabled ? 0.65 : 0.0001, now, 0.08);
-      }
-      updateAudioIcon();
-    }
-
-    function makePanner(panVal) {
-      if (!ctx) return masterGain;
-      if (typeof ctx.createStereoPanner === 'function') {
-        const p = ctx.createStereoPanner();
-        p.pan.value = Math.max(-0.8, Math.min(0.8, panVal || 0));
-        p.connect(masterGain);
-        return p;
-      }
-      return masterGain;
-    }
-
-    // 第 2 组：卡片悬停空间风铃 / 古玉磬（按屏幕左右坐标 StereoPanner 声像定位）
-    function playCardHover(cardIdx, panX, isInner) {
-      if (!enabled || !ctx) return;
-      const now = ctx.currentTime;
-      if (cardIdx === lastHoverCardId && now - lastHoverTime < 0.24) return;
-      lastHoverCardId = cardIdx;
-      lastHoverTime = now;
-
-      const scale = isInner ? INNER_SCALE : SURF_SCALE;
-      const baseFreq = scale[((cardIdx % 12) + 12) % 12];
-      const out = makePanner(panX);
-
-      [1.0, isInner ? 2.756 : 2.002].forEach((ratio, k) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(baseFreq * ratio, now);
-        const peak = k === 0 ? (isInner ? 0.075 : 0.055) : 0.022;
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.exponentialRampToValueAtTime(peak, now + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + (isInner ? 1.35 : 0.85));
-        osc.connect(g); g.connect(out);
-        osc.start(now);
-        osc.stop(now + (isInner ? 1.45 : 0.92));
+      const pillLabel = document.getElementById('bgm-pill-label');
+      if (pillLabel) pillLabel.textContent = BGM_SHORT[bgmId] || '星穹钢琴';
+      document.querySelectorAll('[data-bgm]').forEach((el) => {
+        const match = Number(el.getAttribute('data-bgm')) === Number(bgmId);
+        el.classList.toggle('on', match);
+        if (el.hasAttribute('aria-checked')) el.setAttribute('aria-checked', match ? 'true' : 'false');
       });
     }
-
-    // 第 3 组：4 拍穿面转场电影级空间音效（下潜吸气 -> 结界拉伸 -> 碎晶雨+Sub震波 -> 圣殿回响）
-    function playTransitionCinema(toInner, slowMo) {
-      if (!enabled || !ctx) return;
-      const now = ctx.currentTime;
-      const s = slowMo ? 2.6 : 1.0;
-
-      // Beat 1-2: 过滤噪声吸气 + 玻璃结界共鸣拉升
-      const dur1 = 0.95 * s;
-      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur1), ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.Q.value = 3.2;
-      bp.frequency.setValueAtTime(toInner ? 240 : 1400, now);
-      bp.frequency.exponentialRampToValueAtTime(toInner ? 1600 : 280, now + dur1);
-      const wg = ctx.createGain();
-      wg.gain.setValueAtTime(0.0001, now);
-      wg.gain.exponentialRampToValueAtTime(0.11, now + dur1 * 0.72);
-      wg.gain.exponentialRampToValueAtTime(0.0001, now + dur1);
-      src.connect(bp); bp.connect(wg); wg.connect(masterGain);
-      src.start(now);
-
-      // Beat 3: Sub-bass 冲击波 + 10 枚左右散射高频水晶碎裂雨
-      const tHit = now + 0.86 * s;
-      const sub = ctx.createOscillator();
-      const subG = ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(118, tHit);
-      sub.frequency.exponentialRampToValueAtTime(34, tHit + 0.65 * s);
-      subG.gain.setValueAtTime(0.0001, tHit);
-      subG.gain.exponentialRampToValueAtTime(0.24, tHit + 0.025);
-      subG.gain.exponentialRampToValueAtTime(0.0001, tHit + 0.75 * s);
-      sub.connect(subG); subG.connect(masterGain);
-      sub.start(tHit); sub.stop(tHit + 0.8 * s);
-
-      const shardFreqs = [1760, 2093, 2489, 2793, 3136, 3520, 3951, 4186, 2349, 2960];
-      shardFreqs.forEach((f, idx) => {
-        const dtShard = tHit + idx * 0.032 * s + Math.random() * 0.02;
-        const out = makePanner((idx % 2 === 0 ? -1 : 1) * (0.2 + (idx / 10) * 0.55));
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(f * (0.96 + Math.random() * 0.08), dtShard);
-        g.gain.setValueAtTime(0.0001, dtShard);
-        g.gain.exponentialRampToValueAtTime(0.032, dtShard + 0.006);
-        g.gain.exponentialRampToValueAtTime(0.0001, dtShard + 0.55 * s);
-        o.connect(g); g.connect(out);
-        o.start(dtShard); o.stop(dtShard + 0.62 * s);
-      });
+    if (api() && typeof api().onChange === 'function') {
+      api().onChange(updateAudioIcon);
     }
-
-    // 第 4 组：启牌 / 演卦 / 问卜仪式三音琶音共鸣
-    function playOracleChime(isInner) {
-      if (!enabled || !ctx) return;
-      const now = ctx.currentTime;
-      const notes = isInner ? [392.0, 523.25, 659.25, 783.99] : [587.33, 880.0, 1108.73, 1479.98];
-      notes.forEach((f, idx) => {
-        const t0 = now + idx * 0.085;
-        const out = makePanner(-0.3 + idx * 0.2);
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(f, t0);
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(0.068, t0 + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
-        o.connect(g); g.connect(out);
-        o.start(t0); o.stop(t0 + 1.5);
-      });
-    }
-
-    // 第 5 组：更漏水滴微响（仅在里世界时钟流动且开启音效时轻柔响起）
-    function playClockTick() {
-      if (!enabled || !ctx) return;
-      const now = ctx.currentTime;
-      const out = makePanner(-0.55);
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(1240, now);
-      o.frequency.exponentialRampToValueAtTime(680, now + 0.045);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(0.016, now + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-      o.connect(g); g.connect(out);
-      o.start(now); o.stop(now + 0.085);
-    }
-
-    function syncRealmMix(rb) {
-      if (!initialized || !ctx || !enabled) return;
-      const now = ctx.currentTime;
-      surfDroneGain.gain.setTargetAtTime((1.0 - rb) * 0.85, now, 0.12);
-      innerDroneGain.gain.setTargetAtTime(rb * 0.95, now, 0.12);
-    }
-
     updateAudioIcon();
     return {
-      isEnabled: () => enabled,
-      toggle: () => setEnabled(!enabled),
-      setEnabled,
-      playCardHover,
-      playTransitionCinema,
-      playOracleChime,
-      playClockTick,
-      syncRealmMix
+      isEnabled: () => (api() ? api().isEnabled() : false),
+      toggle: () => { const a = api(); const r = a ? a.toggle() : false; updateAudioIcon(); return r; },
+      setEnabled: (on) => { const a = api(); if (a) a.setEnabled(on); updateAudioIcon(); },
+      getBgmPreset: () => (api() && typeof api().getBgmPreset === 'function' ? api().getBgmPreset() : 0),
+      setBgmPreset: (id) => { const a = api(); const r = (a && typeof a.setBgmPreset === 'function') ? a.setBgmPreset(id) : 0; updateAudioIcon(); return r; },
+      playCardHover: (cardIdx, panX, isInner) => { const a = api(); if (a) a.playCardHover(cardIdx, panX, isInner); },
+      playTransitionCinema: (toInner, slowMo) => { const a = api(); if (a) a.playTransitionCinema(toInner, slowMo); },
+      playOracleChime: (isInner) => { const a = api(); if (a) a.playOracleChime(isInner); },
+      playClockTick: () => { const a = api(); if (a) a.playClockTick(); },
+      syncRealmMix: (rb) => { const a = api(); if (a) a.syncRealmMix(rb); }
     };
   })();
   window._s7Audio = s7Audio;
+
+  const btnBgmPicker = document.getElementById('btn-bgm-picker');
+  const bgmPopover   = document.getElementById('bgm-popover');
+  if (btnBgmPicker && bgmPopover) {
+    btnBgmPicker.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !bgmPopover.classList.contains('open');
+      closeFloatingPopovers('bgm');
+      bgmPopover.classList.toggle('open', willOpen);
+      btnBgmPicker.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      if (!bgmPopover.classList.contains('open')) return;
+      if (!bgmPopover.contains(e.target) && e.target !== btnBgmPicker && !btnBgmPicker.contains(e.target)) {
+        bgmPopover.classList.remove('open');
+        btnBgmPicker.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  document.querySelectorAll('[data-bgm]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const nextId = Number(btn.getAttribute('data-bgm'));
+      s7Audio.setBgmPreset(nextId);
+      if (bgmPopover && btnBgmPicker) {
+        bgmPopover.classList.remove('open');
+        btnBgmPicker.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
 
   const btnToggleAudio = document.getElementById('btn-toggle-audio');
   if (btnToggleAudio) {
@@ -5254,9 +5804,9 @@ async function initStage2v3() {
     const hmsNow = pad2(nowD.getHours()) + ':' + pad2(nowD.getMinutes()) + ':' + pad2(nowD.getSeconds());
 
     if (hudDom.title) hudDom.title.textContent = isInner ? '玄 穹' : '星 穹';
-    if (hudDom.realmChar) hudDom.realmChar.textContent = isInner ? '裏' : '表';
+    if (hudDom.realmChar) hudDom.realmChar.textContent = isInner ? '宵' : '昼';
     if (hudDom.sub) {
-      hudDom.sub.textContent = isInner ? '紫微垣 · 周易观象 · 晦明' : "TABULA CAELESTIS · À L'ENDROIT";
+      hudDom.sub.textContent = isInner ? '紫微垣 · 周易观象 · 宵仪' : 'TABULA CAELESTIS · DIURNUM';
       hudDom.sub.classList.toggle('zh-mode', isInner);
     }
     if (hudDom.coordsWrap) hudDom.coordsWrap.classList.toggle('zh-mode', isInner);
@@ -5269,7 +5819,7 @@ async function initStage2v3() {
         : ('LST ' + snap.lstStr + ' · λ ' + snap.sunLon.toFixed(1) + '° · α CMa');
     }
     if (hudDom.leftRail) {
-      hudDom.leftRail.textContent = isInner ? '周 天 星 次 · 观 象 演 卦' : "À L'ENDROIT · ORBIS ZODIACI";
+      hudDom.leftRail.textContent = isInner ? '周 天 星 次 · 观 象 演 卦' : 'DIURNUM · ORBIS ZODIACI';
       hudDom.leftRail.classList.toggle('zh-mode', isInner);
     }
 
@@ -5288,7 +5838,7 @@ async function initStage2v3() {
     if (hudDom.inHexSvg) hudDom.inHexSvg.innerHTML = '<svg viewBox="0 0 24 28">' + buildMiniHexagramSvgInner(12, 14, 18, 22, snap.sovHex.bits) + '</svg>';
     if (hudDom.inDateBot) hudDom.inDateBot.textContent = '当令 ' + snap.sovHex.name + ' · ' + snap.shichenShort + getNightWatchStr(nowD.getHours());
     const whisperEl = document.getElementById('hud-switch-whisper');
-    if (whisperEl) whisperEl.textContent = isInner ? '点击归昼 · 返星穹表界' : '点击穿膜 · 入周易玄穹';
+    if (whisperEl) whisperEl.textContent = isInner ? '点击归昼 · 返星穹昼仪' : '点击穿膜 · 入玄穹宵仪';
 
     // 同步底部 5 节点双界文字
     document.querySelectorAll('.scale-nav-node').forEach((btn) => {
@@ -5453,31 +6003,59 @@ async function initStage2v3() {
   function closeFloatingPopovers(except) {
     if (except !== 'oracle' && oracleCapsuleEl) oracleCapsuleEl.classList.remove('open');
     if (except !== 'eph' && ephPopoverEl) ephPopoverEl.classList.remove('open');
+    if (except !== 'bgm' && bgmPopover) {
+      bgmPopover.classList.remove('open');
+      if (btnBgmPicker) btnBgmPicker.setAttribute('aria-expanded', 'false');
+    }
   }
 
-  function performDivinationCast(questionText) {
+  function performDivinationCast(questionText, opts) {
     const q = String(questionText || '').trim();
-    let idx;
+    const forceDirect = !!(opts && opts.direct);
+    if (!forceDirect && window.SNC_DRAW_RITUAL && typeof window.SNC_DRAW_RITUAL.open === 'function') {
+      closeFloatingPopovers();
+      s7Audio.playCardHover(6, 0, state.mode === 'inner');
+      window.SNC_DRAW_RITUAL.open({
+        realm: state.mode,
+        question: q,
+        allowReversed: enableReversedCast,
+        frameScheme: cardFrameScheme,
+        spread: (opts && opts.spread === 3) ? 3 : 1
+      });
+      return;
+    }
+    const isInner = state.mode === 'inner';
+    let seedVal;
     if (q.length > 0) {
       let h = 2166136261;
       for (let i = 0; i < q.length; i++) {
         h ^= q.charCodeAt(i);
         h = Math.imul(h, 16777619);
       }
-      // 叠加当前分钟天时熵，同问不同时亦有灵应
       const tSeed = Math.floor(Date.now() / 60000);
-      idx = Math.abs((h ^ (tSeed * 2654435761)) | 0) % allCardRecords.length;
+      seedVal = Math.abs((h ^ (tSeed * 2654435761)) | 0);
     } else {
-      idx = Math.floor(Math.random() * allCardRecords.length);
+      seedVal = Math.floor(Math.random() * 999983);
     }
-    const rec = allCardRecords[idx];
+
+    const tIdx = SURFACE_DECK_22.length ? (seedVal % SURFACE_DECK_22.length) : 0;
+    const hIdx = HEXAGRAM_DECK_64.length ? ((seedVal >> 3) % HEXAGRAM_DECK_64.length) : 0;
+    const rev = !isInner && enableReversedCast && (Math.random() < 0.30);
+
+    const recIdx = seedVal % allCardRecords.length;
+    const rec = allCardRecords[recIdx];
     selectedCard = rec;
     rec.pulse = 1.0;
     rec.sweepPos = -0.35;
-    s7Audio.playOracleChime(state.mode === 'inner');
+    s7Audio.playOracleChime(isInner);
     closeFloatingPopovers();
     setTimeout(() => {
-      renderModalCard(idx, q, null);
+      renderModalCard(recIdx, q, isInner ? 'inner' : 'surface', {
+        fromDeck: true,
+        tarotIdx: tIdx,
+        hexIdx: hIdx,
+        reversed: rev
+      });
     }, 320);
   }
 
@@ -5742,7 +6320,7 @@ async function initStage2v3() {
   };
 
   const state = {
-    mode: 'surface',
+    mode: _initRealm,
     camKey: 'hero',
     contextualBg: true,
     showHeart: true,
@@ -5783,6 +6361,7 @@ async function initStage2v3() {
     document.body.classList.toggle('dark-hud', useDark);
     document.body.classList.toggle('light-hud', !useDark);
     document.body.classList.toggle('neutral-bg-hud', !state.contextualBg);
+    document.body.classList.toggle('inner-mode', state.mode === 'inner');
   }
 
   function setCameraPreset(key) {
@@ -5829,7 +6408,9 @@ async function initStage2v3() {
     const telMode = document.getElementById('tel-card-mode');
     if (telMode) telMode.textContent = isInner ? '12 Dual-Depth Arch' : '12 Ring-5 CW Orbit';
 
-    if (activeModalIndex >= 0) renderModalCard(activeModalIndex);
+    if (modalBackdrop && modalBackdrop.classList.contains('open')) {
+      renderModalCard(undefined, undefined, undefined, { fromDeck: true });
+    }
     updateHudTheme();
     if (instant) {
       s6Inspect.rawProgress = realmAnim.target;
@@ -5860,8 +6441,57 @@ async function initStage2v3() {
     });
   }
 
-  function applyStage8Palette(paletteId) {
-    const p = S8_PALETTES[paletteId] || S8_PALETTES.original;
+  function setCardFrameScheme(scheme, fromHost) {
+    const next = (scheme === 'c1' || scheme === 'c2' || scheme === 'c3') ? scheme : 'c3';
+    cardFrameScheme = next;
+    try { localStorage.setItem('snc_card_frame_scheme', next); } catch (_e) {}
+    document.querySelectorAll('[data-card-frame]').forEach((btn) => {
+      btn.classList.toggle('on', btn.dataset.cardFrame === next);
+    });
+    const isModalInner = modalBackdrop && modalBackdrop.classList.contains('open')
+      ? modalBackdrop.classList.contains('inner-theme')
+      : (state.mode === 'inner');
+    renderModalFrameLayer(isModalInner);
+    if (!fromHost) {
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_CARD_FRAME === 'function') {
+          window.parent.SNC_SYNC_CARD_FRAME(next);
+        }
+      } catch (_e) {}
+    }
+    return next;
+  }
+
+  document.querySelectorAll('[data-card-frame]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setCardFrameScheme(btn.dataset.cardFrame, false);
+      s7Audio.playCardHover(3, 0.0, state.mode === 'inner');
+    });
+  });
+
+  const btnToggleReversed = document.getElementById('btn-toggle-reversed');
+  function syncReversedToggleBtn() {
+    if (!btnToggleReversed) return;
+    btnToggleReversed.classList.toggle('on', enableReversedCast);
+    btnToggleReversed.setAttribute('aria-pressed', enableReversedCast ? 'true' : 'false');
+    btnToggleReversed.textContent = enableReversedCast ? '启占逆位概率（30% 已开启）' : '启占逆位概率（已关闭 · 全正位）';
+  }
+  if (btnToggleReversed) {
+    syncReversedToggleBtn();
+    btnToggleReversed.addEventListener('click', () => {
+      enableReversedCast = !enableReversedCast;
+      try { localStorage.setItem('snc_allow_reversed', String(enableReversedCast)); } catch (_e) {}
+      syncReversedToggleBtn();
+      s7Audio.playCardHover(2, 0.0, state.mode === 'inner');
+    });
+  }
+
+  setCardFrameScheme(cardFrameScheme, true);
+  window.AstralCardSlots.setCardFrame = setCardFrameScheme;
+  window.AstralCardSlots.getCardFrame = () => cardFrameScheme;
+
+  function applyStage8Palette(paletteId, fromHost) {
+    const p = S8_PALETTES[paletteId] || S8_PALETTES.obsidian || S8_PALETTES.original;
     palState.currentId = p.id;
     palState.target = p;
     const rootStyle = document.documentElement.style;
@@ -5872,14 +6502,29 @@ async function initStage2v3() {
     document.querySelectorAll('.theme-chip').forEach((btn) => {
       btn.classList.toggle('on', btn.dataset.palette === p.id);
     });
+    if (modalBackdrop && modalBackdrop.classList.contains('open')) {
+      syncModalPaletteVars(p.id, modalBackdrop.classList.contains('inner-theme'));
+    } else {
+      syncModalPaletteVars(p.id, state.mode === 'inner');
+    }
+    if (!fromHost) {
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_PALETTE === 'function') {
+          window.parent.SNC_SYNC_PALETTE(p.id);
+        }
+      } catch (_e) {}
+    }
   }
   document.querySelectorAll('.theme-chip').forEach((btn) => {
     btn.addEventListener('click', () => {
-      applyStage8Palette(btn.dataset.palette);
+      applyStage8Palette(btn.dataset.palette, false);
       s7Audio.playCardHover(5, 0.1, state.mode === 'inner');
     });
   });
+  applyStage8Palette(_initPal.id, true);
   window.AstralCardSlots.setPalette = applyStage8Palette;
+  window.AstralCardSlots.getPalette = () => palState.currentId;
+  window.AstralCardSlots.setMode = (m, instant) => applyMode(m === 'inner' ? 'inner' : 'surface', true, !!instant);
   window.AstralCardSlots.listPalettes = () => Object.keys(S8_PALETTES);
 
   // 设置内时间漫游预览（默认锁死 0 = 本机实时系统时间）
@@ -5949,6 +6594,7 @@ async function initStage2v3() {
     const panel = document.getElementById('tuning-panel');
     return Boolean(
       (modal && modal.classList.contains('open')) ||
+      (window.SNC_DRAW_RITUAL && typeof window.SNC_DRAW_RITUAL.isOpen === 'function' && window.SNC_DRAW_RITUAL.isOpen()) ||
       (oracleCapsuleEl && oracleCapsuleEl.classList.contains('open')) ||
       (ephPopoverEl && ephPopoverEl.classList.contains('open')) ||
       (panel && !panel.classList.contains('collapsed'))
@@ -6286,7 +6932,7 @@ async function initStage2v3() {
 
   lastAstroSnap = computeAstronomicalSnapshot(new Date());
   orbit.yaw = 0.00; orbit.pitch = 0.10; orbit.dist = 8.60; orbit.roll = 0.00;
-  applyMode('surface', true, true);
+  applyMode(_initRealm, true, true);
 
   // ================= 4.9 主渲染循环 =================
   const clock = new THREE.Clock();

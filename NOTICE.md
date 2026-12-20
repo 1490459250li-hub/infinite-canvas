@@ -3,10 +3,9 @@
 **无限画布 · SenseNova Canvas**
 Copyright (c) 2026 1490459250li-hub
 
-本软件以 **MIT License** 开源发布，许可全文见仓库根目录 [`LICENSE`](LICENSE)。
+本软件以 **MIT + NO CLAUDE License (MITNC-1.0)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）源码公开许可发布，许可全文见仓库根目录 [`LICENSE`](LICENSE)。
 
-你可以自由地使用、复制、修改、合并、发布、分发、再许可、出售本软件的副本，
-唯一要求是保留上面的版权声明与许可声明。软件按「现状」提供，不附带任何担保。
+除 `LICENSE` 第 2 条列明的排除方（Anthropic, PBC 及其关联实体、代其行事的人员/代理、其运营的爬虫与自动化系统如 Claude / Claude Code / ClaudeBot 等，以及其模型/训练/评测管线）外，你可以自由地使用、复制、修改、合并、发布、分发、再许可、出售本软件的副本；须保留版权声明、许可声明与第 2 条（No Claude Exclusion）约束，且明示退出欧盟指令 2019/790 第 4(3) 条等全球文本与数据挖掘（TDM）例外。软件按「现状」提供，不附带任何担保。
 
 ---
 

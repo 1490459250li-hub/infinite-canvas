@@ -1,0 +1,310 @@
+/* ==========================================================================
+   Infinite Canvas · 3-Act Cinematic Liquid Portal Transition (portal.css)
+   GPU-composited membrane rupture, refractive veil & staggered spring islands
+   ========================================================================== */
+
+:root {
+  --portal-ox: 50%;
+  --portal-oy: 50%;
+  --portal-r: 0px;
+  --portal-feather: 0px;
+  --portal-ring-alpha: 0;
+  --portal-caustic-rot: 0deg;
+
+  /* 表世界（surface）：珠光虹彩 */
+  --portal-core: rgba(246, 251, 255, 0.92);
+  --portal-rim-a: rgba(155, 232, 255, 0.72);
+  --portal-rim-b: rgba(206, 186, 255, 0.52);
+  --portal-rim-c: rgba(255, 214, 240, 0.36);
+  --portal-glow: rgba(176, 234, 255, 0.34);
+  --portal-glass-bg: rgba(248, 252, 255, 0.56);
+  --portal-glass-border: rgba(255, 255, 255, 0.78);
+}
+
+/* 里世界（inner）：紫微鎏金 */
+[data-portal-realm="inner"] {
+  --portal-core: rgba(255, 241, 208, 0.9);
+  --portal-rim-a: rgba(243, 200, 123, 0.74);
+  --portal-rim-b: rgba(167, 139, 250, 0.58);
+  --portal-rim-c: rgba(114, 72, 214, 0.38);
+  --portal-glow: rgba(214, 168, 255, 0.34);
+  --portal-glass-bg: rgba(28, 22, 46, 0.54);
+  --portal-glass-border: rgba(243, 200, 123, 0.62);
+}
+
+/* --------------------------------------------------------------------------
+   1. 底层画布护盾：转场全程强制 #snc 与 #sncStage 实打实就绪，彻底杜绝父子同透明闪屏
+   -------------------------------------------------------------------------- */
+html.snc-portal-active #snc,
+html.snc-portal-active #sncStage {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. 首页容器 #sncHome：第 1 幕镜头推近 + 第 2 幕中心向外液态剥离
+   -------------------------------------------------------------------------- */
+html.snc-portal-active #sncHome {
+  position: fixed;
+  inset: 0;
+  z-index: 56;
+  pointer-events: none;
+  isolation: isolate;
+  contain: layout style;
+  transform-origin: var(--portal-ox, 50%) var(--portal-oy, 50%);
+  will-change: transform, opacity, -webkit-mask-image, mask-image;
+  backface-visibility: hidden;
+}
+
+#sncHome.snc-portal-home--masked {
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-image: radial-gradient(
+    circle at var(--portal-ox, 50%) var(--portal-oy, 50%),
+    transparent 0px,
+    transparent max(0px, calc(var(--portal-r, 0px) - var(--portal-feather, 0px))),
+    rgba(0, 0, 0, 0.36) var(--portal-r, 0px),
+    #000 calc(var(--portal-r, 0px) + var(--portal-feather, 0px))
+  );
+  mask-image: radial-gradient(
+    circle at var(--portal-ox, 50%) var(--portal-oy, 50%),
+    transparent 0px,
+    transparent max(0px, calc(var(--portal-r, 0px) - var(--portal-feather, 0px))),
+    rgba(0, 0, 0, 0.36) var(--portal-r, 0px),
+    #000 calc(var(--portal-r, 0px) + var(--portal-feather, 0px))
+  );
+}
+
+/* 极少数不支持 CSS Mask 的降级兜底 */
+@supports not ((mask-image: radial-gradient(#000, transparent)) or (-webkit-mask-image: radial-gradient(#000, transparent))) {
+  #sncHome.snc-portal-home--masked {
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. 全屏液态折光膜波纹层 #sncPortalVeil (z-index: 58)
+   -------------------------------------------------------------------------- */
+#sncPortalVeil {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  contain: strict;
+}
+
+#sncPortalVeil.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 利用 clip-path: circle(...) 精确收敛波前绘制域，提升大屏合成帧率 */
+.snc-portal-veil__clip {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(
+    calc(var(--portal-r, 0px) + 110px) at var(--portal-ox, 50%) var(--portal-oy, 50%)
+  );
+  -webkit-clip-path: circle(
+    calc(var(--portal-r, 0px) + 110px) at var(--portal-ox, 50%) var(--portal-oy, 50%)
+  );
+  will-change: clip-path;
+}
+
+/* 主折射光晕环：紧贴 --portal-r 边缘渲染珠光虹彩 / 紫微鎏金双峰色散 */
+.snc-portal-veil__ring {
+  position: absolute;
+  inset: 0;
+  opacity: var(--portal-ring-alpha, 0);
+  will-change: opacity;
+  background: radial-gradient(
+    circle at var(--portal-ox, 50%) var(--portal-oy, 50%),
+    transparent max(0px, calc(var(--portal-r, 0px) - 34px)),
+    var(--portal-rim-c) max(0px, calc(var(--portal-r, 0px) - 14px)),
+    var(--portal-core) max(0px, calc(var(--portal-r, 0px) - 2px)),
+    var(--portal-accent, var(--portal-rim-a)) calc(var(--portal-r, 0px) + 4px),
+    var(--portal-rim-b) calc(var(--portal-r, 0px) + 18px),
+    var(--portal-glow) calc(var(--portal-r, 0px) + 46px),
+    transparent calc(var(--portal-r, 0px) + 96px)
+  );
+  mix-blend-mode: screen;
+}
+
+/* 液态焦散流光层：仅在环形狭缝内显现旋转色散高光 */
+.snc-portal-veil__caustic {
+  position: absolute;
+  inset: -12%;
+  opacity: calc(var(--portal-ring-alpha, 0) * 0.72);
+  transform: rotate(var(--portal-caustic-rot, 0deg)) translateZ(0);
+  will-change: transform, opacity;
+  background: conic-gradient(
+    from 0deg at var(--portal-ox, 50%) var(--portal-oy, 50%),
+    transparent 0deg,
+    var(--portal-core) 48deg,
+    var(--portal-accent, var(--portal-rim-a)) 115deg,
+    transparent 175deg,
+    var(--portal-rim-b) 235deg,
+    var(--portal-core) 295deg,
+    transparent 360deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at var(--portal-ox, 50%) var(--portal-oy, 50%),
+    transparent max(0px, calc(var(--portal-r, 0px) - 22px)),
+    #000 var(--portal-r, 0px),
+    transparent calc(var(--portal-r, 0px) + 32px)
+  );
+  mask-image: radial-gradient(
+    circle at var(--portal-ox, 50%) var(--portal-oy, 50%),
+    transparent max(0px, calc(var(--portal-r, 0px) - 22px)),
+    #000 var(--portal-r, 0px),
+    transparent calc(var(--portal-r, 0px) + 32px)
+  );
+  mix-blend-mode: plus-lighter;
+}
+
+/* --------------------------------------------------------------------------
+   4. FLIP 高透液态毛玻璃飞行替身 #sncPortalFlight (z-index: 62)
+   -------------------------------------------------------------------------- */
+#sncPortalFlight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 62;
+  pointer-events: none;
+  border-radius: 999px;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  background: var(--portal-glass-bg);
+  border: 1px solid var(--portal-glass-border);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  box-shadow:
+    0 14px 40px -10px rgba(10, 16, 36, 0.28),
+    0 0 28px -4px var(--portal-accent, var(--portal-glow)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 12px var(--portal-rim-b);
+}
+
+#sncPortalFlight::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    var(--portal-core) 48%,
+    var(--portal-accent, var(--portal-rim-a)) 54%,
+    transparent 74%
+  );
+  opacity: 0.7;
+  transform: translate3d(-18%, 0, 0);
+  animation: sncPortalFlightSheen 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sncPortalFlightSheen {
+  from {
+    transform: translate3d(-42%, 0, 0);
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  to {
+    transform: translate3d(42%, 0, 0);
+    opacity: 0.15;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. 第 3 幕：毛玻璃浮岛错峰弹簧凝结 & 逆向微退
+   使用独立 CSS Transform 属性 (translate / scale)，不覆盖宿主居中 transform
+   -------------------------------------------------------------------------- */
+.snc-top    { --portal-ix: 0px;   --portal-iy: -12px; --portal-is: 0.985; }
+.snc-doc    { --portal-ix: -14px; --portal-iy: -4px;  --portal-is: 0.985; }
+.snc-rail   { --portal-ix: -14px; --portal-iy: 0px;   --portal-is: 0.985; }
+.snc-agent  { --portal-ix: 0px;   --portal-iy: 16px;  --portal-is: 0.968; }
+.snc-zoomer { --portal-ix: 10px;  --portal-iy: 10px;  --portal-is: 0.98;  }
+
+/* 第 1–2 幕期间浮岛待命隐匿，让中心破膜先露出纯净主画布 */
+.snc-portal-island--prep {
+  opacity: 0 !important;
+  translate: var(--portal-ix, 0px) var(--portal-iy, 10px);
+  scale: var(--portal-is, 0.985);
+  pointer-events: none !important;
+  will-change: translate, scale, opacity;
+}
+
+/* 第 3 幕（440–780ms）错峰弹簧凝结落位 */
+.snc-portal-island--enter {
+  will-change: translate, scale, opacity;
+  animation-name: sncPortalIslandIn;
+  animation-duration: var(--portal-dur, 280ms);
+  animation-delay: var(--portal-delay, 0ms);
+  animation-timing-function: cubic-bezier(0.22, 1.18, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes sncPortalIslandIn {
+  0% {
+    opacity: 0;
+    translate: var(--portal-ix, 0px) var(--portal-iy, 10px);
+    scale: var(--portal-is, 0.985);
+  }
+  100% {
+    opacity: 1;
+    translate: 0px 0px;
+    scale: 1;
+  }
+}
+
+/* 逆向归穹（returnHome）：浮岛轻巧向外微退 */
+.snc-portal-island--exit {
+  pointer-events: none !important;
+  will-change: translate, scale, opacity;
+  animation-name: sncPortalIslandOut;
+  animation-duration: 190ms;
+  animation-delay: var(--portal-exit-delay, 0ms);
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes sncPortalIslandOut {
+  0% {
+    opacity: 1;
+    translate: 0px 0px;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: var(--portal-ix, 0px) var(--portal-iy, 10px);
+    scale: var(--portal-is, 0.985);
+  }
+}
+
+/* 降级：旧引擎不支持独立 translate/scale 属性时退化为纯透明度凝结 */
+@supports not (translate: 0px 0px) {
+  .snc-portal-island--prep {
+    opacity: 0 !important;
+  }
+  @keyframes sncPortalIslandIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes sncPortalIslandOut {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}
+
+/* 无障碍/减动效模式：彻底关闭所有过渡动画 */
+html[data-motion="reduced"] #sncPortalVeil,
+html[data-motion="reduced"] #sncPortalFlight {
+  display: none !important;
+}

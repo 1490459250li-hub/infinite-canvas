@@ -1,0 +1,1426 @@
+/* ==========================================================================
+   《无限画布》独立视觉皮肤 · 方案一「太虚晶镜 · Astral Liquid Glass」
+   File: skin-liquid.css (Pure CSS / Zero External Dependencies)
+   Scope: html[data-skin="liquid"] (100% Isolated, Token-Driven, Zero-Invasion)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. 全局基底、字体渲染、选区与隐形玻璃滚动条
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"],
+html[data-skin="liquid"] body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-skin="liquid"] ::selection {
+  background: var(--accent-soft);
+  color: var(--inkStrong);
+}
+
+html[data-skin="liquid"] #snc {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html[data-skin="liquid"] #snc *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html[data-skin="liquid"] #snc *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-skin="liquid"] #snc *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink3) 26%, transparent);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background var(--dur-fast) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc *::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink2) 48%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   1. 无边框顶窗条（Borderless Window Frame）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #sncWinFrame {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-border),
+    inset 0 1px 0 var(--glass-rim-top),
+    var(--glass-shadow);
+}
+
+html[data-skin="liquid"] #sncWinFrame .snc-winbar {
+  background: color-mix(in srgb, var(--glass-subtle) 72%, transparent);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.65)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.65)) saturate(var(--glass-sat));
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 55%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+  color: var(--ink2);
+  transition:
+    background var(--dur-base) var(--ease-apple),
+    border-color var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #sncWinFrame .snc-winbar button {
+  color: var(--ink2);
+  border-radius: 8px;
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #sncWinFrame .snc-winbar button:hover {
+  background: var(--hover);
+  color: var(--inkStrong);
+}
+
+/* --------------------------------------------------------------------------
+   2. 全屏无围墙星仪画布（Borderless Infinite Astrolabe Stage）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #snc .snc-stage {
+  position: absolute !important;
+  inset: 0 !important;
+  background:
+    var(--paper-grad),
+    radial-gradient(circle at 1px 1px, var(--dot) 1.1px, transparent 0),
+    linear-gradient(to right, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+    var(--paper);
+  background-size:
+    100% 100%,
+    24px 24px,
+    96px 96px,
+    96px 96px,
+    100% 100%;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    0 0,
+    0 0;
+}
+
+html[data-skin="liquid"] #snc .snc-stage::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. 左文档浮岛（可折叠为 54px 垂直胶囊图标坞）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #snc .snc-doc {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  bottom: 12px;
+  width: 232px;
+  height: auto !important;
+  border-radius: 22px;
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-island, );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-island, );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 0 24px -14px var(--glass-rim-top),
+    var(--glass-shadow);
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    width var(--dur-base) var(--ease-spring),
+    border-radius var(--dur-base) var(--ease-spring),
+    padding var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-apple),
+    border-color var(--dur-base) var(--ease-apple);
+}
+
+/* 顶缘菲涅尔镜面柔光带（z-index:-1 在 isolation 内位于背景之上、所有子控件之下，不破坏绝对定位） */
+html[data-skin="liquid"] #snc .snc-doc::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 44%;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--glass-rim-top) 38%, transparent) 0%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+html[data-skin="liquid"] #snc .snc-doc:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 0 28px -12px var(--glass-rim-top),
+    var(--glass-shadow-hover);
+  border-color: color-mix(in srgb, var(--glass-border) 70%, var(--glass-rim-top));
+}
+
+/* 左岛内部：发光主新建胶囊按钮 */
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-new {
+  position: relative;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 82%, #000000) 100%
+  );
+  color: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--glass-rim-top) 65%, var(--accent-line));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 color-mix(in srgb, var(--accent-strong) 50%, transparent),
+    0 6px 18px -4px var(--accent-glow);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-apple),
+    filter var(--dur-fast) var(--ease-apple),
+    width var(--dur-base) var(--ease-spring),
+    padding var(--dur-base) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-new:hover {
+  transform: translateY(-1px) scale(1.015);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 10px 24px -4px var(--accent-glow);
+  filter: brightness(1.06);
+}
+
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-new:active {
+  transform: scale(0.975);
+}
+
+/* 左岛分组标题（Cinzel 镌刻微字距） */
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-h {
+  font-family: var(--font-engraved), var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition:
+    opacity var(--dur-fast) var(--ease-apple),
+    max-height var(--dur-base) var(--ease-spring);
+}
+
+/* 左岛导航按钮 */
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-nav button {
+  border-radius: 12px;
+  color: var(--ink2);
+  background: transparent;
+  border: 1px solid transparent;
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    border-color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-nav button:hover {
+  background: color-mix(in srgb, var(--hover) 78%, var(--glass-subtle));
+  color: var(--inkStrong);
+  border-color: color-mix(in srgb, var(--glass-border) 55%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+}
+
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-nav button.is-on,
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-nav button[aria-current="page"] {
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+  border-color: var(--accent-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 4px 12px -4px var(--accent-glow);
+}
+
+/* 左岛文档条目与液态高亮胶囊 */
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-item {
+  border-radius: 13px;
+  color: var(--ink2);
+  border: 1px solid transparent;
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    border-color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-item:hover {
+  background: color-mix(in srgb, var(--hover) 72%, var(--glass-subtle));
+  color: var(--inkStrong);
+  border-color: color-mix(in srgb, var(--glass-border) 48%, transparent);
+}
+
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-item.is-on {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-soft) 88%, var(--glass-rim-top)) 0%,
+    var(--accent-wash) 100%
+  );
+  color: var(--inkStrong);
+  border-color: var(--accent-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    0 6px 16px -6px var(--accent-glow);
+}
+
+/* 左岛底栏 */
+html[data-skin="liquid"] #snc .snc-doc .snc-doc-foot {
+  border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--glass-subtle) 55%, transparent) 100%
+  );
+}
+
+/* 折叠态：54px 精致垂直胶囊图标坞 */
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc {
+  width: 54px !important;
+  min-width: 54px !important;
+  border-radius: 27px;
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+  align-items: center;
+}
+
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-h {
+  opacity: 0;
+  max-height: 0;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-new {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0 !important;
+  justify-content: center;
+  gap: 0;
+  margin-inline: auto;
+}
+
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-item,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-foot button {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 !important;
+  justify-content: center;
+  border-radius: 999px;
+  margin-inline: auto;
+  gap: 0;
+}
+
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-new > span,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button > span,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button > b,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-item > span,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-item .snc-doc-meta,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-item .snc-doc-time,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-item .snc-doc-acts,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-foot span,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-user,
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc .snc-doc-brand-name {
+  opacity: 0;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none;
+}
+
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-doc svg {
+  flex-shrink: 0;
+  margin: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. 顶部悬浮液态胶囊舱（Floating Top Liquid Deck + 表/里翻转星徽）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #snc .snc-top {
+  position: absolute;
+  top: 12px;
+  left: 256px;
+  right: 16px;
+  height: 46px;
+  padding: 0 10px 0 14px;
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-pill, );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-pill, );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 10px 18px -12px var(--glass-rim-top),
+    var(--glass-shadow);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    left var(--dur-base) var(--ease-spring),
+    right var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-apple),
+    border-color var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-top:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 12px 22px -12px var(--glass-rim-top),
+    var(--glass-shadow-hover);
+}
+
+/* 左岛折叠时顶舱自动左展 */
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-top {
+  left: 78px;
+}
+
+/* 右侧 AI 浮岛展开时顶舱自动避让 & 紧凑化防止标题折行 */
+html[data-skin="liquid"] #snc.has-agent .snc-top {
+  right: calc(var(--agw, 380px) + 28px);
+}
+html[data-skin="liquid"] #snc.has-agent .snc-top .snc-badge {
+  display: none;
+}
+html[data-skin="liquid"] #snc.has-agent .snc-top .snc-toolbtn,
+html[data-skin="liquid"] #snc.has-agent .snc-top .snc-save-btn,
+html[data-skin="liquid"] #snc.has-agent .snc-top .snc-share {
+  padding: 0 7px;
+  font-size: 11.5px;
+}
+html[data-skin="liquid"] #snc.has-agent .snc-top .snc-mode {
+  padding: 0 7px;
+}
+html[data-skin="liquid"] #snc.has-agent .snc-top .snc-realm-toggle {
+  padding: 0 9px;
+}
+
+/* 顶舱文档标题：朱雀仿宋温润呈现 */
+html[data-skin="liquid"] #snc .snc-top .snc-title {
+  font-family: var(--font-display), var(--font-ui);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--inkStrong);
+  border-radius: 999px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    border-color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-title:hover,
+html[data-skin="liquid"] #snc .snc-top .snc-title:focus {
+  background: color-mix(in srgb, var(--glass-subtle) 85%, transparent);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+  outline: none;
+}
+
+/* 顶舱高透水滴胶囊组：徽标 / 保存 / 模式 / 工具钮 / 分享 */
+html[data-skin="liquid"] #snc .snc-top .snc-badge,
+html[data-skin="liquid"] #snc .snc-top .snc-save-btn,
+html[data-skin="liquid"] #snc .snc-top .snc-mode,
+html[data-skin="liquid"] #snc .snc-top .snc-toolbtn,
+html[data-skin="liquid"] #snc .snc-top .snc-share {
+  height: 32px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--glass-subtle) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot);
+  color: var(--ink2);
+  font-family: var(--font-ui);
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    border-color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-save-btn:hover,
+html[data-skin="liquid"] #snc .snc-top .snc-mode:hover,
+html[data-skin="liquid"] #snc .snc-top .snc-toolbtn:hover,
+html[data-skin="liquid"] #snc .snc-top .snc-share:hover {
+  background: color-mix(in srgb, var(--hover) 72%, var(--glass-rim-top));
+  color: var(--inkStrong);
+  border-color: var(--glass-rim-top);
+  transform: translateY(-0.5px);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 4px 12px -4px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-save-btn:active,
+html[data-skin="liquid"] #snc .snc-top .snc-mode:active,
+html[data-skin="liquid"] #snc .snc-top .snc-toolbtn:active,
+html[data-skin="liquid"] #snc .snc-top .snc-share:active {
+  transform: scale(0.96);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-badge {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-mode.is-on,
+html[data-skin="liquid"] #snc .snc-top .snc-toolbtn.is-on,
+html[data-skin="liquid"] #snc .snc-top .snc-toolbtn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: var(--accent-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 4px 14px -4px var(--accent-glow);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-share {
+  background: linear-gradient(
+    135deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 82%, #000000) 100%
+  );
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--glass-rim-top) 60%, var(--accent-line));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 4px 14px -4px var(--accent-glow);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-share:hover {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 92%, #ffffff) 0%,
+    var(--accent) 60%,
+    color-mix(in srgb, var(--accent) 84%, #000000) 100%
+  );
+  color: #ffffff;
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 8px 20px -4px var(--accent-glow);
+}
+
+/* 重点设计：顶舱「表/里翻转星徽」按钮 (.snc-realm-toggle) */
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-oracle-soft) 82%, var(--glass-subtle)) 0%,
+    color-mix(in srgb, var(--glass-subtle) 90%, var(--accent-wash)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent-oracle-line) 72%, var(--glass-border));
+  color: var(--inkStrong);
+  font-family: var(--font-display), var(--font-ui);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    0 2px 10px -3px color-mix(in srgb, var(--accent-oracle) 28%, transparent);
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background var(--dur-base) var(--ease-astral),
+    border-color var(--dur-base) var(--ease-astral),
+    box-shadow var(--dur-base) var(--ease-astral),
+    color var(--dur-fast) var(--ease-apple);
+}
+
+/* 星徽流金扫光层 */
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    color-mix(in srgb, var(--accent-oracle) 38%, var(--glass-rim-top)) 50%,
+    transparent 70%
+  );
+  transform: translateX(-110%) rotate(8deg);
+  transition: transform 0.65s var(--ease-astral);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 双态星月/太极菱星微光内核 */
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--accent-oracle) 20%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-astral);
+  pointer-events: none;
+  z-index: 0;
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle > * {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle svg,
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle .snc-realm-star {
+  color: var(--accent-oracle);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent-oracle) 45%, transparent));
+  transition:
+    transform 0.55s var(--ease-spring),
+    filter var(--dur-base) var(--ease-astral),
+    color var(--dur-base) var(--ease-astral);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:hover {
+  transform: translateY(-1px) scale(1.025);
+  border-color: var(--accent-oracle-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 0 14px -4px color-mix(in srgb, var(--accent-oracle) 35%, transparent),
+    0 6px 18px -4px color-mix(in srgb, var(--accent-oracle) 45%, transparent);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:hover::before {
+  transform: translateX(115%) rotate(8deg);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:hover::after {
+  opacity: 1;
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:hover svg,
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:hover .snc-realm-star {
+  transform: rotate(45deg) scale(1.1);
+  filter: drop-shadow(0 0 7px var(--accent-oracle));
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:active {
+  transform: scale(0.95);
+}
+
+/* 里世界/激活翻转态 */
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-on,
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-inner,
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle[aria-pressed="true"] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-oracle) 26%, var(--glass-heavy)) 0%,
+    color-mix(in srgb, var(--accent) 20%, var(--glass-heavy)) 100%
+  );
+  border-color: var(--accent-oracle);
+  color: var(--accent-oracle);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 0 16px -4px color-mix(in srgb, var(--accent-oracle) 42%, transparent),
+    0 6px 20px -4px color-mix(in srgb, var(--accent-oracle) 48%, transparent);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-on svg,
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-inner svg,
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle[aria-pressed="true"] svg {
+  transform: rotate(180deg);
+}
+
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-on:hover svg,
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-inner:hover svg,
+html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle[aria-pressed="true"]:hover svg {
+  transform: rotate(225deg) scale(1.1);
+}
+
+/* --------------------------------------------------------------------------
+   5. 左侧画布工具胶囊轨（Floating Tool Capsule Rail）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #snc .snc-rail {
+  position: absolute;
+  left: 256px;
+  top: 70px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-pill, );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-pill, );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 0 18px -12px var(--glass-rim-top),
+    var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition:
+    left var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-rail:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--glass-shadow-hover);
+}
+
+html[data-skin="liquid"].snc-doc-collapsed #snc .snc-rail {
+  left: 78px;
+}
+
+html[data-skin="liquid"] #snc .snc-rail .snc-tool {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink2);
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    border-color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #snc .snc-rail .snc-tool:hover {
+  background: color-mix(in srgb, var(--hover) 78%, var(--glass-subtle));
+  color: var(--inkStrong);
+  border-color: color-mix(in srgb, var(--glass-border) 60%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+  transform: scale(1.06);
+}
+
+html[data-skin="liquid"] #snc .snc-rail .snc-tool:active {
+  transform: scale(0.94);
+}
+
+/* 液态发光水滴选中态 */
+html[data-skin="liquid"] #snc .snc-rail .snc-tool.is-on {
+  border-radius: 999px;
+  background: radial-gradient(
+    circle at 32% 24%,
+    color-mix(in srgb, var(--accent) 88%, #ffffff) 0%,
+    var(--accent) 52%,
+    color-mix(in srgb, var(--accent) 78%, #000000) 100%
+  );
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--glass-rim-top) 75%, var(--accent-line));
+  box-shadow:
+    inset 0 1.5px 1px var(--glass-rim-top),
+    inset 0 -1px 2px color-mix(in srgb, var(--accent-strong) 55%, transparent),
+    0 6px 16px -3px var(--accent-glow);
+  transform: scale(1.04);
+}
+
+/* --------------------------------------------------------------------------
+   6. 右侧 AI 助手浮岛与双模星仪输入胶囊（Right Agent Island）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #snc .snc-agent {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: var(--agw, 380px);
+  height: auto !important;
+  border-radius: 22px;
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-island, );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-island, );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 0 26px -14px var(--glass-rim-top),
+    var(--glass-shadow);
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    opacity var(--dur-base) var(--ease-apple),
+    box-shadow var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-agent::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 120px;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--glass-rim-top) 34%, transparent) 0%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+html[data-skin="liquid"] #snc .snc-agent:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--glass-shadow-hover);
+}
+
+/* 助手顶栏：朱雀仿宋标题 + 星徽（直接修饰原生 .snc-ag-mark，避免双星） */
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-hd {
+  background: color-mix(in srgb, var(--glass-subtle) 58%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+  font-family: var(--font-display), var(--font-ui);
+  letter-spacing: 0.05em;
+  color: var(--inkStrong);
+}
+
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-mark {
+  color: var(--accent-oracle);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent-oracle) 55%, transparent);
+}
+
+/* 复刻首页 #oracle-capsule 的 26px 液态双模输入胶囊 */
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-pill {
+  position: relative;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--glass-heavy) 86%, var(--card));
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.85)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.85)) saturate(var(--glass-sat));
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, var(--accent-line));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    0 8px 24px -10px color-mix(in srgb, var(--ink) 20%, transparent);
+  transition:
+    border-color var(--dur-base) var(--ease-astral),
+    box-shadow var(--dur-base) var(--ease-astral),
+    background var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-pill:focus-within {
+  border-color: var(--accent-line);
+  background: var(--glass-heavy);
+  animation: snc-liquid-oracle-breathe 3.4s var(--ease-astral) infinite;
+}
+
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-pill textarea,
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-pill input {
+  background: transparent;
+  color: var(--inkStrong);
+  font-family: var(--font-ui);
+}
+
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-pill textarea::placeholder,
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-pill input::placeholder {
+  color: var(--muted);
+}
+
+/* 琉璃紫/主题色渐变圆形主发送钮 */
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-send {
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 82%, #000000) 100%
+  );
+  color: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--glass-rim-top) 70%, var(--accent-line));
+  box-shadow:
+    inset 0 1.5px 1px var(--glass-rim-top),
+    0 6px 18px -4px var(--accent-glow);
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    box-shadow var(--dur-fast) var(--ease-apple),
+    filter var(--dur-fast) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-send:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.07);
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1.5px 1px var(--glass-rim-top),
+    0 10px 24px -4px var(--accent-glow);
+}
+
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-send:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-send:disabled {
+  opacity: 0.42;
+  filter: saturate(0.4);
+  box-shadow: none;
+}
+
+/* 高可读上拉玻璃菜单 */
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-pop,
+html[data-skin="liquid"] #snc .snc-ag-pop {
+  border-radius: 20px;
+  background: var(--glass-heavy);
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.15)) saturate(var(--glass-sat)) var(--snc-filter-modal, );
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.15)) saturate(var(--glass-sat)) var(--snc-filter-modal, );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--glass-shadow-hover);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+html[data-skin="liquid"] #snc .snc-ag-pop button,
+html[data-skin="liquid"] #snc .snc-ag-pop [role="menuitem"] {
+  border-radius: 12px;
+  color: var(--ink2);
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-ag-pop button:hover,
+html[data-skin="liquid"] #snc .snc-ag-pop [role="menuitem"]:hover {
+  background: var(--accent-wash);
+  color: var(--inkStrong);
+}
+
+/* --------------------------------------------------------------------------
+   7. 选中图片悬浮操作条（14 项苹果悬浮药丸玻璃条）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #snc .snc-imgbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding: 3px 5px;
+  max-width: calc(100vw - 32px);
+  border-radius: 16px;
+  background: var(--glass-heavy);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-pill, );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-pill, );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 8px 16px -10px var(--glass-rim-top),
+    var(--glass-shadow-hover);
+}
+
+html[data-skin="liquid"] #snc .snc-imgbar button {
+  flex: 0 0 auto;
+  height: 26px;
+  min-width: 24px;
+  padding: 0 4.5px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink2);
+  font-size: 10.5px;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    border-color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #snc .snc-imgbar button:hover {
+  background: color-mix(in srgb, var(--hover) 82%, var(--glass-rim-top));
+  color: var(--inkStrong);
+  border-color: color-mix(in srgb, var(--glass-border) 75%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+  transform: translateY(-1.5px) scale(1.04);
+}
+
+html[data-skin="liquid"] #snc .snc-imgbar button:active {
+  transform: translateY(0) scale(0.95);
+}
+
+html[data-skin="liquid"] #snc .snc-imgbar button.is-on,
+html[data-skin="liquid"] #snc .snc-imgbar button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: var(--accent-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 3px 10px -3px var(--accent-glow);
+}
+
+html[data-skin="liquid"] #snc .snc-imgbar hr,
+html[data-skin="liquid"] #snc .snc-imgbar .sep,
+html[data-skin="liquid"] #snc .snc-imgbar .snc-sep {
+  flex: 0 0 1px;
+  width: 1px;
+  height: 15px;
+  margin: 0 2px;
+  border: 0;
+  background: var(--line2);
+}
+
+/* --------------------------------------------------------------------------
+   8. 底部缩放胶囊与星仪启牌抽屉（Zoomer & Oracle Drawer）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #snc .snc-zoomer {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-pill, );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) var(--snc-filter-pill, );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--glass-shadow);
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+  transition:
+    right var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-zoomer:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--glass-shadow-hover);
+}
+
+/* 助手展开时右下缩放胶囊自动避让 */
+html[data-skin="liquid"] #snc.has-agent .snc-zoomer {
+  right: calc(var(--agw, 380px) + 28px);
+}
+
+html[data-skin="liquid"] #snc .snc-zoomer button {
+  border-radius: 999px;
+  color: var(--ink2);
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #snc .snc-zoomer button:hover {
+  background: var(--hover);
+  color: var(--inkStrong);
+  transform: scale(1.06);
+}
+
+/* 星仪启牌高透抽屉 */
+html[data-skin="liquid"] #snc .snc-oracle-drawer {
+  border-radius: 22px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--glass-heavy) 92%, var(--accent-oracle-soft)) 0%,
+    var(--glass-heavy) 100%
+  );
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.1)) saturate(var(--glass-sat)) var(--snc-filter-island, );
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.1)) saturate(var(--glass-sat)) var(--snc-filter-island, );
+  border: 1px solid color-mix(in srgb, var(--accent-oracle-line) 70%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 0 32px -16px color-mix(in srgb, var(--accent-oracle) 35%, transparent),
+    var(--glass-shadow-hover);
+  color: var(--ink);
+  transition:
+    transform var(--dur-base) var(--ease-astral),
+    opacity var(--dur-base) var(--ease-astral),
+    box-shadow var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-oracle-drawer h1,
+html[data-skin="liquid"] #snc .snc-oracle-drawer h2,
+html[data-skin="liquid"] #snc .snc-oracle-drawer h3,
+html[data-skin="liquid"] #snc .snc-oracle-drawer .snc-oracle-title {
+  font-family: var(--font-display), var(--font-ui);
+  color: var(--inkStrong);
+  letter-spacing: 0.06em;
+}
+
+/* --------------------------------------------------------------------------
+   9. 画布卡片、液态双环选中态、占卜鎏金框与折射连线
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] #snc .snc-node-body {
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 78%, var(--line));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 2px 6px -2px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 14px 32px -14px color-mix(in srgb, var(--ink) 18%, transparent);
+  transition:
+    box-shadow var(--dur-base) var(--ease-apple),
+    border-color var(--dur-base) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+html[data-skin="liquid"] #snc .snc-node:hover .snc-node-body {
+  border-color: color-mix(in srgb, var(--accent-line) 55%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 4px 10px -2px color-mix(in srgb, var(--ink) 14%, transparent),
+    0 18px 40px -14px color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+/* 选中态：液态双环高亮 */
+html[data-skin="liquid"] #snc .snc-node.is-sel .snc-node-body {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 0 0 1.5px var(--accent),
+    0 0 0 5px var(--accent-soft),
+    0 16px 38px -10px var(--accent-glow);
+}
+
+/* 占卜标记态：鎏金细框（严禁覆盖 position: absolute，防止脱离画布世界坐标） */
+html[data-skin="liquid"] #snc .snc-node.is-marked::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 21px;
+  border: 1.5px solid var(--accent-oracle);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent-oracle-line) 65%, transparent),
+    0 0 18px -2px color-mix(in srgb, var(--accent-oracle) 45%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 卡片快捷玻璃微圆钮 */
+html[data-skin="liquid"] #snc .snc-card-qacts .snc-qact {
+  border-radius: 999px;
+  background: var(--glass-heavy);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    0 4px 12px -4px color-mix(in srgb, var(--ink) 22%, transparent);
+  color: var(--ink2);
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    border-color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-card-qacts .snc-qact:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: var(--accent-line);
+  transform: translateY(-1px) scale(1.1);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 6px 16px -4px var(--accent-glow);
+}
+
+html[data-skin="liquid"] #snc .snc-card-qacts .snc-qact:active {
+  transform: scale(0.94);
+}
+
+/* 画布连线：柔和折射曲线与 .is-hot 流动高光 */
+html[data-skin="liquid"] #snc .snc-edges path {
+  fill: none !important;
+  stroke: color-mix(in srgb, var(--edge) 82%, var(--accent-line));
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--glass-rim-top) 32%, transparent));
+  transition:
+    stroke var(--dur-base) var(--ease-apple),
+    stroke-width var(--dur-fast) var(--ease-apple),
+    filter var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="liquid"] #snc .snc-edges path.is-hot {
+  stroke: var(--accent-bright);
+  stroke-width: 2.4px;
+  stroke-dasharray: 10 6;
+  filter:
+    drop-shadow(0 0 5px var(--accent-glow))
+    drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 45%, transparent));
+  animation: snc-liquid-edge-flow 1.35s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   10. 全套工作台、二级弹窗、浮层菜单与轻提示（统一重玻璃体系）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"] .snc-wb,
+html[data-skin="liquid"] .snc-compose,
+html[data-skin="liquid"] .snc-struct-panel,
+html[data-skin="liquid"] .snc-mini,
+html[data-skin="liquid"] .snc-layers,
+html[data-skin="liquid"] .snc-hist,
+html[data-skin="liquid"] .snc-dlg,
+html[data-skin="liquid"] .snc-cut-box,
+html[data-skin="liquid"] .snc-rev-box,
+html[data-skin="liquid"] .snc-cam-box,
+html[data-skin="liquid"] .snc-vid-box,
+html[data-skin="liquid"] .snc-inp,
+html[data-skin="liquid"] .snc-svged-box,
+html[data-skin="liquid"] .snc-keys,
+html[data-skin="liquid"] .snc-quit-card,
+html[data-skin="liquid"] .snc-brandmenu,
+html[data-skin="liquid"] .snc-menu,
+html[data-skin="liquid"] .snc-qpop,
+html[data-skin="liquid"] .snc-imenu,
+html[data-skin="liquid"] .snc-upmenu,
+html[data-skin="liquid"] .snc-skpop,
+html[data-skin="liquid"] .snc-skwin,
+html[data-skin="liquid"] .snc-toast {
+  border-radius: 20px;
+  background: var(--glass-heavy);
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.15)) saturate(var(--glass-sat)) var(--snc-filter-modal, );
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.15)) saturate(var(--glass-sat)) var(--snc-filter-modal, );
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    inset 0 16px 32px -22px var(--glass-rim-top),
+    var(--glass-shadow-hover);
+  color: var(--ink);
+}
+
+/* 大型工作台与模态主框提升至 22px 圆角 */
+html[data-skin="liquid"] .snc-wb,
+html[data-skin="liquid"] .snc-compose,
+html[data-skin="liquid"] .snc-dlg,
+html[data-skin="liquid"] .snc-cut-box,
+html[data-skin="liquid"] .snc-rev-box,
+html[data-skin="liquid"] .snc-cam-box,
+html[data-skin="liquid"] .snc-vid-box,
+html[data-skin="liquid"] .snc-svged-box,
+html[data-skin="liquid"] .snc-keys,
+html[data-skin="liquid"] .snc-quit-card,
+html[data-skin="liquid"] .snc-skwin {
+  border-radius: 22px;
+}
+
+/* 二级浮层与菜单内部按钮统一液态高亮 */
+html[data-skin="liquid"] .snc-brandmenu button,
+html[data-skin="liquid"] .snc-menu button,
+html[data-skin="liquid"] .snc-qpop button,
+html[data-skin="liquid"] .snc-imenu button,
+html[data-skin="liquid"] .snc-upmenu button,
+html[data-skin="liquid"] .snc-skpop button {
+  border-radius: 12px;
+  color: var(--ink2);
+  transition:
+    background var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple);
+}
+
+html[data-skin="liquid"] .snc-brandmenu button:hover,
+html[data-skin="liquid"] .snc-menu button:hover,
+html[data-skin="liquid"] .snc-qpop button:hover,
+html[data-skin="liquid"] .snc-imenu button:hover,
+html[data-skin="liquid"] .snc-upmenu button:hover,
+html[data-skin="liquid"] .snc-skpop button:hover {
+  background: var(--accent-wash);
+  color: var(--inkStrong);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+}
+
+/* 弹窗/工作台标题采用朱雀仿宋，小标签采用 Cinzel */
+html[data-skin="liquid"] .snc-wb h2,
+html[data-skin="liquid"] .snc-compose h2,
+html[data-skin="liquid"] .snc-dlg h2,
+html[data-skin="liquid"] .snc-dlg h3,
+html[data-skin="liquid"] .snc-quit-card h2,
+html[data-skin="liquid"] .snc-quit-card h3,
+html[data-skin="liquid"] .snc-skwin h2,
+html[data-skin="liquid"] .snc-keys h2 {
+  font-family: var(--font-display), var(--font-ui);
+  color: var(--inkStrong);
+  letter-spacing: 0.04em;
+}
+
+/* 弹窗输入框与微件控件 */
+html[data-skin="liquid"] .snc-dlg input,
+html[data-skin="liquid"] .snc-dlg textarea,
+html[data-skin="liquid"] .snc-inp input,
+html[data-skin="liquid"] .snc-inp textarea,
+html[data-skin="liquid"] .snc-wb input,
+html[data-skin="liquid"] .snc-wb textarea,
+html[data-skin="liquid"] .snc-compose input,
+html[data-skin="liquid"] .snc-compose textarea {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--raise) 82%, var(--glass-subtle));
+  border: 1px solid var(--line2);
+  color: var(--inkStrong);
+  transition:
+    border-color var(--dur-fast) var(--ease-apple),
+    box-shadow var(--dur-fast) var(--ease-apple);
+}
+
+html[data-skin="liquid"] .snc-dlg input:focus,
+html[data-skin="liquid"] .snc-dlg textarea:focus,
+html[data-skin="liquid"] .snc-inp input:focus,
+html[data-skin="liquid"] .snc-inp textarea:focus,
+html[data-skin="liquid"] .snc-wb input:focus,
+html[data-skin="liquid"] .snc-wb textarea:focus,
+html[data-skin="liquid"] .snc-compose input:focus,
+html[data-skin="liquid"] .snc-compose textarea:focus {
+  outline: none;
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* 轻提示 Toast 微调间距与微发光边框 */
+html[data-skin="liquid"] .snc-toast {
+  padding: 10px 18px;
+  border-color: color-mix(in srgb, var(--accent-line) 55%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    0 12px 30px -10px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+/* 模态背景暗幕 */
+html[data-skin="liquid"] .snc-modal-mask,
+html[data-skin="liquid"] .snc-scrim,
+html[data-skin="liquid"] .snc-backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* --------------------------------------------------------------------------
+   11. 拖拽性能零闪烁降级（剥离 url(#snc-lens-*)，恒定保留 blur(16px)）
+   -------------------------------------------------------------------------- */
+html[data-skin="liquid"].is-canvas-moving {
+  --snc-filter-pill: ;
+  --snc-filter-island: ;
+  --snc-filter-modal: ;
+}
+
+html[data-skin="liquid"].is-canvas-moving #snc .snc-doc,
+html[data-skin="liquid"].is-canvas-moving #snc .snc-top,
+html[data-skin="liquid"].is-canvas-moving #snc .snc-rail,
+html[data-skin="liquid"].is-canvas-moving #snc .snc-agent,
+html[data-skin="liquid"].is-canvas-moving #snc .snc-imgbar,
+html[data-skin="liquid"].is-canvas-moving #snc .snc-zoomer,
+html[data-skin="liquid"].is-canvas-moving #snc .snc-oracle-drawer,
+html[data-skin="liquid"].is-canvas-moving #snc .snc-ag-pop,
+html[data-skin="liquid"].is-canvas-moving .snc-wb,
+html[data-skin="liquid"].is-canvas-moving .snc-compose,
+html[data-skin="liquid"].is-canvas-moving .snc-struct-panel,
+html[data-skin="liquid"].is-canvas-moving .snc-mini,
+html[data-skin="liquid"].is-canvas-moving .snc-layers,
+html[data-skin="liquid"].is-canvas-moving .snc-hist,
+html[data-skin="liquid"].is-canvas-moving .snc-dlg,
+html[data-skin="liquid"].is-canvas-moving .snc-cut-box,
+html[data-skin="liquid"].is-canvas-moving .snc-rev-box,
+html[data-skin="liquid"].is-canvas-moving .snc-cam-box,
+html[data-skin="liquid"].is-canvas-moving .snc-vid-box,
+html[data-skin="liquid"].is-canvas-moving .snc-inp,
+html[data-skin="liquid"].is-canvas-moving .snc-svged-box,
+html[data-skin="liquid"].is-canvas-moving .snc-keys,
+html[data-skin="liquid"].is-canvas-moving .snc-quit-card,
+html[data-skin="liquid"].is-canvas-moving .snc-brandmenu,
+html[data-skin="liquid"].is-canvas-moving .snc-menu,
+html[data-skin="liquid"].is-canvas-moving .snc-qpop,
+html[data-skin="liquid"].is-canvas-moving .snc-imenu,
+html[data-skin="liquid"].is-canvas-moving .snc-upmenu,
+html[data-skin="liquid"].is-canvas-moving .snc-skpop,
+html[data-skin="liquid"].is-canvas-moving .snc-skwin,
+html[data-skin="liquid"].is-canvas-moving .snc-toast {
+  backdrop-filter: blur(16px) saturate(var(--glass-sat)) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(var(--glass-sat)) !important;
+  transition: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   12. 液态动效关键帧与无障碍减弱动效
+   -------------------------------------------------------------------------- */
+@keyframes snc-liquid-oracle-breathe {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 var(--glass-rim-top),
+      inset 0 -1px 0 var(--glass-rim-bot),
+      0 0 0 3px var(--accent-soft),
+      0 10px 28px -8px var(--accent-glow);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 var(--glass-rim-top),
+      inset 0 -1px 0 var(--glass-rim-bot),
+      0 0 0 5px color-mix(in srgb, var(--accent-soft) 72%, var(--accent-oracle-soft)),
+      0 14px 36px -6px var(--accent-glow);
+  }
+}
+
+@keyframes snc-liquid-edge-flow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="liquid"] #snc .snc-agent .snc-ag-pill:focus-within,
+  html[data-skin="liquid"] #snc .snc-edges path.is-hot {
+    animation: none !important;
+  }
+
+  html[data-skin="liquid"] #snc * {
+    transition-duration: 0.01ms !important;
+  }
+}
