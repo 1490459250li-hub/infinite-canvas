@@ -5549,6 +5549,7 @@ async function initStage2v3() {
   const s7Audio = (function createSpatialAudioAdapter() {
     function api() { return window.SNC_AUDIO || null; }
     const BGM_SHORT = { 0: '静谧展厅', 1: '星穹钢琴', 2: '天工编磬', 3: '弦乐潮汐' };
+    const BGM_SHORT_EN = { 0: 'Silent Hall', 1: 'Felt Piano', 2: 'Jade Chimes', 3: 'Warm Strings' };
     function updateAudioIcon() {
       const a = api();
       const on = a ? a.isEnabled() : false;
@@ -5561,8 +5562,9 @@ async function initStage2v3() {
           ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>'
           : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>';
       }
+      const isZhL = window.SNC_HOME_I18N ? window.SNC_HOME_I18N.isZh() : false;
       const pillLabel = document.getElementById('bgm-pill-label');
-      if (pillLabel) pillLabel.textContent = BGM_SHORT[bgmId] || '星穹钢琴';
+      if (pillLabel) pillLabel.textContent = (isZhL ? BGM_SHORT[bgmId] : BGM_SHORT_EN[bgmId]) || (isZhL ? '星穹钢琴' : 'Felt Piano');
       document.querySelectorAll('[data-bgm]').forEach((el) => {
         const match = Number(el.getAttribute('data-bgm')) === Number(bgmId);
         el.classList.toggle('on', match);
@@ -5830,26 +5832,26 @@ async function initStage2v3() {
     if (hudDom.sunIcon) hudDom.sunIcon.innerHTML = makeEsotericSvgHtml(snap.zodiac.icon);
     const degWhole = Math.floor(snap.zDeg);
     const degMin = Math.floor((snap.zDeg - degWhole) * 60);
-    if (hudDom.surfSignTxt) hudDom.surfSignTxt.textContent = snap.zodiac.zh + ' ' + degWhole + '°' + pad2(degMin) + "' · " + snap.moonName;
-    if (hudDom.surfMeta) hudDom.surfMeta.textContent = 'SOL IN ' + snap.zodiac.la + (timeOffsetDays !== 0 ? (' · 漫游 ' + (timeOffsetDays > 0 ? '+' : '') + timeOffsetDays + '日') : '');
+    if (hudDom.surfSignTxt) hudDom.surfSignTxt.textContent = (window.SNC_HOME_I18N && !window.SNC_HOME_I18N.isZh() ? snap.zodiac.la : snap.zodiac.zh) + ' ' + degWhole + '°' + pad2(degMin) + "'" + (window.SNC_HOME_I18N && !window.SNC_HOME_I18N.isZh() ? '' : (' · ' + snap.moonName));
+    if (hudDom.surfMeta) hudDom.surfMeta.textContent = 'SOL IN ' + snap.zodiac.la + (timeOffsetDays !== 0 ? (' · ' + (timeOffsetDays > 0 ? '+' : '') + timeOffsetDays + 'd') : '');
     if (hudDom.surfTime) hudDom.surfTime.textContent = dateDot + '  ·  ' + hmsNow;
     if (hudDom.surfDay) hudDom.surfDay.textContent = String(snap.dayOfYear);
 
-    if (hudDom.inDateTop) hudDom.inDateTop.textContent = snap.cnYearGz + ' · ' + snap.cnMonthDay + (snap.cnJieQi ? (' · ' + snap.cnJieQi.split(' · ')[0]) : '');
+    if (hudDom.inDateTop) hudDom.inDateTop.textContent = (window.SNC_HOME_I18N && !window.SNC_HOME_I18N.isZh()) ? dateDot : (snap.cnYearGz + ' · ' + snap.cnMonthDay + (snap.cnJieQi ? (' · ' + snap.cnJieQi.split(' · ')[0]) : ''));
     if (hudDom.inHexSvg) hudDom.inHexSvg.innerHTML = '<svg viewBox="0 0 24 28">' + buildMiniHexagramSvgInner(12, 14, 18, 22, snap.sovHex.bits) + '</svg>';
-    if (hudDom.inDateBot) hudDom.inDateBot.textContent = '当令 ' + snap.sovHex.name + ' · ' + snap.shichenShort + getNightWatchStr(nowD.getHours());
+    if (hudDom.inDateBot) hudDom.inDateBot.textContent = (window.SNC_HOME_I18N && !window.SNC_HOME_I18N.isZh()) ? ('NOCTURNAL WATCH · ' + hmsNow) : ('当令 ' + snap.sovHex.name + ' · ' + snap.shichenShort + getNightWatchStr(nowD.getHours()));
     const whisperEl = document.getElementById('hud-switch-whisper');
-    if (whisperEl) whisperEl.textContent = isInner ? '点击归昼 · 返星穹昼仪' : '点击穿膜 · 入玄穹宵仪';
+    if (whisperEl) whisperEl.textContent = (window.SNC_HOME_I18N && !window.SNC_HOME_I18N.isZh()) ? (isInner ? 'Click to shift · Return to Astral Day' : 'Click to shift · Enter Arcana Night') : (isInner ? '点击归昼 · 返星穹昼仪' : '点击穿膜 · 入玄穹宵仪');
 
-    // 同步底部 5 节点双界文字
+    // 同步底部 5 节点双界文字（上中文/主名，下英文/拉丁）
     document.querySelectorAll('.scale-nav-node').forEach((btn) => {
       const zh = btn.querySelector('.scale-nav-zh');
       const fr = btn.querySelector('.scale-nav-fr');
       if (zh) zh.textContent = isInner ? zh.dataset.inner : zh.dataset.surf;
       if (fr) {
         fr.textContent = isInner ? fr.dataset.inner : fr.dataset.surf;
-        fr.style.fontStyle = isInner ? 'normal' : 'italic';
-        fr.style.fontFamily = isInner ? 'var(--serif-zh)' : 'var(--serif-en)';
+        fr.style.fontStyle = 'italic';
+        fr.style.fontFamily = 'var(--serif-en)';
       }
     });
 
@@ -6500,7 +6502,10 @@ async function initStage2v3() {
     if (!btnToggleReversed) return;
     btnToggleReversed.classList.toggle('on', enableReversedCast);
     btnToggleReversed.setAttribute('aria-pressed', enableReversedCast ? 'true' : 'false');
-    btnToggleReversed.textContent = enableReversedCast ? '启占逆位概率（30% 已开启）' : '启占逆位概率（已关闭 · 全正位）';
+    const isZhL = window.SNC_HOME_I18N ? window.SNC_HOME_I18N.isZh() : false;
+    btnToggleReversed.textContent = isZhL
+      ? (enableReversedCast ? '启占逆位概率（30% 已开启）' : '启占逆位概率（已关闭 · 全正位）')
+      : (enableReversedCast ? 'Reversed Cards (30% ON)' : 'Reversed Cards (OFF · Upright Only)');
   }
   if (btnToggleReversed) {
     syncReversedToggleBtn();

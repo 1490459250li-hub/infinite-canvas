@@ -178,6 +178,27 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       });
 
       requestAnimationFrame(() => updateRailActiveVisual(0));
+      // 仅在右侧档位区域滑动滚轮切换 01–06 频道
+      const railEl = $('right-rail');
+      if (railEl && !railEl._wheelBound) {
+        railEl._wheelBound = true;
+        let lastRailWheel = 0;
+        let railWheelAccum = 0;
+        railEl.addEventListener('wheel', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const now = performance.now();
+          railWheelAccum += ev.deltaY;
+          if (Math.abs(railWheelAccum) >= 40 && now - lastRailWheel > 280) {
+            const dir = railWheelAccum > 0 ? 1 : -1;
+            railWheelAccum = 0;
+            lastRailWheel = now;
+            if (typeof engine !== 'undefined' && engine && typeof engine.stepChannel === 'function') {
+              engine.stepChannel(dir);
+            }
+          }
+        }, { passive: false });
+      }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => {
           const curIdx = CHANNELS.findIndex((c) => c.id === (document.body.dataset.channel || '01'));
@@ -190,7 +211,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       const idx = CHANNELS.findIndex((c) => c.id === chId);
       const ch = CHANNELS[idx] || CHANNELS[0];
       document.body.dataset.channel = ch.id;
-      $('vault-mood-bar')?.classList.toggle('visible', ch.id === '03');
+      $('vault-mood-bar')?.classList.remove('visible');
 
       els.chNumCur.textContent = ch.id;
       els.chFill.style.width = `${((idx + 1) / CHANNELS.length) * 100}%`;
@@ -211,19 +232,17 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         el.classList.toggle('active', el.dataset.id === ch.id);
       });
       requestAnimationFrame(() => updateRailActiveVisual(idx >= 0 ? idx : 0));
-      els.oracleResult.classList.remove('visible');
+      els.oracleResult?.classList.remove('visible');
     }
 
     function syncViewModeUI(mode) {
       document.body.dataset.view = mode;
       if (mode === 'detail') {
-        els.navZh.textContent = '回厅';
-        els.navEn.textContent = 'Retour · Esc';
-        els.hintScroll.innerHTML = '<span>Esc 回厅 · 点击牌面检视</span>';
+        if (els.navZh) els.navZh.textContent = '返回全景';
+        if (els.navEn) els.navEn.textContent = 'Esc';
       } else {
-        els.navZh.textContent = '进入';
-        els.navEn.textContent = 'Enter →';
-        els.hintScroll.innerHTML = '<svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23 4.5H1.5M5 1L1.5 4.5L5 8" stroke="currentColor" stroke-width="0.9"/></svg><span>滚动 · 翻页</span><svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 4.5H22.5M19 1L22.5 4.5L19 8" stroke="currentColor" stroke-width="0.9"/></svg>';
+        if (els.navZh) els.navZh.textContent = '进入画布';
+        if (els.navEn) els.navEn.textContent = 'Enter Canvas →';
       }
       if (window.__tgBackdrop) window.__tgBackdrop.refresh();
       window.SNC_HOME_I18N?.apply?.();
@@ -232,78 +251,70 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     function syncStatusReadouts(chId, cardPayload) {
       const id = chId || engine.channelId || '01';
       const isInner = engine.realm === 'inner';
-      const realmName = isInner ? '宵仪' : '昼仪';
+      const isZhL = window.SNC_HOME_I18N ? window.SNC_HOME_I18N.isZh() : true;
+      const realmName = isZhL ? (isInner ? '宵仪' : '昼仪') : (isInner ? 'NIGHT' : 'DAY');
       const activeKind = engine.crystalPairing === 'crimson'
         ? 'crimson'
         : (engine.crystalPairing === 'fluorite' ? 'fluorite' : (isInner ? 'crimson' : 'fluorite'));
-      const crystalName = engine.crystalToneKey === 'obsidian'
-        ? '暗黑曜石'
-        : (engine.crystalToneKey === 'crystal' ? '透明水晶' : (activeKind === 'crimson' ? '深红熔曜' : '阶梯紫萤'));
+      const crystalName = isZhL
+        ? (engine.crystalToneKey === 'obsidian' ? '暗黑曜石' : (engine.crystalToneKey === 'crystal' ? '透明水晶' : (activeKind === 'crimson' ? '深红熔曜' : '阶梯紫萤')))
+        : (engine.crystalToneKey === 'obsidian' ? 'Obsidian' : (engine.crystalToneKey === 'crystal' ? 'Clear Crystal' : (activeKind === 'crimson' ? 'Crimson' : 'Fluorite')));
       const iorVal = $('sl-ior') ? Number($('sl-ior').value).toFixed(2) : '1.43';
       const fracVal = $('val-frac') ? $('val-frac').textContent : '0%';
 
       if (id === '01') {
-        els.trsLeft.textContent = `${realmName} · ${crystalName}`;
-        els.trsRight.textContent = `IOR ${iorVal}`;
-        els.detailMeta.textContent = `双晶光学 · ${crystalName} · IOR ${iorVal} · 弹坑 ${fracVal}`;
+        if (els.trsLeft) els.trsLeft.textContent = `${realmName} · ${crystalName}`;
+        if (els.trsRight) els.trsRight.textContent = `IOR ${iorVal}`;
+        if (els.detailMeta) els.detailMeta.textContent = isZhL ? `双晶光学 · ${crystalName} · IOR ${iorVal} · 弹坑 ${fracVal}` : `Twin Crystal · ${crystalName} · IOR ${iorVal}`;
       } else if (id === '02') {
         const idxTxt = cardPayload && cardPayload.raw ? String((cardPayload.raw.index ?? 0) + 1).padStart(2, '0') : '01';
-        els.trsLeft.textContent = `${realmName} · 辟卦气韵`;
-        els.trsRight.textContent = `${idxTxt} / 12`;
-        els.detailMeta.textContent = cardPayload && cardPayload.raw
-          ? `气韵已定 · ${cardPayload.raw.title} · ${cardPayload.raw.subtitle}`
-          : `十二辟卦 · 定画面氛围与季节气韵`;
+        if (els.trsLeft) els.trsLeft.textContent = isZhL ? `${realmName} · 辟卦气韵` : `${realmName} · Hexagrams`;
+        if (els.trsRight) els.trsRight.textContent = `${idxTxt} / 12`;
+        if (els.detailMeta) els.detailMeta.textContent = isZhL ? `十二辟卦 · 定画面氛围与季节气韵` : `12 Sovereign Hexagrams · Click card to inspect`;
       } else if (id === '03') {
-        const moodMap = { still: '静息', tide: '潮汐', meteor: '星雨' };
-        const moodEn = { still: 'STILL', tide: 'TIDE', meteor: 'METEOR' };
-        const mKey = engine.vaultMood || 'tide';
-        els.trsLeft.textContent = `${realmName} · 水晶解压方阵`;
-        els.trsRight.textContent = moodEn[mKey] || 'TIDE';
-        els.detailMeta.textContent = `黄金切分水晶 · ${moodMap[mKey] || '潮汐'} · 悬停波纹按压 · 双击散裂重组`;
+        if (els.trsLeft) els.trsLeft.textContent = isZhL ? `${realmName} · 水晶星雨方阵` : `${realmName} · Starfall Cube`;
+        if (els.trsRight) els.trsRight.textContent = 'STARFALL';
+        if (els.detailMeta) els.detailMeta.textContent = isZhL ? `黄金切分水晶 · 悬停波纹按压 · 双击散裂重组` : `Golden-ratio crystal · Hover ripple · Double-click burst`;
       } else if (id === '04') {
         const gIdx = engine.activeHero?.qimenGateIndex ?? 4;
         const card = ORACLE_DECKS.deck_qimen.cards[gIdx];
-        const trueDeg = ((card?.meta?.azimuthDeg ?? 0) + 180) % 360; // 标准罗经真方位：子北0° / 午南180°
-        els.trsLeft.textContent = `${realmName} · 奇门罗盘`;
-        els.trsRight.textContent = `周天 ${trueDeg}°`;
-        els.detailMeta.textContent = `司南定局 · ${card?.title || '景门'}（${card?.meta?.palace || '离九'}）· ${card?.compositionTag || '构图法则'}`;
+        const trueDeg = ((card?.meta?.azimuthDeg ?? 0) + 180) % 360;
+        if (els.trsLeft) els.trsLeft.textContent = isZhL ? `${realmName} · 奇门罗盘` : `${realmName} · Compass`;
+        if (els.trsRight) els.trsRight.textContent = isZhL ? `周天 ${trueDeg}°` : `${trueDeg}°`;
+        if (els.detailMeta) els.detailMeta.textContent = isZhL ? `司南定局 · ${card?.title || '景门'}（${card?.meta?.palace || '离九'}）` : `Eight Gates · ${trueDeg}°`;
       } else if (id === '05') {
-        const activeEphBtn = els.ephArc?.querySelector('.eph-node.active');
-        if (activeEphBtn && !engine.activeHero.ephemerisIsLive) {
-          const termTxt = activeEphBtn.querySelector('span:last-child')?.textContent || '冬至 · 子正';
-          const degTxt = activeEphBtn.querySelector('.deg')?.textContent || '270°';
-          els.trsLeft.textContent = `${realmName} · 三轴浑天`;
-          els.trsRight.textContent = `黄经 ${degTxt}`;
-          els.detailMeta.textContent = `23.44° 黄道定焦 · ${termTxt}`;
-        } else {
-          const live = computeLiveAstronomy(new Date());
-          els.trsLeft.textContent = `${realmName} · 实时星历`;
-          els.trsRight.textContent = `黄经 ${live.sunLonDeg.toFixed(1)}°`;
-          els.detailMeta.textContent = `实时同步 · 当令 ${live.termName} · 23.44° 黄赤交角`;
-        }
+        const live = computeLiveAstronomy(new Date());
+        if (els.trsLeft) els.trsLeft.textContent = isZhL ? `${realmName} · 浑天星历` : `${realmName} · Armillary`;
+        if (els.trsRight) els.trsRight.textContent = isZhL ? `黄经 ${live.sunLonDeg.toFixed(1)}°` : `λ ${live.sunLonDeg.toFixed(1)}°`;
+        if (els.detailMeta) els.detailMeta.textContent = isZhL ? `实时同步 · 当令 ${live.termName} · 23.44° 黄赤交角` : `Live Ephemeris · λ ${live.sunLonDeg.toFixed(1)}° · 23.44°`;
       } else {
         const pi = engine.portalInteraction;
         const art = MASTERPIECE_GALLERY[pi?.artIndex || 0] || MASTERPIECE_GALLERY[0];
         if (engine.portalMode === 'torch') {
-          els.trsLeft.textContent = `${realmName} · ${art.title}`;
-          els.trsRight.textContent = `0${art.index + 1} / 03`;
-          els.detailMeta.textContent = `按住画作拖动切画 · ${art.artist} · ${art.year}`;
+          if (els.trsLeft) els.trsLeft.textContent = `${realmName} · ${art.title}`;
+          if (els.trsRight) els.trsRight.textContent = `0${art.index + 1} / 03`;
+          if (els.detailMeta) els.detailMeta.textContent = isZhL ? `按住画作拖动切画 · ${art.artist} · ${art.year}` : `Drag to switch · ${art.artist} · ${art.year}`;
         } else {
-          els.trsLeft.textContent = `${realmName} · 02 异界橱窗`;
-          els.trsRight.textContent = `PORTAL 3D`;
-          els.detailMeta.textContent = `高定雕刻画框 · 实时同步 03 时辰天光`;
+          if (els.trsLeft) els.trsLeft.textContent = isZhL ? `${realmName} · 02 异界橱窗` : `${realmName} · Portal Window`;
+          if (els.trsRight) els.trsRight.textContent = `PORTAL 3D`;
+          if (els.detailMeta) els.detailMeta.textContent = isZhL ? `水晶雕刻画框 · 实时光影同步` : `Crystal gallery frames · Live lighting`;
         }
       }
     }
 
     function syncRealmUI(realm) {
       document.body.dataset.realm = realm;
-      els.lblSurf?.classList.toggle('cur', realm === 'surface');
-      els.lblInner?.classList.toggle('cur', realm === 'inner');
-      $('rail-insc-surf')?.classList.toggle('cur', realm === 'surface');
-      $('rail-insc-inner')?.classList.toggle('cur', realm === 'inner');
-      $('btn-tg-surface')?.classList.toggle('active', realm === 'surface');
-      $('btn-tg-inner')?.classList.toggle('active', realm === 'inner');
+      const isInner = realm === 'inner';
+      els.lblSurf?.classList.toggle('cur', !isInner);
+      els.lblInner?.classList.toggle('cur', isInner);
+      const rc = $('lbl-realm-char');
+      if (rc) rc.textContent = isInner ? '宵' : '昼';
+      const bl = $('tg-brand-latin');
+      if (bl) bl.textContent = isInner ? 'TIANGONG ARMILLARY · NOCTURNUM' : 'TIANGONG ARMILLARY · DIURNUM';
+      $('rail-insc-surf')?.classList.toggle('cur', !isInner);
+      $('rail-insc-inner')?.classList.toggle('cur', isInner);
+      $('btn-tg-surface')?.classList.toggle('active', !isInner);
+      $('btn-tg-inner')?.classList.toggle('active', isInner);
       if (window.__tgBackdrop) window.__tgBackdrop.setRealm(realm);
       window.SNC_HOME_I18N?.apply?.();
       syncStatusReadouts(engine.channelId, null);
@@ -313,7 +324,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
     function renderCardResult(payload) {
       if (!payload || !payload.raw) {
-        els.oracleResult.classList.remove('visible');
+        els.oracleResult?.classList.remove('visible');
         return;
       }
       const c = payload.raw;
@@ -326,35 +337,17 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         composerState.layout = { title: c.title, text: `${c.compositionTag || ''}` };
       }
 
-      const ccAura = $('cc-aura'), ccLight = $('cc-light'), ccLayout = $('cc-layout');
-      if (ccAura) {
-        ccAura.textContent = composerState.aura ? `① 气韵 · ${composerState.aura.title}✓` : '① 气韵(02) · 待定';
-        ccAura.classList.toggle('filled', Boolean(composerState.aura));
-      }
-      if (ccLight) {
-        ccLight.textContent = composerState.light ? `② 天光 · ${composerState.light.title}✓` : '② 天光(03) · 待定';
-        ccLight.classList.toggle('filled', Boolean(composerState.light));
-      }
-      if (ccLayout) {
-        ccLayout.textContent = composerState.layout ? `③ 格局 · ${composerState.layout.title}✓` : '③ 格局(04) · 待定';
-        ccLayout.classList.toggle('filled', Boolean(composerState.layout));
-      }
-
-      els.orTitle.textContent = `${c.title || '示象'} ${c.symbolCode || ''}`;
-      els.orSub.textContent = payload.lightPreset
-        ? `${payload.lightPreset.kelvin}`
-        : `${c.subtitle || ''} · ${payload.realm === 'inner' ? '宵' : '昼'}`;
-      els.orOmen.textContent = [c.omen, c.lightingTag, c.compositionTag].filter(Boolean).join(' · ');
-
-      // 若已跨频道合参（气韵 + 天光 + 格局），自动合成完整建筑/景观提示词！
       const parts = [];
       if (composerState.aura)   parts.push(composerState.aura.text);
       else if (c.promptZh)      parts.push(c.promptZh);
       if (composerState.light)  parts.push(`光影时段：${composerState.light.text}`);
       if (composerState.layout) parts.push(`空间构图：${composerState.layout.text}`);
       activePrompt = parts.join('；');
-      els.orPrompt.textContent = activePrompt;
-      els.oracleResult.classList.add('visible');
+      if (els.orTitle) els.orTitle.textContent = `${c.title || '示象'} ${c.symbolCode || ''}`;
+      if (els.orSub) els.orSub.textContent = payload.lightPreset ? `${payload.lightPreset.kelvin}` : `${c.subtitle || ''} · ${payload.realm === 'inner' ? '宵' : '昼'}`;
+      if (els.orOmen) els.orOmen.textContent = [c.omen, c.lightingTag, c.compositionTag].filter(Boolean).join(' · ');
+      if (els.orPrompt) els.orPrompt.textContent = activePrompt;
+      els.oracleResult?.classList.add('visible');
       syncStatusReadouts(engine.channelId, payload);
     }
 
@@ -445,10 +438,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         }
       },
       onChannelChange: (id) => syncChannelUI(id),
-      onVaultMoodChange: (mode) => {
-        document.querySelectorAll('#vault-mood-bar [data-vmood]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.vmood === mode);
-        });
+      onVaultMoodChange: () => {
         syncStatusReadouts('03', null);
       },
       onViewModeChange: (mode) => syncViewModeUI(mode),
@@ -497,10 +487,10 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     // 接通 G3 奢华雕花详情窗 + SNC_DRAW_RITUAL（昼仪 22 塔罗盲扇 / 宵仪 64 卦金钱课）
     function openTiangongDrawRitual() {
       if (!window.SNC_DRAW_RITUAL || typeof window.SNC_DRAW_RITUAL.open !== 'function') {
-        engine.triggerChannelAction(els.seedInput.value.trim());
+        engine.triggerChannelAction(els.seedInput?.value?.trim() || '');
         return;
       }
-      const q = els.seedInput.value.trim();
+      const q = els.seedInput?.value?.trim() || '';
       const scheme = (() => {
         try { return localStorage.getItem('snc.card.frame.scheme') || 'c1'; } catch (_) { return 'c1'; }
       })();
@@ -526,15 +516,15 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
             ccAura.textContent = `① 气韵 · ${title}✓`;
             ccAura.classList.add('filled');
           }
-          els.orTitle.textContent = title;
-          els.orSub.textContent = `${sub} · ${isInner ? '宵仪' : '昼仪'}`;
-          els.orOmen.textContent = omen;
+          if (els.orTitle) els.orTitle.textContent = title;
+          if (els.orSub) els.orSub.textContent = `${sub} · ${isInner ? '宵仪' : '昼仪'}`;
+          if (els.orOmen) els.orOmen.textContent = omen;
           const parts = [promptTxt];
           if (composerState.light) parts.push(`光影时段：${composerState.light.text}`);
           if (composerState.layout) parts.push(`空间构图：${composerState.layout.text}`);
           activePrompt = parts.join('；');
-          els.orPrompt.textContent = activePrompt;
-          els.oracleResult.classList.add('visible');
+          if (els.orPrompt) els.orPrompt.textContent = activePrompt;
+          els.oracleResult?.classList.add('visible');
         }
       });
     }
@@ -544,39 +534,30 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     }
 
     // HUD 事件绑定
-    els.btnRealm.addEventListener('click', () => engine.toggleRealm());
-    els.btnPrimaryNav.addEventListener('click', () => {
-      if (engine.viewMode === 'lobby') engine.enterDetail();
+    els.btnRealm?.addEventListener('click', () => engine.toggleRealm());
+    $('btn-tg-enter-canvas')?.addEventListener('click', () => engine.enterPortal());
+    els.btnPrimaryNav?.addEventListener('click', () => {
+      if (engine.viewMode === 'lobby') engine.enterPortal();
       else engine.exitDetail();
     });
-    els.btnAction.addEventListener('click', () => {
+    els.btnAction?.addEventListener('click', () => {
       if (engine.channelId === '02' && window.SNC_DRAW_RITUAL) {
         openTiangongDrawRitual();
       } else {
-        engine.triggerChannelAction(els.seedInput.value.trim());
+        engine.triggerChannelAction(els.seedInput?.value?.trim() || '');
       }
     });
-    // 点击卦签标题也可重开雕花详签窗
-    els.orTitle?.addEventListener('click', () => {
-      if (!window.SNC_TIANGONG_CARD_MODAL) return;
-      if (engine.channelId === '02') {
-        window.SNC_TIANGONG_CARD_MODAL.open({
-          deckType: engine.realm === 'inner' ? 'yijing64' : 'tarot22',
-          index: 0,
-          realm: engine.realm,
-          paletteId: engine.paletteId || 'obsidian',
-        });
-      }
-    });
-    els.btnCopy.addEventListener('click', async () => {
+    els.btnCopy?.addEventListener('click', async () => {
       if (!activePrompt) return;
       try {
         await navigator.clipboard.writeText(activePrompt);
-        els.btnCopy.textContent = '已复制';
-        setTimeout(() => { els.btnCopy.textContent = '复制提示词'; }, 1400);
+        const copiedLabel = (window.SNC_HOME_I18N && window.SNC_HOME_I18N.t) ? window.SNC_HOME_I18N.t('copied', '已复制') : '已复制';
+        const copyLabel = (window.SNC_HOME_I18N && window.SNC_HOME_I18N.t) ? window.SNC_HOME_I18N.t('copyPrompt', '复制提示词') : '复制提示词';
+        els.btnCopy.textContent = copiedLabel;
+        setTimeout(() => { if (els.btnCopy) els.btnCopy.textContent = copyLabel; }, 1400);
       } catch (_) {}
     });
-    els.btnGoCanvasPrompt.addEventListener('click', () => engine.enterPortal());
+    els.btnGoCanvasPrompt?.addEventListener('click', () => engine.enterPortal());
     els.btnReturnHome.addEventListener('click', () => {
       els.portalOverlay.classList.remove('active');
       engine.exitPortal();
@@ -594,12 +575,25 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     function syncHostAudioBtn() {
       const on = window.SNC_AUDIO ? window.SNC_AUDIO.isEnabled() : engine.audioEnabled;
       engine.audioEnabled = on;
-      els.btnAudio.classList.toggle('on', on);
-      els.btnAudio.textContent = on ? '金石音效 ON' : '金石音效 OFF';
+      if (els.btnAudio) {
+        els.btnAudio.classList.toggle('on', on);
+        els.btnAudio.textContent = on ? '金石音效 ON' : '金石音效 OFF';
+      }
+      const topSvg = $('tg-audio-icon-svg');
+      if (topSvg) {
+        topSvg.innerHTML = on
+          ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>'
+          : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>';
+      }
     }
     syncHostAudioBtn();
     window.SNC_AUDIO?.onChange?.(syncHostAudioBtn);
-    els.btnAudio.addEventListener('click', () => {
+    $('btn-tg-audio-top')?.addEventListener('click', () => {
+      const on = !(window.SNC_AUDIO ? window.SNC_AUDIO.isEnabled() : engine.audioEnabled);
+      engine.setAudioEnabled(on);
+      syncHostAudioBtn();
+    });
+    els.btnAudio?.addEventListener('click', () => {
       const on = !els.btnAudio.classList.contains('on');
       engine.setAudioEnabled(on);
       syncHostAudioBtn();
@@ -700,14 +694,14 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
           const names = ['蒙娜丽莎', art.title, '星月夜'];
           cycBtn.classList.toggle('paused', isHovPaused || isManPaused);
           if (isHovPaused) {
-            cycBtn.textContent = '⏸ 悬停';
-            cycBtn.title = `已悬停暂停 · ${names[hIdx >= 0 ? hIdx : 1]}`;
+            cycBtn.textContent = isZh ? '⏸ 悬停' : '⏸ Hover';
+            cycBtn.title = isZh ? `已悬停暂停 · ${names[hIdx >= 0 ? hIdx : 1]}` : 'Paused on hover';
           } else if (isManPaused) {
-            cycBtn.textContent = '⏸ 已锁定';
-            cycBtn.title = '点击恢复编排轮巡';
+            cycBtn.textContent = isZh ? '⏸ 已锁定' : '⏸ Paused';
+            cycBtn.title = isZh ? '点击恢复编排轮巡' : 'Resume formation cycle';
           } else {
-            cycBtn.textContent = '▶ 轮巡';
-            cycBtn.title = '手动锁定/恢复编排轮巡';
+            cycBtn.textContent = isZh ? '▶ 轮巡' : '▶ Cycle';
+            cycBtn.title = isZh ? '手动锁定/恢复编排轮巡' : 'Toggle formation cycle';
           }
         }
         if (engine.channelId === '06') syncStatusReadouts('06', null);
@@ -828,16 +822,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       }
     });
 
-    // Phase 3A: Ch03 decoupled decompression mood bar
-    document.querySelectorAll('#vault-mood-bar [data-vmood]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.vmood || 'tide';
-        engine.setVaultMood(mode);
-        document.querySelectorAll('#vault-mood-bar [data-vmood]').forEach((b) => b.classList.toggle('active', b.dataset.vmood === mode));
-        syncStatusReadouts('03', null);
-      });
-    });
-    $('btn-vault-burst')?.addEventListener('click', () => engine.triggerVaultBurst());
+    // Ch03 默认星雨律动，双击散裂重组保留；情绪栏已按审签要求移除
 
     $('btn-tg-surface')?.addEventListener('click', () => {
       try { localStorage.setItem('snc.realm.v1', 'surface'); } catch (_) {}

@@ -3918,6 +3918,20 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 <style id="sncStage4cGuard">
   /* 保护 Windows 无边框圆角透明外框不被皮肤底色填死 */
   html.snc-shell, html.snc-shell body { background: transparent !important; }
+  /* 6 大皮肤统一使用太虚晶镜背景底板 */
+  html #snc .snc-stage {
+    position: absolute !important;
+    inset: 0 !important;
+    background:
+      var(--paper-grad),
+      radial-gradient(circle at 1px 1px, var(--dot) 1.1px, transparent 0),
+      linear-gradient(to right, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+      var(--paper) !important;
+    background-size: 100% 100%, 24px 24px, 96px 96px, 96px 96px, 100% 100% !important;
+    background-position: 0 0 !important;
+  }
+  html #snc .snc-stage > .snc-crystal-canvas { display: none !important; }
   /* 桌面无边框窗口下首页完整位于 38px 标题栏下方，杜绝顶部标题与按钮裁切 */
   html.snc-shell.snc-on-home #sncWinFrame > #snc { top: var(--winbar-h) !important; }
   /* 修复 celestial.css 覆盖窄屏浮动齿轮导致左下角双齿轮压字 */
@@ -3933,11 +3947,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     display: inline-block !important;
     line-height: 30px;
     max-width: 240px;
+    min-width: 96px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: middle;
-    flex: 0 2 auto;
+    flex: 0 1 auto;
   }
   html #snc .snc-top .snc-mode::before {
     display: inline-block;
@@ -4153,12 +4168,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <div class="snc-marquee" id="sncMarquee" hidden></div>
     <div class="snc-guides" id="sncGuides" aria-hidden="true"><i class="v"></i><i class="h"></i></div>
     <div class="snc-empty" id="sncEmpty" hidden>
-      <p class="snc-empty-t">拖一张图进来，或说一句话</p>
-      <p class="snc-empty-s">直接拖入 / 粘贴图片 · 选中卡片可继续编辑或喂给助手</p>
+      <p class="snc-empty-t" data-i18n="empty.title">拖一张图进来，或说一句话</p>
+      <p class="snc-empty-s" data-i18n="empty.sub">直接拖入 / 粘贴图片 · 选中卡片可继续编辑或喂给助手</p>
       <div class="snc-empty-chips" role="group" aria-label="示例提示词">
-        <button type="button" class="snc-empty-chip" data-p="整段街区的高空鸟瞰，约 55° 俯角，傍晚刚亮灯，暖色路灯与窗光为主光源，天空留一抹暮色">出个鸟瞰</button>
-        <button type="button" class="snc-empty-chip" data-p="把场景换成夜景：暖色路灯与室内窗光为主光源，天空深蓝，地面反射灯光，暗部保留细节">换到夜景</button>
-        <button type="button" class="snc-empty-chip" data-p="在步道与广场自然加入人物活动：散步、交谈、儿童玩耍，比例与透视正确，不遮挡主体要素">加些人</button>
+        <button type="button" class="snc-empty-chip" data-p="整段街区的高空鸟瞰，约 55° 俯角，傍晚刚亮灯，暖色路灯与窗光为主光源，天空留一抹暮色" data-i18n="empty.chip1">出个鸟瞰</button>
+        <button type="button" class="snc-empty-chip" data-p="把场景换成夜景：暖色路灯与室内窗光为主光源，天空深蓝，地面反射灯光，暗部保留细节" data-i18n="empty.chip2">换到夜景</button>
+        <button type="button" class="snc-empty-chip" data-p="在步道与广场自然加入人物活动：散步、交谈、儿童玩耍，比例与透视正确，不遮挡主体要素" data-i18n="empty.chip3">加些人</button>
       </div>
     </div>
   </div>
@@ -4169,7 +4184,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         <img src="/mark.png" alt="" />
         <span data-i18n="app.name">Infinite Canvas</span>
       </div>
-      <button type="button" class="snc-doc-collapse-btn" id="sncDocCollapseBtn" title="折叠/展开侧栏" aria-label="折叠或展开侧栏" aria-expanded="true">
+      <button type="button" class="snc-doc-collapse-btn" id="sncDocCollapseBtn" data-i18n-title="nav.collapseTitle" title="折叠/展开侧栏" aria-label="折叠或展开侧栏" aria-expanded="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>
       </button>
     </div>
@@ -4181,10 +4196,10 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
     <div class="snc-doc-search" id="sncDocSearchWrap">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
-      <input type="search" id="sncDocSearch" placeholder="Search boards…" aria-label="Search boards or nodes" autocomplete="off" />
+      <input type="search" id="sncDocSearch" data-i18n-ph="nav.searchPh" placeholder="Search boards…" aria-label="Search boards or nodes" autocomplete="off" />
       <kbd>Ctrl K</kbd>
     </div>
-    <button type="button" class="snc-doc-search-btn" id="sncDocSearchBtn" title="搜索画布 (Ctrl+K)" aria-label="搜索画布">
+    <button type="button" class="snc-doc-search-btn" id="sncDocSearchBtn" data-i18n-title="nav.searchTitle" title="搜索画布 (Ctrl+K)" aria-label="搜索画布">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
     </button>
 
@@ -4219,7 +4234,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <div class="snc-doc-foot">
       <span class="snc-dock-dot is-local" id="sncDockDot" aria-hidden="true"></span>
       <div class="snc-dock-meta">
-        <span class="snc-dock-model" id="sncDockModel">Local · Offline</span>
+        <span class="snc-dock-model" id="sncDockModel" data-i18n="nav.dockOffline">Local · Offline</span>
         <span class="snc-doc-user" id="sncStoreState" data-i18n="nav.local">本机 · 本地存储</span>
       </div>
       <button type="button" class="snc-gear" data-set="1" aria-label="设置" title="设置 · 模型通道、主题与备份">
@@ -4272,7 +4287,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <span class="snc-badge" id="sncBadge" data-i18n="nav.saved">本地保存</span>
       <button type="button" class="snc-save-btn" id="sncSaveBtn" data-i18n="nav.save"
               title="立即保存当前画布（Ctrl / ⌘ + S）">保存</button>
-      <span class="snc-mode" id="sncMode" data-mode="off" title="正在检测本地服务">检测中…</span>
+      <span class="snc-mode" id="sncMode" data-mode="off" data-i18n="nav.checking" title="Local service">Checking…</span>
     </div>
     <div class="snc-top-r">
       <div class="snc-scalewrap">
@@ -4286,11 +4301,11 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         <div class="snc-qpop" id="sncQueuePop" hidden role="dialog" aria-label="生成队列"></div>
       </div>
       <!-- V26-TOP -->
-      <button type="button" class="snc-realm-toggle is-inner" id="sncRealmToggle" aria-pressed="true" title="点击翻转昼仪（珠光宣白）↔ 宵仪（玄穹星夜）">
+      <button type="button" class="snc-realm-toggle is-inner" id="sncRealmToggle" aria-pressed="true" data-i18n-title="nav.realmTitle" title="点击翻转昼仪 ↔ 宵仪">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
         <span id="sncRealmLabel">宵 · 玄穹</span>
       </button>
-      <button type="button" class="snc-toolbtn" id="sncGoHomeBtn" title="收卷归穹：返回真实 3D 昼宵双仪首页">
+      <button type="button" class="snc-toolbtn" id="sncGoHomeBtn" data-i18n-title="nav.home" title="返回首页">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>
         <span data-i18n="nav.homeShort">回首页</span>
       </button>
@@ -4650,11 +4665,11 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
   <!-- Phase 4B · 转 SVG 菜单：清晰区分「离线免费 · 位图转矢量 SVG」与「云端 AI · 分层可编辑 SVG」 -->
   <div class="snc-upmenu" id="sncSvgMenu" hidden role="menu" aria-label="转 SVG 选项">
-    <div class="snc-upmenu-h"><span>离线免费 · 位图转矢量 SVG</span><em class="is-free">免费本地</em></div>
-    <button type="button" role="menuitem" data-vtrace="color"><b>彩色矢量化</b><span>VTracer · 零额度 · 路径矢量 SVG</span></button>
-    <button type="button" role="menuitem" data-vtrace="binary"><b>黑白线稿矢量化</b><span>VTracer · 零额度 · Logo / 线稿轮廓</span></button>
-    <div class="snc-upmenu-h snc-upmenu-h2"><span>云端 AI · 分层可编辑 SVG</span><em class="is-cloud">Nano Banana 3</em></div>
-    <button type="button" role="menuitem" data-cloud-svg="1" id="sncSvgCloudBtn"><b>AI 分层拆解</b><span id="sncSvgCloudSub">文字与图层独立可改 · 限 1K/2K</span></button>
+    <div class="snc-upmenu-h"><span data-i18n="svg.offHd">离线免费 · 位图转矢量 SVG</span><em class="is-free" data-i18n="svg.freeTag">免费本地</em></div>
+    <button type="button" role="menuitem" data-vtrace="color"><b data-i18n="svg.colorTitle">彩色矢量化</b><span data-i18n="svg.colorSub">VTracer · 零额度 · 路径矢量 SVG</span></button>
+    <button type="button" role="menuitem" data-vtrace="binary"><b data-i18n="svg.binTitle">黑白线稿矢量化</b><span data-i18n="svg.binSub">VTracer · 零额度 · Logo / 线稿轮廓</span></button>
+    <div class="snc-upmenu-h snc-upmenu-h2"><span data-i18n="svg.cloudHd">云端 AI · 分层可编辑 SVG</span><em class="is-cloud">Nano Banana 3</em></div>
+    <button type="button" role="menuitem" data-cloud-svg="1" id="sncSvgCloudBtn"><b data-i18n="svg.cloudTitle">AI 分层拆解</b><span id="sncSvgCloudSub" data-i18n="svg.cloudSub">文字与图层独立可改 · 限 1K/2K</span></button>
   </div>
 
   <!-- v3.7：技能子选项并入技能工作台的下拉，这里不再单独有一层菜单 -->
@@ -5038,7 +5053,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   <div class="snc-scrim" id="sncScrim" hidden></div>
   <div class="snc-dlg snc-dlg-set" id="sncSettings" hidden role="dialog" aria-modal="true" aria-labelledby="sncSetTitle">
     <div class="snc-dlg-h">
-      <h2 id="sncSetTitle">设置</h2>
+      <h2 id="sncSetTitle" data-i18n="set.title">设置</h2>
       <button type="button" class="snc-dlg-x" id="sncSetClose" aria-label="关闭">×</button>
     </div>
     <div class="snc-set-wrap">
@@ -5094,16 +5109,16 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <span data-i18n="theme.palDesc">切换后同步画布工作区与双 3D 首页星穹色温。</span>
             </div>
             <div class="snc-pal-grid" id="sncSetPalGroup">
-              <button type="button" class="snc-pal-opt is-on" data-set-pal="obsidian"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></i><span>曜石钛铁</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="bronze"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></i><span>浑仪青铜</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="cobalt"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#edf1f7,#2e68eb,#060a14)"></i><span>寒渊深靛</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="basalt"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eeede9,#cc3b28,#0b0b0d)"></i><span>玄武赤铁</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="inkslate"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f2f2ef,#2f6e5b,#090a0b)"></i><span>松烟冷墨</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="original"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f4f1fa,#9d5cff,#1a1130)"></i><span>原片紫微</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="celadon"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f3f1ea,#3d8ea0,#0e2430)"></i><span>宋瓷天青</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="parchment"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f5efe4,#b88446,#18120e)"></i><span>炼金羊皮</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="dunhuang"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f4f0e8,#4c7ee0,#d45b4b)"></i><span>敦煌石青</span></button>
-              <button type="button" class="snc-pal-opt" data-set-pal="jade"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eef4f2,#3fa38a,#061411)"></i><span>霜银玄玉</span></button>
+              <button type="button" class="snc-pal-opt is-on" data-set-pal="obsidian"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></i><span data-i18n="pal.obsidian">曜石钛铁</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="bronze"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></i><span data-i18n="pal.bronze">浑仪青铜</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="cobalt"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#edf1f7,#2e68eb,#060a14)"></i><span data-i18n="pal.cobalt">寒渊深靛</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="basalt"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eeede9,#cc3b28,#0b0b0d)"></i><span data-i18n="pal.basalt">玄武赤铁</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="inkslate"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f2f2ef,#2f6e5b,#090a0b)"></i><span data-i18n="pal.inkslate">松烟冷墨</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="original"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f4f1fa,#9d5cff,#1a1130)"></i><span data-i18n="pal.original">原片紫微</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="celadon"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f3f1ea,#3d8ea0,#0e2430)"></i><span data-i18n="pal.celadon">宋瓷天青</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="parchment"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f5efe4,#b88446,#18120e)"></i><span data-i18n="pal.parchment">炼金羊皮</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="dunhuang"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f4f0e8,#4c7ee0,#d45b4b)"></i><span data-i18n="pal.dunhuang">敦煌石青</span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="jade"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eef4f2,#3fa38a,#061411)"></i><span data-i18n="pal.jade">霜银玄玉</span></button>
             </div>
           </div>
 
@@ -5113,12 +5128,12 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <span data-i18n="theme.skinDesc">切换画布面板、工具栏与卡片边框的排版质感。</span>
             </div>
             <div class="snc-seg-grid3" id="sncSetSkinGroup">
-              <button type="button" class="snc-seg-opt is-on" data-set-skin="liquid">太虚晶镜</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="industrial">德系工业</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="editorial">瑞士刊物</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="nothing">点阵星仪</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="codex">古籍手稿</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="orbital">深空星图</button>
+              <button type="button" class="snc-seg-opt is-on" data-set-skin="liquid" data-i18n="skin.liquid">太虚晶镜</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="industrial" data-i18n="skin.industrial">德系工业</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="editorial" data-i18n="skin.editorial">瑞士刊物</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="nothing" data-i18n="skin.nothing">点阵星仪</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="codex" data-i18n="skin.codex">古籍手稿</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="orbital" data-i18n="skin.orbital">深空星图</button>
             </div>
           </div>
 
@@ -5128,9 +5143,9 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <span data-i18n="theme.frameDesc">同步首页 3D 签牌与详情弹窗的边框雕花风格。</span>
             </div>
             <div class="snc-seg-grid3" id="sncSetCardFrameGroup">
-              <button type="button" class="snc-seg-opt" data-set-card-frame="c1">C1 · 巴洛克烫金</button>
-              <button type="button" class="snc-seg-opt" data-set-card-frame="c2">C2 · 哥特冷箔</button>
-              <button type="button" class="snc-seg-opt is-on" data-set-card-frame="c3">C3 · 圣殿浑仪</button>
+              <button type="button" class="snc-seg-opt" data-set-card-frame="c1" data-i18n="frame.c1">C1 · 巴洛克烫金</button>
+              <button type="button" class="snc-seg-opt" data-set-card-frame="c2" data-i18n="frame.c2">C2 · 哥特冷箔</button>
+              <button type="button" class="snc-seg-opt is-on" data-set-card-frame="c3" data-i18n="frame.c3">C3 · 圣殿浑仪</button>
             </div>
           </div>
 
@@ -5140,21 +5155,21 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <span data-i18n="theme.opticsDesc">边缘微折射与高光跟随，拖拽画布时自动保帧。</span>
             </div>
             <div class="snc-seg-grid3" id="sncSetOpticsGroup">
-              <button type="button" class="snc-seg-opt is-on" data-set-optics="high">极高</button>
-              <button type="button" class="snc-seg-opt" data-set-optics="balanced">均衡</button>
-              <button type="button" class="snc-seg-opt" data-set-optics="off">纯磨砂</button>
+              <button type="button" class="snc-seg-opt is-on" data-set-optics="high" data-i18n="optics.high">极高</button>
+              <button type="button" class="snc-seg-opt" data-set-optics="balanced" data-i18n="optics.balanced">均衡</button>
+              <button type="button" class="snc-seg-opt" data-set-optics="off" data-i18n="optics.off">纯磨砂</button>
             </div>
           </div>
 
           <h3 class="snc-pane-t" style="margin-top:22px" data-i18n="theme.sensoryTitle">感官与氛围</h3>
-          <p class="snc-pane-d">统一控制昼宵双仪与工作区的空间音效、音量及物理动效。</p>
+          <p class="snc-pane-d" data-i18n="sens.desc">统一控制昼宵双仪与工作区的空间音效、音量及物理动效。</p>
           <div class="snc-set-row">
             <div class="snc-set-row-t">
-              <b>全局界面音效</b>
-              <span>基于昼宵双仪音阶的纯 Web Audio 空间微反馈；进入画布后自动淡出环境底噪，专注创作不刺耳。</span>
+              <b data-i18n="sens.audioTitle">全局界面音效</b>
+              <span data-i18n="sens.audioDesc">基于昼宵双仪音阶的纯 Web Audio 空间微反馈；进入画布后自动淡出环境底噪，专注创作不刺耳。</span>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex:none;">
-              <button type="button" class="ui-seg-item" id="sncAudioTest" style="flex:none;border:1px solid var(--line2);background:var(--raise);">试听星铃</button>
+              <button type="button" class="ui-seg-item" id="sncAudioTest" data-i18n="sens.audioTest" style="flex:none;border:1px solid var(--line2);background:var(--raise);">试听星铃</button>
               <input type="range" id="sncAudioVol" min="0" max="100" value="55" style="width:92px;accent-color:var(--accent);cursor:pointer;" aria-label="音效音量">
               <span id="sncAudioVolTxt" style="font-size:11.5px;color:var(--ink3);min-width:34px;text-align:right;font-variant-numeric:tabular-nums;">55%</span>
               <button type="button" class="snc-sw" id="sncAudioSw" role="switch" aria-checked="true" aria-label="全局界面音效"><i></i></button>
@@ -5162,8 +5177,8 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           </div>
           <div class="snc-set-row">
             <div class="snc-set-row-t">
-              <b>柔和动效（减弱动效）</b>
-              <span>关闭穿膜转场、卡片流光与弹性过渡，适合低配设备或偏好静态响应的用户。</span>
+              <b data-i18n="sens.motionTitle">柔和动效（减弱动效）</b>
+              <span data-i18n="sens.motionDesc">关闭穿膜转场、卡片流光与弹性过渡，适合低配设备或偏好静态响应的用户。</span>
             </div>
             <button type="button" class="snc-sw" id="sncMotionSw" role="switch" aria-checked="false" aria-label="柔和动效"><i></i></button>
           </div>
@@ -5171,7 +5186,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           <div class="snc-set-row">
             <div class="snc-set-row-t">
               <b data-i18n="set.glow">画布光效</b>
-              <span>鼠标在画布上移动时，四边浮起一层很淡的冷光，中心处有一点微光跟随。低配机器或远程桌面下可以关掉。</span>
+              <span data-i18n="sens.glowDesc">鼠标在画布上移动时，四边浮起一层很淡的冷光，中心处有一点微光跟随。低配机器或远程桌面下可以关掉。</span>
             </div>
             <button type="button" class="snc-sw" id="sncGlowSw" role="switch"
                     aria-checked="true" aria-label="画布光效"><i></i></button>
@@ -5179,8 +5194,8 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
           <div class="snc-set-row">
             <div class="snc-set-row-t">
-              <b>画布窗口呼吸灯</b>
-              <span>画布窗口四边呈现柔和的微光呼吸灯效，AI 生成中自动增强呼吸律动。可随时关闭。</span>
+              <b data-i18n="sens.breathTitle">画布窗口呼吸灯</b>
+              <span data-i18n="sens.breathDesc">画布窗口四边呈现柔和的微光呼吸灯效，AI 生成中自动增强呼吸律动。可随时关闭。</span>
             </div>
             <button type="button" class="snc-sw" id="sncBreathSw" role="switch"
                     aria-checked="true" aria-label="画布窗口呼吸灯"><i></i></button>
@@ -5194,14 +5209,14 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           <span data-i18n="set.routes">任务分流</span>
           <b id="sncRouteNow">—</b>
         </div>
-        <p class="snc-pane-d">这里是默认值。生成条、编辑面板、局部重绘、放大里的选择只覆盖当次：局部重绘默认用「局部」这条，编辑与放大沿用这张图自己的模型。想长期换默认就改这里并保存。</p>
+        <p class="snc-pane-d" data-i18n="mod.routeDesc">这里是默认值。生成条、编辑面板、局部重绘、放大里的选择只覆盖当次：局部重绘默认用「局部」这条，编辑与放大沿用这张图自己的模型。想长期换默认就改这里并保存。</p>
         <div class="snc-route-grid">
           <label class="snc-fld">
             <span data-i18n="set.routeImg">文生图 / 图生图</span>
             <select id="sncRouteImg"></select>
           </label>
           <label class="snc-fld">
-            <span>局部</span>
+            <span data-i18n="set.routeInpaint">局部</span>
             <select id="sncRouteInpaint"></select>
           </label>
           <label class="snc-fld">
@@ -5212,14 +5227,14 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       </div>
 
       <div class="snc-prov-hd">
-        <span>供应商 <b id="sncProvCount">—</b></span>
+        <span><span data-i18n="mod.providers">供应商</span> <b id="sncProvCount">—</b></span>
         <span class="snc-prov-hd-r">
           <i id="sncKeyPort" hidden></i>
-          <button type="button" id="sncProvRefresh">刷新状态</button>
+          <button type="button" id="sncProvRefresh" data-i18n="mod.refreshStatus">刷新状态</button>
         </span>
       </div>
       <div class="snc-prov-list" id="sncProvList">
-        <span class="snc-roster-load">正在读取供应商状态…</span>
+        <span class="snc-roster-load" data-i18n="mod.loadingProv">正在读取供应商状态…</span>
       </div>
       <p class="snc-hint">
         密钥只写入本机 <code>.env</code>（机器码加密），不会进入页面、不会出现在浏览器存储里。
@@ -5229,11 +5244,11 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <!-- v3.8.15 · 模型检测：用用户自己的 Key 读 /models，和内置清单对账 -->
       <div class="snc-roster" id="sncCheckBox">
         <div class="snc-roster-h">
-          <span>模型检测 <b id="sncCheckAt">—</b></span>
-          <button type="button" id="sncCheckBtn">用我的 Key 检测</button>
+          <span><span data-i18n="mod.checkTitle">模型检测</span> <b id="sncCheckAt">—</b></span>
+          <button type="button" id="sncCheckBtn" data-i18n="mod.checkBtn">用我的 Key 检测</button>
         </div>
         <div class="snc-ck-body" id="sncCheckBody">
-          <span class="snc-roster-load">点「用我的 Key 检测」，读取每家账号真实可调的模型。只读清单，不出图、不扣额度。</span>
+          <span class="snc-roster-load" data-i18n="mod.checkEmpty">点「用我的 Key 检测」，读取每家账号真实可调的模型。只读清单，不出图、不扣额度。</span>
         </div>
         <p class="snc-hint" style="margin:0; padding:4px 10px 9px">
           划线 = 账号模型清单里没有这一项（部分平台不列全，单张实测仍可能可用，可点卡片上的「测试连接」复核）；
@@ -5243,10 +5258,10 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
       <div class="snc-roster">
         <div class="snc-roster-h">
-          <span>已配置供应商可调用的模型 <b id="sncRosterCount">—</b></span>
-          <button type="button" id="sncRosterRefresh">刷新</button>
+          <span><span data-i18n="mod.rosterTitle">已配置供应商可调用的模型</span> <b id="sncRosterCount">—</b></span>
+          <button type="button" id="sncRosterRefresh" data-i18n="mod.refresh">刷新</button>
         </div>
-        <div class="snc-roster-list" id="sncRosterList"><span class="snc-roster-load">正在读取模型清单…</span></div>
+        <div class="snc-roster-list" id="sncRosterList"><span class="snc-roster-load" data-i18n="mod.loadingRoster">正在读取模型清单…</span></div>
         <p class="snc-hint" style="margin-top:2px">
           只有「已连接」的供应商才会出现在生成条的模型下拉里；文本模型用于「AI 润色提示词」，会把文字和已附的原图 / 参考图一起读，不消耗出图额度。带「AP ·」前缀的是火山方舟 Agent Plan 套餐语言模型。
         </p>
@@ -5270,67 +5285,67 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <img src="/mark.png" alt="">
             </span>
             <div class="snc-about-id">
-              <b>无限画布</b>
+              <b data-i18n="app.name">无限画布</b>
               <span id="sncAboutVer">v3.12.11 · 实验区多语言</span>
             </div>
           </div>
           <dl class="snc-about-list">
-            <div><dt>图像生成</dt><dd>SenseNova U1.5 · OpenAI GPT Image · Google Nano Banana · Seedream 4.0 / 5.0 / 5.5 · Qwen-Image · MiniMax（六家可选）</dd></div>
-            <div><dt>图片能力</dt><dd>文生图 · 参考图编辑 · 局部重绘 · 增强 · 放大 2K/4K · 本地无损超分 2×/4× · 通道图</dd></div>
-            <div><dt>内置技能</dt><dd>21 条（通用 14 / 专项 7），可自己添加与导入</dd></div>
-            <div><dt>文本能力</dt><dd>提示词润色（读文字 + 参考图，不消耗出图额度）</dd></div>
-            <div><dt>本地超分</dt><dd>Real-ESRGAN（realesrgan-ncnn-vulkan）· 免费、不耗额度、结果确定</dd></div>
-            <div><dt>本地服务</dt><dd id="sncAboutPort">127.0.0.1:8000</dd></div>
-            <div><dt>数据存放</dt><dd>画布 / 技能 / 链接 / 密钥全部在 %LOCALAPPDATA%\SenseNovaCanvas（程序目录可随时整体覆盖）</dd></div>
-            <div><dt>换电脑</dt><dd>新版用「导出存档」得到 .sncbak 再导入；旧版没有这个按钮也能拷：直接复制上面那个文件夹</dd></div>
+            <div><dt data-i18n="about.imgGen">图像生成</dt><dd data-i18n="about.imgGenVal">SenseNova U1.5 · OpenAI GPT Image · Google Nano Banana · Seedream 4.0 / 5.0 / 5.5 · Qwen-Image · MiniMax（六家可选）</dd></div>
+            <div><dt data-i18n="about.imgCap">图片能力</dt><dd data-i18n="about.imgCapVal">文生图 · 参考图编辑 · 局部重绘 · 增强 · 放大 2K/4K · 本地无损超分 2×/4× · 通道图</dd></div>
+            <div><dt data-i18n="about.skills">内置技能</dt><dd data-i18n="about.skillsVal">21 条（通用 14 / 专项 7），可自己添加与导入</dd></div>
+            <div><dt data-i18n="about.textCap">文本能力</dt><dd data-i18n="about.textCapVal">提示词润色（读文字 + 参考图，不消耗出图额度）</dd></div>
+            <div><dt data-i18n="about.upscale">本地超分</dt><dd data-i18n="about.upscaleVal">Real-ESRGAN（realesrgan-ncnn-vulkan）· 免费、不耗额度、结果确定</dd></div>
+            <div><dt data-i18n="about.server">本地服务</dt><dd id="sncAboutPort">127.0.0.1:8000</dd></div>
+            <div><dt data-i18n="about.storage">数据存放</dt><dd data-i18n="about.storageVal">画布 / 技能 / 链接 / 密钥全部在 %LOCALAPPDATA%\SenseNovaCanvas（程序目录可随时整体覆盖）</dd></div>
+            <div><dt data-i18n="about.migrate">换电脑</dt><dd data-i18n="about.migrateVal">新版用「导出存档」得到 .sncbak 再导入；旧版没有这个按钮也能拷：直接复制上面那个文件夹</dd></div>
           </dl>
-          <p class="snc-about-note">
+          <p class="snc-about-note" data-i18n="about.note">
             编辑、增强、放大、框选一律派生新图，原图不会被覆盖。
             密钥只留在本机（机器码加密），不进入页面，也不写入浏览器存储。
           </p>
           <!-- v3.12.5 · 开源与捐赠 -->
           <div class="snc-donate">
             <div class="snc-donate-hd">
-              <b>源码公开 · MITNC-1.0 (MIT + No Claude)</b>
+              <b data-i18n="about.ossTitle">源码公开 · MITNC-1.0 (MIT + No Claude)</b>
               <a href="https://github.com/1490459250li-hub/infinite-canvas" target="_blank" rel="noopener">github.com/1490459250li-hub/infinite-canvas</a>
             </div>
-            <p class="snc-donate-d">
+            <p class="snc-donate-d" data-i18n="about.ossDesc">
               按 MIT + NO CLAUDE License (MITNC-1.0) 发布：除 Anthropic, PBC 及其关联方、爬虫与模型（含 Claude）外，任何人可自由使用、修改与商用，只需保留版权与许可声明。
               如果它帮你省了时间，可以扫下面任一张请我喝杯咖啡 —— 不打赏也照样全功能可用。
             </p>
             <div class="snc-donate-qr">
               <figure>
                 <img src="/art/donate-alipay.jpg" alt="支付宝收款码">
-                <figcaption>支付宝</figcaption>
+                <figcaption data-i18n="about.alipay">支付宝</figcaption>
               </figure>
               <figure>
                 <img src="/art/donate-wechat.jpg" alt="微信赞赏码">
-                <figcaption>微信赞赏</figcaption>
+                <figcaption data-i18n="about.wechat">微信赞赏</figcaption>
               </figure>
             </div>
           </div>
           <!-- V26-ABOUT -->
           <div class="snc-about-tools">
-            <button type="button" id="sncAboutCheckUpdate">检查更新</button>
-            <button type="button" id="sncAboutUpgrade" hidden>下载并升级</button>
-            <button type="button" id="sncAboutBackup">导出存档</button>
-            <button type="button" id="sncAboutRestore">导入存档</button>
-            <button type="button" id="sncAboutOpenLogs">打开数据文件夹</button>
-            <button type="button" id="sncAboutTailLogs">查看最近日志</button>
+            <button type="button" id="sncAboutCheckUpdate" data-i18n="about.checkUpdate">检查更新</button>
+            <button type="button" id="sncAboutUpgrade" data-i18n="about.upgrade" hidden>下载并升级</button>
+            <button type="button" id="sncAboutBackup" data-i18n="about.backup">导出存档</button>
+            <button type="button" id="sncAboutRestore" data-i18n="about.restore">导入存档</button>
+            <button type="button" id="sncAboutOpenLogs" data-i18n="about.openLogs">打开数据文件夹</button>
+            <button type="button" id="sncAboutTailLogs" data-i18n="about.tailLogs">查看最近日志</button>
           </div>
           <pre class="snc-about-out" id="sncAboutOut" hidden></pre>
           <!-- /V26-ABOUT -->
           <div class="snc-about-eula">
-            <button type="button" id="sncEulaOpen">开源许可与声明</button>
+            <button type="button" id="sncEulaOpen" data-i18n="about.eula">开源许可与声明</button>
           </div>
         </section>
 
       </div>
     </div>
     <div class="snc-dlg-f" data-pane-f="model">
-      <button type="button" class="snc-btn ghost" id="sncSetTest">测试默认供应商</button>
-      <button type="button" class="snc-btn ghost" id="sncSetClear">清除全部密钥</button>
-      <button type="button" class="snc-btn primary" id="sncSetSave">保存分流</button>
+      <button type="button" class="snc-btn ghost" id="sncSetTest" data-i18n="mod.btnTest">测试默认供应商</button>
+      <button type="button" class="snc-btn ghost" id="sncSetClear" data-i18n="mod.btnClear">清除全部密钥</button>
+      <button type="button" class="snc-btn primary" id="sncSetSave" data-i18n="mod.btnSave">保存分流</button>
     </div>
   </div>
 
@@ -6200,7 +6215,7 @@ var root = document.getElementById("snc");
       "ag.fast": "Fast",
       "ag.std": "Standard",
       "ag.deep": "Deep",
-      "ag.ph": "Describe what to draw or change…",
+      "ag.ph": "Describe your idea…",
       "ag.inputTitle": "Drag, paste, or click an image on the canvas to reference"
     },
     "ja-JP": {
@@ -8026,6 +8041,871 @@ var root = document.getElementById("snc");
     }
   })();
 
+
+  var I18N_ROUND4 = {
+  "zh-CN": {
+    "app.name": "无限画布",
+    "nav.searchPh": "搜索画布…",
+    "nav.searchTitle": "搜索画布 (Ctrl+K)",
+    "nav.collapseTitle": "折叠/展开侧栏",
+    "nav.dockOffline": "本地 · 离线",
+    "nav.realmTitle": "点击翻转昼仪 ↔ 宵仪",
+    "nav.realmDay": "昼 · 星穹",
+    "nav.realmNight": "宵 · 玄穹",
+    "set.title": "设置",
+    "set.routeInpaint": "局部重绘",
+    "empty.title": "拖一张图进来，或说一句话",
+    "empty.sub": "直接拖入 / 粘贴图片 · 选中卡片可继续编辑或喂给助手",
+    "empty.chip1": "出个鸟瞰",
+    "empty.chip2": "换到夜景",
+    "empty.chip3": "加些人",
+    "svg.offHd": "离线免费 · 位图转矢量 SVG",
+    "svg.freeTag": "免费本地",
+    "svg.colorTitle": "彩色矢量化",
+    "svg.colorSub": "VTracer · 零额度 · 路径矢量 SVG",
+    "svg.binTitle": "黑白线稿矢量化",
+    "svg.binSub": "VTracer · 零额度 · Logo / 线稿轮廓",
+    "svg.cloudHd": "云端 AI · 分层可编辑 SVG",
+    "svg.cloudTitle": "AI 分层拆解",
+    "svg.cloudSub": "文字与图层独立可改 · 限 1K/2K",
+    "pal.obsidian": "曜石钛铁",
+    "pal.bronze": "浑仪青铜",
+    "pal.cobalt": "寒渊深靛",
+    "pal.basalt": "玄武赤铁",
+    "pal.inkslate": "松烟冷墨",
+    "pal.original": "原片紫微",
+    "pal.celadon": "宋瓷天青",
+    "pal.parchment": "炼金羊皮",
+    "pal.dunhuang": "敦煌石青",
+    "pal.jade": "霜银玄玉",
+    "skin.liquid": "太虚晶镜",
+    "skin.industrial": "德系工业",
+    "skin.editorial": "瑞士刊物",
+    "skin.nothing": "点阵星仪",
+    "skin.codex": "古籍手稿",
+    "skin.orbital": "深空星图",
+    "frame.c1": "C1 · 巴洛克烫金",
+    "frame.c2": "C2 · 哥特冷箔",
+    "frame.c3": "C3 · 圣殿浑仪",
+    "optics.high": "极高",
+    "optics.balanced": "均衡",
+    "optics.off": "纯磨砂",
+    "sens.desc": "统一控制昼宵双仪与工作区的空间音效、音量及物理动效。",
+    "sens.audioTitle": "全局界面音效",
+    "sens.audioDesc": "基于昼宵双仪音阶的纯 Web Audio 空间微反馈；进入画布后自动淡出环境底噪，专注创作不刺耳。",
+    "sens.audioTest": "试听星铃",
+    "sens.motionTitle": "柔和动效（减弱动效）",
+    "sens.motionDesc": "关闭穿膜转场、卡片流光与弹性过渡，适合低配设备或偏好静态响应的用户。",
+    "sens.glowDesc": "鼠标在画布上移动时，四边浮起一层很淡的冷光，中心处有一点微光跟随。",
+    "sens.breathTitle": "画布窗口呼吸灯",
+    "sens.breathDesc": "画布窗口四边呈现柔和的微光呼吸灯效，AI 生成中自动增强呼吸律动。",
+    "mod.routeDesc": "这里是默认值。生成条、编辑面板、局部重绘与放大里的选择只覆盖当次。想长期换默认就改这里并保存。",
+    "mod.providers": "供应商",
+    "mod.refreshStatus": "刷新状态",
+    "mod.loadingProv": "正在读取供应商状态…",
+    "mod.checkTitle": "模型检测",
+    "mod.checkBtn": "用我的 Key 检测",
+    "mod.checkEmpty": "点「用我的 Key 检测」，读取每家账号真实可调的模型。只读清单，不出图、不扣额度。",
+    "mod.rosterTitle": "已配置供应商可调用的模型",
+    "mod.refresh": "刷新",
+    "mod.loadingRoster": "正在读取模型清单…",
+    "mod.btnTest": "测试默认供应商",
+    "mod.btnClear": "清除全部密钥",
+    "mod.btnSave": "保存分流",
+    "about.imgGen": "图像生成",
+    "about.imgCap": "图片能力",
+    "about.skills": "内置技能",
+    "about.textCap": "文本能力",
+    "about.upscale": "本地超分",
+    "about.server": "本地服务",
+    "about.storage": "数据存放",
+    "about.migrate": "换电脑",
+    "about.ossTitle": "源码公开 · MITNC-1.0 (MIT + No Claude)",
+    "about.alipay": "支付宝",
+    "about.wechat": "微信赞赏",
+    "about.checkUpdate": "检查更新",
+    "about.upgrade": "下载并升级",
+    "about.backup": "导出存档",
+    "about.restore": "导入存档",
+    "about.openLogs": "打开数据文件夹",
+    "about.tailLogs": "查看最近日志",
+    "about.eula": "开源许可与声明"
+  },
+  "zh-TW": {
+    "app.name": "無限畫布",
+    "nav.boards": "畫布",
+    "nav.homeShort": "回首頁",
+    "nav.untitled": "未命名畫布",
+    "nav.searchPh": "搜尋畫布…",
+    "nav.searchTitle": "搜尋畫布 (Ctrl+K)",
+    "nav.collapseTitle": "折疊/展開側欄",
+    "nav.dockOffline": "本機 · 離線",
+    "nav.realmTitle": "點擊翻轉晝儀 ↔ 宵儀",
+    "nav.realmDay": "晝 · 星穹",
+    "nav.realmNight": "宵 · 玄穹",
+    "theme.realmTitle": "晝 / 宵雙儀（明暗聯動）",
+    "theme.realmDesc": "與首頁 3D 晝宵雙儀及頂欄星徽即時同步。",
+    "theme.realmDay": "晝儀 · 亮色",
+    "theme.realmNight": "宵儀 · 暗色",
+    "theme.homeTitle": "3D 首頁主題",
+    "theme.homeDesc": "切換星穹晝宵與天工渾天玄儀，即時共享晝宵與色盤。",
+    "theme.homeAstral": "星穹晝宵",
+    "theme.homeTiangong": "天工渾天玄儀",
+    "theme.palTitle": "雙儀十套色盤",
+    "theme.palDesc": "切換後同步畫布工作區與雙 3D 首頁星穹色溫。",
+    "theme.skinTitle": "工作區介面面板",
+    "theme.skinDesc": "切換畫布面板、工具列與卡片邊框的排版質感。",
+    "theme.frameTitle": "典藏卡牌雕花方案",
+    "theme.frameDesc": "同步首頁 3D 簽牌與詳情彈窗的邊框雕花風格。",
+    "theme.opticsTitle": "玻璃光學折射品質",
+    "theme.opticsDesc": "邊緣微折射與高光跟隨，拖曳畫布時自動保幀。",
+    "theme.sensoryTitle": "感官與氛圍",
+    "set.title": "設定",
+    "set.routeInpaint": "局部重繪",
+    "empty.title": "拖一張圖進來，或說一句話",
+    "empty.sub": "直接拖入 / 貼上圖片 · 選取卡片可繼續編輯或交給助手",
+    "empty.chip1": "出個鳥瞰",
+    "empty.chip2": "換到夜景",
+    "empty.chip3": "加些人",
+    "svg.offHd": "離線免費 · 點陣轉向量 SVG",
+    "svg.freeTag": "免費本機",
+    "svg.colorTitle": "彩色向量化",
+    "svg.colorSub": "VTracer · 零額度 · 路徑向量 SVG",
+    "svg.binTitle": "黑白線稿向量化",
+    "svg.binSub": "VTracer · 零額度 · Logo / 線稿輪廓",
+    "svg.cloudHd": "雲端 AI · 分層可編輯 SVG",
+    "svg.cloudTitle": "AI 分層拆解",
+    "svg.cloudSub": "文字與圖層獨立可改 · 限 1K/2K",
+    "pal.obsidian": "曜石鈦鐵",
+    "pal.bronze": "渾儀青銅",
+    "pal.cobalt": "寒淵深靛",
+    "pal.basalt": "玄武赤鐵",
+    "pal.inkslate": "松煙冷墨",
+    "pal.original": "原片紫微",
+    "pal.celadon": "宋瓷天青",
+    "pal.parchment": "煉金羊皮",
+    "pal.dunhuang": "敦煌石青",
+    "pal.jade": "霜銀玄玉",
+    "skin.liquid": "太虛晶鏡",
+    "skin.industrial": "德系工業",
+    "skin.editorial": "瑞士刊物",
+    "skin.nothing": "點陣星儀",
+    "skin.codex": "古籍手稿",
+    "skin.orbital": "深空星圖",
+    "frame.c1": "C1 · 巴洛克燙金",
+    "frame.c2": "C2 · 哥德冷箔",
+    "frame.c3": "C3 · 聖殿渾儀",
+    "optics.high": "極高",
+    "optics.balanced": "均衡",
+    "optics.off": "純霧面",
+    "sens.desc": "統一控制晝宵雙儀與工作區的空間音效、音量及物理動效。",
+    "sens.audioTitle": "全域介面音效",
+    "sens.audioDesc": "基於晝宵雙儀音階的純 Web Audio 空間微回饋；進入畫布後自動淡出環境底噪。",
+    "sens.audioTest": "試聽星鈴",
+    "sens.motionTitle": "柔和動效（減弱動效）",
+    "sens.motionDesc": "關閉轉場、卡片流光與彈性過渡，適合低階裝置或偏好靜態回應的使用者。",
+    "sens.glowDesc": "滑鼠在畫布上移動時，四邊浮起一層淡冷光，中心微光跟隨。",
+    "sens.breathTitle": "畫布視窗呼吸燈",
+    "sens.breathDesc": "畫布視窗四邊呈現柔和微光呼吸燈效，AI 生成中自動增強律動。",
+    "mod.routeDesc": "這裡是預設值。生成列、編輯面板與局部重繪中的選擇僅覆蓋當次。",
+    "mod.providers": "供應商",
+    "mod.refreshStatus": "重新整理狀態",
+    "mod.loadingProv": "正在讀取供應商狀態…",
+    "mod.checkTitle": "模型檢測",
+    "mod.checkBtn": "用我的 Key 檢測",
+    "mod.checkEmpty": "點「用我的 Key 檢測」，讀取帳號可調用的模型清單。唯讀不出圖、不扣額度。",
+    "mod.rosterTitle": "已設定供應商可調用的模型",
+    "mod.refresh": "重新整理",
+    "mod.loadingRoster": "正在讀取模型清單…",
+    "mod.btnTest": "測試預設供應商",
+    "mod.btnClear": "清除全部金鑰",
+    "mod.btnSave": "儲存分流",
+    "about.imgGen": "圖像生成",
+    "about.imgCap": "圖片能力",
+    "about.skills": "內建技能",
+    "about.textCap": "文字能力",
+    "about.upscale": "本機超分",
+    "about.server": "本機服務",
+    "about.storage": "資料存放",
+    "about.migrate": "換電腦",
+    "about.ossTitle": "原始碼公開 · MITNC-1.0 (MIT + No Claude)",
+    "about.alipay": "支付寶",
+    "about.wechat": "微信讚賞",
+    "about.checkUpdate": "檢查更新",
+    "about.upgrade": "下載並升級",
+    "about.backup": "匯出存檔",
+    "about.restore": "匯入存檔",
+    "about.openLogs": "開啟資料夾",
+    "about.tailLogs": "查看最近日誌",
+    "about.eula": "開源授權與聲明"
+  },
+  "en-US": {
+    "app.name": "Infinite Canvas",
+    "nav.searchPh": "Search boards…",
+    "nav.searchTitle": "Search boards (Ctrl+K)",
+    "nav.collapseTitle": "Collapse / expand sidebar",
+    "nav.dockOffline": "Local · Offline",
+    "nav.realmTitle": "Toggle Day / Night realm",
+    "nav.realmDay": "DAY · ASTRAL",
+    "nav.realmNight": "NIGHT · ARCANA",
+    "set.title": "Settings",
+    "set.routeInpaint": "Inpaint",
+    "empty.title": "Drop an image, or type a prompt",
+    "empty.sub": "Drag or paste images · Select a card to edit or send to Assistant",
+    "empty.chip1": "Aerial view",
+    "empty.chip2": "Night lighting",
+    "empty.chip3": "Add people",
+    "svg.offHd": "Offline Free · Trace Raster to SVG",
+    "svg.freeTag": "Free Local",
+    "svg.colorTitle": "Color Vectorize",
+    "svg.colorSub": "VTracer · Zero cost · Path SVG",
+    "svg.binTitle": "Line-Art Vectorize",
+    "svg.binSub": "VTracer · Zero cost · Logo / Contours",
+    "svg.cloudHd": "Cloud AI · Layered Editable SVG",
+    "svg.cloudTitle": "AI Layer Split",
+    "svg.cloudSub": "Editable text & layers · 1K/2K",
+    "pal.obsidian": "Obsidian Iron",
+    "pal.bronze": "Armillary Bronze",
+    "pal.cobalt": "Abyssal Indigo",
+    "pal.basalt": "Basalt Crimson",
+    "pal.inkslate": "Pine Ink",
+    "pal.original": "Imperial Violet",
+    "pal.celadon": "Song Celadon",
+    "pal.parchment": "Alchemy Vellum",
+    "pal.dunhuang": "Dunhuang Azure",
+    "pal.jade": "Frost Jade",
+    "skin.liquid": "Crystal Mirror",
+    "skin.industrial": "Industrial",
+    "skin.editorial": "Editorial",
+    "skin.nothing": "Dot Matrix",
+    "skin.codex": "Manuscript",
+    "skin.orbital": "Deep Space",
+    "frame.c1": "C1 · Baroque Gold",
+    "frame.c2": "C2 · Gothic Foil",
+    "frame.c3": "C3 · Astrolabe",
+    "optics.high": "High",
+    "optics.balanced": "Balanced",
+    "optics.off": "Frosted",
+    "sens.desc": "Unified control for spatial audio, volume, and motion across both homes and the canvas.",
+    "sens.audioTitle": "UI Spatial Audio",
+    "sens.audioDesc": "Pure Web Audio harmonic feedback; ambient drone fades out inside the canvas.",
+    "sens.audioTest": "Test Chime",
+    "sens.motionTitle": "Reduced Motion",
+    "sens.motionDesc": "Disables portal transitions, shimmer, and spring physics for static responsiveness.",
+    "sens.glowDesc": "Subtle cool glow along canvas edges following cursor movement.",
+    "sens.breathTitle": "Edge Breathing Glow",
+    "sens.breathDesc": "Gentle pulsing edge glow that intensifies during AI generation.",
+    "mod.routeDesc": "Default routes. Selections inside generation bars override only the current run.",
+    "mod.providers": "Providers",
+    "mod.refreshStatus": "Refresh status",
+    "mod.loadingProv": "Loading provider status…",
+    "mod.checkTitle": "Model Check",
+    "mod.checkBtn": "Check with my keys",
+    "mod.checkEmpty": "Click to inspect models available on your accounts. Read-only, zero cost.",
+    "mod.rosterTitle": "Callable Models (Connected Providers)",
+    "mod.refresh": "Refresh",
+    "mod.loadingRoster": "Loading model list…",
+    "mod.btnTest": "Test Default",
+    "mod.btnClear": "Clear All Keys",
+    "mod.btnSave": "Save Routing",
+    "about.imgGen": "Image Gen",
+    "about.imgCap": "Capabilities",
+    "about.skills": "Built-in Skills",
+    "about.textCap": "Text AI",
+    "about.upscale": "Local Upscale",
+    "about.server": "Local Server",
+    "about.storage": "Data Folder",
+    "about.migrate": "Backup & Move",
+    "about.ossTitle": "Open Source · MITNC-1.0 (MIT + No Claude)",
+    "about.alipay": "Alipay",
+    "about.wechat": "WeChat Pay",
+    "about.checkUpdate": "Check updates",
+    "about.upgrade": "Download & Upgrade",
+    "about.backup": "Export Backup",
+    "about.restore": "Import Backup",
+    "about.openLogs": "Open Data Folder",
+    "about.tailLogs": "View Recent Logs",
+    "about.eula": "License & Notices"
+  },
+  "ja-JP": {
+    "app.name": "Infinite Canvas",
+    "nav.boards": "ボード",
+    "nav.homeShort": "ホーム",
+    "nav.untitled": "無題のキャンバス",
+    "nav.searchPh": "ボードを検索…",
+    "nav.searchTitle": "ボードを検索 (Ctrl+K)",
+    "nav.collapseTitle": "サイドバー開閉",
+    "nav.dockOffline": "ローカル · オフライン",
+    "nav.realmTitle": "昼 / 夜レルム切替",
+    "nav.realmDay": "昼 · 星穹",
+    "nav.realmNight": "夜 · 玄穹",
+    "theme.realmTitle": "昼 / 夜 レルム連動",
+    "theme.realmDesc": "3D ホーム画面と上部バッジにリアルタイム同期。",
+    "theme.realmDay": "昼 · ライト",
+    "theme.realmNight": "夜 · ダーク",
+    "theme.homeTitle": "3D ホームテーマ",
+    "theme.homeDesc": "星穹と天工渾天儀を切替。昼夜・配色は共有されます。",
+    "theme.homeAstral": "星穹デュアル",
+    "theme.homeTiangong": "天工渾天儀",
+    "theme.palTitle": "10 種の配色パレット",
+    "theme.palDesc": "ワークスペースと 3D ホームの雰囲気を同期。",
+    "theme.skinTitle": "ワークスペーススキン",
+    "theme.skinDesc": "パネルやツールバーの質感を切替。",
+    "theme.frameTitle": "カード枠の装飾",
+    "theme.frameDesc": "3D カードと詳細モーダルの枠を同期。",
+    "theme.opticsTitle": "ガラス屈折品質",
+    "theme.opticsDesc": "ドラッグ時は自動でフレームレートを維持。",
+    "theme.sensoryTitle": "サウンドとモーション",
+    "set.title": "設定",
+    "set.routeInpaint": "インペイント",
+    "empty.title": "画像をドロップするか、言葉を入力",
+    "empty.sub": "ドラッグ＆ドロップ対応 · カードを選んで編集・アシスタント送信",
+    "empty.chip1": "鳥瞰ビュー",
+    "empty.chip2": "夜景にする",
+    "empty.chip3": "人を追加",
+    "svg.offHd": "オフライン無料 · SVG ベクター化",
+    "svg.freeTag": "無料ローカル",
+    "svg.colorTitle": "カラーベクター化",
+    "svg.colorSub": "VTracer · 消費ゼロ · パス SVG",
+    "svg.binTitle": "線画ベクター化",
+    "svg.binSub": "VTracer · 消費ゼロ · ロゴ / 線画",
+    "svg.cloudHd": "クラウド AI · レイヤー SVG",
+    "svg.cloudTitle": "AI レイヤー分解",
+    "svg.cloudSub": "文字とレイヤー個別編集 · 1K/2K",
+    "pal.obsidian": "黒曜チタン",
+    "pal.bronze": "渾儀ブロンズ",
+    "pal.cobalt": "深淵インディゴ",
+    "pal.basalt": "玄武クリムゾン",
+    "pal.inkslate": "松煙インク",
+    "pal.original": "紫微バイオレット",
+    "pal.celadon": "宋磁セラドン",
+    "pal.parchment": "羊皮紙",
+    "pal.dunhuang": "敦煌アジュール",
+    "pal.jade": "霜銀ジェイド",
+    "skin.liquid": "クリスタル",
+    "skin.industrial": "インダストリアル",
+    "skin.editorial": "エディトリアル",
+    "skin.nothing": "ドットマトリクス",
+    "skin.codex": "古書マニュスクリプト",
+    "skin.orbital": "ディープスペース",
+    "frame.c1": "C1 · バロック金箔",
+    "frame.c2": "C2 · ゴシック箔",
+    "frame.c3": "C3 · アストロラーベ",
+    "optics.high": "高",
+    "optics.balanced": "バランス",
+    "optics.off": "フロスト",
+    "sens.desc": "ホームとキャンバスの音響・音量・モーションを一括制御。",
+    "sens.audioTitle": "空間 UI サウンド",
+    "sens.audioDesc": "Web Audio による控えめな操作音。",
+    "sens.audioTest": "試聴",
+    "sens.motionTitle": "モーション軽減",
+    "sens.motionDesc": "低スペック環境向けに画面遷移と演出を抑制。",
+    "sens.glowDesc": "カーソルに追従するキャンバス端の淡い光。",
+    "sens.breathTitle": "呼吸エッジライト",
+    "sens.breathDesc": "AI 生成中に強まる外枠のパルス発光。",
+    "mod.routeDesc": "既定ルート設定。生成バー内での選択はその回のみ適用。",
+    "mod.providers": "プロバイダー",
+    "mod.refreshStatus": "状態更新",
+    "mod.loadingProv": "プロバイダー読み込み中…",
+    "mod.checkTitle": "モデル確認",
+    "mod.checkBtn": "自分のキーで確認",
+    "mod.checkEmpty": "利用可能なモデルを読み取り専用で確認します。",
+    "mod.rosterTitle": "利用可能なモデル一覧",
+    "mod.refresh": "更新",
+    "mod.loadingRoster": "モデル一覧読み込み中…",
+    "mod.btnTest": "既定をテスト",
+    "mod.btnClear": "全キー削除",
+    "mod.btnSave": "ルート保存",
+    "about.imgGen": "画像生成",
+    "about.imgCap": "画像機能",
+    "about.skills": "内蔵スキル",
+    "about.textCap": "テキスト AI",
+    "about.upscale": "ローカル超解像",
+    "about.server": "ローカルサーバー",
+    "about.storage": "データ保存先",
+    "about.migrate": "移行",
+    "about.ossTitle": "オープンソース · MITNC-1.0 (MIT + No Claude)",
+    "about.alipay": "Alipay",
+    "about.wechat": "WeChat Pay",
+    "about.checkUpdate": "更新確認",
+    "about.upgrade": "ダウンロード＆更新",
+    "about.backup": "バックアップ出力",
+    "about.restore": "バックアップ復元",
+    "about.openLogs": "データフォルダを開く",
+    "about.tailLogs": "最新ログ表示",
+    "about.eula": "ライセンスと通知"
+  },
+  "ko-KR": {
+    "app.name": "Infinite Canvas",
+    "nav.boards": "보드",
+    "nav.homeShort": "홈",
+    "nav.untitled": "제목 없는 캔버스",
+    "nav.searchPh": "보드 검색…",
+    "nav.searchTitle": "보드 검색 (Ctrl+K)",
+    "nav.collapseTitle": "사이드바 접기/펼치기",
+    "nav.dockOffline": "로컬 · 오프라인",
+    "nav.realmTitle": "낮 / 밤 영역 전환",
+    "nav.realmDay": "낮 · 아스트랄",
+    "nav.realmNight": "밤 · 아르카나",
+    "theme.realmTitle": "낮 / 밤 연동",
+    "theme.realmDesc": "3D 홈과 상단 배지에 실시간 동기화.",
+    "theme.realmDay": "낮 · 라이트",
+    "theme.realmNight": "밤 · 다크",
+    "theme.homeTitle": "3D 홈 테마",
+    "theme.homeDesc": "성궁과 천공 혼천의를 전환합니다.",
+    "theme.homeAstral": "성궁 듀얼",
+    "theme.homeTiangong": "천공 혼천의",
+    "theme.palTitle": "10가지 팔레트",
+    "theme.palDesc": "캔버스와 3D 홈 색감을 동기화.",
+    "theme.skinTitle": "작업공간 스킨",
+    "theme.skinDesc": "패널과 툴바 질감을 변경합니다.",
+    "theme.frameTitle": "카드 프레임 조각",
+    "theme.frameDesc": "3D 카드와 상세 모달 테두리 동기화.",
+    "theme.opticsTitle": "유리 굴절 품질",
+    "theme.opticsDesc": "드래그 시 자동으로 프레임을 보호합니다.",
+    "theme.sensoryTitle": "사운드 및 모션",
+    "set.title": "설정",
+    "set.routeInpaint": "인페인트",
+    "empty.title": "이미지를 놓거나 프롬프트를 입력하세요",
+    "empty.sub": "드래그/붙여넣기 가능 · 카드를 선택해 편집하거나 어시스턴트에 전달",
+    "empty.chip1": "조감도",
+    "empty.chip2": "야경으로",
+    "empty.chip3": "사람 추가",
+    "svg.offHd": "오프라인 무료 · SVG 벡터화",
+    "svg.freeTag": "무료 로컬",
+    "svg.colorTitle": "컬러 벡터화",
+    "svg.colorSub": "VTracer · 무료 · 경로 SVG",
+    "svg.binTitle": "선화 벡터화",
+    "svg.binSub": "VTracer · 무료 · 로고 / 윤곽",
+    "svg.cloudHd": "클라우드 AI · 레이어 SVG",
+    "svg.cloudTitle": "AI 레이어 분리",
+    "svg.cloudSub": "텍스트·레이어 개별 편집 · 1K/2K",
+    "pal.obsidian": "흑요 티탄",
+    "pal.bronze": "혼의 청동",
+    "pal.cobalt": "심연 인디고",
+    "pal.basalt": "현무 크림슨",
+    "pal.inkslate": "송연 먹색",
+    "pal.original": "자미 바이올렛",
+    "pal.celadon": "송자기 청자",
+    "pal.parchment": "양피지",
+    "pal.dunhuang": "돈황 석청",
+    "pal.jade": "서리 비취",
+    "skin.liquid": "크리스탈",
+    "skin.industrial": "인더스트리얼",
+    "skin.editorial": "에디토리얼",
+    "skin.nothing": "도트 매트릭스",
+    "skin.codex": "고서 사본",
+    "skin.orbital": "딥 스페이스",
+    "frame.c1": "C1 · 바로크 골드",
+    "frame.c2": "C2 · 고딕 포일",
+    "frame.c3": "C3 · 아스트롤라베",
+    "optics.high": "높음",
+    "optics.balanced": "균형",
+    "optics.off": "프로스트",
+    "sens.desc": "홈과 작업공간의 사운드·볼륨·모션을 통합 제어.",
+    "sens.audioTitle": "공간 UI 사운드",
+    "sens.audioDesc": "Web Audio 기반 미세 피드백.",
+    "sens.audioTest": "미리듣기",
+    "sens.motionTitle": "모션 줄이기",
+    "sens.motionDesc": "전환 효과 및 스프링 애니메이션을 끕니다.",
+    "sens.glowDesc": "커서를 따라 캔버스 가장자리에 은은한 빛 표시.",
+    "sens.breathTitle": "호흡 에지 라이트",
+    "sens.breathDesc": "AI 생성 중 강해지는 테두리 펄스.",
+    "mod.routeDesc": "기본 라우팅. 생성 바 선택은 이번 실행에만 적용됩니다.",
+    "mod.providers": "제공자",
+    "mod.refreshStatus": "상태 새로고침",
+    "mod.loadingProv": "상태 불러오는 중…",
+    "mod.checkTitle": "모델 점검",
+    "mod.checkBtn": "내 키로 점검",
+    "mod.checkEmpty": "계정에서 호출 가능한 모델을 읽기 전용으로 확인합니다.",
+    "mod.rosterTitle": "호출 가능한 모델",
+    "mod.refresh": "새로고침",
+    "mod.loadingRoster": "목록 불러오는 중…",
+    "mod.btnTest": "기본 테스트",
+    "mod.btnClear": "전체 키 삭제",
+    "mod.btnSave": "라우팅 저장",
+    "about.imgGen": "이미지 생성",
+    "about.imgCap": "이미지 기능",
+    "about.skills": "내장 스킬",
+    "about.textCap": "텍스트 AI",
+    "about.upscale": "로컬 업스케일",
+    "about.server": "로컬 서버",
+    "about.storage": "데이터 폴더",
+    "about.migrate": "이전",
+    "about.ossTitle": "오픈소스 · MITNC-1.0 (MIT + No Claude)",
+    "about.alipay": "Alipay",
+    "about.wechat": "WeChat Pay",
+    "about.checkUpdate": "업데이트 확인",
+    "about.upgrade": "다운로드 및 업그레이드",
+    "about.backup": "백업 내보내기",
+    "about.restore": "백업 가져오기",
+    "about.openLogs": "데이터 폴더 열기",
+    "about.tailLogs": "최근 로그 보기",
+    "about.eula": "라이선스 및 고지"
+  },
+  "fr-FR": {
+    "app.name": "Infinite Canvas",
+    "nav.boards": "Tableaux",
+    "nav.homeShort": "Accueil",
+    "nav.untitled": "Canevas sans titre",
+    "nav.searchPh": "Rechercher…",
+    "nav.searchTitle": "Rechercher (Ctrl+K)",
+    "nav.collapseTitle": "Réduire/déplier la barre",
+    "nav.dockOffline": "Local · Hors ligne",
+    "nav.realmTitle": "Basculer Jour / Nuit",
+    "nav.realmDay": "JOUR · ASTRAL",
+    "nav.realmNight": "NUIT · ARCANA",
+    "theme.realmTitle": "Mode Jour / Nuit",
+    "theme.realmDesc": "Synchronisé avec les 2 accueils 3D et le badge.",
+    "theme.realmDay": "Jour · Clair",
+    "theme.realmNight": "Nuit · Sombre",
+    "theme.homeTitle": "Thème accueil 3D",
+    "theme.homeDesc": "Basculer entre Astral et Armillaire Tiangong.",
+    "theme.homeAstral": "Astral Dual",
+    "theme.homeTiangong": "Armillaire Tiangong",
+    "theme.palTitle": "Dix palettes",
+    "theme.palDesc": "Synchronise les couleurs du canevas et de l’accueil.",
+    "theme.skinTitle": "Apparence",
+    "theme.skinDesc": "Change le style des panneaux et barres d’outils.",
+    "theme.frameTitle": "Cadre de carte",
+    "theme.frameDesc": "Synchronise les cartes 3D et la fenêtre.",
+    "theme.opticsTitle": "Réfraction verre",
+    "theme.opticsDesc": "Maintient la fluidité lors du déplacement.",
+    "theme.sensoryTitle": "Audio & mouvement",
+    "set.title": "Paramètres",
+    "set.routeInpaint": "Retouche",
+    "empty.title": "Déposez une image ou tapez une idée",
+    "empty.sub": "Glisser-déposer ou coller · Sélectionnez une carte pour éditer",
+    "empty.chip1": "Vue aérienne",
+    "empty.chip2": "Ambiance nuit",
+    "empty.chip3": "Ajouter des gens",
+    "svg.offHd": "Hors ligne gratuit · Vectoriser SVG",
+    "svg.freeTag": "Gratuit local",
+    "svg.colorTitle": "Vectorisation couleur",
+    "svg.colorSub": "VTracer · Gratuit · SVG vectoriel",
+    "svg.binTitle": "Vectorisation trait",
+    "svg.binSub": "VTracer · Gratuit · Logo / contours",
+    "svg.cloudHd": "IA Cloud · SVG en calques",
+    "svg.cloudTitle": "Calques IA",
+    "svg.cloudSub": "Texte et calques éditables · 1K/2K",
+    "pal.obsidian": "Obsidienne",
+    "pal.bronze": "Bronze",
+    "pal.cobalt": "Indigo",
+    "pal.basalt": "Basalte",
+    "pal.inkslate": "Encre de pin",
+    "pal.original": "Violet impérial",
+    "pal.celadon": "Céladon",
+    "pal.parchment": "Parchemin",
+    "pal.dunhuang": "Azur",
+    "pal.jade": "Jade",
+    "skin.liquid": "Cristal",
+    "skin.industrial": "Industriel",
+    "skin.editorial": "Éditorial",
+    "skin.nothing": "Matrice",
+    "skin.codex": "Manuscrit",
+    "skin.orbital": "Spatial",
+    "frame.c1": "C1 · Baroque",
+    "frame.c2": "C2 · Gothique",
+    "frame.c3": "C3 · Astrolabe",
+    "optics.high": "Élevée",
+    "optics.balanced": "Équilibrée",
+    "optics.off": "Dépoli",
+    "sens.desc": "Contrôle unifié du son et des animations.",
+    "sens.audioTitle": "Audio spatial UI",
+    "sens.audioDesc": "Retour Web Audio discret.",
+    "sens.audioTest": "Tester",
+    "sens.motionTitle": "Mouvement réduit",
+    "sens.motionDesc": "Désactive les transitions et effets ressort.",
+    "sens.glowDesc": "Lueur subtile suivant le curseur.",
+    "sens.breathTitle": "Halo respirant",
+    "sens.breathDesc": "Lueur de bordure pendant la génération IA.",
+    "mod.routeDesc": "Routes par défaut. Les barres d’outils ne changent que l’appel en cours.",
+    "mod.providers": "Fournisseurs",
+    "mod.refreshStatus": "Actualiser",
+    "mod.loadingProv": "Chargement…",
+    "mod.checkTitle": "Vérification modèles",
+    "mod.checkBtn": "Vérifier mes clés",
+    "mod.checkEmpty": "Lecture seule des modèles disponibles sur vos comptes.",
+    "mod.rosterTitle": "Modèles disponibles",
+    "mod.refresh": "Actualiser",
+    "mod.loadingRoster": "Chargement…",
+    "mod.btnTest": "Tester défaut",
+    "mod.btnClear": "Effacer clés",
+    "mod.btnSave": "Enregistrer",
+    "about.imgGen": "Génération",
+    "about.imgCap": "Capacités",
+    "about.skills": "Compétences",
+    "about.textCap": "Texte IA",
+    "about.upscale": "Agrandissement",
+    "about.server": "Serveur local",
+    "about.storage": "Données",
+    "about.migrate": "Sauvegarde",
+    "about.ossTitle": "Open Source · MITNC-1.0 (MIT + No Claude)",
+    "about.alipay": "Alipay",
+    "about.wechat": "WeChat Pay",
+    "about.checkUpdate": "Vérifier MAJ",
+    "about.upgrade": "Télécharger",
+    "about.backup": "Exporter",
+    "about.restore": "Importer",
+    "about.openLogs": "Ouvrir dossier",
+    "about.tailLogs": "Voir journaux",
+    "about.eula": "Licence & avis"
+  },
+  "de-DE": {
+    "app.name": "Infinite Canvas",
+    "nav.boards": "Boards",
+    "nav.homeShort": "Start",
+    "nav.untitled": "Unbenannte Leinwand",
+    "nav.searchPh": "Suchen…",
+    "nav.searchTitle": "Boards suchen (Ctrl+K)",
+    "nav.collapseTitle": "Seitenleiste umschalten",
+    "nav.dockOffline": "Lokal · Offline",
+    "nav.realmTitle": "Tag / Nacht wechseln",
+    "nav.realmDay": "TAG · ASTRAL",
+    "nav.realmNight": "NACHT · ARCANA",
+    "theme.realmTitle": "Tag / Nacht Modus",
+    "theme.realmDesc": "Live mit beiden 3D-Startseiten synchronisiert.",
+    "theme.realmDay": "Tag · Hell",
+    "theme.realmNight": "Nacht · Dunkel",
+    "theme.homeTitle": "3D-Startdesign",
+    "theme.homeDesc": "Zwischen Astral und Tiangong-Armillarsphäre wechseln.",
+    "theme.homeAstral": "Astral Dual",
+    "theme.homeTiangong": "Tiangong Armillar",
+    "theme.palTitle": "Zehn Paletten",
+    "theme.palDesc": "Synchronisiert Arbeitsbereich und 3D-Startseite.",
+    "theme.skinTitle": "Oberflächen-Design",
+    "theme.skinDesc": "Ändert Optik von Panels und Leisten.",
+    "theme.frameTitle": "Kartenrahmen",
+    "theme.frameDesc": "Synchronisiert 3D-Karten und Dialoge.",
+    "theme.opticsTitle": "Glasbrechung",
+    "theme.opticsDesc": "Optimiert die Leistung beim Ziehen.",
+    "theme.sensoryTitle": "Ton & Bewegung",
+    "set.title": "Einstellungen",
+    "set.routeInpaint": "Inpaint",
+    "empty.title": "Bild ablegen oder Prompt eingeben",
+    "empty.sub": "Ziehen/Einfügen · Karte wählen zum Bearbeiten",
+    "empty.chip1": "Luftaufnahme",
+    "empty.chip2": "Nachtszene",
+    "empty.chip3": "Leute hinzufügen",
+    "svg.offHd": "Offline kostenlos · SVG vektorisieren",
+    "svg.freeTag": "Kostenlos lokal",
+    "svg.colorTitle": "Farbvektorisierung",
+    "svg.colorSub": "VTracer · Gratis · Pfad-SVG",
+    "svg.binTitle": "Linien-Vektorisierung",
+    "svg.binSub": "VTracer · Gratis · Logo / Konturen",
+    "svg.cloudHd": "Cloud-KI · Ebenen-SVG",
+    "svg.cloudTitle": "KI-Ebenentrennung",
+    "svg.cloudSub": "Text & Ebenen editierbar · 1K/2K",
+    "pal.obsidian": "Obsidian",
+    "pal.bronze": "Bronze",
+    "pal.cobalt": "Indigo",
+    "pal.basalt": "Basalt",
+    "pal.inkslate": "Tusche",
+    "pal.original": "Violett",
+    "pal.celadon": "Seladon",
+    "pal.parchment": "Pergament",
+    "pal.dunhuang": "Azur",
+    "pal.jade": "Jade",
+    "skin.liquid": "Kristall",
+    "skin.industrial": "Industriell",
+    "skin.editorial": "Editorial",
+    "skin.nothing": "Punktmatrix",
+    "skin.codex": "Manuskript",
+    "skin.orbital": "Weltraum",
+    "frame.c1": "C1 · Barock",
+    "frame.c2": "C2 · Gotik",
+    "frame.c3": "C3 · Astrolabium",
+    "optics.high": "Hoch",
+    "optics.balanced": "Ausgewogen",
+    "optics.off": "Matt",
+    "sens.desc": "Zentrale Steuerung für Audio und Animationen.",
+    "sens.audioTitle": "UI-Raumklang",
+    "sens.audioDesc": "Dezentes Web-Audio-Feedback.",
+    "sens.audioTest": "Testen",
+    "sens.motionTitle": "Reduzierte Bewegung",
+    "sens.motionDesc": "Deaktiviert Übergänge und Federanimationen.",
+    "sens.glowDesc": "Sanfter Randglanz beim Bewegen der Maus.",
+    "sens.breathTitle": "Atemlicht am Rand",
+    "sens.breathDesc": "Pulsiert während der KI-Generierung.",
+    "mod.routeDesc": "Standardrouten. Auswahl in Werkzeugleisten gilt nur einmalig.",
+    "mod.providers": "Anbieter",
+    "mod.refreshStatus": "Aktualisieren",
+    "mod.loadingProv": "Lädt…",
+    "mod.checkTitle": "Modellprüfung",
+    "mod.checkBtn": "Mit meinen Keys prüfen",
+    "mod.checkEmpty": "Nur lesender Abruf verfügbarer Kontomodelle.",
+    "mod.rosterTitle": "Verfügbare Modelle",
+    "mod.refresh": "Aktualisieren",
+    "mod.loadingRoster": "Lädt…",
+    "mod.btnTest": "Standard testen",
+    "mod.btnClear": "Alle Keys löschen",
+    "mod.btnSave": "Speichern",
+    "about.imgGen": "Bildgenerierung",
+    "about.imgCap": "Funktionen",
+    "about.skills": "Skills",
+    "about.textCap": "Text-KI",
+    "about.upscale": "Lokales Upscale",
+    "about.server": "Lokaler Server",
+    "about.storage": "Datenordner",
+    "about.migrate": "Sicherung",
+    "about.ossTitle": "Open Source · MITNC-1.0 (MIT + No Claude)",
+    "about.alipay": "Alipay",
+    "about.wechat": "WeChat Pay",
+    "about.checkUpdate": "Updates prüfen",
+    "about.upgrade": "Herunterladen",
+    "about.backup": "Exportieren",
+    "about.restore": "Importieren",
+    "about.openLogs": "Ordner öffnen",
+    "about.tailLogs": "Logs ansehen",
+    "about.eula": "Lizenz & Hinweise"
+  },
+  "es-ES": {
+    "app.name": "Infinite Canvas",
+    "nav.boards": "Lienzos",
+    "nav.homeShort": "Inicio",
+    "nav.untitled": "Lienzo sin título",
+    "nav.searchPh": "Buscar…",
+    "nav.searchTitle": "Buscar lienzos (Ctrl+K)",
+    "nav.collapseTitle": "Contraer/expandir barra",
+    "nav.dockOffline": "Local · Sin conexión",
+    "nav.realmTitle": "Cambiar Día / Noche",
+    "nav.realmDay": "DÍA · ASTRAL",
+    "nav.realmNight": "NOCHE · ARCANA",
+    "theme.realmTitle": "Modo Día / Noche",
+    "theme.realmDesc": "Sincronizado con las dos portadas 3D.",
+    "theme.realmDay": "Día · Claro",
+    "theme.realmNight": "Noche · Oscuro",
+    "theme.homeTitle": "Portada 3D",
+    "theme.homeDesc": "Alterna entre Astral y Armilar Tiangong.",
+    "theme.homeAstral": "Astral Dual",
+    "theme.homeTiangong": "Armilar Tiangong",
+    "theme.palTitle": "Diez paletas",
+    "theme.palDesc": "Sincroniza el lienzo y las portadas 3D.",
+    "theme.skinTitle": "Aspecto",
+    "theme.skinDesc": "Cambia el estilo de paneles y barras.",
+    "theme.frameTitle": "Marco de carta",
+    "theme.frameDesc": "Sincroniza cartas 3D y diálogos.",
+    "theme.opticsTitle": "Refracción cristal",
+    "theme.opticsDesc": "Mantiene fluidez al arrastrar.",
+    "theme.sensoryTitle": "Audio y movimiento",
+    "set.title": "Ajustes",
+    "set.routeInpaint": "Relleno local",
+    "empty.title": "Suelta una imagen o escribe un prompt",
+    "empty.sub": "Arrastra o pega · Selecciona una tarjeta para editar",
+    "empty.chip1": "Vista aérea",
+    "empty.chip2": "Escena nocturna",
+    "empty.chip3": "Añadir personas",
+    "svg.offHd": "Offline gratis · Vectorizar SVG",
+    "svg.freeTag": "Gratis local",
+    "svg.colorTitle": "Vectorizar color",
+    "svg.colorSub": "VTracer · Gratis · SVG vectorial",
+    "svg.binTitle": "Vectorizar trazo",
+    "svg.binSub": "VTracer · Gratis · Logo / contorno",
+    "svg.cloudHd": "IA Nube · SVG en capas",
+    "svg.cloudTitle": "Capas IA",
+    "svg.cloudSub": "Texto y capas editables · 1K/2K",
+    "pal.obsidian": "Obsidiana",
+    "pal.bronze": "Bronce",
+    "pal.cobalt": "Índigo",
+    "pal.basalt": "Basalto",
+    "pal.inkslate": "Tinta",
+    "pal.original": "Violeta",
+    "pal.celadon": "Celadón",
+    "pal.parchment": "Pergamino",
+    "pal.dunhuang": "Azur",
+    "pal.jade": "Jade",
+    "skin.liquid": "Cristal",
+    "skin.industrial": "Industrial",
+    "skin.editorial": "Editorial",
+    "skin.nothing": "Matriz",
+    "skin.codex": "Manuscrito",
+    "skin.orbital": "Espacial",
+    "frame.c1": "C1 · Barroco",
+    "frame.c2": "C2 · Gótico",
+    "frame.c3": "C3 · Astrolabio",
+    "optics.high": "Alta",
+    "optics.balanced": "Equilibrada",
+    "optics.off": "Mate",
+    "sens.desc": "Control unificado de sonido y animaciones.",
+    "sens.audioTitle": "Audio espacial UI",
+    "sens.audioDesc": "Feedback sutil con Web Audio.",
+    "sens.audioTest": "Probar",
+    "sens.motionTitle": "Movimiento reducido",
+    "sens.motionDesc": "Desactiva transiciones y muelles.",
+    "sens.glowDesc": "Brillo sutil en bordes siguiendo el cursor.",
+    "sens.breathTitle": "Luz respirante",
+    "sens.breathDesc": "Pulsa suavemente durante la generación IA.",
+    "mod.routeDesc": "Rutas predeterminadas. Las barras solo afectan la ejecución actual.",
+    "mod.providers": "Proveedores",
+    "mod.refreshStatus": "Actualizar",
+    "mod.loadingProv": "Cargando…",
+    "mod.checkTitle": "Comprobar modelos",
+    "mod.checkBtn": "Comprobar con mis claves",
+    "mod.checkEmpty": "Solo lectura de modelos disponibles en tus cuentas.",
+    "mod.rosterTitle": "Modelos disponibles",
+    "mod.refresh": "Actualizar",
+    "mod.loadingRoster": "Cargando…",
+    "mod.btnTest": "Probar defecto",
+    "mod.btnClear": "Borrar claves",
+    "mod.btnSave": "Guardar",
+    "about.imgGen": "Generación",
+    "about.imgCap": "Capacidades",
+    "about.skills": "Habilidades",
+    "about.textCap": "Texto IA",
+    "about.upscale": "Escalado local",
+    "about.server": "Servidor local",
+    "about.storage": "Datos",
+    "about.migrate": "Copia",
+    "about.ossTitle": "Código abierto · MITNC-1.0 (MIT + No Claude)",
+    "about.alipay": "Alipay",
+    "about.wechat": "WeChat Pay",
+    "about.checkUpdate": "Buscar mejoras",
+    "about.upgrade": "Descargar",
+    "about.backup": "Exportar",
+    "about.restore": "Importar",
+    "about.openLogs": "Abrir carpeta",
+    "about.tailLogs": "Ver registros",
+    "about.eula": "Licencia y avisos"
+  }
+};
+  (function(){
+    for(var _r4 in I18N_ROUND4){
+      var _d = I18N[_r4] || (I18N[_r4] = {});
+      var _src = I18N_ROUND4[_r4];
+      for(var _k in _src) _d[_k] = _src[_k];
+    }
+  })();
+  var I18N_ABOUT_EXTRA = {
+    "zh-TW": {
+      "about.imgGenVal": "SenseNova U1.5 · OpenAI GPT Image · Google Nano Banana · Seedream 4.0 / 5.0 / 5.5 · Qwen-Image · MiniMax（六家可選）",
+      "about.imgCapVal": "文生圖 · 參考圖編輯 · 局部重繪 · 增強 · 放大 2K/4K · 本機無損超分 2×/4× · 通道圖",
+      "about.skillsVal": "21 條（通用 14 / 專項 7），可自行新增與匯入",
+      "about.textCapVal": "提示詞潤色（讀文字 + 參考圖，不消耗出圖額度）",
+      "about.upscaleVal": "Real-ESRGAN（realesrgan-ncnn-vulkan）· 免費、不耗額度、結果確定",
+      "about.storageVal": "畫布 / 技能 / 連結 / 金鑰皆存放於 %LOCALAPPDATA%\\SenseNovaCanvas（程式目錄可隨時覆蓋）",
+      "about.migrateVal": "使用「匯出存檔」產生 .sncbak 後再匯入，或直接複製上方資料夾",
+      "about.note": "編輯、增強、放大、框選一律派生新圖，原圖不會被覆蓋。金鑰僅留在本機（機器碼加密），不進入頁面或瀏覽器儲存。",
+      "about.ossDesc": "按 MIT + NO CLAUDE License (MITNC-1.0) 發布：除 Anthropic, PBC 及其關聯方、爬蟲與模型（含 Claude）外，任何人可自由使用、修改與商用。"
+    },
+    "en-US": {
+      "about.imgGenVal": "SenseNova U1.5 · OpenAI GPT Image · Google Nano Banana · Seedream 4.0 / 5.0 / 5.5 · Qwen-Image · MiniMax",
+      "about.imgCapVal": "Text-to-Image · Reference Edit · Inpaint · Enhance · Upscale 2K/4K · Local Super-Res 2×/4× · Passes",
+      "about.skillsVal": "21 built-in (14 general / 7 specialized), customizable & importable",
+      "about.textCapVal": "Prompt polish (reads text + reference images, zero image quota)",
+      "about.upscaleVal": "Real-ESRGAN (realesrgan-ncnn-vulkan) · Free, offline, deterministic",
+      "about.storageVal": "Boards, skills, links & keys stay in %LOCALAPPDATA%\\SenseNovaCanvas",
+      "about.migrateVal": "Export a .sncbak backup and import it on your new PC, or copy the folder above",
+      "about.note": "Edits, enhancements, and upscales always create new derived images. API keys stay encrypted locally and never enter browser storage.",
+      "about.ossDesc": "Released under MIT + NO CLAUDE License (MITNC-1.0): free for anyone to use, modify, and distribute commercially, excluding Anthropic, PBC and Claude."
+    }
+  };
+  (function(){
+    for(var _ae in I18N_ABOUT_EXTRA){
+      var _d = I18N[_ae] || (I18N[_ae] = {});
+      var _s = I18N_ABOUT_EXTRA[_ae];
+      for(var _k in _s) _d[_k] = _s[_k];
+    }
+  })();
   var LANGS = [
     {code: "zh-CN", name: "简体中文", tag: "Chinese"},
     {code: "zh-TW", name: "繁體中文", tag: "Chinese (TW)"},
@@ -8139,7 +9019,7 @@ var root = document.getElementById("snc");
       if(rlLbl){
         var isIn = rlBtn && rlBtn.classList.contains("is-inner");
         var isZhL = /^zh/i.test(code);
-        rlLbl.textContent = isZhL ? (isIn ? "宵 · 玄穹" : "昼 · 星穹") : (isIn ? "NIGHT · ARCANA" : "DAY · ASTRAL");
+        rlLbl.textContent = isIn ? T("nav.realmNight", "NIGHT · ARCANA") : T("nav.realmDay", "DAY · ASTRAL");
       }
       var tEl = document.getElementById("sncTitle");
       if(tEl && (tEl.textContent === "情绪板 · 未命名画布" || tEl.textContent === "未命名画布" || tEl.textContent === "Untitled Canvas")){
@@ -8159,6 +9039,8 @@ var root = document.getElementById("snc");
       }
       if(typeof syncTitle === "function") syncTitle();
       if(typeof renderDocList === "function") renderDocList();
+      if(typeof renderProviders === "function") renderProviders();
+      if(typeof checkConfig === "function") checkConfig();
     }catch(e){}
     try{
       var hf = document.getElementById("sncHomeFrame");
@@ -9586,8 +10468,10 @@ var root = document.getElementById("snc");
   function displayBoardName(raw){
     var s = String(raw || "").trim();
     if(!s || s === "未命名画布" || s === "情绪板 · 未命名画布"){
-      return T("nav.untitled", s || "未命名画布");
+      return T("nav.untitled", s || "Untitled Canvas");
     }
+    var m = /^未命名画布\s*(\d+)$/.exec(s);
+    if(m) return T("nav.untitled", "Untitled Canvas") + " " + m[1];
     return s;
   }
   function syncTitle(){
@@ -9814,7 +10698,8 @@ var root = document.getElementById("snc");
     }) : boards;
     if(cntEl) cntEl.textContent = q ? (filtered.length + "/" + boards.length) : String(boards.length);
     if(!filtered.length){
-      docListEl.appendChild(docEmpty(q ? "未找到匹配画布或节点" : "还没有画布，点上面新建"));
+      var isZhEmpty = /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US");
+      docListEl.appendChild(docEmpty(q ? (isZhEmpty ? "未找到匹配画布或节点" : "No matching boards") : (isZhEmpty ? "还没有画布，点上面新建" : "No boards yet")));
       return;
     }
     filtered.forEach(function(b){ docListEl.appendChild(docItemEl(b)); });
@@ -13630,14 +14515,15 @@ var root = document.getElementById("snc");
   function setModeBadge(mode, maskedKey, note, label){
     var el = document.getElementById("sncMode");
     if(!el) return;
+    var isZhM = /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US");
     if(mode === "live"){
       el.dataset.mode = "live";
-      el.textContent = (label || "已连接") + " · 已连接";
-      el.title = "真实调用 " + (label || "") + " · key " + (maskedKey || "");
+      el.textContent = isZhM ? ((label || "已连接") + " · 已连接") : (label || "Connected");
+      el.title = (isZhM ? "真实调用 " : "Live ") + (label || "") + " · key " + (maskedKey || "");
     } else {
       el.dataset.mode = "off";
-      el.textContent = "未连接 · 点此设置";
-      el.title = note || "未配置密钥：点此填写，或检查本地桥接服务是否在运行";
+      el.textContent = isZhM ? "未连接 · 点此设置" : "Not connected";
+      el.title = note || (isZhM ? "未配置密钥：点此填写，或检查本地桥接服务是否在运行" : "No API key configured — click to open Settings");
     }
   }
 
@@ -14223,14 +15109,16 @@ var root = document.getElementById("snc");
   }
 
   function providerCardHtml(p){
+    var isZhP = /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US");
+    var _tr = function(z, e){ return isZhP ? z : e; };
     var keys = (p.keys || []).map(function(k){
       return '<div class="snc-prov-key">' +
         '<i>' + escHtml(k.label) + '</i>' +
         '<code>' + escHtml(k.mask) + '</code>' +
-        '<button type="button" data-act="del" data-key="' + escHtml(k.id) + '">删除</button>' +
+        '<button type="button" data-act="del" data-key="' + escHtml(k.id) + '">' + _tr('删除', 'Delete') + '</button>' +
         '</div>';
     }).join("");
-    if(!keys) keys = '<div class="snc-prov-none">还没有密钥，粘贴一把到下面</div>';
+    if(!keys) keys = '<div class="snc-prov-none">' + _tr('还没有密钥，粘贴一把到下面', 'No API key yet — paste one below') + '</div>';
     var opts = (p.image || []).map(function(m){
       var sel = m.key === p.defaultImage ? " selected" : "";
       return '<option value="' + escHtml(m.value) + '"' + sel + '>' + escHtml(m.label) +
@@ -14238,33 +15126,34 @@ var root = document.getElementById("snc");
     }).join("");
     var caps = [];
     var first = (p.image || [])[0] || {};
-    if(first.max_side) caps.push('最长边 <em>' + first.max_side + '</em>');
-    if(first.max_refs) caps.push('参考图 <em>' + first.max_refs + '</em> 张');
-    if((p.image || []).some(function(m){ return m.mask; })) caps.push('<em>真蒙版</em>');
-    if((p.image || []).length > 1) caps.push('<em>' + p.image.length + '</em> 个图片模型');
+    if(first.max_side) caps.push(_tr('最长边', 'Max side') + ' <em>' + first.max_side + '</em>');
+    if(first.max_refs) caps.push(_tr('参考图', 'Refs') + ' <em>' + first.max_refs + '</em>');
+    if((p.image || []).some(function(m){ return m.mask; })) caps.push('<em>' + _tr('真蒙版', 'Mask') + '</em>');
+    if((p.image || []).length > 1) caps.push('<em>' + p.image.length + '</em> ' + _tr('个图片模型', 'models'));
     return '<div class="snc-prov" data-pid="' + escHtml(p.id) + '" data-on="' + (p.configured ? 1 : 0) + '">' +
       '<div class="snc-prov-h">' +
         '<span class="snc-prov-dot"></span>' +
         '<b class="snc-prov-name">' + escHtml(p.label) + '</b>' +
         '<i class="snc-prov-tag">' + escHtml(p.tag || "") + '</i>' +
         '<span class="snc-prov-state">' + (p.configured
-          ? '已连接 · ' + (p.keys || []).length + ' 把' : '未配置') + '</span>' +
+          ? _tr('已连接 · ' + (p.keys || []).length + ' 把', 'Connected · ' + (p.keys || []).length)
+          : _tr('未配置', 'Not set')) + '</span>' +
       '</div>' +
-      '<p class="snc-prov-hint">' + escHtml(p.hint || "") + '</p>' +
+      '<p class="snc-prov-hint">' + (isZhP ? escHtml(p.hint || "") : '') + '</p>' +
       '<div class="snc-prov-keys">' + keys + '</div>' +
       '<div class="snc-prov-add">' +
         '<input type="password" autocomplete="off" spellcheck="false" data-role="key" ' +
-          'placeholder="粘贴 ' + escHtml(p.label) + ' 的 API Key">' +
-        '<input type="text" autocomplete="off" data-role="label" maxlength="24" placeholder="备注（可选）">' +
-        '<button type="button" data-act="add">添加</button>' +
+          'placeholder="' + _tr('粘贴 ', 'Paste ') + escHtml(p.label) + _tr(' 的 API Key', ' API Key') + '">' +
+        '<input type="text" autocomplete="off" data-role="label" maxlength="24" placeholder="' + _tr('备注（可选）', 'Label (optional)') + '">' +
+        '<button type="button" data-act="add">' + _tr('添加', 'Add') + '</button>' +
       '</div>' +
       '<div class="snc-prov-row">' +
-        '<label class="snc-fld"><span>图片模型</span><select data-role="model">' +
+        '<label class="snc-fld"><span>' + _tr('图片模型', 'Image model') + '</span><select data-role="model">' +
           (opts || '<option value="">—</option>') + '</select></label>' +
-        '<button type="button" data-act="test">测试连接</button>' +
+        '<button type="button" data-act="test">' + _tr('测试连接', 'Test') + '</button>' +
       '</div>' +
       '<div class="snc-prov-caps">' +
-        '<i>' + escHtml(first.note || "") + '</i>' + caps.join(" · ") +
+        '<i>' + (isZhP ? escHtml(first.note || "") : '') + '</i>' + caps.join(" · ") +
       '</div>' +
     '</div>';
   }
@@ -14279,8 +15168,9 @@ var root = document.getElementById("snc");
     }
     box.innerHTML = MODEL.providers.map(providerCardHtml).join("");
     if(count){
+      var isZhC = /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US");
       var on = MODEL.providers.filter(function(p){ return p.configured; }).length;
-      count.textContent = on + " / " + MODEL.providers.length + " 已连接";
+      count.textContent = on + " / " + MODEL.providers.length + (isZhC ? " 已连接" : " connected");
     }
     applyKeyPreviews();       // 卡片是整块重绘的，预览要跟着回填
   }
@@ -15109,18 +15999,20 @@ var root = document.getElementById("snc");
       .then(function(j){
         if(!j || !j.ok) return;
         // 「关于」里的版本号跟着后端走，别写死在页面上（写死了每次发版都忘改）
+        var isZhV = /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US");
         var vEl = document.getElementById("sncAboutVer");
-        if(vEl && j.version) vEl.textContent = "v" + j.version + " · 单文件版 · 本地桥接";
+        if(vEl && j.version) vEl.textContent = "v" + j.version + (isZhV ? " · 单文件版 · 本地桥接" : " · Local Bridge");
         var ready = j.providersReady || [];
         var dockDot = document.getElementById("sncDockDot");
         var dockModel = document.getElementById("sncDockModel");
         if(ready.length){
-          setStat("ok", "已连接：" + ready.map(providerLabelOf).join(" / ") +
-            "。生成条只列已连接供应商的模型。");
+          setStat("ok", isZhV
+            ? ("已连接：" + ready.map(providerLabelOf).join(" / ") + "。生成条只列已连接供应商的模型。")
+            : ("Connected: " + ready.map(providerLabelOf).join(" / ") + "."));
           if(dockDot){ dockDot.classList.add("is-online"); dockDot.classList.remove("is-local"); }
-          if(dockModel) dockModel.textContent = j.defaultModel || ready.map(providerLabelOf)[0] || "云端已连接";
+          if(dockModel) dockModel.textContent = j.defaultModel || ready.map(providerLabelOf)[0] || (isZhV ? "云端已连接" : "Connected");
         } else {
-          setStat("idle", "尚未配置任何密钥。在哪家控制台申请就填到哪张卡片里。");
+          setStat("idle", isZhV ? "尚未配置任何密钥。在哪家控制台申请就填到哪张卡片里。" : "No API keys configured yet.");
           if(dockDot){ dockDot.classList.remove("is-online"); dockDot.classList.add("is-local"); }
           if(dockModel) dockModel.textContent = j.vtracer ? "Local · VTracer / ESRGAN" : "Local · Offline";
         }

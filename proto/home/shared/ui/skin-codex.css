@@ -44,14 +44,18 @@ html[data-skin="codex"] .snc-glass-modal::after {
   display: none !important;
 }
 
-/* 1. 宣纸古卷轴 / 乌木漆底画布舞台（微棉纸纤维纹理 + 古籍乌丝栏纵横线） */
+/* 1. 统一使用太虚晶镜背景底板 */
 html[data-skin="codex"] #snc .snc-stage {
+  position: absolute !important;
   inset: 0 !important;
-  background-color: var(--cdx-bg);
-  background-image:
-    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--cdx-gold) 8%, transparent) 0%, transparent 55%),
-    repeating-linear-gradient(90deg, transparent 0, transparent 71px, color-mix(in srgb, var(--cdx-rule-inner) 55%, transparent) 71px, color-mix(in srgb, var(--cdx-rule-inner) 55%, transparent) 72px),
-    repeating-linear-gradient(0deg, transparent 0, transparent 71px, color-mix(in srgb, var(--cdx-rule-inner) 40%, transparent) 71px, color-mix(in srgb, var(--cdx-rule-inner) 40%, transparent) 72px);
+  background:
+    var(--paper-grad),
+    radial-gradient(circle at 1px 1px, var(--dot) 1.1px, transparent 0),
+    linear-gradient(to right, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+    var(--paper) !important;
+  background-size: 100% 100%, 24px 24px, 96px 96px, 96px 96px, 100% 100% !important;
+  background-position: 0 0 !important;
 }
 
 html[data-skin="codex"] .snc-winbar {

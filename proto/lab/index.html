@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>实验 · 节点工作流</title>
+<title data-i18n="lab.title">Lab · Node workflow</title>
 <link rel="stylesheet" href="/tokens.css" />
 <link rel="stylesheet" href="style.css" />
 </head>
@@ -32,7 +32,7 @@
   <div class="lab-body">
     <aside class="lib" id="lib">
       <div class="lib-hd"><span data-i18n="lab.lib">节点库</span><button class="icon-btn" id="btn-fold" title="折叠节点库">⟨</button></div>
-      <div class="lib-search"><input id="node-search" placeholder="搜索工具，如「修复」「放大」"></div>
+      <div class="lib-search"><input id="node-search" data-i18n-ph="lab.searchPh" placeholder="Search tools…"></div>
       <div class="lib-list" id="lib-list"></div>
     </aside>
 
@@ -46,7 +46,7 @@
         </div>
       </div>
       <div class="gbar" id="gbar" hidden>
-        <input id="gname" maxlength="20" value="组 1">
+        <input id="gname" maxlength="20" data-i18n-val="lab.group1" value="Group 1">
         <button class="sm" id="btn-ungroup" data-i18n="lab.ungroup">取消分组</button>
       </div>
       <div class="dock">
@@ -76,7 +76,7 @@
 
 <div class="ctx" id="ctx" hidden></div>
 <div class="palette" id="palette" hidden>
-  <input id="pal-input" placeholder="输入工具名称，回车添加…">
+  <input id="pal-input" data-i18n-ph="lab.palPh" placeholder="Type tool name, press Enter…">
   <div class="plist" id="pal-list"></div>
 </div>
 <div class="toast" id="toast"></div>

@@ -171,7 +171,7 @@ html[data-skin="liquid"] #snc .snc-doc:hover {
     inset 0 -1px 0 var(--glass-rim-bot),
     inset 0 0 28px -12px var(--glass-rim-top),
     var(--glass-shadow-hover);
-  border-color: color-mix(in srgb, var(--glass-border) 70%, var(--glass-rim-top));
+  border-color: color-mix(in srgb, var(--glass-border) 88%, var(--accent-line) 12%);
 }
 
 /* 左岛内部：发光主新建胶囊按钮 */
@@ -184,10 +184,10 @@ html[data-skin="liquid"] #snc .snc-doc .snc-doc-new {
     color-mix(in srgb, var(--accent) 82%, #000000) 100%
   );
   color: #ffffff;
-  border: 1px solid color-mix(in srgb, var(--glass-rim-top) 65%, var(--accent-line));
+  border: 1px solid color-mix(in srgb, var(--accent-line) 80%, transparent);
   box-shadow:
-    inset 0 1px 0 var(--glass-rim-top),
-    inset 0 -1px 0 color-mix(in srgb, var(--accent-strong) 50%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-rim-top) 35%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--accent-strong) 45%, transparent),
     0 6px 18px -4px var(--accent-glow);
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -482,12 +482,11 @@ html[data-skin="liquid"] #snc .snc-top .snc-save-btn:hover,
 html[data-skin="liquid"] #snc .snc-top .snc-mode:hover,
 html[data-skin="liquid"] #snc .snc-top .snc-toolbtn:hover,
 html[data-skin="liquid"] #snc .snc-top .snc-share:hover {
-  background: color-mix(in srgb, var(--hover) 72%, var(--glass-rim-top));
+  background: color-mix(in srgb, var(--hover) 88%, transparent);
   color: var(--inkStrong);
-  border-color: var(--glass-rim-top);
+  border-color: var(--glass-border);
   transform: translateY(-0.5px);
   box-shadow:
-    inset 0 1px 0 var(--glass-rim-top),
     0 4px 12px -4px color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
@@ -523,9 +522,9 @@ html[data-skin="liquid"] #snc .snc-top .snc-share {
     color-mix(in srgb, var(--accent) 82%, #000000) 100%
   );
   color: #ffffff;
-  border-color: color-mix(in srgb, var(--glass-rim-top) 60%, var(--accent-line));
+  border-color: color-mix(in srgb, var(--accent-line) 82%, transparent);
   box-shadow:
-    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-rim-top) 30%, transparent),
     0 4px 14px -4px var(--accent-glow);
 }
 
@@ -543,7 +542,7 @@ html[data-skin="liquid"] #snc .snc-top .snc-share:hover {
     0 8px 20px -4px var(--accent-glow);
 }
 
-/* 重点设计：顶舱「表/里翻转星徽」按钮 (.snc-realm-toggle) */
+/* 重点设计：顶舱「昼/宵翻转星徽」按钮 (.snc-realm-toggle) — 哑光深玻统一风格，无白边霓虹光晕 */
 html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle {
   position: relative;
   display: inline-flex;
@@ -553,12 +552,8 @@ html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle {
   height: 32px;
   padding: 0 12px;
   border-radius: 999px;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--accent-oracle-soft) 82%, var(--glass-subtle)) 0%,
-    color-mix(in srgb, var(--glass-subtle) 90%, var(--accent-wash)) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--accent-oracle-line) 72%, var(--glass-border));
+  background: var(--glass-subtle);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 86%, transparent);
   color: var(--inkStrong);
   font-family: var(--font-display), var(--font-ui);
   font-size: 12.5px;
@@ -566,15 +561,11 @@ html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle {
   cursor: pointer;
   overflow: hidden;
   isolation: isolate;
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim-top),
-    inset 0 -1px 0 var(--glass-rim-bot),
-    0 2px 10px -3px color-mix(in srgb, var(--accent-oracle) 28%, transparent);
+  box-shadow: none;
   transition:
     transform var(--dur-fast) var(--ease-spring),
     background var(--dur-base) var(--ease-astral),
     border-color var(--dur-base) var(--ease-astral),
-    box-shadow var(--dur-base) var(--ease-astral),
     color var(--dur-fast) var(--ease-apple);
 }
 
@@ -624,12 +615,10 @@ html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle .snc-realm-star {
 }
 
 html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:hover {
-  transform: translateY(-1px) scale(1.025);
-  border-color: var(--accent-oracle-line);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim-top),
-    inset 0 0 14px -4px color-mix(in srgb, var(--accent-oracle) 35%, transparent),
-    0 6px 18px -4px color-mix(in srgb, var(--accent-oracle) 45%, transparent);
+  transform: translateY(-0.5px);
+  background: color-mix(in srgb, var(--hover) 88%, transparent);
+  border-color: var(--glass-border);
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:hover::before {
@@ -650,21 +639,14 @@ html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle:active {
   transform: scale(0.95);
 }
 
-/* 里世界/激活翻转态 */
+/* 里世界/激活翻转态（哑光深玻，克制微金/星色点缀，零刺眼白框） */
 html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-on,
 html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-inner,
 html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle[aria-pressed="true"] {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--accent-oracle) 26%, var(--glass-heavy)) 0%,
-    color-mix(in srgb, var(--accent) 20%, var(--glass-heavy)) 100%
-  );
-  border-color: var(--accent-oracle);
-  color: var(--accent-oracle);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim-top),
-    inset 0 0 16px -4px color-mix(in srgb, var(--accent-oracle) 42%, transparent),
-    0 6px 20px -4px color-mix(in srgb, var(--accent-oracle) 48%, transparent);
+  background: color-mix(in srgb, var(--accent-oracle) 12%, var(--glass-heavy));
+  border-color: color-mix(in srgb, var(--accent-oracle) 34%, var(--glass-border));
+  color: var(--inkStrong);
+  box-shadow: none;
 }
 
 html[data-skin="liquid"] #snc .snc-top .snc-realm-toggle.is-on svg,
@@ -754,10 +736,10 @@ html[data-skin="liquid"] #snc .snc-rail .snc-tool.is-on {
     color-mix(in srgb, var(--accent) 78%, #000000) 100%
   );
   color: #ffffff;
-  border-color: color-mix(in srgb, var(--glass-rim-top) 75%, var(--accent-line));
+  border-color: color-mix(in srgb, var(--accent-line) 78%, transparent);
   box-shadow:
-    inset 0 1.5px 1px var(--glass-rim-top),
-    inset 0 -1px 2px color-mix(in srgb, var(--accent-strong) 55%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-rim-top) 30%, transparent),
+    inset 0 -1px 2px color-mix(in srgb, var(--accent-strong) 45%, transparent),
     0 6px 16px -3px var(--accent-glow);
   transform: scale(1.04);
 }
@@ -872,9 +854,9 @@ html[data-skin="liquid"] #snc .snc-agent .snc-ag-send {
     color-mix(in srgb, var(--accent) 82%, #000000) 100%
   );
   color: #ffffff;
-  border: 1px solid color-mix(in srgb, var(--glass-rim-top) 70%, var(--accent-line));
+  border: 1px solid color-mix(in srgb, var(--accent-line) 80%, transparent);
   box-shadow:
-    inset 0 1.5px 1px var(--glass-rim-top),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-rim-top) 30%, transparent),
     0 6px 18px -4px var(--accent-glow);
   transition:
     transform var(--dur-fast) var(--ease-spring),

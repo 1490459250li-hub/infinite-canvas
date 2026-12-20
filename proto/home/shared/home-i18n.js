@@ -29,9 +29,14 @@
     return code;
   }
 
-  function isZh(code) {
+  function getLangMode(code) {
     var c = String(code || _current || resolveLang()).toLowerCase();
-    return c === 'zh' || c.indexOf('zh-') === 0 || c.indexOf('zh_') === 0;
+    if (c === 'zh-tw' || c === 'zh-hk' || c === 'zh-mo' || c === 'zh_tw' || c === 'zh_hant') return 'tw';
+    if (c === 'zh' || c.indexOf('zh-') === 0 || c.indexOf('zh_') === 0) return 'zh';
+    return 'en';
+  }
+  function isZh(code) {
+    return getLangMode(code) !== 'en';
   }
 
   function setText(el, val) {
@@ -80,23 +85,28 @@
 
   var ASTRAL_NAV = {
     map: {
-      zh: { s: '星穹', i: '玄穹', fs: 'astra', fi: '紫微' },
+      zh: { s: '星穹', i: '玄穹', fs: 'astra', fi: 'cosmos' },
+      tw: { s: '星穹', i: '玄穹', fs: 'astra', fi: 'cosmos' },
       en: { s: 'Astral', i: 'Arcana', fs: 'day', fi: 'night' }
     },
     wake: {
-      zh: { s: '启牌', i: '演卦', fs: 'arcana', fi: '起卦' },
+      zh: { s: '启牌', i: '演卦', fs: 'arcana', fi: 'arcana' },
+      tw: { s: '啟牌', i: '演卦', fs: 'arcana', fi: 'arcana' },
       en: { s: 'Draw', i: 'Cast', fs: 'arcana', fi: 'hexagram' }
     },
     salon: {
-      zh: { s: '占问', i: '问卜', fs: 'oraculum', fi: '卜辞' },
+      zh: { s: '占问', i: '问卜', fs: 'oraculum', fi: 'oraculum' },
+      tw: { s: '占問', i: '問卜', fs: 'oraculum', fi: 'oraculum' },
       en: { s: 'Oracle', i: 'Divination', fs: 'ask', fi: 'reading' }
     },
     audit: {
-      zh: { s: '星历', i: '历象', fs: 'ephemeris', fi: '节气' },
+      zh: { s: '星历', i: '历象', fs: 'ephemeris', fi: 'ephemeris' },
+      tw: { s: '星曆', i: '曆象', fs: 'ephemeris', fi: 'ephemeris' },
       en: { s: 'Ephemeris', i: 'Almanac', fs: 'stars', fi: 'solar' }
     },
     settings: {
-      zh: { s: '仪象', i: '浑仪', fs: 'astrolabe', fi: '枢机' },
+      zh: { s: '仪象', i: '浑仪', fs: 'astrolabe', fi: 'astrolabe' },
+      tw: { s: '儀象', i: '渾儀', fs: 'astrolabe', fi: 'astrolabe' },
       en: { s: 'Astrolabe', i: 'Studio', fs: 'dial', fi: 'controls' }
     }
   };
@@ -298,25 +308,26 @@
     '180': { zh: '秋分 · 酉正', en: 'Autumn Equinox' }
   };
 
-  function applyTiangong(zh) {
+  function applyTiangong(zh, mode) {
+    var tw = mode === 'tw';
     var chId = document.body.dataset.channel || '01';
     var realm = document.body.dataset.realm || 'surface';
     var view = document.body.dataset.view || 'lobby';
     var isInner = realm === 'inner';
     var chCfg = TG_CHANNELS[chId] || TG_CHANNELS['01'];
     var cd = zh ? chCfg.zh : chCfg.en;
+    var pick = function (z, t, e) { return tw ? t : (zh ? z : e); };
 
-    setText(document.querySelector('.hud-top-left .brand-name'), zh ? '无限画布' : 'Infinite Canvas');
-    setText(document.getElementById('lbl-surf'), zh ? '昼' : 'DAY');
-    setText(document.getElementById('lbl-inner'), zh ? '宵' : 'NIGHT');
-    setAttr(document.getElementById('btn-realm-toggle'), 'title', zh ? '点击侧立 180° 翻转昼/宵双仪' : 'Flip 180° between Day & Night realms');
+    setText(document.getElementById('tg-brand-name'), pick('天 工', '天 工', 'TIANGONG'));
+    setText(document.getElementById('lbl-realm-char'), pick(isInner ? '宵' : '昼', isInner ? '宵' : '晝', isInner ? 'NIGHT' : 'DAY'));
+    setText(document.getElementById('lbl-surf'), pick('昼', '晝', 'DAY'));
+    setText(document.getElementById('lbl-inner'), pick('宵', '宵', 'NIGHT'));
+    setAttr(document.getElementById('btn-realm-toggle'), 'title', pick('点击侧立 180° 翻转昼/宵双仪', '點擊側立 180° 翻轉晝/宵雙儀', 'Flip 180° between Day & Night realms'));
 
-    var stBtn = document.getElementById('btn-open-studio');
-    if (stBtn) {
-      setAttr(stBtn, 'title', zh ? '打开/收起精密调校台（快捷键 T）' : 'Toggle precision studio drawer (T)');
-      var stSpan = stBtn.querySelector('span:last-child');
-      setText(stSpan, zh ? '调校' : 'Studio');
-    }
+    setText(document.getElementById('tg-enter-canvas-lbl'), pick('进入画布 →', '進入畫布 →', 'Enter Canvas →'));
+    setAttr(document.getElementById('btn-tg-enter-canvas'), 'title', pick('进入无限画布', '進入無限畫布', 'Enter Infinite Canvas'));
+    setAttr(document.getElementById('btn-tg-audio-top'), 'title', pick('开启 / 静音空间音效', '開啟 / 靜音空間音效', 'Mute / unmute spatial audio'));
+    setAttr(document.getElementById('btn-open-studio'), 'title', pick('外观与调校（快捷键 T）', '外觀與調校（快捷鍵 T）', 'Appearance & Studio (T)'));
 
     setText(document.getElementById('ch-title'), cd.title);
     setText(document.getElementById('ch-desc'), cd.desc);
@@ -324,7 +335,7 @@
 
     var trsL = document.getElementById('trs-left');
     if (trsL) {
-      setText(trsL, (zh ? (isInner ? '宵仪' : '昼仪') : (isInner ? 'NIGHT' : 'DAY')) + ' · ' + cd.trs);
+      setText(trsL, (zh ? (isInner ? '宵仪' : pick('昼仪', '晝儀', 'DAY')) : (isInner ? 'NIGHT' : 'DAY')) + ' · ' + cd.trs);
     }
 
     document.querySelectorAll('#rail-items-layer .rail-item').forEach(function (btn) {
@@ -335,7 +346,7 @@
       setText(txtEl, zh ? rc.zh.title : rc.en.title);
     });
 
-    setText(document.querySelector('.alm-eyebrow span:last-child'), zh ? 'EPHEMERIS · 岁次黄历' : 'EPHEMERIS · ALMANAC');
+    setText(document.querySelector('.alm-eyebrow span:last-child'), pick('EPHEMERIS · 岁次黄历', 'EPHEMERIS · 歲次黃曆', 'EPHEMERIS · ALMANAC'));
     if (!zh) {
       var shEl = document.getElementById('alm-shichen');
       if (shEl && /[\u4e00-\u9fff]/.test(shEl.textContent || '')) setText(shEl, 'LOCAL');
@@ -349,39 +360,19 @@
       if (yiji && /[\u4e00-\u9fff]/.test(yiji.textContent || '')) {
         setHtml(yiji, '<span class="alm-tag yi">DO</span><span>Focus · Refine · Craft</span><span class="alm-yiji-gap"></span><span class="alm-tag ji">AVOID</span><span>Drift</span>');
       }
-      var cMeta = document.getElementById('alm-c-meta');
-      if (cMeta && /[\u4e00-\u9fff]/.test(cMeta.textContent || '')) setText(cMeta, 'LOCAL · SOLAR ALMANAC');
       var inscS = document.querySelector('#rail-insc-surf .cn');
       if (inscS) setText(inscS, 'DAY');
       var inscI = document.querySelector('#rail-insc-inner .cn');
       if (inscI) setText(inscI, 'NIGHT');
     } else {
       var inscSz = document.querySelector('#rail-insc-surf .cn');
-      if (inscSz) setText(inscSz, '昼 仪');
+      if (inscSz) setText(inscSz, tw ? '晝 儀' : '昼 仪');
       var inscIz = document.querySelector('#rail-insc-inner .cn');
-      if (inscIz) setText(inscIz, '宵 仪');
-    }
-    setAttr(document.getElementById('oracle-seed'), 'placeholder', zh ? '输入心念或空间意向…' : 'Enter a mood or prompt idea…');
-    setText(document.getElementById('btn-copy-prompt'), zh ? '复制提示词' : 'Copy Prompt');
-    setText(document.getElementById('btn-go-canvas-with-prompt'), zh ? '携词入画布 ↗ →' : 'Send to Canvas ↗');
-
-    var hs = document.getElementById('hint-scroll');
-    if (hs) {
-      if (view === 'detail') {
-        setHtml(hs, zh ? '<span>Esc 回厅 · 点击牌面检视</span>' : '<span>Esc Back · Click card to inspect</span>');
-      } else {
-        setHtml(
-          hs,
-          '<svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23 4.5H1.5M5 1L1.5 4.5L5 8" stroke="currentColor" stroke-width="0.9"/></svg>' +
-          '<span>' + (zh ? '滚动 · 翻页' : 'Scroll · Flip') + '</span>' +
-          '<svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 4.5H22.5M19 1L22.5 4.5L19 8" stroke="currentColor" stroke-width="0.9"/></svg>'
-        );
-      }
+      if (inscIz) setText(inscIz, tw ? '宵 儀' : '宵 仪');
     }
 
-    setText(document.getElementById('nav-zh'), view === 'detail' ? (zh ? '回厅' : 'Back') : (zh ? '进入' : 'Enter'));
-    setText(document.getElementById('nav-en'), view === 'detail' ? 'Esc' : '→');
-    setText(document.getElementById('nav-sub-hint'), zh ? '点击查看 · 拖动环视 · 滚轮缩放 · Esc 回厅' : 'Click to enter · Drag to orbit · Scroll to zoom · Esc back');
+    setText(document.getElementById('nav-zh'), view === 'detail' ? pick('返回全景', '返回全景', 'Back') : pick('进入画布', '進入畫布', 'Enter Canvas'));
+    setText(document.getElementById('nav-en'), view === 'detail' ? 'Esc' : (zh ? 'Enter Canvas →' : '→'));
 
     document.querySelectorAll('#ephemeris-arc .eph-node').forEach(function (btn) {
       var ecl = btn.getAttribute('data-ecl');
@@ -392,55 +383,42 @@
 
     setText(
       document.getElementById('portal-mode-hint'),
-      zh
-        ? '悬停任意画幅立即暂停轮巡赏析 · 中幅左右拖动切换名画 · 单击切换手稿显影 · 双击入画布'
-        : 'Hover any painting to pause & inspect · Drag center to switch art · Click for sketch · Double-click for Canvas'
+      pick(
+        '悬停任意画幅立即暂停轮巡赏析 · 中幅左右拖动切换名画 · 单击切换手稿显影 · 双击入画布',
+        '懸停任意畫幅立即暫停輪巡賞析 · 中幅左右拖動切換名畫 · 單擊切換手稿顯影 · 雙擊入畫布',
+        'Hover any painting to pause & inspect · Drag center to switch art · Click for sketch · Double-click for Canvas'
+      )
     );
-    var pFormLabels = zh ? ['① 沙龙', '② 叠影', '③ 扇屏', '④ 巡礼', '⑤ 阶梯'] : ['① Salon', '② Stack', '③ Fan', '④ Focus', '⑤ Ecliptic'];
+    var pFormLabels = tw ? ['① 沙龍', '② 疊影', '③ 扇屏', '④ 巡禮', '⑤ 階梯'] : (zh ? ['① 沙龙', '② 叠影', '③ 扇屏', '④ 巡礼', '⑤ 阶梯'] : ['① Salon', '② Stack', '③ Fan', '④ Focus', '⑤ Ecliptic']);
     document.querySelectorAll('#pm-form-group [data-pform]').forEach(function (b, idx) {
       if (pFormLabels[idx]) setText(b, pFormLabels[idx]);
     });
     document.querySelectorAll('#portal-mode-bar .pm-btn').forEach(function (b) {
-      var mode = b.getAttribute('data-pmode');
+      var pm = b.getAttribute('data-pmode');
       var sp = b.querySelector('span:last-child');
-      if (mode === 'torch') setText(sp, zh ? '神光活画' : 'Living Art');
-      if (mode === 'stencil') setText(sp, zh ? '异界橱窗' : 'Portal Window');
+      if (pm === 'torch') setText(sp, pick('神光活画', '神光活畫', 'Living Art'));
+      if (pm === 'stencil') setText(sp, pick('异界橱窗', '異界櫥窗', 'Portal Window'));
     });
-    setText(document.getElementById('btn-pm-upload'), zh ? '本地换画' : 'Replace Art');
-    var pmActBtn = document.getElementById('btn-pm-action');
-    if (pmActBtn && !pmActBtn.dataset.customLabel) {
-      var curTxt = (pmActBtn.textContent || '');
-      if (/手稿|Sketch/i.test(curTxt)) setText(pmActBtn, zh ? '提灯：手稿显影' : 'Lantern: Sketch');
-      else if (/淡彩|Wash/i.test(curTxt)) setText(pmActBtn, zh ? '提灯：淡彩显影' : 'Lantern: Wash');
-      else if (/神光|Living/i.test(curTxt)) setText(pmActBtn, zh ? '提灯：神光活画' : 'Lantern: Living');
-    }
+    setText(document.getElementById('btn-pm-upload'), pick('本地换画', '本地換畫', 'Replace Art'));
 
-    setText(document.querySelector('#opening-whisper .ow-zh'), zh ? '天工浑天玄仪' : 'TIANGONG ARMILLARY');
+    setText(document.querySelector('#opening-whisper .ow-zh'), pick('天工浑天玄仪', '天工渾天玄儀', 'TIANGONG ARMILLARY'));
     var dv = document.querySelector('#homeDropVeil > div > div:last-child');
-    setText(dv, zh ? '松开参考图 · 携天工提示词直达无限画布' : 'Drop reference image · Open in Infinite Canvas');
+    setText(dv, pick('松开参考图 · 携天工提示词直达无限画布', '放開參考圖 · 攜天工提示詞直達無限畫布', 'Drop reference image · Open in Infinite Canvas'));
 
-    // Phase 2 slimmed Tiangong drawer
-    setText(document.getElementById('tg-sd-home-lbl'), zh ? '首页世界主题' : 'Homepage World');
-    setText(document.getElementById('tg-sd-realm-lbl'), zh ? '昼 / 宵双仪（明暗联动）' : 'Day / Night Realm');
-    setText(document.getElementById('tg-sd-pal-lbl'), zh ? '双仪十套色盘' : 'Dual-Realm Palettes');
-    setText(document.getElementById('tg-sd-mat-lbl'), zh ? '双晶材质（天工专属）' : 'Crystal Finish');
-    setText(document.getElementById('tg-sd-card-lbl'), zh ? '卡牌雕花与运行' : 'Card Frame & Runtime');
-    setText(document.getElementById('sd-reset'), zh ? '恢复默认' : 'Reset');
+    // Slimmed Tiangong drawer
+    setText(document.getElementById('tg-sd-home-lbl'), pick('首页世界主题', '首頁世界主題', 'Homepage World'));
+    setText(document.getElementById('tg-sd-realm-lbl'), pick('昼 / 宵双仪（明暗联动）', '晝 / 宵雙儀（明暗聯動）', 'Day / Night Realm'));
+    setText(document.getElementById('tg-sd-pal-lbl'), pick('双仪十套色盘', '雙儀十套色盤', 'Dual-Realm Palettes'));
+    setText(document.getElementById('tg-sd-mat-lbl'), pick('双晶材质（天工专属）', '雙晶材質（天工專屬）', 'Crystal Finish'));
+    setText(document.getElementById('tg-sd-card-lbl'), pick('卡牌雕花与运行', '卡牌雕花與運行', 'Card Frame & Runtime'));
+    setText(document.getElementById('sd-reset'), pick('恢复默认', '恢復預設', 'Reset'));
     document.querySelectorAll('#studio-drawer [data-home-theme]').forEach(function (b) {
       var k = b.getAttribute('data-home-theme');
-      setText(b, k === 'tiangong' ? (zh ? '天工浑天玄仪' : 'Tiangong Armillary') : (zh ? '星穹昼宵' : 'Astral Dual-Realm'));
+      setText(b, k === 'tiangong' ? pick('天工浑天玄仪', '天工渾天玄儀', 'Tiangong Armillary') : pick('星穹昼宵', '星穹晝宵', 'Astral Dual-Realm'));
     });
-    setText(document.getElementById('btn-tg-surface'), zh ? '昼仪 · 亮色' : 'Day · Light');
-    setText(document.getElementById('btn-tg-inner'), zh ? '宵仪 · 暗色' : 'Night · Dark');
-    setText(document.getElementById('btn-open-host-settings'), zh ? '打开画布完整设置 ↗' : 'Open Canvas Settings ↗');
-    // Phase 3A: unified top-left world switch + Ch03 mood bar
-    setText(document.getElementById('btn-tg-world-switch'), zh ? '天工 ⇄ 星穹' : 'Tiangong ⇄ Astral');
-    var vmLabels = { still: zh ? '静息' : 'Still', tide: zh ? '潮汐' : 'Tide', meteor: zh ? '星雨' : 'Starfall' };
-    document.querySelectorAll('#vault-mood-bar [data-vmood]').forEach(function (b) {
-      var m = b.getAttribute('data-vmood');
-      if (vmLabels[m]) setText(b, vmLabels[m]);
-    });
-    setText(document.getElementById('btn-vault-burst'), zh ? '散裂重组' : 'Burst & Reform');
+    setText(document.getElementById('btn-tg-surface'), pick('昼仪 · 亮色', '晝儀 · 亮色', 'Day · Light'));
+    setText(document.getElementById('btn-tg-inner'), pick('宵仪 · 暗色', '宵儀 · 暗色', 'Night · Dark'));
+    setText(document.getElementById('btn-open-host-settings'), pick('打开画布完整设置 ↗', '開啟畫布完整設定 ↗', 'Open Canvas Settings ↗'));
   }
 
   function apply(code) {
@@ -449,11 +427,12 @@
     try {
       _current = resolveLang(code);
       try { document.documentElement.setAttribute('lang', _current); } catch (_e) {}
-      var zh = isZh(_current);
+      var mode = getLangMode(_current);
+      var zh = mode !== 'en';
       if (document.getElementById('astralFlagshipRoot')) {
-        applyAstral(zh);
+        applyAstral(zh, mode);
       } else if (document.getElementById('tiangong-stage')) {
-        applyTiangong(zh);
+        applyTiangong(zh, mode);
       }
     } finally {
       _applying = false;

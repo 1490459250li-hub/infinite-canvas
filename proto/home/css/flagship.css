@@ -490,10 +490,10 @@
   body.neutral-bg-hud .scale-nav-node.active .scale-nav-zh {
     color: #ffffff;
   }
-  /* 里世界底部悬于纯白雾海之上，无论任何主题色均锁定深墨高对比 */
+  /* 里世界底部悬于雾海之上，取消白色圆盘底色，保持无框纯净双语排版 */
   body.inner-mode .scale-nav-node {
-    background: radial-gradient(ellipse at center, rgba(244, 246, 252, 0.78) 0%, rgba(244, 246, 252, 0.42) 56%, transparent 80%);
-    border-radius: 999px;
+    background: transparent !important;
+    border-radius: 0 !important;
   }
   body.inner-mode .scale-nav-node,
   body.inner-mode .scale-nav-zh {

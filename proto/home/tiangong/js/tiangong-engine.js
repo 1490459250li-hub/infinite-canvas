@@ -665,41 +665,41 @@ function createEclipticBandTexture(isInner = false, anisotropy = 8) {
   c.width = w; c.height = h;
   const ctx = c.getContext('2d');
 
-  // 金属底带（表界温润古青铜 / 裏界冷冽深钛银）
+  // 蓝宝石通透珐琅底带（昼=黑曜香槟金，宵=午夜星海铂银，彻底杜绝黑环与刺眼红字）
   const grad = ctx.createLinearGradient(0, 0, 0, h);
   if (isInner) {
-    grad.addColorStop(0, '#465266');
-    grad.addColorStop(0.18, '#1C2330');
-    grad.addColorStop(0.5, '#121822');
-    grad.addColorStop(0.82, '#1C2330');
-    grad.addColorStop(1, '#465266');
+    grad.addColorStop(0, 'rgba(130, 158, 206, 0.52)');
+    grad.addColorStop(0.18, 'rgba(22, 34, 62, 0.58)');
+    grad.addColorStop(0.5, 'rgba(12, 20, 42, 0.62)');
+    grad.addColorStop(0.82, 'rgba(22, 34, 62, 0.58)');
+    grad.addColorStop(1, 'rgba(130, 158, 206, 0.52)');
   } else {
-    grad.addColorStop(0, '#DFBE78');
-    grad.addColorStop(0.18, '#7A5E2B');
-    grad.addColorStop(0.5, '#3E2F16');
-    grad.addColorStop(0.82, '#7A5E2B');
-    grad.addColorStop(1, '#DFBE78');
+    grad.addColorStop(0, 'rgba(218, 184, 108, 0.56)');
+    grad.addColorStop(0.18, 'rgba(42, 36, 52, 0.58)');
+    grad.addColorStop(0.5, 'rgba(22, 18, 34, 0.62)');
+    grad.addColorStop(0.82, 'rgba(42, 36, 52, 0.58)');
+    grad.addColorStop(1, 'rgba(218, 184, 108, 0.56)');
   }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
   // 上下边缘细金线
-  ctx.strokeStyle = isInner ? 'rgba(214,226,245,0.68)' : 'rgba(242,217,155,0.82)';
+  ctx.strokeStyle = isInner ? 'rgba(214,226,245,0.78)' : 'rgba(240,212,138,0.88)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(0, 12); ctx.lineTo(w, 12);
   ctx.moveTo(0, h - 12); ctx.lineTo(w, h - 12);
   ctx.stroke();
 
-  // 360° 游标刻度齿
+  // 360° 游标刻度齿（全金/铂金，零刺眼红）
   for (let d = 0; d < 360; d++) {
     const x = (d / 360) * w;
     const isTerm = d % 15 === 0;
     const is5 = d % 5 === 0;
     const len = isTerm ? 20 : (is5 ? 12 : 7);
     ctx.strokeStyle = isTerm
-      ? (d % 90 === 0 ? '#D84A3A' : (isInner ? '#E5EEF9' : '#F6DFAA'))
-      : (isInner ? 'rgba(180,198,224,0.45)' : 'rgba(225,196,132,0.46)');
+      ? (d % 90 === 0 ? '#F0D48A' : (isInner ? '#E5EEF9' : '#F6DFAA'))
+      : (isInner ? 'rgba(196,214,240,0.52)' : 'rgba(232,202,137,0.54)');
     ctx.lineWidth = isTerm ? 2.2 : (is5 ? 1.2 : 0.8);
     ctx.beginPath();
     ctx.moveTo(x, 12); ctx.lineTo(x, 12 + len);
@@ -715,14 +715,14 @@ function createEclipticBandTexture(isInner = false, anisotropy = 8) {
     const isCard = i % 6 === 0;
     ctx.font = `${isCard ? '600 32px' : '500 26px'} "Zhuque Fangsong", "Songti SC", "STSong", serif`;
     ctx.fillStyle = isCard
-      ? (isInner ? '#F0D494' : '#FFF2D2')
-      : (isInner ? '#DCE5F2' : '#E8CA89');
+      ? (isInner ? '#F0D48A' : '#FFF2D2')
+      : (isInner ? '#E2EAF6' : '#E8CA89');
     ctx.fillText(getSharedSolarTerms24()[i], x, h * 0.52);
 
     if (isCard) {
       const degTxt = `${String(i * 15).padStart(3, '0')}°`;
       ctx.font = '500 14px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#D84A3A';
+      ctx.fillStyle = isInner ? '#D8E4F8' : '#E5C785';
       ctx.fillText(degTxt, (i / 24) * w + 22, h * 0.52);
     }
   }
@@ -1829,7 +1829,7 @@ class TiangongEngine {
       qimenNeedleTarget: 0,
       qimenNeedleVel: 0,
     };
-    this.vaultMood = 'tide'; // 'still' | 'tide' | 'meteor'
+    this.vaultMood = 'meteor'; // 默认星雨律动
     this._heroCrystalUniforms = createCrystalOpticsUniforms(THREE, 'astral_heart');
     syncCrystalOpticsPreset(THREE, this._heroCrystalUniforms, 'astral_heart', {
       transparency: 0.84,
@@ -1965,6 +1965,8 @@ class TiangongEngine {
       targetYaw: 0,
       pitch: 0,
       targetPitch: 0,
+      zoomOffset: 0,
+      targetZoomOffset: 0,
       pendingPicked: null,
     };
     this._orbitOffsetScratch = new THREE.Vector3();
@@ -2152,6 +2154,7 @@ class TiangongEngine {
       hudPaperClean: 1.0,
     });
     this.astralEnv.setRealm(this.realm, true);
+    this.astralEnv.setRealmBlend?.(this.realm === 'inner' ? 1.0 : 0.94);
 
     // 长焦电影感视角 (FOV 34°) — 消除大广角廉价畸变，拉出参考视频的扁椭圆轮盘张力
     this.camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 160);
@@ -2551,16 +2554,16 @@ class TiangongEngine {
   _buildStudioEnvMap(mode) {
     const envScene = new THREE.Scene();
     const isSurface = mode === 'surface';
-    envScene.background = new THREE.Color(isSurface ? '#cfd8e8' : '#141e36');
+    envScene.background = new THREE.Color(isSurface ? '#101420' : '#0b1020');
 
-    // 亮场建筑画廊天穹（收敛高亮避免昼仪发白，保留高级腕表雕塑感明暗层次）
+    // 高级暗场腕表摄影棚天穹（昼=暖香槟拂晓黑曜，宵=冷星辉午夜蓝）
     const domeMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       toneMapped: false,
       uniforms: {
-        uTop: { value: new THREE.Color(isSurface ? '#dde4f0' : '#263862') },
-        uHor: { value: new THREE.Color(isSurface ? '#b6c2d6' : '#162240') },
-        uBot: { value: new THREE.Color(isSurface ? '#c6c0b5' : '#1d2b4c') },
+        uTop: { value: new THREE.Color(isSurface ? '#1c1a24' : '#182442') },
+        uHor: { value: new THREE.Color(isSurface ? '#101420' : '#0e162a') },
+        uBot: { value: new THREE.Color(isSurface ? '#08090d' : '#060912') },
       },
       vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
@@ -2592,14 +2595,14 @@ class TiangongEngine {
     };
 
     if (isSurface) {
-      addStrip([0, 15, 3], [Math.PI / 2, 0, 0], [22, 6.0], [2.4, 2.5, 2.7]);
-      addStrip([-14, 6, 6], [0, Math.PI / 2.5, 0], [4.5, 16], [2.2, 2.35, 2.65]);
-      addStrip([14, 5, -4], [0, -Math.PI / 2.2, 0], [4.0, 15], [2.3, 1.95, 1.4]);
-      addStrip([0, -14, 4], [-Math.PI / 2, 0, 0], [20, 8.0], [1.15, 1.2, 1.28]);
-      addStrip([6, 9, 13], [0.4, -0.3, 0], [12, 1.4], [2.8, 2.9, 3.1]);
-      // 2 面窄黑负向反光旗：强化昼仪利落倒角层次
-      addStrip([-9, 3, -12], [0, 0.65, 0], [4.5, 14], [0.03, 0.04, 0.075]);
-      addStrip([9, 2, 11], [0, -0.68, 0], [3.8, 12], [0.03, 0.04, 0.075]);
+      addStrip([0, 15, 3], [Math.PI / 2, 0, 0], [20, 4.8], [3.6, 3.1, 2.3]);
+      addStrip([-14, 6, 6], [0, Math.PI / 2.5, 0], [3.4, 16], [3.8, 3.3, 2.5]);
+      addStrip([14, 5, -4], [0, -Math.PI / 2.2, 0], [3.2, 15], [3.1, 2.55, 1.75]);
+      addStrip([0, -14, 4], [-Math.PI / 2, 0, 0], [18, 6.0], [1.1, 1.15, 1.3]);
+      addStrip([6, 9, 13], [0.4, -0.3, 0], [12, 1.2], [2.8, 2.9, 3.2]);
+      // 窄黑负向反光旗：强化香槟金与黑曜钛金属倒角对比
+      addStrip([-9, 3, -12], [0, 0.65, 0], [4.5, 14], [0.02, 0.025, 0.045]);
+      addStrip([9, 2, 11], [0, -0.68, 0], [3.8, 12], [0.02, 0.025, 0.045]);
     } else {
       addStrip([0, 15, 2], [Math.PI / 2, 0, 0], [20, 4.5], [3.8, 4.3, 5.2]);
       addStrip([-14, 6, 5], [0, Math.PI / 2.4, 0], [3.2, 16], [4.0, 4.5, 5.5]);
@@ -2616,20 +2619,20 @@ class TiangongEngine {
   }
 
   _initLightingRig() {
-    // 亮场蓝宝石通透布光：提升柔和半球光补足盘底与侧面透视窗进光量
-    const key = new THREE.DirectionalLight('#fffef9', 1.65);
+    // 暗场黑曜金奢表布光：昼=暖香槟，宵=冷星辉
+    const key = new THREE.DirectionalLight('#f5e4c3', 1.48);
     key.position.set(8, 13, 10);
     this.scene.add(key);
 
-    const rimBronze = new THREE.DirectionalLight('#e8c88c', 1.38);
+    const rimBronze = new THREE.DirectionalLight('#e5c785', 1.32);
     rimBronze.position.set(-10, 6, -8);
     this.scene.add(rimBronze);
 
-    const rimCool = new THREE.DirectionalLight('#c4daf6', 1.25);
+    const rimCool = new THREE.DirectionalLight('#9cb6dc', 1.15);
     rimCool.position.set(7, -6, 8);
     this.scene.add(rimCool);
 
-    const hemi = new THREE.HemisphereLight('#f4f7ff', '#cfd6e4', 0.85);
+    const hemi = new THREE.HemisphereLight('#9fb4d4', '#181e2c', 0.42);
     this.scene.add(hemi);
 
     const centerPoint = new THREE.PointLight('#e8ca86', 0.85, 10.0, 2.0);
@@ -2680,41 +2683,57 @@ class TiangongEngine {
       side: THREE.DoubleSide,
     });
 
-    // 铂金拉丝钛钢（亮场影棚下呈现通透冷银金属质感）
+    // 大明火午夜黑曜珐琅表盘底材（百达翡丽星空 / 积家暗金级质感）
+    this.materials.mat_dial_enamel_obsidian = new THREE.MeshPhysicalMaterial({
+      name: 'mat_dial_enamel_obsidian',
+      color: new THREE.Color('#0b0e18'),
+      transparent: true,
+      opacity: 0.88,
+      roughness: 0.06,
+      metalness: 0.14,
+      ior: 1.62,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.025,
+      specularColor: new THREE.Color('#f0dfb6'),
+      envMapIntensity: 1.9,
+      depthWrite: true,
+    });
+
+    // 铂金拉丝钛钢（暗场高定冷银枪灰质感）
     this.materials.mat_metal_titanium = new THREE.MeshPhysicalMaterial({
       name: 'mat_metal_titanium',
-      color: new THREE.Color('#b4c2d6'),
-      metalness: 0.92,
-      roughness: 0.17,
+      color: new THREE.Color('#94a3b8'),
+      metalness: 0.94,
+      roughness: 0.18,
       roughnessMap: brushedTex,
       bumpMap: brushedTex,
       bumpScale: 0.004,
-      clearcoat: 0.36,
+      clearcoat: 0.42,
       clearcoatRoughness: 0.08,
-      envMapIntensity: 1.35,
+      envMapIntensity: 1.55,
     });
 
-    // 宝玑香槟古青铜鎏金
+    // 宝玑 5N 香槟古金
     this.materials.mat_metal_bronze = new THREE.MeshPhysicalMaterial({
       name: 'mat_metal_bronze',
-      color: new THREE.Color('#dab770'),
-      metalness: 0.90,
-      roughness: 0.16,
+      color: new THREE.Color('#d4af37'),
+      metalness: 0.94,
+      roughness: 0.15,
       roughnessMap: brushedTex,
       bumpMap: brushedTex,
       bumpScale: 0.005,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 1.40,
+      clearcoat: 0.44,
+      clearcoatRoughness: 0.10,
+      envMapIntensity: 1.60,
     });
 
     this.materials.mat_inlay_cinnabar = new THREE.MeshPhysicalMaterial({
       name: 'mat_inlay_cinnabar',
-      color: new THREE.Color('#c93b2b'),
-      emissive: new THREE.Color('#5a140c'),
-      emissiveIntensity: 0.55,
-      metalness: 0.08,
-      roughness: 0.24,
+      color: new THREE.Color('#b89246'),
+      emissive: new THREE.Color('#2c2008'),
+      emissiveIntensity: 0.35,
+      metalness: 0.72,
+      roughness: 0.22,
       clearcoat: 0.8,
     });
 
@@ -2784,25 +2803,25 @@ class TiangongEngine {
 
     this.materials.mat_metal_titanium_dark = new THREE.MeshPhysicalMaterial({
       name: 'mat_metal_titanium_dark',
-      color: new THREE.Color('#64748c'),
-      metalness: 0.90, roughness: 0.20,
+      color: new THREE.Color('#2a3345'),
+      metalness: 0.92, roughness: 0.20,
       roughnessMap: brushedTex, bumpMap: brushedTex, bumpScale: 0.004,
-      clearcoat: 0.34, envMapIntensity: 1.30,
+      clearcoat: 0.42, envMapIntensity: 1.50,
     });
 
     this.materials.mat_metal_perlage = new THREE.MeshPhysicalMaterial({
       name: 'mat_metal_perlage',
-      color: new THREE.Color('#a8b6ca'),
-      metalness: 0.90, roughness: 0.21,
+      color: new THREE.Color('#8e9cb2'),
+      metalness: 0.92, roughness: 0.20,
       roughnessMap: perlageTex, bumpMap: perlageTex, bumpScale: 0.008,
-      clearcoat: 0.38, envMapIntensity: 1.45,
+      clearcoat: 0.42, envMapIntensity: 1.55,
     });
 
     this.materials.mat_metal_bronze_bright = new THREE.MeshPhysicalMaterial({
       name: 'mat_metal_bronze_bright',
-      color: new THREE.Color('#f2d89b'),
-      metalness: 0.92, roughness: 0.11,
-      clearcoat: 0.45, envMapIntensity: 1.65,
+      color: new THREE.Color('#f0d48a'),
+      metalness: 0.94, roughness: 0.10,
+      clearcoat: 0.50, envMapIntensity: 1.85,
     });
 
     this.materials.mat_metal_silver_track = new THREE.MeshPhysicalMaterial({
@@ -3129,11 +3148,11 @@ class TiangongEngine {
         bumpMap: ts?.bump || null,
         bumpScale: 0.017,
         roughnessMap: ts?.roughness || null,
-        roughness: ts?.roughness ? 1.0 : 0.30,
+        roughness: ts?.roughness ? 1.0 : 0.26,
         emissiveMap: ts?.emissive || null,
-        emissive: new THREE.Color(s.inner ? '#c8ddf6' : '#dec07e'),
-        emissiveIntensity: s.inner ? 0.95 : 0.18,
-        metalness: s.inner ? 0.30 : 0.22,
+        emissive: new THREE.Color(s.inner ? '#c8ddf6' : '#e5c785'),
+        emissiveIntensity: s.inner ? 0.92 : 0.56,
+        metalness: s.inner ? 0.34 : 0.38,
         transparent: true,
         alphaTest: 0.01,
         depthWrite: false,
@@ -3144,9 +3163,9 @@ class TiangongEngine {
       this.materials[`${s.name}_parallax`] = new THREE.MeshBasicMaterial({
         name: `${s.name}_parallax`,
         map: ts?.color || null,
-        color: new THREE.Color(s.inner ? '#8cb0de' : '#192438'),
+        color: new THREE.Color(s.inner ? '#8cb0de' : '#c9a962'),
         transparent: true,
-        opacity: s.inner ? 0.32 : 0.44,
+        opacity: s.inner ? 0.28 : 0.22,
         alphaTest: 0.02,
         depthWrite: false,
       });
@@ -3301,7 +3320,7 @@ class TiangongEngine {
     // ======================================================================
     const layer1 = new THREE.Group();
     layer1.name = 'layer1_core_pedestal';
-    layer1.add(new THREE.Mesh(new THREE.CylinderGeometry(2.12, 2.12, 0.23, 128), M.mat_glass_optical));
+    layer1.add(new THREE.Mesh(new THREE.CylinderGeometry(2.12, 2.12, 0.23, 128), M.mat_dial_enamel_obsidian || M.mat_glass_optical));
     layer1.add(makeBevelRing(2.08, 2.22, 0.132, M.mat_metal_bronze, 128));
     layer1.add(makeBevelRing(2.05, 2.10, 0.136, M.mat_metal_titanium, 96, 0.7));
 
@@ -3391,7 +3410,7 @@ class TiangongEngine {
     // ======================================================================
     const layer3 = new THREE.Group();
     layer3.name = 'layer3_bagua_qimen';
-    layer3.add(makeBevelRing(2.46, 3.68, 0.056, M.mat_glass_optical, 128, 0.7));
+    layer3.add(makeBevelRing(2.46, 3.68, 0.056, M.mat_dial_enamel_obsidian || M.mat_glass_optical, 128, 0.7));
     addGlassEdgeRims(layer3, 2.46, 3.68, 0.056);
     layer3.add(makeBevelRing(2.41, 2.48, 0.072, M.mat_metal_titanium, 128, 0.8));
     layer3.add(makeBevelRing(3.66, 3.74, 0.082, M.mat_metal_bronze, 128, 0.9));
@@ -3416,7 +3435,7 @@ class TiangongEngine {
     // ======================================================================
     const layer4 = new THREE.Group();
     layer4.name = 'layer4_xingguan_gears';
-    layer4.add(makeBevelRing(3.82, 5.02, 0.038, M.mat_glass_obsidian, 128, 0.6));
+    layer4.add(makeBevelRing(3.82, 5.02, 0.038, M.mat_dial_enamel_obsidian || M.mat_glass_obsidian, 128, 0.6));
     addGlassEdgeRims(layer4, 3.82, 5.02, 0.038);
     layer4.add(makeBevelRing(3.77, 3.84, 0.064, M.mat_metal_titanium, 128, 0.8));
     layer4.add(makeBevelRing(4.98, 5.07, 0.070, M.mat_metal_bronze, 128, 0.85));
@@ -4927,34 +4946,17 @@ class TiangongEngine {
             }
           });
         }
-        // Ch02 mechanical outer frame unified to Theme 1 Heart Crystal optics (while keeping art_plane_tablet strictly FrontSide!)
-        if (!this._cardFrameHeartMats) this._cardFrameHeartMats = {};
-        if (!this._cardFrameHeartMats[realmForSide]) {
-          const fm = new THREE.MeshPhysicalMaterial({
-            color: new THREE.Color(isInner ? '#9e8fd8' : '#dcd6f4'),
-            roughness: 0.08,
-            metalness: 0.08,
-            clearcoat: 1.0,
-            clearcoatRoughness: 0.04,
-            transparent: true,
-            opacity: 0.88,
-          });
-          fm.onBeforeCompile = (shader) => { applyCrystalOpticsToShader(shader, this._heroCrystalUniforms); };
-          this._cardFrameHeartMats[realmForSide] = fm;
-        }
-        const mCardHeartFrame = this._cardFrameHeartMats[realmForSide];
-        if (!this._cardFrameEdgeGeoCache) this._cardFrameEdgeGeoCache = new Map();
+        // Ch02 mechanical outer frame: restore brushed gunmetal titanium + 5N champagne gold metal shell
         frameClone.traverse((c) => {
           if (c.isMesh && !artMeshes.has(c) && c.geometry) {
             const matName = String(c.material?.name || '').toLowerCase();
-            // Keep the recessed protective glass pane ultra-clear (never turn it into opaque crystal slab over art!)
             if (matName.includes('glass')) {
               const gm = new THREE.MeshPhysicalMaterial({
                 color: new THREE.Color(isInner ? '#cfd6f8' : '#f4f2ff'),
                 roughness: 0.04,
                 metalness: 0.0,
                 transparent: true,
-                opacity: 0.08,
+                opacity: 0.06,
                 depthWrite: false,
                 side: THREE.FrontSide,
               });
@@ -4963,15 +4965,13 @@ class TiangongEngine {
               this.activeHero.disposables.push(gm);
               return;
             }
-            const key = c.geometry.uuid;
-            let eg = this._cardFrameEdgeGeoCache.get(key);
-            if (!eg) {
-              eg = attachCrystalEdgeMask(c.geometry);
-              this._cardFrameEdgeGeoCache.set(key, eg);
-              this.activeHero.disposables.push(eg);
+            if (matName.includes('bronze')) {
+              c.material = this.materials.mat_metal_bronze;
+            } else if (matName.includes('cinnabar')) {
+              c.material = this.materials.mat_metal_bronze_bright;
+            } else {
+              c.material = this.materials.mat_metal_titanium;
             }
-            c.geometry = eg;
-            c.material = mCardHeartFrame;
           }
         });
         // Invariant #1: keep art_plane_tablet strictly THREE.FrontSide; add separate FrontSide back-plate for 180° flip!
@@ -5091,11 +5091,6 @@ class TiangongEngine {
     const gTile = track(attachCrystalEdgeMask(gTileRaw));
     gTileRaw.dispose();
 
-    const gInnerCage = track(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.44, 1.44, 1.44)));
-    const gInnerCoreBox = track(new THREE.BoxGeometry(1.36, 1.36, 1.36));
-    const gCorePoly = track(createTruncatedOctahedronGeometry(0.42));
-    const gCoreRingA = track(new THREE.TorusGeometry(0.58, 0.016, 10, 48));
-    const gCoreRingB = track(new THREE.TorusGeometry(0.68, 0.012, 8, 48));
     const gHitBox = track(new THREE.BoxGeometry(2.26, 2.26, 2.26));
 
     // Deterministic per-face 8x8 rotation/mirror transforms so all 6 faces feel organic & asymmetric
@@ -5196,47 +5191,7 @@ class TiangongEngine {
       if (instMesh.instanceColor) instMesh.instanceColor.needsUpdate = true;
       vaultRoot.add(instMesh);
 
-      // Recessed inner titanium cage + darkened smoky glass core chamber
-      const mInnerBox = track(new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(isInner ? '#0b101b' : '#1b2230'),
-        metalness: 0.35,
-        roughness: 0.42,
-        transparent: true,
-        opacity: isInner ? 0.42 : 0.24,
-      }));
-      vaultRoot.add(new THREE.Mesh(gInnerCoreBox, mInnerBox));
-
-      const mCageLine = track(new THREE.LineBasicMaterial({
-        color: isInner ? 0xa6c4ec : 0xc8a258,
-        transparent: true,
-        opacity: isInner ? 0.48 : 0.56,
-      }));
-      vaultRoot.add(new THREE.LineSegments(gInnerCage, mCageLine));
-
-      // Luminous inner star core always softly breathing through translucent crystal tiles!
-      const coreGroup = new THREE.Group();
-      const moodCol = isInner ? '#9ec6f8' : '#e8b86a';
-      const mCoreGlow = track(new THREE.MeshStandardMaterial({
-        color: new THREE.Color(moodCol),
-        emissive: new THREE.Color(moodCol),
-        emissiveIntensity: 1.45,
-        metalness: 0.35,
-        roughness: 0.16,
-      }));
-      const mCoreRing = track(new THREE.MeshStandardMaterial({
-        color: new THREE.Color(isInner ? '#c8ddf8' : '#d8b46e'),
-        metalness: 0.88,
-        roughness: 0.22,
-      }));
-      const coreMesh = new THREE.Mesh(gCorePoly, mCoreGlow);
-      const ringA = new THREE.Mesh(gCoreRingA, mCoreRing);
-      const ringB = new THREE.Mesh(gCoreRingB, mCoreRing);
-      ringA.rotation.x = 0.65;
-      ringB.rotation.y = 0.85;
-      const coreLight = new THREE.PointLight(new THREE.Color(moodCol), 2.4, 5.2, 1.8);
-      coreGroup.add(coreMesh, ringA, ringB, coreLight);
-      vaultRoot.add(coreGroup);
-
+      // 中空通透星雨立方体：移除内胆核心与星环，呈现纯净黄金切分水晶阵面
       // Invisible precise pick box for smooth cursor ripple tracking
       const hitMat = track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false }));
       const hitMesh = new THREE.Mesh(gHitBox, hitMat);
@@ -5251,12 +5206,12 @@ class TiangongEngine {
         instMesh,
         tileMeta: tileMeta.map((m) => ({ ...m, basePos: m.basePos.clone(), normal: m.normal.clone(), quat: m.quat.clone() })),
         hitMesh,
-        coreGroup,
-        coreMesh,
-        ringA,
-        ringB,
-        mCoreGlow,
-        coreLight,
+        coreGroup: null,
+        coreMesh: null,
+        ringA: null,
+        ringB: null,
+        mCoreGlow: null,
+        coreLight: null,
         mCrystalTile,
       });
 
@@ -5557,32 +5512,34 @@ class TiangongEngine {
     const gColureRaw   = createSolidArcGeometry(1.36, 1.42, 0.030, 0, TWO_PI, 64);
     const gColure      = track(attachCrystalEdgeMask(gColureRaw));
     gColureRaw.dispose();
-    const gEclipticCyl = track(new THREE.CylinderGeometry(1.255, 1.255, 0.185, 80, 1, true));
-    const gEclFlange   = track(new THREE.TorusGeometry(1.258, 0.015, 10, 80));
+    const gEclipticCyl = track(new THREE.CylinderGeometry(1.16, 1.16, 0.145, 80, 1, true));
+    const gEclFlange   = track(new THREE.TorusGeometry(1.164, 0.011, 10, 80));
     gEclFlange.rotateX(Math.PI * 0.5);
-    const gEqRing      = track(new THREE.TorusGeometry(1.24, 0.013, 10, 72));
+    const gSolarRail   = track(new THREE.TorusGeometry(1.32, 0.0085, 8, 80));
+    gSolarRail.rotateX(Math.PI * 0.5);
+    const gEqRing      = track(new THREE.TorusGeometry(1.06, 0.009, 10, 72));
     gEqRing.rotateX(Math.PI * 0.5);
 
-    const gLunarRing   = track(new THREE.TorusGeometry(0.94, 0.014, 10, 64));
+    const gLunarRing   = track(new THREE.TorusGeometry(0.86, 0.011, 10, 64));
     gLunarRing.rotateX(Math.PI * 0.5);
-    const gLunarInner  = track(new THREE.TorusGeometry(0.90, 0.007, 8, 64));
+    const gLunarInner  = track(new THREE.TorusGeometry(0.83, 0.0055, 8, 64));
     gLunarInner.rotateX(Math.PI * 0.5);
 
-    // 太阳鎏金切面日轮 + 微缩分体月相球
-    const gSunCore     = track(new THREE.OctahedronGeometry(0.115, 1));
-    const gSunCoronaA  = track(new THREE.TorusGeometry(0.165, 0.008, 8, 32));
-    const gSunCoronaB  = track(new THREE.TorusGeometry(0.205, 0.005, 8, 32));
-    const gMoonHemiA   = track(new THREE.SphereGeometry(0.092, 24, 16, 0, Math.PI));
-    const gMoonHemiB   = track(new THREE.SphereGeometry(0.092, 24, 16, Math.PI, Math.PI));
-    const gMoonSeam    = track(new THREE.TorusGeometry(0.094, 0.0055, 8, 32));
+    // 太阳鎏金切面日轮 + 微缩分体月相球（外轨日轮 R=1.32 · 中环黄道 R=1.16 · 内轨白道 R=0.86 · 晶核 R=0.44）
+    const gSunCore     = track(new THREE.OctahedronGeometry(0.082, 1));
+    const gSunCoronaA  = track(new THREE.TorusGeometry(0.122, 0.006, 8, 32));
+    const gSunCoronaB  = track(new THREE.TorusGeometry(0.152, 0.004, 8, 32));
+    const gMoonHemiA   = track(new THREE.SphereGeometry(0.068, 24, 16, 0, Math.PI));
+    const gMoonHemiB   = track(new THREE.SphereGeometry(0.068, 24, 16, Math.PI, Math.PI));
+    const gMoonSeam    = track(new THREE.TorusGeometry(0.070, 0.004, 8, 32));
     gMoonSeam.rotateY(Math.PI * 0.5);
 
     // 天枢极轴与中央星图晶球核（带折射水晶棱线 aEdgeMask）
-    const gGlobeShellRaw = new THREE.SphereGeometry(0.45, 32, 20);
+    const gGlobeShellRaw = new THREE.SphereGeometry(0.44, 32, 20);
     const gGlobeShell    = track(attachCrystalEdgeMask(gGlobeShellRaw));
     gGlobeShellRaw.dispose();
-    const gGlobeWire   = track(new THREE.WireframeGeometry(new THREE.SphereGeometry(0.415, 16, 10)));
-    const gAxisSpindle = track(new THREE.CylinderGeometry(0.013, 0.013, 3.24, 14));
+    const gGlobeWire   = track(new THREE.WireframeGeometry(new THREE.SphereGeometry(0.405, 16, 10)));
+    const gAxisSpindle = track(new THREE.CylinderGeometry(0.009, 0.009, 3.16, 12));
     const gAxisCollar  = track(new THREE.CylinderGeometry(0.056, 0.042, 0.09, 16));
     const gPoleFinial  = track(createFacetedCrownGemGeometry(0.068, 0.115));
 
@@ -5629,14 +5586,16 @@ class TiangongEngine {
       }));
       mBronzeCore.onBeforeCompile = (shader) => { applyCrystalOpticsToShader(shader, this._heroCrystalUniforms); };
       const mPerlage     = this.materials.mat_metal_perlage;
-      const mCinnabar    = this.materials.mat_inlay_cinnabar;
-      const mGem         = isInner ? this.materials.mat_gem_sapphire : this.materials.mat_gem_ruby;
+      const mGem         = isInner ? this.materials.mat_gem_sapphire : this.materials.mat_gem_obsidian;
       const mRefl        = isInner ? this.materials.mat_reflector_rhodium : this.materials.mat_reflector_gold;
 
       const mEclBand = track(new THREE.MeshStandardMaterial({
         map: isInner ? eclTexInn : eclTexSurf,
-        metalness: 0.78,
-        roughness: 0.28,
+        metalness: 0.42,
+        roughness: 0.16,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
         side: THREE.DoubleSide,
       }));
       const mSunMat = track(new THREE.MeshPhysicalMaterial({
@@ -5682,17 +5641,18 @@ class TiangongEngine {
       for (let i = 0; i < 48; i++) {
         const a = (i / 48) * TWO_PI;
         const isCard = i % 12 === 0;
-        const tooth = new THREE.Mesh(gTickTooth, isCard ? mCinnabar : mTrimBronze);
+        const tooth = new THREE.Mesh(gTickTooth, isCard ? this.materials.mat_reflector_gold : mTrimBronze);
         tooth.position.set(Math.cos(a) * 1.70, 0.072, Math.sin(a) * 1.70);
         tooth.rotation.y = -a + Math.PI * 0.5;
-        if (isCard) tooth.scale.set(1.3, 1.35, 1.55);
+        if (isCard) tooth.scale.set(1.25, 1.15, 1.35);
         horizonGrp.add(tooth);
       }
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * TWO_PI;
-        const ptr = new THREE.Mesh(gCardinalPtr, mCinnabar);
-        ptr.position.set(Math.cos(a) * 1.52, 0.082, Math.sin(a) * 1.52);
-        ptr.rotation.y = -a - Math.PI * 0.5;
+        const ptr = new THREE.Mesh(gTickTooth, mTrimBronze);
+        ptr.scale.set(1.6, 1.2, 1.8);
+        ptr.position.set(Math.cos(a) * 1.56, 0.078, Math.sin(a) * 1.56);
+        ptr.rotation.y = -a + Math.PI * 0.5;
         horizonGrp.add(ptr);
 
         const bearing = createGemBearingAssembly({
@@ -5747,17 +5707,18 @@ class TiangongEngine {
 
       const eclBand = new THREE.Mesh(gEclipticCyl, mEclBand);
       const eclTopFlange = new THREE.Mesh(gEclFlange, mTrimBronze);
-      eclTopFlange.position.y = 0.096;
+      eclTopFlange.position.y = 0.074;
       const eclBotFlange = new THREE.Mesh(gEclFlange, mTrimBronze);
-      eclBotFlange.position.y = -0.096;
-      eclipticTilt.add(eclBand, eclTopFlange, eclBotFlange);
+      eclBotFlange.position.y = -0.074;
+      const solarRail = new THREE.Mesh(gSolarRail, mTrimBronze);
+      eclipticTilt.add(eclBand, eclTopFlange, eclBotFlange, solarRail);
 
-      // 实时太阳黄经载具 + 缎面鎏金切面日轮
+      // 实时太阳黄经载具 + 缎面鎏金切面日轮（独立外轨 R=1.32，与黄道环零穿模！）
       const sunCarrier = new THREE.Group();
       eclipticTilt.add(sunCarrier);
 
       const sunOrbGroup = new THREE.Group();
-      sunOrbGroup.position.set(1.255, 0, 0);
+      sunOrbGroup.position.set(1.32, 0, 0);
       const sunCore = new THREE.Mesh(gSunCore, mSunMat);
       const sunCorA = new THREE.Mesh(gSunCoronaA, mTrimBronze);
       sunCorA.rotation.x = Math.PI * 0.42;
@@ -5766,7 +5727,7 @@ class TiangongEngine {
       sunOrbGroup.add(sunCore, sunCorA, sunCorB);
       sunCarrier.add(sunOrbGroup);
 
-      // === 4. 5.14° 白道月轨 + 分体月相球（半铂银环形山 × 半午夜砂金石）===
+      // === 4. 5.14° 白道月轨 + 分体月相球（独立内轨 R=0.86，与黄道及晶核清晰分离！）===
       const lunarTilt = new THREE.Group();
       lunarTilt.rotation.x = 5.14 * DEG2RAD;
       lunarTilt.rotation.z = -3.8 * DEG2RAD;
@@ -5780,7 +5741,7 @@ class TiangongEngine {
       lunarTilt.add(moonCarrier);
 
       const moonOrbGroup = new THREE.Group();
-      moonOrbGroup.position.set(0.94, 0, 0);
+      moonOrbGroup.position.set(0.86, 0, 0);
       const mHemiSilver = new THREE.Mesh(gMoonHemiA, this.materials.mat_moon_silver);
       const mHemiDark   = new THREE.Mesh(gMoonHemiB, this.materials.mat_moon_aventurine);
       const mSeam       = new THREE.Mesh(gMoonSeam, mTrimBronze);
@@ -6881,21 +6842,21 @@ class TiangongEngine {
     const isInner = this.realm === 'inner';
     const bl = this.baseLightIntensities;
     this.lights.key.position.set(8, 13, 10);
-    this.lights.key.color.set(isInner ? '#d4e4f8' : '#fffef8');
-    this.lights.rimBronze.color.set(isInner ? '#a8c2e2' : '#e8c88c');
-    this.lights.centerPoint.color.set(isInner ? '#bad4f2' : '#e5c176');
+    this.lights.key.color.set(isInner ? '#d4e4f8' : '#f5e4c3');
+    this.lights.rimBronze.color.set(isInner ? '#a8c2e2' : '#e5c785');
+    this.lights.centerPoint.color.set(isInner ? '#bad4f2' : '#e5c785');
     if (this.lights.rimCool) this.lights.rimCool.intensity = bl.rimCool;
     if (this.lights.rimBronze) this.lights.rimBronze.intensity = bl.rimBronze;
     if (this.lights.hemi) {
-      this.lights.hemi.color.set(isInner ? '#c2d8f8' : '#f4f7ff');
-      this.lights.hemi.groundColor.set(isInner ? '#2a3a5e' : '#cfd6e4');
-      this.lights.hemi.intensity = isInner ? 0.50 : bl.hemi;
+      this.lights.hemi.color.set(isInner ? '#b4ccf0' : '#9fb4d4');
+      this.lights.hemi.groundColor.set(isInner ? '#141d34' : '#181e2c');
+      this.lights.hemi.intensity = isInner ? 0.46 : 0.42;
     }
     if (this.lights.centerPoint) this.lights.centerPoint.intensity = bl.centerPoint;
     if (this.lights.mirrorPoint) this.lights.mirrorPoint.intensity = bl.mirrorPoint;
     if (!this.openingState.active) {
-      this.lights.key.intensity = isInner ? 1.65 : bl.key;
-      this.renderer.toneMappingExposure = isInner ? 1.12 : 1.06;
+      this.lights.key.intensity = isInner ? 1.56 : 1.48;
+      this.renderer.toneMappingExposure = isInner ? 1.08 : 1.04;
     }
   }
 
@@ -6903,9 +6864,11 @@ class TiangongEngine {
     if (!this.orbitDrag) return;
     this.orbitDrag.targetYaw = 0;
     this.orbitDrag.targetPitch = 0;
+    this.orbitDrag.targetZoomOffset = 0;
     if (instant) {
       this.orbitDrag.yaw = 0;
       this.orbitDrag.pitch = 0;
+      this.orbitDrag.zoomOffset = 0;
     }
   }
 
@@ -6921,6 +6884,10 @@ class TiangongEngine {
 
     if (this.viewMode === 'detail') {
       this.exitDetail(true);
+    }
+    if (this.portalInteraction) {
+      this.portalInteraction.pausedByHover = false;
+      this.portalInteraction.hoveredFrameIndex = -1;
     }
     this.resetOrbitView(false);
 
@@ -7113,7 +7080,7 @@ class TiangongEngine {
         this.opticalFx.zoom = 0;
         this.opticalFx.chromatic = 0;
         this.astralEnv?.setRealm?.(nxt, true);
-        this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.0);
+        this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.94);
         this._syncHeroStageVisibility();
       }
       return;
@@ -7143,7 +7110,7 @@ class TiangongEngine {
       this.opticalFx.zoom = 0;
       this.opticalFx.chromatic = 0;
       this.astralEnv?.setRealm?.(nxt, true);
-      this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.0);
+      this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.94);
       this._applyRealmLighting(nxt);
       this._syncHeroStageVisibility();
       this.options.onRealmChange?.(nxt);
@@ -7350,24 +7317,24 @@ class TiangongEngine {
   _applyRealmLighting(targetRealm) {
     const isInner = targetRealm === 'inner';
     this.scene.environment = this.envMaps[targetRealm];
-    this.baseLightIntensities.exposure = isInner ? 1.12 : 1.06;
-    this.baseLightIntensities.key = isInner ? 1.65 : 1.72;
+    this.baseLightIntensities.exposure = isInner ? 1.08 : 1.04;
+    this.baseLightIntensities.key = isInner ? 1.56 : 1.48;
 
-    this.lights.key.color.set(isInner ? '#d4e4f8' : '#fffef8');
-    this.lights.rimBronze.color.set(isInner ? '#a8c2e2' : '#e8c88c');
-    this.lights.centerPoint.color.set(isInner ? '#bad4f2' : '#e5c176');
+    this.lights.key.color.set(isInner ? '#d4e4f8' : '#f5e4c3');
+    this.lights.rimBronze.color.set(isInner ? '#a8c2e2' : '#e5c785');
+    this.lights.centerPoint.color.set(isInner ? '#bad4f2' : '#e5c785');
     this.lights.mirrorPoint.color.set(isInner ? '#d9b56c' : '#9ab8dc');
     if (this.lights.hemi) {
-      this.lights.hemi.color.set(isInner ? '#c2d8f8' : '#f4f7ff');
-      this.lights.hemi.groundColor.set(isInner ? '#2a3a5e' : '#cfd6e4');
-      this.lights.hemi.intensity = isInner ? 0.50 : this.baseLightIntensities.hemi;
+      this.lights.hemi.color.set(isInner ? '#b4ccf0' : '#9fb4d4');
+      this.lights.hemi.groundColor.set(isInner ? '#141d34' : '#181e2c');
+      this.lights.hemi.intensity = isInner ? 0.46 : 0.42;
     }
     if (this.materials.mat_glass_obsidian) {
-      this.materials.mat_glass_obsidian.color.set(isInner ? '#2c4066' : '#c8d8f0');
-      this.materials.mat_glass_obsidian.opacity = isInner ? 0.22 : 0.16;
+      this.materials.mat_glass_obsidian.color.set(isInner ? '#243554' : '#2a3448');
+      this.materials.mat_glass_obsidian.opacity = isInner ? 0.20 : 0.16;
     }
     if (this.materials.mat_metal_titanium_dark) {
-      this.materials.mat_metal_titanium_dark.color.set(isInner ? '#485874' : '#64748c');
+      this.materials.mat_metal_titanium_dark.color.set(isInner ? '#232d40' : '#2a3345');
     }
     if (this.openingState.active) {
       this._applyOpeningDimmer(this.openingState.dimmer);
@@ -7480,10 +7447,10 @@ class TiangongEngine {
       this.ambientDust.rotation.y += dt * 0.025;
     }
 
-    let envBlend = this.realm === 'inner' ? 1.0 : 0.0;
+    let envBlend = this.realm === 'inner' ? 1.0 : 0.94;
     if (this.flipState.active) {
-      const endVal = this.flipState.targetRealm === 'inner' ? 1.0 : 0.0;
-      const startVal = 1.0 - endVal;
+      const endVal = this.flipState.targetRealm === 'inner' ? 1.0 : 0.94;
+      const startVal = this.flipState.targetRealm === 'inner' ? 0.94 : 1.0;
       envBlend = lerp(startVal, endVal, clamp((this.flipState.progress - 0.12) / 0.72, 0, 1));
     }
 
@@ -7865,17 +7832,9 @@ class TiangongEngine {
           inst.instanceMatrix.needsUpdate = true;
         }
 
-        rig.coreGroup.visible = true;
-        rig.mCoreGlow.color.lerp(coreCol, 1 - Math.exp(-4.0 * dt));
-        rig.mCoreGlow.emissive.lerp(coreCol, 1 - Math.exp(-4.0 * dt));
-        const pulseCore = mood === 'meteor' ? (1.6 + 0.85 * Math.sin(this.elapsed * 4.2)) : (1.15 + 0.35 * Math.sin(this.elapsed * freq * 1.4));
-        rig.mCoreGlow.emissiveIntensity = pulseCore + ah.vaultBurst * 1.6;
-        rig.coreLight.color.lerp(coreCol, 1 - Math.exp(-4.0 * dt));
-        rig.coreLight.intensity = 1.8 + ah.vaultBurst * 4.2;
-        rig.coreMesh.rotation.y += dt * (0.55 + (mood === 'meteor' ? 0.9 : 0.0) + ah.vaultBurst * 2.2);
-        rig.coreMesh.rotation.x += dt * 0.38;
-        rig.ringA.rotation.z += dt * (0.65 + (mood === 'meteor' ? 0.8 : 0.0));
-        rig.ringB.rotation.x -= dt * 0.52;
+        if (rig.coreGroup) {
+          rig.coreGroup.visible = false;
+        }
       }
     }
 
@@ -8423,10 +8382,11 @@ class TiangongEngine {
     const ok = 1 - Math.exp(-8.5 * dt);
     od.yaw = lerp(od.yaw, od.targetYaw, ok);
     od.pitch = lerp(od.pitch, od.targetPitch, ok);
+    od.zoomOffset = lerp(od.zoomOffset || 0, od.targetZoomOffset || 0, ok);
 
     const zoomBreath = this.opticalFx.zoom;
     const desiredCam = this.camPosTarget.clone();
-    desiredCam.z += flipPullback + this.studioTuning.camDistOffset + (this.narrowDistBoost || 0) - zoomBreath * 0.85;
+    desiredCam.z += flipPullback + this.studioTuning.camDistOffset + (this.narrowDistBoost || 0) + od.zoomOffset - zoomBreath * 0.85;
     desiredCam.x += this.pointerSmooth.x * 0.48;
     desiredCam.y += this.pointerSmooth.y * 0.30 + this.studioTuning.camYOffset;
 
@@ -8474,7 +8434,7 @@ class TiangongEngine {
     window.addEventListener('pointerup', this._onPointerUp);
     window.addEventListener('pointercancel', this._onPointerUp);
     dom.addEventListener('dblclick', this._onDblClick);
-    dom.addEventListener('wheel', this._onWheel, { passive: true });
+    dom.addEventListener('wheel', this._onWheel, { passive: false });
   }
 
   _handleResize() {
@@ -8962,35 +8922,19 @@ class TiangongEngine {
 
   _handleWheel(ev) {
     if (this.isPaused || !this.isReady || this.studioTuning.freeOrbit) return;
-    // 驱动表盘机械齿轮阻尼加速
-    this.wheelImpulse = clamp(this.wheelImpulse + clamp(ev.deltaY * 0.004, -1.2, 1.2), -3.5, 3.5);
-    const now = performance.now();
-    if (now - this._lastWheelTickAudio > 90) {
-      this._lastWheelTickAudio = now;
-      this._playAudio('dialTick', { speed: clamp(0.8 + Math.abs(this.wheelImpulse) * 0.45, 0.7, 2.2) });
-    }
+    // 右侧档位区域滚轮切频道由 hud-controller 处理；其余任意画布位置滚轮平滑缩放 3D 镜头！
+    if (ev.target && ev.target.closest && ev.target.closest('#right-rail')) return;
+    if (ev.cancelable) ev.preventDefault();
 
-    // 大厅态支持「← 滚动 · 翻页 →」（参考视频左下提示）：满一挡刻度即平滑切换下一频道 + 触发碎晶旋涡！
-    if (this.viewMode === 'lobby' && !this.channelShift.active && !this.flipState.active && !this.openingState.active) {
-      this.wheelAccum += ev.deltaY;
-      if (Math.abs(this.wheelAccum) >= 90 && now - this._lastWheelSwitchTime > 480) {
-        const dir = this.wheelAccum > 0 ? 1 : -1;
-        this.wheelAccum = 0;
-        this._lastWheelSwitchTime = now;
-        this.stepChannel(dir);
-      }
-    } else if (this.viewMode === 'detail' && this.channelId === '03') {
-      // 频道 03 曲面星幕进入态：滚轮顺滑横移 12 时辰天光！
-      if (now - this._lastWheelSwitchTime > 260) {
-        this._lastWheelSwitchTime = now;
-        this.selectShichen(this.activeHero.shichenIndex + (ev.deltaY > 0 ? 1 : -1), true);
-      }
-    } else if (this.viewMode === 'detail' && this.channelId === '04') {
-      // 频道 04 八角罗盘进入态：滚轮顺滑拨动司南磁针切八门构图！
-      if (now - this._lastWheelSwitchTime > 260) {
-        this._lastWheelSwitchTime = now;
-        this.selectQimenGate(this.activeHero.qimenGateIndex + (ev.deltaY > 0 ? 1 : -1), true);
-      }
+    this.wheelImpulse = clamp(this.wheelImpulse + clamp(ev.deltaY * 0.0022, -0.5, 0.5), -2.2, 2.2);
+    const now = performance.now();
+    if (now - this._lastWheelTickAudio > 120) {
+      this._lastWheelTickAudio = now;
+      this._playAudio('dialTick', { speed: clamp(0.85 + Math.abs(this.wheelImpulse) * 0.3, 0.75, 1.8) });
+    }
+    if (this.orbitDrag) {
+      const dz = clamp(ev.deltaY, -180, 180) * 0.0085;
+      this.orbitDrag.targetZoomOffset = clamp((this.orbitDrag.targetZoomOffset || 0) + dz, -5.2, 5.8);
     }
   }
 

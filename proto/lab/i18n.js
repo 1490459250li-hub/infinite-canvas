@@ -291,3 +291,11 @@
     window.LAB_APPLY();
   }
 })();
+
+window.addEventListener('message', function(ev){
+  try{
+    if(ev && ev.data && ev.data.type === 'snc:lang' && ev.data.lang && window.SNC_LAB_SET_LANG){
+      window.SNC_LAB_SET_LANG(ev.data.lang);
+    }
+  }catch(_e){}
+});

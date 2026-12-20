@@ -28,11 +28,25 @@
   <!-- 3. 极简无框杂志排版 HUD -->
   <div class="hud">
 
-    <!-- 右上角唯一极淡无框调校入口（悬停显现，支持快捷键 T） -->
-    <button class="hud-btn studio-trigger" id="btn-open-studio" title="打开/收起精密调校台（快捷键 T）">
-      <span class="st-gem"></span>
-      <span>调校</span>
-    </button>
+    <!-- 右上角统一功能胶囊栏（与星穹主题 1 完全一致：进入画布 + 音效 + 设置齿轮） -->
+    <div class="tg-top-right-bar" id="tg-top-right-bar">
+      <button type="button" class="hud-btn tg-enter-canvas-pill" id="btn-tg-enter-canvas" title="进入无限画布">
+        <span id="tg-enter-canvas-lbl">进入画布 →</span>
+      </button>
+      <button type="button" class="hud-btn tg-icon-btn" id="btn-tg-audio-top" title="开启 / 静音空间音效" aria-label="音效开关">
+        <svg id="tg-audio-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+      <button type="button" class="hud-btn tg-icon-btn studio-trigger" id="btn-open-studio" title="外观与调校（快捷键 T）" aria-label="外观与调校">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/>
+        </svg>
+      </button>
+    </div>
 
     <!-- 右侧外观与展厅抽屉（精简纯净版 · 与画布及星穹实时双向同步） -->
     <aside class="studio-drawer collapsed" id="studio-drawer">
@@ -102,18 +116,19 @@
       <button type="button" class="tg-host-set-btn" id="btn-open-host-settings">打开画布完整设置 ↗</button>
     </aside>
 
-    <!-- 左上角：统一品牌题标 + 昼·宵翻转 + 首页世界切换（天工 ⇄ 星穹） -->
+    <!-- 左上角：与星穹主题 1 统一徽标格式「天工 | 宵 ✦」/「天工 | 昼 ✦」（点击侧立 180° 翻转） -->
     <header class="hud-top-left">
-      <div class="brand-row">
-        <span class="brand-name">无限画布</span>
-        <button class="hud-btn realm-toggle" id="btn-realm-toggle" title="点击侧立 180° 翻转昼/宵双仪">
-          <span id="lbl-surf" class="cur">昼</span>
-          <span class="realm-sep">·</span>
-          <span id="lbl-inner">宵</span>
-        </button>
-        <button class="hud-btn world-switch-pill" id="btn-tg-world-switch" title="切换至星穹昼宵首页">天工 ⇄ 星穹</button>
-      </div>
-      <div class="brand-latin">Tiangong Armillary · Dual-Realm Studio</div>
+      <button class="hud-btn realm-toggle tg-emblem-btn" id="btn-realm-toggle" title="点击侧立 180° 翻转昼/宵双仪">
+        <div class="brand-row">
+          <span class="brand-name" id="tg-brand-name">天 工</span>
+          <span class="tg-emblem-sep">|</span>
+          <span class="tg-emblem-realm cur" id="lbl-realm-char">昼</span>
+          <span class="tg-emblem-star" aria-hidden="true">✦</span>
+          <span id="lbl-surf" class="cur" hidden>昼</span>
+          <span id="lbl-inner" hidden>宵</span>
+        </div>
+        <div class="brand-latin" id="tg-brand-latin">TIANGONG ARMILLARY · DIURNUM</div>
+      </button>
     </header>
 
     <!-- 进入态右上角无框微状态计数（复刻参考视频状态条，打开抽屉自动隐去） -->
@@ -134,67 +149,17 @@
       <div class="ch-latin" id="ch-latin">Crystallum Armillare</div>
       <p class="ch-desc" id="ch-desc">紫萤 · 熔曜 · 碎愈</p>
 
-      <!-- 左侧实时时间 · 十二时辰 · 农历干支节气 · 营造创作黄历（复刻意向图 2） -->
-      <div class="almanac-block" id="almanac-block">
-        <div class="alm-full">
-          <div class="alm-eyebrow">
-            <span class="alm-dash"></span>
-            <span>EPHEMERIS · 岁次黄历</span>
-          </div>
-          <div class="alm-hero-row">
-            <span class="alm-time" id="alm-time"><span id="alm-hh">09</span><span class="alm-colon">:</span><span id="alm-mm">52</span></span>
-            <span class="alm-shichen" id="alm-shichen">巳时</span>
-          </div>
-          <div class="alm-lunar-row" id="alm-lunar">
-            <span class="alm-num" id="alm-greg">2026.12.18</span> · <span id="alm-ganzhi">丙午年 冬月初十 · 大雪</span>
-          </div>
-          <div class="alm-yiji-row" id="alm-yiji">
-            <span class="alm-tag yi">宜</span>
-            <span id="alm-yi-txt">深化 · 赋彩 · 丰构</span>
-            <span class="alm-yiji-gap"></span>
-            <span class="alm-tag ji">忌</span>
-            <span id="alm-ji-txt">浅尝</span>
-          </div>
-        </div>
-        <div class="alm-compact-line" id="alm-compact-line">
-          <span id="alm-c-time">09:52</span>
-          <span class="alm-c-zh" id="alm-c-meta">巳时 · 丙午冬月初十 · 大雪</span>
-        </div>
-      </div>
-
-      <!-- 进入态左侧展开区 -->
+      <!-- 进入态左侧精简操作区（已移除左侧卦象滚动说明框与冗余输入框） -->
       <div class="detail-panel" id="detail-panel">
         <div class="detail-meta-row">
           <span class="dm-dash"></span>
           <span id="detail-meta">双晶光学 · IOR 1.43 · 参差弹坑 0%</span>
-        </div>
-        <div class="seed-line">
-          <input class="seed-input" id="oracle-seed" type="text" maxlength="48" placeholder="输入心念或空间意向…" />
         </div>
         <button class="hud-btn detail-action-btn" id="btn-channel-action">
           <span class="diamond"></span>
           <span id="act-label">启晶示象</span>
           <span class="sub-it" id="act-sub">Resonare</span>
         </button>
-
-        <div class="oracle-result has-border-beam beam-subtle" id="oracle-result">
-          <div class="or-head">
-            <span class="or-title" id="or-title">—</span>
-            <span class="or-sub" id="or-sub">—</span>
-          </div>
-          <div class="or-omen" id="or-omen">—</div>
-          <div class="composer-chips" id="composer-chips">
-            <span class="comp-chip" id="cc-aura">① 气韵(02) · 待定</span>
-            <span class="comp-chip" id="cc-light">② 天光(03) · 待定</span>
-            <span class="comp-chip" id="cc-layout">③ 格局(04) · 待定</span>
-          </div>
-          <div class="or-prompt-label">化象入词 · 建筑/景观提示词（三阶合参）</div>
-          <div class="or-prompt" id="or-prompt">—</div>
-          <div class="or-acts">
-            <button class="hud-btn" id="btn-copy-prompt">复制提示词</button>
-            <button class="hud-btn" id="btn-go-canvas-with-prompt">携词入画布 ↗ →</button>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -252,23 +217,33 @@
       <button class="hud-btn eph-node" data-deg="90" data-ecl="180"><span class="deg">180°</span><span>秋分 · 酉正</span></button>
     </aside>
 
-    <!-- 左下角：1:1 纯净极简翻页导引（已彻底剥离工程调试串与按钮） -->
+    <!-- 左下角：常驻实时时钟 · 十二时辰 · 农历干支节气 · 营造创作黄历（与星穹主题 1 对齐） -->
     <div class="hud-bottom-left">
-      <span class="scroll-guide" id="hint-scroll">
-        <svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23 4.5H1.5M5 1L1.5 4.5L5 8" stroke="currentColor" stroke-width="0.9"/></svg>
-        <span>滚动 · 翻页</span>
-        <svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 4.5H22.5M19 1L22.5 4.5L19 8" stroke="currentColor" stroke-width="0.9"/></svg>
-      </span>
+      <div class="almanac-block" id="almanac-block">
+        <div class="alm-full">
+          <div class="alm-eyebrow">
+            <span class="alm-dash"></span>
+            <span>EPHEMERIS · 岁次黄历</span>
+          </div>
+          <div class="alm-hero-row">
+            <span class="alm-time" id="alm-time"><span id="alm-hh">09</span><span class="alm-colon">:</span><span id="alm-mm">52</span></span>
+            <span class="alm-shichen" id="alm-shichen">巳时</span>
+          </div>
+          <div class="alm-lunar-row" id="alm-lunar">
+            <span class="alm-num" id="alm-greg">2026.12.18</span> · <span id="alm-ganzhi">丙午年 冬月初十 · 大雪</span>
+          </div>
+          <div class="alm-yiji-row" id="alm-yiji">
+            <span class="alm-tag yi">宜</span>
+            <span id="alm-yi-txt">深化 · 赋彩 · 丰构</span>
+            <span class="alm-yiji-gap"></span>
+            <span class="alm-tag ji">忌</span>
+            <span id="alm-ji-txt">浅尝</span>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- 频道 03 专属：星官机枢匣「三档情绪解压仪（静息 / 潮汐 / 星雨）」 -->
-    <div class="vault-mood-bar" id="vault-mood-bar" aria-label="情绪解压律动">
-      <button class="hud-btn vm-btn" data-vmood="still">静息</button>
-      <button class="hud-btn vm-btn active" data-vmood="tide">潮汐</button>
-      <button class="hud-btn vm-btn" data-vmood="meteor">星雨</button>
-      <span class="vm-sep"></span>
-      <button class="hud-btn vm-btn vm-burst" id="btn-vault-burst">散裂重组</button>
-    </div>
+    <!-- 频道 03 星官机枢匣：默认星雨律动中空通透方阵（已移除情绪切换栏） -->
 
     <!-- 频道 06 专属：透明水晶三联古典画框 × 5 组编排轮巡（悬停即停 · 无支架无底座） -->
     <div class="pm-hint" id="portal-mode-hint">悬停任意画幅立即暂停轮巡赏析 · 中幅左右拖动切换名画 · 单击切换手稿显影 · 双击入画布</div>
@@ -299,13 +274,12 @@
       <input type="file" id="pm-file-input" accept="image/*" style="display:none" />
     </div>
 
-    <!-- 右下角：加长菱形测绘底线「进入 Enter →」 / 「回厅 Retour Esc」 -->
+    <!-- 右下角：大厅态直入画布 / 详情态唯一「返回全景 Esc」 -->
     <div class="hud-bottom-right">
       <button class="hud-btn enter-line-btn" id="btn-primary-nav">
-        <span id="nav-zh">进入</span>
-        <span class="en" id="nav-en">Enter →</span>
+        <span id="nav-zh">进入画布</span>
+        <span class="en" id="nav-en">Enter Canvas →</span>
       </button>
-      <div class="nav-sub-hint" id="nav-sub-hint">点击查看 · 拖动环视 · 滚轮缩放 · Esc 回厅</div>
     </div>
   </div>
 

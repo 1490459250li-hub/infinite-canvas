@@ -1,3 +1,5 @@
+import { findSpecByBranch, renderAstralCardToContext } from '../../shared/astral-card-renderer.js';
+
 const __ORACLE_MOD__ = (() => {
 /**
  * oracle_decks.js
@@ -1535,7 +1537,7 @@ function resolveCardObject(cardOrId) {
   }
   throw new Error(`[oracle_decks] 无效的卡片对象或 ID: ${String(cardOrId)}`);
 }
-function renderCardTextureSet(card, realm = 'surface', scale = 1) {
+function renderCardTextureSet(card, realm = 'surface', scale = 1, onAsyncUpdate = null) {
   const cardObj = resolveCardObject(card);
   const safeRealm = realm === 'inner' ? 'inner' : 'surface';
   const safeScale = Math.max(0.25, Math.min(3, Number(scale) || 1));
@@ -1545,7 +1547,7 @@ function renderCardTextureSet(card, realm = 'surface', scale = 1) {
 
   const renderFn =
     cardObj.deckId === 'deck_bigua'
-      ? renderBiguaChannel
+      ? (ctx, c, r, ch, ww, hh) => renderAstralCardToContext(ctx, findSpecByBranch(c.meta?.sealChar || '子'), r, ww, hh, ch, onAsyncUpdate ? () => onAsyncUpdate(ch) : null)
       : cardObj.deckId === 'deck_xingguan'
         ? renderXingguanChannel
         : renderQimenChannel;
@@ -1591,15 +1593,21 @@ function createDeckThreeTextures(THREE, deckId, realm = 'surface', options = { s
   const buildCardTex = (idx) => {
     const card = deck.cards[idx];
     if (!card) return null;
-    const canvases = renderCardTextureSet(card, safeRealm, scale);
-    return {
+    const entry = {
       id: card.id,
       index: card.index,
       card,
-      color: makeTex(canvases.color, true),
-      bump: makeTex(canvases.bump, false),
-      emissive: makeTex(canvases.emissive, true),
+      color: null,
+      bump: null,
+      emissive: null,
     };
+    const canvases = renderCardTextureSet(card, safeRealm, scale, (ch) => {
+      if (entry[ch]) entry[ch].needsUpdate = true;
+    });
+    entry.color = makeTex(canvases.color, true);
+    entry.bump = makeTex(canvases.bump, false);
+    entry.emissive = makeTex(canvases.emissive, true);
+    return entry;
   };
 
   const textures = new Array(deck.cards.length).fill(null);

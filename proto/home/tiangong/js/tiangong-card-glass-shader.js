@@ -175,16 +175,16 @@ void main() {
   float frontFace = gl_FrontFacing ? 1.0 : 0.0;
   vec4 cardSample = (uHasColorMap > 0.5 && frontFace > 0.5) ? texture2D(uColorMap, vUv) : vec4(0.0);
   float cardAlpha = cardSample.a * frontFace;
-  vec3 cardSurfRGB = pow(max(cardSample.rgb, vec3(0.0)), vec3(2.1)) * mix(vec3(1.0), uPaletteTint, 0.12);
+  vec3 cardSurfRGB = pow(max(cardSample.rgb, vec3(0.0)), vec3(1.72)) * mix(vec3(1.42), uPaletteTint * 1.38, 0.16);
   vec3 cardInnerRGB = pow(max(cardSample.rgb, vec3(0.0)), vec3(1.72)) * mix(vec3(1.52), uPaletteTint * 1.45, 0.16);
   vec3 cardRGB = mix(cardSurfRGB, cardInnerRGB, uIsInner);
 
-  // 外层玻璃柔和冷霜衬底，宵仪烟熏蓝宝石深衬，确保小字铭文不被背景表盘干扰
-  vec3 surfFrost = mix(glassColor, vec3(0.84, 0.87, 0.93), 0.36);
+  // 昼宵统一暗场黑曜/午夜蓝宝石衬底，确保金银星图与铭文在金属壳内清锐呈现
+  vec3 surfFrost = mix(glassColor * 0.36, vec3(0.055, 0.048, 0.072) + uPaletteTint * 0.042, 0.72);
   vec3 innerSmoke = mix(glassColor * 0.34, vec3(0.032, 0.050, 0.092) + uPaletteTint * 0.048, 0.72);
   vec3 frostGlass = mix(surfFrost, innerSmoke, uIsInner);
-  float inkMask = mix(smoothstep(0.04, 0.72, cardAlpha), smoothstep(0.02, 0.38, cardAlpha), uIsInner);
-  vec3 surfaceColor = mix(frostGlass, cardRGB + glassColor * mix(0.02, 0.03, uIsInner), inkMask);
+  float inkMask = mix(smoothstep(0.03, 0.52, cardAlpha), smoothstep(0.02, 0.38, cardAlpha), uIsInner);
+  vec3 surfaceColor = mix(frostGlass, cardRGB + glassColor * mix(0.03, 0.03, uIsInner), inkMask);
 
   // 4. 发光铭文叠加（仅正面，严格线性化）
   vec3 emissiveColor = vec3(0.0);

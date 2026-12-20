@@ -198,6 +198,7 @@
       width: 100%; height: 100%; display: block;
     }
     body[data-view="detail"] .split-light-plane,
+    body[data-realm="surface"] .split-light-plane,
     body[data-realm="inner"] .split-light-plane {
       opacity: 0;
       transform: translate3d(-7%, -1.5%, 0) scale(1.02);
@@ -334,6 +335,7 @@
       transition: color 0.55s var(--ease-out-quint);
     }
     body[data-view="detail"] .hud,
+    body[data-realm="surface"] .hud,
     body[data-realm="inner"] .hud {
       color: var(--ink-dark);
     }
@@ -419,51 +421,111 @@
       white-space: nowrap;
     }
 
-    /* 右上角：唯一极淡无框「◇ 调校」入口（默认 0.36 隐于暗房，悬停或按 T 键唤出） */
-    .studio-trigger {
-      position: fixed; top: 28px; right: 36px;
+    /* 右上角统一功能胶囊栏（1:1 对齐星穹主题 1） */
+    .tg-top-right-bar {
+      position: fixed;
+      top: 26px;
+      right: 36px;
       z-index: var(--z-controls);
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 3px 2px;
-      background: transparent; border: none;
-      color: var(--ink-dark);
-      font-size: 11.5px; letter-spacing: 0.18em;
-      opacity: 0.36;
-      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       pointer-events: auto;
-      transition: opacity var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+      transition: opacity 0.48s var(--ease-out-quint), transform 0.56s var(--ease-out-quint);
     }
-    .studio-trigger .st-gem {
-      width: 6px; height: 6px;
-      border: 1px solid currentColor;
-      transform: rotate(45deg);
-      transition: transform var(--dur-med) var(--ease-out-quint), background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+    body[data-opening="active"] .tg-top-right-bar {
+      opacity: 0 !important;
+      transform: translateY(-8px);
+      pointer-events: none !important;
     }
-    .studio-trigger:hover {
-      opacity: 0.96;
-      color: var(--bronze-bright);
+    .tg-enter-canvas-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 199, 133, 0.34);
+      background: rgba(11, 14, 24, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #F5EEDF;
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
     }
-    .studio-trigger:hover .st-gem {
-      border-color: var(--bronze-bright);
-      transform: rotate(135deg);
+    .tg-enter-canvas-pill:hover {
+      border-color: rgba(229, 199, 133, 0.72);
+      background: rgba(22, 26, 40, 0.88);
+      color: #FFFFFF;
+    }
+    body[data-realm="inner"] .tg-enter-canvas-pill {
+      border-color: rgba(214, 226, 245, 0.28);
+      color: #EEF4FF;
+    }
+    .tg-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(220, 227, 238, 0.22);
+      background: rgba(11, 14, 24, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: rgba(242, 238, 228, 0.88);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+      padding: 0;
+    }
+    .tg-icon-btn:hover {
+      border-color: rgba(229, 199, 133, 0.68);
+      color: #FFFFFF;
+    }
+    .studio-trigger {
+      position: static;
+      opacity: 1;
+      text-shadow: none;
     }
     .studio-trigger.open {
-      opacity: 0.94;
-      color: var(--bronze-bright);
+      border-color: rgba(229, 199, 133, 0.78);
+      color: #E5C785;
     }
-    .studio-trigger.open .st-gem {
-      background: var(--bronze-bright);
-      border-color: var(--bronze-bright);
-      transform: rotate(135deg);
+    .tg-emblem-btn {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 0;
+    }
+    .tg-emblem-sep {
+      font-weight: 300;
+      opacity: 0.45;
+      margin: 0 2px;
+    }
+    .tg-emblem-realm {
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+    }
+    .tg-emblem-star {
+      font-size: 12px;
+      color: #E5C785;
+      margin-left: 2px;
+    }
+    body[data-realm="inner"] .tg-emblem-star {
+      color: #C8DCF6;
     }
 
-    /* 右上角：进入态无框单行微状态（与「◇ 调校」同基线左列，复刻视频 00:12 / 00:23） */
+    /* 右上角：进入态无框单行微状态（位于胶囊栏下方右对齐） */
     .top-right-status {
-      position: absolute; top: 30px; right: 108px;
+      position: absolute; top: 74px; right: 38px;
       display: flex; align-items: center; gap: 10px;
       font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
-      color: rgba(220, 227, 238, 0.72);
-      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+      color: rgba(220, 227, 238, 0.78);
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
       opacity: 0; transform: translateY(-4px);
       pointer-events: none;
       transition: opacity var(--dur-med) var(--ease-out-quint), transform var(--dur-med) var(--ease-out-quint);
@@ -535,25 +597,23 @@
       transform: translateY(10px);
     }
 
-    /* 实时时间 · 农历干支节气 · 营造创作黄历（大厅态完整展开 / 进入态优雅折叠单行） */
+    /* 实时时间 · 农历干支节气 · 营造创作黄历（常驻左下角，大厅与详情均清晰可读） */
     .almanac-block {
-      margin-top: 30px;
+      margin-top: 0;
       pointer-events: none;
-      transition: margin-top 0.52s var(--ease-out-quint);
     }
     body[data-view="detail"] .almanac-block {
-      margin-top: 14px;
+      margin-top: 0;
     }
     .alm-full {
-      max-height: 170px;
+      max-height: 220px;
       opacity: 1;
-      overflow: hidden;
-      transition: max-height 0.48s var(--ease-out-quint), opacity 0.36s var(--ease-out-quint), transform 0.46s var(--ease-out-quint);
+      overflow: visible;
     }
     body[data-view="detail"] .alm-full {
-      max-height: 0;
-      opacity: 0;
-      transform: translateY(-6px);
+      max-height: 220px;
+      opacity: 0.92;
+      transform: none;
     }
     .alm-eyebrow {
       display: flex; align-items: center; gap: 10px;
@@ -736,7 +796,8 @@
     .hud-right-rail {
       position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
       width: 320px; height: 600px;
-      pointer-events: none;
+      pointer-events: auto;
+      background: radial-gradient(ellipse at 78% 50%, rgba(6, 9, 16, 0.58) 0%, rgba(6, 9, 16, 0.28) 58%, transparent 86%);
       color: var(--ink-dark);
       transition: opacity 0.44s var(--ease-out-quint), transform 0.52s var(--ease-out-quint);
     }
@@ -852,10 +913,15 @@
     .eph-node {
       position: relative; z-index: 2;
       display: flex; align-items: baseline; justify-content: flex-end; gap: 10px;
-      font-size: 13px; letter-spacing: 0.14em; color: rgba(220, 230, 244, 0.68);
-      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+      font-size: 13px; letter-spacing: 0.14em; color: rgba(236, 242, 252, 0.88);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.82);
       white-space: nowrap;
-      padding-right: 18px;
+      padding: 5px 20px 5px 12px;
+      border-radius: 999px;
+      background: rgba(10, 14, 24, 0.72);
+      border: 1px solid rgba(229, 199, 133, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
     .eph-node::after {
       content: ""; position: absolute; right: 4px; top: 50%;
@@ -879,11 +945,15 @@
        4. 底部左/右极简导引（1:1 复刻视频极净左下 + 加长菱形测绘底线右下）
        ======================================================================== */
     .hud-bottom-left {
-      position: absolute; left: 42px; bottom: 28px;
+      position: absolute; left: 32px; bottom: 20px;
       display: flex; align-items: center;
+      padding: 12px 22px 10px 14px;
+      border-radius: 14px;
+      background: radial-gradient(ellipse at 22% 72%, rgba(6, 9, 16, 0.72) 0%, rgba(6, 9, 16, 0.40) 58%, transparent 90%);
       font-size: 11.5px; letter-spacing: 0.20em;
-      opacity: 0.68;
+      opacity: 0.96;
       pointer-events: none;
+      transition: bottom 0.36s var(--ease-out-quint);
     }
     body[data-view="detail"] .hud-bottom-left,
     body[data-realm="inner"] .hud-bottom-left,
@@ -1248,196 +1318,173 @@
   padding-left: 0 !important;
 }
 
-/* 表界（宣纸星穹，零白/黑透明底卡片：左侧留白统一深墨，清爽可读） */
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-top-left {
-  color: #0D121C;
-  text-shadow: 0 0 14px rgba(246, 245, 250, 0.96), 0 0 6px rgba(246, 245, 250, 0.92);
+/* 昼仪统一暗场黑曜暖金奢表 HUD（与宵仪同样高对比清透，暖香槟金点缀） */
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud {
+  color: #F2EDE0;
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-left-hero {
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-top-left {
+  color: #F5EEDF;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.90);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-left-hero {
   background: none !important;
   background-image: none !important;
   padding: 0 !important;
   margin-left: 0 !important;
   border-radius: 0 !important;
-  color: #0D121C;
-  text-shadow: 0 0 12px rgba(246, 245, 250, 0.78);
+  color: #F5EEDF;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.88);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-left-hero .ch-meter,
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-left-hero .ch-title,
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-left-hero .ch-latin,
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-left-hero .ch-desc {
-  color: #0D121C;
-  text-shadow: 0 0 12px rgba(246, 245, 250, 0.78);
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-left-hero .ch-meter,
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-left-hero .ch-title,
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-left-hero .ch-latin,
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-left-hero .ch-desc {
+  color: #F2EBD9;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.88);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .ch-meter {
+body[data-realm="surface"]:not([data-bgmode="light"]) .ch-meter {
   opacity: 0.94;
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .ch-latin {
-  opacity: 0.90;
+body[data-realm="surface"]:not([data-bgmode="light"]) .ch-latin {
+  color: #E5C785;
+  opacity: 0.92;
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .ch-desc {
-  opacity: 0.94;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-bottom-left {
-  color: #0B0F17;
-  font-weight: 500;
+body[data-realm="surface"]:not([data-bgmode="light"]) .ch-desc {
+  color: rgba(242, 235, 217, 0.86);
   opacity: 0.96;
-  text-shadow: 0 0 8px rgba(246, 245, 250, 0.98), 0 0 16px rgba(246, 245, 250, 0.96), 0 0 26px rgba(246, 245, 250, 0.92);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .almanac-block {
-  margin-top: 28px;
-  padding: 0 !important;
-  margin-left: 0 !important;
-  border-radius: 0 !important;
-  background: none !important;
-  background-image: none !important;
-  color: #0D121C;
-  text-shadow: 0 0 14px rgba(244, 242, 248, 0.72);
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .alm-time {
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-bottom-left {
+  color: #F2EBD9;
   font-weight: 400;
-  color: #0B1018;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .alm-shichen {
-  opacity: 1;
-  font-weight: 500;
-  color: #0D121C;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .alm-eyebrow {
   opacity: 0.96;
-  font-weight: 600;
-  color: #101520;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.92);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .alm-lunar-row {
+body[data-realm="surface"]:not([data-bgmode="light"]) .almanac-block {
+  margin-top: 0;
+  padding: 0 !important;
+  margin-left: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  color: #F2EBD9;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.90);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .alm-time {
+  font-weight: 300;
+  color: #FAF3E3;
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .alm-shichen {
+  opacity: 0.96;
+  font-weight: 400;
+  color: #E5C785;
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .alm-eyebrow {
+  opacity: 0.88;
+  font-weight: 500;
+  color: #E5C785;
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .alm-lunar-row {
   font-size: 12px;
   letter-spacing: 0.11em;
-  opacity: 1;
-  font-weight: 500;
-  color: #0D121C;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .alm-yiji-row {
-  opacity: 1;
-  font-weight: 500;
-  color: #121824;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-right-rail {
-  color: #161C2A;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-item {
-  color: #0B0F17;
-  text-shadow: 0 0 10px rgba(246, 245, 250, 0.96), 0 0 4px rgba(246, 245, 250, 0.98);
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-item:not([data-id="01"]):not([data-id="02"]) {
-  color: #0B0F17;
-  text-shadow: 0 0 10px rgba(246, 245, 250, 0.96), 0 0 4px rgba(246, 245, 250, 0.98);
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-item:hover {
-  color: #0D111A;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-item:not([data-id="01"]):not([data-id="02"]):hover {
-  color: #0D111A;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-item.active {
-  color: #0D111A;
-  text-shadow: 0 0 10px rgba(246, 245, 250, 0.96);
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-item.active:not([data-id="01"]):not([data-id="02"]) {
-  color: #0D111A;
-  text-shadow: 0 0 10px rgba(246, 245, 250, 0.96);
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-item.active .num {
-  color: #7A5412;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-item.active:not([data-id="01"]):not([data-id="02"]) .num {
-  color: #7A5412;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .top-right-status .st-accent {
-  color: #7A5412;
-  font-weight: 600;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-dial-svg {
-  --rail-stroke: rgba(34, 42, 60, 0.30);
-  --rail-tick-col: rgba(34, 42, 60, 0.46);
-  --rail-accent: #9A6E22;
-  --rail-core: #181F2C;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-star-dot {
-  fill: rgba(34, 42, 60, 0.56);
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-arc-inscription {
-  fill: rgba(28, 36, 52, 0.78);
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .rail-arc-inscription.cur {
-  fill: #8F6520;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .studio-trigger,
-body[data-realm="surface"]:not([data-bgmode="dark"]) .top-right-status,
-body[data-realm="surface"]:not([data-bgmode="dark"]) .hud-bottom-right,
-body[data-realm="surface"]:not([data-bgmode="dark"]) .enter-line-btn {
-  color: #0B0F17;
   opacity: 0.94;
-  text-shadow: 0 0 8px rgba(246, 245, 250, 0.98), 0 0 16px rgba(246, 245, 250, 0.94);
+  font-weight: 400;
+  color: rgba(242, 235, 217, 0.90);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .alm-tag.yi {
-  color: #7A5412; border-color: rgba(122, 84, 18, 0.72);
+body[data-realm="surface"]:not([data-bgmode="light"]) .alm-yiji-row {
+  opacity: 0.94;
+  font-weight: 400;
+  color: rgba(242, 235, 217, 0.86);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .alm-tag.ji {
-  color: #B42B1D; border-color: rgba(180, 43, 29, 0.68);
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-right-rail {
+  color: rgba(242, 235, 217, 0.88);
 }
-/* 昼仪进入态 Ch02-Ch06 左侧交互面板与底部导引高对比深墨覆盖（防白字融进亮宣纸） */
-body[data-realm="surface"]:not([data-bgmode="dark"]) .alm-compact-line {
-  color: #1A2334;
-  font-weight: 500;
-  text-shadow: 0 0 10px rgba(246, 245, 250, 0.95);
+body[data-realm="surface"]:not([data-bgmode="light"]) .rail-item {
+  color: rgba(242, 235, 217, 0.78);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.92), 0 0 20px rgba(0, 0, 0, 0.72);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .detail-meta-row {
-  color: #1E283A;
-  font-weight: 500;
-  text-shadow: 0 0 10px rgba(246, 245, 250, 0.95);
+body[data-realm="surface"]:not([data-bgmode="light"]) .rail-item:hover {
+  color: #FAF3E3;
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .detail-panel::before {
-  background: linear-gradient(to right, rgba(122, 84, 18, 0.55), rgba(20, 26, 38, 0.18) 55%, transparent);
+body[data-realm="surface"]:not([data-bgmode="light"]) .rail-item.active {
+  color: #FFFFFF;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.96), 0 0 22px rgba(0, 0, 0, 0.85);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .seed-line {
-  border-bottom-color: rgba(20, 26, 38, 0.34);
+body[data-realm="surface"]:not([data-bgmode="light"]) .rail-item.active .num {
+  color: #E5C785;
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .seed-input {
-  color: #0D121C;
-  font-weight: 500;
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .seed-input::placeholder {
-  color: rgba(26, 35, 52, 0.62);
-}
-body[data-realm="surface"]:not([data-bgmode="dark"]) .detail-action-btn {
-  color: #0B1018;
+body[data-realm="surface"]:not([data-bgmode="light"]) .top-right-status .st-accent {
+  color: #E5C785;
   font-weight: 600;
-  text-shadow: 0 0 12px rgba(246, 245, 250, 0.96);
 }
-body[data-realm="surface"]:not([data-bgmode="dark"]) .detail-action-btn .sub-it {
+body[data-realm="surface"]:not([data-bgmode="light"]) .rail-dial-svg {
+  --rail-stroke: rgba(229, 199, 133, 0.30);
+  --rail-tick-col: rgba(229, 199, 133, 0.45);
+  --rail-accent: #E5C785;
+  --rail-core: #FAF3E3;
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .rail-star-dot {
+  fill: rgba(229, 199, 133, 0.62);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .rail-arc-inscription {
+  fill: rgba(242, 235, 217, 0.78);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .rail-arc-inscription.cur {
+  fill: #E5C785;
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .studio-trigger,
+body[data-realm="surface"]:not([data-bgmode="light"]) .top-right-status,
+body[data-realm="surface"]:not([data-bgmode="light"]) .hud-bottom-right,
+body[data-realm="surface"]:not([data-bgmode="light"]) .enter-line-btn {
+  color: rgba(245, 238, 223, 0.92);
+  opacity: 0.94;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.90);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .alm-tag.yi {
+  color: #E5C785; border-color: rgba(229, 199, 133, 0.64);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .alm-tag.ji {
+  color: #D4B475; border-color: rgba(212, 180, 117, 0.48);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .alm-compact-line {
+  color: rgba(242, 235, 217, 0.90);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.88);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .detail-meta-row {
+  color: rgba(229, 199, 133, 0.92);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.88);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .detail-panel::before {
+  background: linear-gradient(to right, rgba(229, 199, 133, 0.62), rgba(229, 199, 133, 0.16) 55%, transparent);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .seed-line {
+  border-bottom-color: rgba(229, 199, 133, 0.36);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .seed-input {
+  color: #FAF3E3;
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .seed-input::placeholder {
+  color: rgba(242, 235, 217, 0.66);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .detail-action-btn {
+  color: #FAF3E3;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.90);
+}
+body[data-realm="surface"]:not([data-bgmode="light"]) .detail-action-btn .sub-it {
   opacity: 0.78;
-  color: #3B465E;
+  color: #E5C785;
 }
 body[data-view="detail"] .detail-panel {
   max-width: 244px;
 }
-body[data-realm="surface"][data-view="detail"]:not([data-bgmode="dark"]) .hud-bottom-left .scroll-guide,
-body[data-realm="surface"][data-view="detail"]:not([data-bgmode="dark"]) .nav-sub-hint {
-  padding: 4px 12px;
+body[data-realm="surface"][data-view="detail"]:not([data-bgmode="light"]) .nav-sub-hint {
+  padding: 5px 13px;
   border-radius: 999px;
-  background: rgba(246, 245, 250, 0.84);
-  border: 1px solid rgba(20, 26, 38, 0.10);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #0B0F17;
-  font-weight: 500;
-  opacity: 0.96;
+  background: rgba(9, 11, 18, 0.88);
+  border: 1px solid rgba(229, 199, 133, 0.28);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #FAF3E3;
   text-shadow: none;
-}
-body[data-realm="surface"][data-view="detail"]:not([data-bgmode="dark"]) .nav-sub-hint {
-  color: #0B0F17;
-  font-weight: 500;
-  opacity: 0.96;
-  text-shadow: 0 0 8px rgba(246, 245, 250, 0.98), 0 0 16px rgba(246, 245, 250, 0.96), 0 0 24px rgba(246, 245, 250, 0.92);
 }
 
 /* 裏界：全屏亮银金墨无框悬浮 */
@@ -1519,9 +1566,18 @@ body[data-view="lobby"] .nav-sub-hint {
   opacity: 0 !important;
   pointer-events: none !important;
 }
-body[data-view="detail"] .alm-full {
-  display: none !important;
-  opacity: 0 !important;
+/* 常驻左下角：Ch06 时将左下黄历抬升至底部栏上方，避免任何裁切或碰撞 */
+body[data-channel="06"] .hud-bottom-left {
+  bottom: 92px;
+}
+body[data-channel="06"] .portal-mode-bar {
+  max-width: calc(100vw - 380px);
+}
+body[data-channel="06"] .pm-hint {
+  bottom: 66px;
+  max-width: calc(100vw - 360px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 body[data-realm="inner"] .seed-line { border-bottom-color: rgba(220, 232, 248, 0.36); }
 body[data-realm="inner"] .seed-input { color: #F2F6FF; }
@@ -1546,25 +1602,12 @@ body[data-realm="inner"] .seed-input::placeholder { color: rgba(220, 232, 250, 0
   -webkit-backdrop-filter: none !important;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.82);
 }
-body[data-realm="surface"][data-view="detail"]:not([data-bgmode="dark"]) .hud-bottom-left .scroll-guide,
-body[data-realm="surface"][data-view="detail"]:not([data-bgmode="dark"]) .nav-sub-hint {
-  padding: 4px 12px !important;
-  border-radius: 999px !important;
-  background: rgba(246, 245, 250, 0.88) !important;
-  border: 1px solid rgba(20, 26, 38, 0.14) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  color: #0B0F17 !important;
-  font-weight: 500;
-  opacity: 0.96;
-  text-shadow: none !important;
-}
-body[data-realm="surface"][data-view="detail"]:not([data-bgmode="dark"]) .enter-line-btn {
+body[data-realm="surface"][data-view="detail"]:not([data-bgmode="light"]) .enter-line-btn {
   padding: 6px 16px 8px 22px;
   border-radius: 999px;
-  background: rgba(247, 246, 251, 0.94);
-  border: 1px solid rgba(20, 26, 38, 0.14);
-  box-shadow: 0 4px 16px rgba(18, 24, 38, 0.08);
+  background: rgba(9, 11, 18, 0.88);
+  border: 1px solid rgba(229, 199, 133, 0.30);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.52);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   overflow: hidden;
@@ -1724,48 +1767,15 @@ body[data-realm="surface"] .hud-left-hero {
   font-feature-settings: "palt" 1;
 }
 .almanac-block {
-  margin-top: 24px;
-  padding-top: 14px !important;
-  border-top: 1px solid rgba(229, 199, 133, 0.22);
+  margin-top: 0;
+  padding-top: 0 !important;
+  border-top: none !important;
 }
 body[data-realm="surface"] .almanac-block {
-  border-top-color: rgba(20, 26, 38, 0.16);
-}
-
-/* Ch03 Decoupled Pure Decompression Mood Bar */
-body[data-channel="03"] .seed-line,
-body[data-channel="03"] #oracle-result {
-  display: none !important;
+  border-top: none !important;
 }
 .vault-mood-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%) translateY(0);
-  z-index: 20;
-  display: none;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 9px;
-  border-radius: 999px;
-  background: rgba(12, 16, 26, 0.68);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-  opacity: 1;
-  pointer-events: none;
-}
-body[data-channel="03"] .vault-mood-bar,
-.vault-mood-bar.visible {
-  display: flex;
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
-}
-body[data-realm="surface"] .vault-mood-bar {
-  background: rgba(246, 243, 236, 0.80);
-  border-color: rgba(34, 42, 60, 0.16);
+  display: none !important;
 }
 .vm-btn {
   height: 28px;
@@ -1844,9 +1854,9 @@ body[data-realm="surface"] .vm-sep {
   background: rgba(229, 199, 133, 0.14);
 }
 body[data-realm="surface"] .portal-mode-bar {
-  background: rgba(248, 245, 239, 0.92);
-  border-color: rgba(110, 74, 16, 0.42);
-  box-shadow: 0 10px 28px rgba(18, 24, 38, 0.16);
+  background: rgba(11, 14, 24, 0.84);
+  border-color: rgba(229, 199, 133, 0.32);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.44);
 }
 body[data-realm="surface"] .portal-mode-bar .pm-btn,
 body[data-realm="surface"] .portal-mode-bar .pm-form-btn,
@@ -1854,11 +1864,11 @@ body[data-realm="surface"] .portal-mode-bar .pm-cycle-btn,
 body[data-realm="surface"] .portal-mode-bar .pm-sub-act,
 body[data-realm="surface"] .portal-mode-bar .pm-art-pill,
 body[data-realm="surface"] .portal-mode-bar .pm-art-arrow {
-  color: #1f2736;
+  color: rgba(245, 238, 223, 0.90);
   text-shadow: none;
 }
 body[data-realm="surface"] .portal-mode-bar .pm-btn .pm-idx {
-  color: rgba(90, 62, 16, 0.78);
+  color: rgba(229, 199, 133, 0.86);
   opacity: 1;
 }
 body[data-realm="surface"] .portal-mode-bar .pm-btn:hover,
@@ -1866,53 +1876,53 @@ body[data-realm="surface"] .portal-mode-bar .pm-form-btn:hover,
 body[data-realm="surface"] .portal-mode-bar .pm-cycle-btn:hover,
 body[data-realm="surface"] .portal-mode-bar .pm-sub-act:hover,
 body[data-realm="surface"] .portal-mode-bar .pm-art-arrow:hover {
-  color: #0f141e;
-  background: rgba(110, 74, 16, 0.10);
+  color: #FFFFFF;
+  background: rgba(229, 199, 133, 0.14);
 }
 body[data-realm="surface"] .portal-mode-bar .pm-btn.active,
 body[data-realm="surface"] .portal-mode-bar .pm-form-btn.active,
 body[data-realm="surface"] .portal-mode-bar .pm-cycle-btn.paused {
-  color: #5a3a08;
-  border-color: rgba(110, 74, 16, 0.56);
-  background: rgba(162, 118, 42, 0.18);
+  color: #FAF0D7;
+  border-color: rgba(229, 199, 133, 0.62);
+  background: rgba(229, 199, 133, 0.20);
 }
 body[data-realm="surface"] .portal-mode-bar .pm-btn.active .pm-idx {
-  color: #6b470c;
+  color: #F6DFAA;
   opacity: 1;
 }
 body[data-realm="surface"] .portal-mode-bar .pm-cycle-btn {
-  border-color: rgba(31, 39, 54, 0.24);
+  border-color: rgba(229, 199, 133, 0.26);
 }
 body[data-realm="surface"] .portal-mode-bar .pm-sub-act {
-  color: #4f3409;
-  border-color: rgba(110, 74, 16, 0.42);
-  background: rgba(162, 118, 42, 0.12);
+  color: #F2DFB4;
+  border-color: rgba(229, 199, 133, 0.36);
+  background: rgba(229, 199, 133, 0.12);
 }
 body[data-realm="surface"] .portal-mode-bar .pm-art-pill {
-  color: #1f2736;
-  border-color: rgba(110, 74, 16, 0.34);
-  background: rgba(162, 118, 42, 0.10);
+  color: #FAF3E3;
+  border-color: rgba(229, 199, 133, 0.30);
+  background: rgba(229, 199, 133, 0.10);
 }
 body[data-realm="surface"] .portal-mode-bar .pm-art-pill .pm-art-num {
-  color: #6b470c;
+  color: #E5C785;
   font-weight: 600;
 }
 body[data-realm="surface"] .portal-mode-bar .pm-art-status {
-  color: #3d4758;
-  background: rgba(31, 39, 54, 0.08);
+  color: rgba(232, 224, 204, 0.78);
+  background: rgba(255, 255, 255, 0.08);
   padding: 1px 5px;
   border-radius: 2px;
 }
 body[data-realm="surface"] .portal-mode-bar .pm-art-arrow {
-  border-color: rgba(110, 74, 16, 0.34);
-  background: rgba(162, 118, 42, 0.08);
+  border-color: rgba(229, 199, 133, 0.30);
+  background: rgba(229, 199, 133, 0.08);
 }
 body[data-realm="surface"] .portal-mode-bar .pm-divider {
-  background: rgba(110, 74, 16, 0.26);
+  background: rgba(229, 199, 133, 0.24);
 }
 body[data-realm="surface"] .pm-hint {
-  color: rgba(20, 26, 38, 0.82);
-  text-shadow: 0 0 10px rgba(246, 245, 250, 0.94);
+  color: rgba(242, 235, 217, 0.86);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.90);
 }
 .portal-mode-bar {
   max-width: calc(100vw - 250px);
