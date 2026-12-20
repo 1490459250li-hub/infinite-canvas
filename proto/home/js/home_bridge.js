@@ -107,6 +107,11 @@
       if (window.AstralCardSlots && typeof window.AstralCardSlots.setMode === 'function') {
         window.AstralCardSlots.setMode(r, instant !== false);
       }
+    },
+    setLang(code) {
+      if (window.SNC_HOME_I18N && typeof window.SNC_HOME_I18N.apply === 'function') {
+        window.SNC_HOME_I18N.apply(code);
+      }
     }
   };
 

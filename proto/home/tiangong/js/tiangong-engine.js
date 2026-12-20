@@ -20,19 +20,153 @@ import {
   syncCardGlassUniforms,
 } from './tiangong-card-glass-shader.js';
 import { DIAL_UV_BANDS, createThreeDialTextures } from './dial-textures.js';
-import { DECK_IDS, ORACLE_DECKS, createDeckThreeTextures, drawOracleCard } from './oracle-decks.js';
+import { DECK_IDS, ORACLE_DECKS, createDeckThreeTextures, drawOracleCard, createMechanicalCardBackTexture } from './oracle-decks.js';
 import {
   MASTERPIECE_GALLERY,
+  SIDE_MASTERPIECES,
   buildParchmentSketchFromCanvas,
   buildMasterpieceDepthCanvas,
   createProceduralMasterpieceCanvas,
   cropImageToUnifiedFrame,
-  createMasterpieceGalleryPack
+  createMasterpieceGalleryPack,
+  createSideMasterpiecePack
 } from './living-painting.js';
 
 const PHI = 1.618033988749895;
 const TWO_PI = Math.PI * 2;
 const DECK_SLOT_COUNT = 12;
+
+const PORTAL_FORMATIONS = [
+  {
+    name: '黄金沙龙',
+    poses: [
+      { pos: [-2.02, 0.04, -0.22], rot: [0,  0.24, 0], scale: 1.00 },
+      { pos: [ 0.00, 0.10,  0.22], rot: [0,  0.00, 0], scale: 1.00 },
+      { pos: [ 2.08, 0.02, -0.20], rot: [0, -0.22, 0], scale: 1.00 },
+    ],
+  },
+  {
+    name: '景深叠影',
+    poses: [
+      { pos: [-1.58, -0.06,  0.24], rot: [0,  0.17, -0.02], scale: 0.92 },
+      { pos: [ 0.00,  0.16, -0.52], rot: [0,  0.03,  0.00], scale: 1.00 },
+      { pos: [ 1.66, -0.12,  0.64], rot: [0, -0.17,  0.02], scale: 0.90 },
+    ],
+  },
+  {
+    name: '画廊扇屏',
+    poses: [
+      { pos: [-2.42, 0.08,  0.12], rot: [0,  0.11, 0], scale: 0.95 },
+      { pos: [ 0.00, 0.06, -0.12], rot: [0,  0.00, 0], scale: 1.00 },
+      { pos: [ 2.48, 0.08,  0.12], rot: [0, -0.11, 0], scale: 0.95 },
+    ],
+  },
+  {
+    name: '焦点巡礼',
+    dynamicSpotlight: true,
+  },
+  {
+    name: '黄道阶梯',
+    poses: [
+      { pos: [-1.64, -0.24,  0.48], rot: [0,  0.17, 0], scale: 0.96 },
+      { pos: [ 0.02,  0.06,  0.02], rot: [0,  0.00, 0], scale: 0.98 },
+      { pos: [ 1.70,  0.32, -0.46], rot: [0, -0.17, 0], scale: 0.96 },
+    ],
+  },
+];
+
+function getPortalSpotlightPose(frameIdx, spotIdx) {
+  if (frameIdx === spotIdx) {
+    return { pos: [0, 0.14, 0.72], rot: [0, 0, 0], scale: 1.05 };
+  }
+  const others = [0, 1, 2].filter((i) => i !== spotIdx);
+  const isLeft = frameIdx === others[0];
+  return {
+    pos: [isLeft ? -1.86 : 1.86, isLeft ? 0.02 : 0.08, isLeft ? -0.54 : -0.86],
+    rot: [0, isLeft ? 0.24 : -0.24, 0],
+    scale: 0.84,
+  };
+}
+
+// Exact zero-overlap 8x8 harmonious square dissection (1*4x4 + 2*3x3 + 4*2x2 + 14*1x1 = 64; 21 tiles/face * 6 = 126)
+const GOLDEN_SQUARE_TILES = (() => {
+  const placed = [
+    [0, 0, 4], [4, 0, 3], [0, 4, 3],
+    [4, 3, 2], [6, 3, 2], [3, 5, 2], [5, 5, 2],
+  ];
+  const grid = Array.from({ length: 8 }, () => new Uint8Array(8));
+  for (const [x, y, s] of placed) {
+    for (let dy = 0; dy < s; dy++) {
+      for (let dx = 0; dx < s; dx++) {
+        if (grid[y + dy][x + dx]) throw new Error(`GOLDEN_SQUARE_TILES overlap at ${x + dx},${y + dy}`);
+        grid[y + dy][x + dx] = 1;
+      }
+    }
+  }
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      if (!grid[y][x]) placed.push([x, y, 1]);
+    }
+  }
+  return placed;
+})();
+
+function attachCrystalEdgeMask(rawGeo) {
+  const g = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo.clone();
+  g.computeVertexNormals();
+  const posArr = g.attributes.position.array;
+  const normArr = g.attributes.normal.array;
+  const nv = g.attributes.position.count;
+  const ntris = Math.floor(nv / 3);
+  const vKey = (i) => {
+    const o = i * 3;
+    return `${Math.round(posArr[o] * 2000)}_${Math.round(posArr[o + 1] * 2000)}_${Math.round(posArr[o + 2] * 2000)}`;
+  };
+  const eKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const edgeMap = new Map();
+  const triKeys = new Array(ntris);
+  for (let t = 0; t < ntris; t++) {
+    const b = t * 3;
+    const k0 = vKey(b), k1 = vKey(b + 1), k2 = vKey(b + 2);
+    triKeys[t] = [eKey(k1, k2), eKey(k2, k0), eKey(k0, k1)];
+    const no = b * 3;
+    const nVec = [normArr[no], normArr[no + 1], normArr[no + 2]];
+    for (const ek of triKeys[t]) {
+      let arr = edgeMap.get(ek);
+      if (!arr) { arr = []; edgeMap.set(ek, arr); }
+      arr.push(nVec);
+    }
+  }
+  const isSharp = (ek, nx, ny, nz) => {
+    const list = edgeMap.get(ek);
+    if (!list || list.length < 2) return true;
+    let same = 0;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (nx * m[0] + ny * m[1] + nz * m[2] > 0.94) {
+        same++;
+        if (same >= 2) return false;
+      }
+    }
+    return true;
+  };
+  const edgeMask = new Float32Array(nv * 3);
+  for (let t = 0; t < ntris; t++) {
+    const b = t * 3;
+    const no = b * 3;
+    const nx = normArr[no], ny = normArr[no + 1], nz = normArr[no + 2];
+    const [e0, e1, e2] = triKeys[t];
+    const s0 = isSharp(e0, nx, ny, nz) ? 0.0 : 1.0;
+    const s1 = isSharp(e1, nx, ny, nz) ? 0.0 : 1.0;
+    const s2 = isSharp(e2, nx, ny, nz) ? 0.0 : 1.0;
+    const o0 = b * 3, o1 = (b + 1) * 3, o2 = (b + 2) * 3;
+    edgeMask[o0] = 1; edgeMask[o0 + 1] = s1; edgeMask[o0 + 2] = s2;
+    edgeMask[o1] = s0; edgeMask[o1 + 1] = 1; edgeMask[o1 + 2] = s2;
+    edgeMask[o2] = s0; edgeMask[o2 + 1] = s1; edgeMask[o2 + 2] = 1;
+  }
+  g.setAttribute('aEdgeMask', new THREE.BufferAttribute(edgeMask, 3));
+  return g;
+}
 const CHANNELS = [
   {
     id: '01',
@@ -58,11 +192,11 @@ const CHANNELS = [
     id: '03',
     key: 'xingguan',
     title: '星官机枢匣',
-    latin: 'Arca Siderum Mechanica',
-    desc: '黑曜 · 机枢 · 开匣换光',
+    latin: 'Arca Siderum Crystallina',
+    desc: '水晶 · 切分 · 情绪解压',
     deckId: 'deck_xingguan',
-    actionLabel: '开匣换天光',
-    actionSub: 'Aperire',
+    actionLabel: '切换律动',
+    actionSub: 'Resonare',
   },
   {
     id: '04',
@@ -1680,11 +1814,32 @@ class TiangongEngine {
       shichenIndex: 9,        // 03 默认黄金时刻（酉时）
       vaultSplit: { active: false, progress: 1.0, twistDir: 1, baseTwistY: 0, targetTwistY: 0, snappedAudio: true },
       vaultHover: { active: false, localHit: new THREE.Vector3(0.45, 0.35, 0.92), localNormal: new THREE.Vector3(0, 0, 1) },
+      vaultBurst: 0.0,
+      vaultBurstVel: 0.0,
+      cardFanShift: 0,
+      cardFanTarget: 0,
+      cardDrag: { active: false, pointerId: null, startX: 0, lastX: 0, moved: false, startShift: 0, picked: null },
+      compassDrag: { active: false, pointerId: null, startX: 0, startY: 0, lastAngle: 0, moved: false, lastGateIdx: 4, picked: null },
+      armillaryDrag: { active: false, pointerId: null, startX: 0, lastX: 0, moved: false, lastTermIdx: -1, picked: null },
+      armillaryPulse: 0.0,
+      armillaryHoverPart: null,
       qimenGateIndex: 4,      // 04 默认景门（正南午位 180°）
+      qimenHoverGate: -1,
       qimenNeedleAngle: 0,
       qimenNeedleTarget: 0,
       qimenNeedleVel: 0,
     };
+    this.vaultMood = 'tide'; // 'still' | 'tide' | 'meteor'
+    this._heroCrystalUniforms = createCrystalOpticsUniforms(THREE, 'astral_heart');
+    syncCrystalOpticsPreset(THREE, this._heroCrystalUniforms, 'astral_heart', {
+      transparency: 0.84,
+      refractStrength: 0.078,
+      dispersion: 0.032,
+      edgeBoost: 1.38,
+    });
+    if (this._heroCrystalUniforms.uHeartStyle) this._heroCrystalUniforms.uHeartStyle.value = 1.0;
+    this._tileTmpDummy = new THREE.Object3D();
+    this._tileTmpVec = new THREE.Vector3();
     this.portalMode = 'torch'; // 默认进入 03 神光活画（3 幅文艺复兴名画按住拖动切换），同步保留 02 异界橱窗
     this.portalMouseUv = new THREE.Vector2(0.5, 0.5);
     this.portalInteraction = {
@@ -1693,8 +1848,10 @@ class TiangongEngine {
       artIndex: 0,            // 0=最后的晚餐 | 1=雅典学院 | 2=创造亚当
       nextArtIndex: 1,
       artSources: ['procedural', 'procedural', 'procedural'],
+      sideSources: { mona_lisa: 'procedural', starry_night: 'procedural' },
       dragging: false,
       dragMoved: false,
+      dragFrameIndex: 1,
       dragStartX: 0,
       dragStartY: 0,
       dragLastX: 0,
@@ -1703,6 +1860,18 @@ class TiangongEngine {
       slideTarget: 0,
       slideCommitDir: 0,      // ±1 表示释放后正在完成切画过渡
       parallaxSmooth: new THREE.Vector2(0, 0),
+      // Phase 3B: Triptych 5-formation choreography & hover-to-pause
+      formationIndex: 0,
+      spotlightIndex: 1,
+      cycleElapsed: 0,
+      cycleDuration: 5.5,
+      manualPaused: false,
+      pausedByHover: false,
+      hoveredFrameIndex: -1,
+      hoverLeaveTimer: 0,
+      frameStages: [2, 2, 2],
+      frameStageBlends: [2, 2, 2],
+      _lastHudSyncTs: 0,
     };
 
     // 贴图与材质资源池
@@ -1710,6 +1879,8 @@ class TiangongEngine {
     this.proceduralTextures = [];
     this.dialTexturesBundle = null;
     this.deckTextureCache = {}; // key: `${deckId}_${realm}`
+    this.heroCache = new Map(); // channelId -> pooled { topSlot, bottomSlot, arrays..., crystalRigs }
+    this._activeHeroSlotId = null;
     this.ambientDust = null;
     this.astralBokeh = null;
 
@@ -2380,16 +2551,16 @@ class TiangongEngine {
   _buildStudioEnvMap(mode) {
     const envScene = new THREE.Scene();
     const isSurface = mode === 'surface';
-    envScene.background = new THREE.Color(isSurface ? '#dce3f0' : '#141e36');
+    envScene.background = new THREE.Color(isSurface ? '#cfd8e8' : '#141e36');
 
-    // 亮场建筑画廊天穹（表界宣纸珍珠柔光） / 月光星穹穹顶（裏界透亮靛银辉），彻底告别漆黑死沉暗室
+    // 亮场建筑画廊天穹（收敛高亮避免昼仪发白，保留高级腕表雕塑感明暗层次）
     const domeMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       toneMapped: false,
       uniforms: {
-        uTop: { value: new THREE.Color(isSurface ? '#f4f7fc' : '#263862') },
-        uHor: { value: new THREE.Color(isSurface ? '#cfd8e8' : '#162240') },
-        uBot: { value: new THREE.Color(isSurface ? '#dbd6cd' : '#1d2b4c') },
+        uTop: { value: new THREE.Color(isSurface ? '#dde4f0' : '#263862') },
+        uHor: { value: new THREE.Color(isSurface ? '#b6c2d6' : '#162240') },
+        uBot: { value: new THREE.Color(isSurface ? '#c6c0b5' : '#1d2b4c') },
       },
       vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
@@ -2421,14 +2592,14 @@ class TiangongEngine {
     };
 
     if (isSurface) {
-      addStrip([0, 15, 3], [Math.PI / 2, 0, 0], [22, 6.0], [3.4, 3.5, 3.8]);
-      addStrip([-14, 6, 6], [0, Math.PI / 2.5, 0], [4.5, 16], [3.2, 3.4, 3.8]);
-      addStrip([14, 5, -4], [0, -Math.PI / 2.2, 0], [4.0, 15], [3.2, 2.7, 1.9]);
-      addStrip([0, -14, 4], [-Math.PI / 2, 0, 0], [20, 8.0], [1.6, 1.65, 1.75]);
-      addStrip([6, 9, 13], [0.4, -0.3, 0], [12, 1.4], [4.2, 4.3, 4.6]);
-      // 2 面窄黑负向反光旗：在明亮画廊光下仍保留瑞士高级腕表的利落倒角层次
-      addStrip([-9, 3, -12], [0, 0.65, 0], [4.5, 14], [0.04, 0.055, 0.095]);
-      addStrip([9, 2, 11], [0, -0.68, 0], [3.8, 12], [0.04, 0.055, 0.095]);
+      addStrip([0, 15, 3], [Math.PI / 2, 0, 0], [22, 6.0], [2.4, 2.5, 2.7]);
+      addStrip([-14, 6, 6], [0, Math.PI / 2.5, 0], [4.5, 16], [2.2, 2.35, 2.65]);
+      addStrip([14, 5, -4], [0, -Math.PI / 2.2, 0], [4.0, 15], [2.3, 1.95, 1.4]);
+      addStrip([0, -14, 4], [-Math.PI / 2, 0, 0], [20, 8.0], [1.15, 1.2, 1.28]);
+      addStrip([6, 9, 13], [0.4, -0.3, 0], [12, 1.4], [2.8, 2.9, 3.1]);
+      // 2 面窄黑负向反光旗：强化昼仪利落倒角层次
+      addStrip([-9, 3, -12], [0, 0.65, 0], [4.5, 14], [0.03, 0.04, 0.075]);
+      addStrip([9, 2, 11], [0, -0.68, 0], [3.8, 12], [0.03, 0.04, 0.075]);
     } else {
       addStrip([0, 15, 2], [Math.PI / 2, 0, 0], [20, 4.5], [3.8, 4.3, 5.2]);
       addStrip([-14, 6, 5], [0, Math.PI / 2.4, 0], [3.2, 16], [4.0, 4.5, 5.5]);
@@ -4293,7 +4464,7 @@ class TiangongEngine {
     if (mode === this.crystalPairing) return;
     this.crystalPairing = mode;
     if (this.channelId === '01' || this.channelId === '03' || this.channelId === '05') {
-      this._buildHeroForChannel(this.channelId, true);
+      this._buildHeroForChannel(this.channelId, true, true);
     }
   }
 
@@ -4425,13 +4596,20 @@ class TiangongEngine {
     }
   }
 
-  _getDeckTextures(deckId, realm) {
+  _getDeckTextures(deckId, realm, indices = null) {
     const key = `${deckId}_${realm}`;
-    if (this.deckTextureCache[key]) return this.deckTextureCache[key];
+    if (this.deckTextureCache[key]) {
+      const existing = this.deckTextureCache[key];
+      if (Array.isArray(indices) && existing.ensure) {
+        for (const i of indices) existing.ensure(i);
+      }
+      return existing;
+    }
     const maxAniso = this.renderer?.capabilities?.getMaxAnisotropy?.() || 4;
     const bundle = createDeckThreeTextures(THREE, deckId, realm, {
       scale: this.performanceMode ? 0.75 : 1,
       anisotropy: Math.min(4, maxAniso),
+      indices: Array.isArray(indices) ? indices : undefined,
     });
     this.deckTextureCache[key] = bundle;
     return bundle;
@@ -4440,30 +4618,53 @@ class TiangongEngine {
   // 旧版 320 灰白碎块已彻底移除，升级为 WebGL GLSL 光学变焦移轴与蓝宝石折射管线
 
   /* ========================================================================
-   * 三、6 频道中心 C 位双面镜像 Hero 装配器（1:1 对应参考视频关系）
+   * 三、6 频道中心 C 位双面镜像 Hero 装配器（池化复用：切换频道零销毁/零重编着色器）
    * ====================================================================== */
 
-  _clearActiveHero() {
+  _disposeHeroEntry(entry) {
+    if (!entry) return;
     const toDisposeGeo = new Set();
     const disposeGroup = (grp) => {
+      if (!grp) return;
       grp.traverse((node) => {
         if ((node.isMesh || node.isLine || node.isPoints) && node.geometry && !(node.geometry.userData && node.geometry.userData._shared)) {
           toDisposeGeo.add(node.geometry);
         }
       });
-      while (grp.children.length > 0) {
-        const ch = grp.children[0];
-        grp.remove(ch);
-      }
+      while (grp.children.length > 0) grp.remove(grp.children[0]);
+      grp.parent?.remove?.(grp);
     };
-    for (const s of [...this.activeHero.cardSlotsTop, ...this.activeHero.cardSlotsBottom]) {
+    for (const s of [...(entry.cardSlotsTop || []), ...(entry.cardSlotsBottom || [])]) {
       s.artMaterial?.dispose?.();
     }
-    disposeGroup(this.heroStageTop);
-    disposeGroup(this.heroStageBottom);
+    disposeGroup(entry.topSlot);
+    disposeGroup(entry.bottomSlot);
     for (const g of toDisposeGeo) {
       try { g.dispose(); } catch (_) {}
     }
+    if (entry.disposables?.length) {
+      for (const res of entry.disposables) {
+        try { res?.dispose?.(); } catch (_) {}
+      }
+    }
+    for (const rig of (entry.crystalRigs || [])) {
+      rig.matBody?.dispose?.();
+      rig.matPlume?.dispose?.();
+      rig.matCore?.dispose?.();
+      rig.gIntact?.dispose?.();
+      rig.gBody?.dispose?.();
+      rig.gPlume?.dispose?.();
+    }
+  }
+
+  _clearActiveHero() {
+    if (this.heroCache && this.heroCache.size > 0) {
+      for (const entry of this.heroCache.values()) {
+        this._disposeHeroEntry(entry);
+      }
+      this.heroCache.clear();
+    }
+    this._activeHeroSlotId = null;
     this.activeHero.topObjects = [];
     this.activeHero.bottomObjects = [];
     this.activeHero.cardSlotsTop = [];
@@ -4475,61 +4676,158 @@ class TiangongEngine {
     this.activeHero.vaultRigs = [];
     this.activeHero.compassRigs = [];
     this.activeHero.portalRigs = [];
-    if (this.activeHero.disposables?.length) {
-      for (const res of this.activeHero.disposables) {
-        try { res?.dispose?.(); } catch (_) {}
-      }
-      this.activeHero.disposables = [];
-    }
+    this.activeHero.disposables = [];
     this.activeHero.drawnCardIndex = -1;
-    for (const rig of this.crystalRigs) {
-      rig.matBody?.dispose?.();
-      rig.matPlume?.dispose?.();
-      rig.matCore?.dispose?.();
-      rig.gIntact?.dispose?.();
-      rig.gBody?.dispose?.();
-      rig.gPlume?.dispose?.();
-    }
     this.crystalRigs = [];
   }
 
-  _buildHeroForChannel(channelId, immediateVisible = true) {
-    this._clearActiveHero();
+  _applyHeroEntryToActive(entry, channelId, immediateVisible) {
     this.activeHero.channelId = channelId;
+    this.activeHero.topObjects = entry.topObjects;
+    this.activeHero.bottomObjects = entry.bottomObjects;
+    this.activeHero.cardSlotsTop = entry.cardSlotsTop;
+    this.activeHero.cardSlotsBottom = entry.cardSlotsBottom;
+    this.activeHero.orbitRingGroupTop = entry.orbitRingGroupTop;
+    this.activeHero.orbitRingGroupBottom = entry.orbitRingGroupBottom;
+    this.activeHero.celestialRings = entry.celestialRings;
+    this.activeHero.armillaryRigs = entry.armillaryRigs;
+    this.activeHero.vaultRigs = entry.vaultRigs;
+    this.activeHero.compassRigs = entry.compassRigs;
+    this.activeHero.portalRigs = entry.portalRigs;
+    this.activeHero.disposables = entry.disposables;
+    this.crystalRigs = entry.crystalRigs;
     this.activeHero.scaleBlend = immediateVisible ? 1 : 0.02;
     this.activeHero.scaleTarget = 1;
+    this._activeHeroSlotId = channelId;
+  }
+
+  _buildHeroForChannel(channelId, immediateVisible = true, forceRebuild = false) {
+    // 隐藏当前缓存槽位，不销毁已建好的 3D 几何与材质
+    if (this._activeHeroSlotId && this.heroCache.has(this._activeHeroSlotId)) {
+      const prev = this.heroCache.get(this._activeHeroSlotId);
+      if (prev.topSlot) prev.topSlot.visible = false;
+      if (prev.bottomSlot) prev.bottomSlot.visible = false;
+    }
 
     if (channelId !== '03') {
       this._restoreDefaultLighting();
     }
-    if (channelId === '01') {
-      this._buildHeroSeals();
-    } else if (channelId === '02') {
-      this._buildHeroCardFan('deck_bigua', 'frame_tablet', 1.56);
-    } else if (channelId === '03') {
-      this._buildHeroObsidianVault();
-    } else if (channelId === '04') {
-      this._buildHeroQimenCompass();
-    } else if (channelId === '05') {
-      this._buildHeroEphemeris();
-    } else {
-      this._buildHeroPortalGate();
+
+    if (!forceRebuild && this.heroCache.has(channelId)) {
+      const cached = this.heroCache.get(channelId);
+      if (cached.topSlot) cached.topSlot.visible = true;
+      if (cached.bottomSlot) cached.bottomSlot.visible = true;
+      this._applyHeroEntryToActive(cached, channelId, immediateVisible);
+      // 同步当前色盘 / 分辨率到缓存中的卡片玻璃材质
+      if (cached.cardSlotsTop.length || cached.cardSlotsBottom.length) {
+        const pal = this.astralEnv?.getPalette?.();
+        const curW = Math.max(1, this.container.clientWidth || window.innerWidth);
+        const curH = Math.max(1, this.container.clientHeight || window.innerHeight);
+        const curDpr = this.renderer?.getPixelRatio?.() || 1;
+        for (const s of [...cached.cardSlotsTop, ...cached.cardSlotsBottom]) {
+          if (!s.artMaterial?.uniforms) continue;
+          const isIn = s.realm === 'inner';
+          const palRgb = pal ? (isIn ? pal.domeHalo : pal.crystEnvHi) : null;
+          if (palRgb && s.artMaterial.uniforms.uPaletteTint) {
+            s.artMaterial.uniforms.uPaletteTint.value.setRGB(palRgb[0], palRgb[1], palRgb[2]);
+          }
+          if (s.artMaterial.uniforms.uResolution) {
+            s.artMaterial.uniforms.uResolution.value.set(Math.max(1, Math.floor(curW * curDpr)), Math.max(1, Math.floor(curH * curDpr)));
+          }
+        }
+      }
+      this.heroStageTop.scale.setScalar(this.activeHero.scaleBlend);
+      this.heroStageBottom.scale.setScalar(this.activeHero.scaleBlend);
+      this._syncHeroStageVisibility();
+      return;
     }
 
+    if (forceRebuild && this.heroCache.has(channelId)) {
+      this._disposeHeroEntry(this.heroCache.get(channelId));
+      this.heroCache.delete(channelId);
+    }
+
+    const origTop = this.heroStageTop;
+    const origBot = this.heroStageBottom;
+    const topSlot = new THREE.Group();
+    const bottomSlot = new THREE.Group();
+    topSlot.name = `hero_pool_top_${channelId}`;
+    bottomSlot.name = `hero_pool_bottom_${channelId}`;
+    origTop.add(topSlot);
+    origBot.add(bottomSlot);
+
+    this.activeHero.channelId = channelId;
+    this.activeHero.topObjects = [];
+    this.activeHero.bottomObjects = [];
+    this.activeHero.cardSlotsTop = [];
+    this.activeHero.cardSlotsBottom = [];
+    this.activeHero.orbitRingGroupTop = null;
+    this.activeHero.orbitRingGroupBottom = null;
+    this.activeHero.celestialRings = [];
+    this.activeHero.armillaryRigs = [];
+    this.activeHero.vaultRigs = [];
+    this.activeHero.compassRigs = [];
+    this.activeHero.portalRigs = [];
+    this.activeHero.disposables = [];
+    this.activeHero.drawnCardIndex = -1;
+    this.crystalRigs = [];
+
+    this.heroStageTop = topSlot;
+    this.heroStageBottom = bottomSlot;
+    try {
+      if (channelId === '01') {
+        this._buildHeroSeals();
+      } else if (channelId === '02') {
+        this._buildHeroCardFan('deck_bigua', 'frame_tablet', 1.56);
+      } else if (channelId === '03') {
+        this._buildHeroObsidianVault();
+      } else if (channelId === '04') {
+        this._buildHeroQimenCompass();
+      } else if (channelId === '05') {
+        this._buildHeroEphemeris();
+      } else {
+        this._buildHeroPortalGate();
+      }
+    } finally {
+      this.heroStageTop = origTop;
+      this.heroStageBottom = origBot;
+    }
+
+    const entry = {
+      topSlot,
+      bottomSlot,
+      topObjects: this.activeHero.topObjects,
+      bottomObjects: this.activeHero.bottomObjects,
+      cardSlotsTop: this.activeHero.cardSlotsTop,
+      cardSlotsBottom: this.activeHero.cardSlotsBottom,
+      orbitRingGroupTop: this.activeHero.orbitRingGroupTop,
+      orbitRingGroupBottom: this.activeHero.orbitRingGroupBottom,
+      celestialRings: this.activeHero.celestialRings,
+      armillaryRigs: this.activeHero.armillaryRigs,
+      vaultRigs: this.activeHero.vaultRigs,
+      compassRigs: this.activeHero.compassRigs,
+      portalRigs: this.activeHero.portalRigs,
+      disposables: this.activeHero.disposables,
+      crystalRigs: this.crystalRigs,
+    };
+    this.heroCache.set(channelId, entry);
+    this._activeHeroSlotId = channelId;
+    this.activeHero.scaleBlend = immediateVisible ? 1 : 0.02;
+    this.activeHero.scaleTarget = 1;
     this.heroStageTop.scale.setScalar(this.activeHero.scaleBlend);
     this.heroStageBottom.scale.setScalar(this.activeHero.scaleBlend);
     this._syncHeroStageVisibility();
   }
 
   _syncHeroStageVisibility() {
-    const isVaultSolo = this.channelId === '03' && !this.flipState.active;
-    if (this.dialRoot) this.dialRoot.visible = !isVaultSolo;
+    // 03 · 星官机枢匣：保留下方完整星盘表盘、浑天斜环、微尘、光斑与碎晶景深！
+    if (this.dialRoot) this.dialRoot.visible = true;
     if (this.dialMechanics?.armillary?.pivots?.length) {
-      for (const pv of this.dialMechanics.armillary.pivots) pv.visible = !isVaultSolo;
+      for (const pv of this.dialMechanics.armillary.pivots) pv.visible = true;
     }
-    if (this.ambientDust) this.ambientDust.visible = !isVaultSolo;
-    if (this.astralBokeh) this.astralBokeh.visible = !isVaultSolo;
-    this.floatingShards?.setVisible?.(!isVaultSolo);
+    if (this.ambientDust) this.ambientDust.visible = true;
+    if (this.astralBokeh) this.astralBokeh.visible = true;
+    this.floatingShards?.setVisible?.(true);
 
     const dualTransparent = this.channelId === '01' || this.flipState.active || this.studioTuning.freeOrbit;
     if (dualTransparent) {
@@ -4584,10 +4882,10 @@ class TiangongEngine {
     if (!template) return;
 
     const buildFanOnStage = (stage, realmForSide, slotsArr) => {
-      const bundle = this._getDeckTextures(deckId, realmForSide);
-      const texList = bundle?.textures || [];
-      // 选取 5 张代表卦象构成 C 位扇阵（索引 0, 2, 5, 8, 10，中间 C 位索引 2 = 乾/景门）
+      // 仅按需生成当前 C 位展示的 5 张扇阵牌面纹理，大幅消除首次切入 Ch02 的卡顿
       const pickIndices = [0, 2, 5, 8, 10];
+      const bundle = this._getDeckTextures(deckId, realmForSide, pickIndices);
+      const texList = bundle?.textures || [];
       const isInner = realmForSide === 'inner';
 
       for (let slot = 0; slot < 5; slot++) {
@@ -4618,15 +4916,86 @@ class TiangongEngine {
         if (!this.activeHero.disposables) this.activeHero.disposables = [];
         this.activeHero.disposables.push(artMat);
 
+        const artMeshes = new Set();
         const artNode = frameClone.getObjectByName(template.artName);
         if (artNode) {
           artNode.traverse((c) => {
             if (c.isMesh) {
               c.material = artMat;
               c.renderOrder = 4;
+              artMeshes.add(c);
             }
           });
         }
+        // Ch02 mechanical outer frame unified to Theme 1 Heart Crystal optics (while keeping art_plane_tablet strictly FrontSide!)
+        if (!this._cardFrameHeartMats) this._cardFrameHeartMats = {};
+        if (!this._cardFrameHeartMats[realmForSide]) {
+          const fm = new THREE.MeshPhysicalMaterial({
+            color: new THREE.Color(isInner ? '#9e8fd8' : '#dcd6f4'),
+            roughness: 0.08,
+            metalness: 0.08,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.04,
+            transparent: true,
+            opacity: 0.88,
+          });
+          fm.onBeforeCompile = (shader) => { applyCrystalOpticsToShader(shader, this._heroCrystalUniforms); };
+          this._cardFrameHeartMats[realmForSide] = fm;
+        }
+        const mCardHeartFrame = this._cardFrameHeartMats[realmForSide];
+        if (!this._cardFrameEdgeGeoCache) this._cardFrameEdgeGeoCache = new Map();
+        frameClone.traverse((c) => {
+          if (c.isMesh && !artMeshes.has(c) && c.geometry) {
+            const matName = String(c.material?.name || '').toLowerCase();
+            // Keep the recessed protective glass pane ultra-clear (never turn it into opaque crystal slab over art!)
+            if (matName.includes('glass')) {
+              const gm = new THREE.MeshPhysicalMaterial({
+                color: new THREE.Color(isInner ? '#cfd6f8' : '#f4f2ff'),
+                roughness: 0.04,
+                metalness: 0.0,
+                transparent: true,
+                opacity: 0.08,
+                depthWrite: false,
+                side: THREE.FrontSide,
+              });
+              c.material = gm;
+              c.renderOrder = 5;
+              this.activeHero.disposables.push(gm);
+              return;
+            }
+            const key = c.geometry.uuid;
+            let eg = this._cardFrameEdgeGeoCache.get(key);
+            if (!eg) {
+              eg = attachCrystalEdgeMask(c.geometry);
+              this._cardFrameEdgeGeoCache.set(key, eg);
+              this.activeHero.disposables.push(eg);
+            }
+            c.geometry = eg;
+            c.material = mCardHeartFrame;
+          }
+        });
+        // Invariant #1: keep art_plane_tablet strictly THREE.FrontSide; add separate FrontSide back-plate for 180° flip!
+        const backBox = artNode ? new THREE.Box3().setFromObject(artNode) : null;
+        const backSize = backBox ? backBox.getSize(new THREE.Vector3()) : new THREE.Vector3(0.62, 1.08, 0.01);
+        const backW = Math.max(0.45, backSize.x || 0.62);
+        const backH = Math.max(0.80, backSize.y || 1.08);
+        const backMat = new THREE.MeshStandardMaterial({
+          map: texEntry.card ? createMechanicalCardBackTexture(THREE, texEntry.card, realmForSide) : null,
+          metalness: 0.42,
+          roughness: 0.34,
+          side: THREE.FrontSide,
+        });
+        const backMesh = new THREE.Mesh(new THREE.PlaneGeometry(backW, backH), backMat);
+        backMesh.name = 'card_back_plate';
+        backMesh.position.set(0, 0, -0.018);
+        backMesh.rotation.y = Math.PI;
+        backMesh.renderOrder = 4;
+        backMesh.userData.interactiveType = 'heroCard';
+        backMesh.userData.fanSlot = slot;
+        backMesh.userData.cardIndex = cardIdx;
+        cardGroup.add(backMesh);
+        this.activeHero.disposables.push(backMesh.geometry, backMat);
+
         frameClone.traverse((c) => {
           if (c.isMesh) {
             c.userData.interactiveType = 'heroCard';
@@ -4672,12 +5041,20 @@ class TiangongEngine {
 
         slotsArr.push({
           slot,
+          baseOffset: offset,
           cardIndex: cardIdx,
           deckId,
           realm: realmForSide,
           group: cardGroup,
+          frameClone,
+          backMesh,
+          backMaterial: backMat,
           artMaterial: artMat,
           hoverBlend: 0,
+          flipAngle: 0,
+          flipTarget: 0,
+          tiltX: 0,
+          tiltY: 0,
           lobbyPos, lobbyRot, lobbyScale,
           detailPos, detailRot, detailScale,
           spinBoost: 0,
@@ -4697,222 +5074,190 @@ class TiangongEngine {
    * - 光标贴面短距强点光 + GLSL 十字星芒色散眩光（Anamorphic Cross Flare），划过之处微结构纤毫毕现
    * - 切换十二时辰时触发三幕「8 象限正交十字裂解 → 露出内嵌发光星官日核并实时改写 3D 天光 → 90° 错位磁吸合榫」！
    */
+  /**
+   * 频道 03（星官机枢匣）：黄金切分 6 面正方形通透水晶方阵 × 三档情绪解压仪（静息 / 潮汐 / 星雨）
+   * - 下方完整保留星盘表盘、浑天斜环、微尘、光斑与碎晶景深（彻底去除纯黑日蚀孤立）
+   * - 每面采用 8×8 严格正方形黄金谐调切分（1 个 4×4 + 2 个 3×3 + 3 个 2×2 + 18 个 1×1 = 24 块/面 × 6 面 = 144 块）
+   * - 全量合并为单 InstancedMesh 复用真背景折射水晶 Shader + 内嵌发光星官陀飞轮晶核！
+   */
   _buildHeroObsidianVault() {
     const track = (res) => { if (res) this.activeHero.disposables.push(res); return res; };
-    const atlas = this._getObsidianVaultAtlas();
-    const vaultEnv = this._getVaultStudioEnvMap();
+    const CUBE_SIZE = 2.02;
+    const HALF = CUBE_SIZE * 0.5;
+    const CELL = CUBE_SIZE / 8.0;
 
-    const Q = 1.058;       // 单象限边长（2×2×2 总闭合约 2.116，视口垂直占比 ~50%）
-    const HALF = Q * 0.5;
-    const GAP = 0.0;       // 闭合态零缝隙，外轮廓 100% 齐平利落
-    const FACE_SEGS = 24;
+    // 单位斜切水晶方砖几何（带真实二面角折痕 aEdgeMask 属性供折射着色器渲染锋利切面晶棱）
+    const gTileRaw = new THREE.BoxGeometry(0.955, 0.955, 1.0, 1, 1, 1);
+    const gTile = track(attachCrystalEdgeMask(gTileRaw));
+    gTileRaw.dispose();
 
-    const buildFlushOctantGeometries = (sx, sy, sz) => {
-      const pos = [];
-      const norm = [];
-      const uv = [];
-      const outerFaces = [
-        { axis: 'x', dir: sx },
-        { axis: 'y', dir: sy },
-        { axis: 'z', dir: sz },
-      ];
-      for (const f of outerFaces) {
-        const p = new THREE.PlaneGeometry(Q, Q, FACE_SEGS, FACE_SEGS);
-        if (f.axis === 'z' && f.dir < 0) p.rotateY(Math.PI);
-        else if (f.axis === 'x' && f.dir > 0) p.rotateY(Math.PI * 0.5);
-        else if (f.axis === 'x' && f.dir < 0) p.rotateY(-Math.PI * 0.5);
-        else if (f.axis === 'y' && f.dir > 0) p.rotateX(-Math.PI * 0.5);
-        else if (f.axis === 'y' && f.dir < 0) p.rotateX(Math.PI * 0.5);
+    const gInnerCage = track(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.44, 1.44, 1.44)));
+    const gInnerCoreBox = track(new THREE.BoxGeometry(1.36, 1.36, 1.36));
+    const gCorePoly = track(createTruncatedOctahedronGeometry(0.42));
+    const gCoreRingA = track(new THREE.TorusGeometry(0.58, 0.016, 10, 48));
+    const gCoreRingB = track(new THREE.TorusGeometry(0.68, 0.012, 8, 48));
+    const gHitBox = track(new THREE.BoxGeometry(2.26, 2.26, 2.26));
 
-        if (f.axis === 'x') p.translate(f.dir * HALF, 0, 0);
-        else if (f.axis === 'y') p.translate(0, f.dir * HALF, 0);
-        else p.translate(0, 0, f.dir * HALF);
+    // Deterministic per-face 8x8 rotation/mirror transforms so all 6 faces feel organic & asymmetric
+    const faces = [
+      { n: [0, 0, 1],  u: [1, 0, 0],  v: [0, 1, 0],  rot: 0, flip: false },
+      { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0],  rot: 1, flip: true },
+      { n: [1, 0, 0],  u: [0, 0, -1], v: [0, 1, 0],  rot: 2, flip: false },
+      { n: [-1, 0, 0], u: [0, 0, 1],  v: [0, 1, 0],  rot: 3, flip: true },
+      { n: [0, 1, 0],  u: [1, 0, 0],  v: [0, 0, -1], rot: 1, flip: false },
+      { n: [0, -1, 0], u: [1, 0, 0],  v: [0, 0, 1],  rot: 2, flip: true },
+    ];
 
-        const ni = p.toNonIndexed();
-        const pa = ni.attributes.position.array;
-        const na = ni.attributes.normal.array;
-        const vCnt = pa.length / 3;
-        for (let i = 0; i < vCnt; i++) {
-          const lx = pa[i * 3];
-          const ly = pa[i * 3 + 1];
-          const lz = pa[i * 3 + 2];
-          pos.push(lx, ly, lz);
-          norm.push(na[i * 3], na[i * 3 + 1], na[i * 3 + 2]);
+    const tileMeta = [];
+    const rotMatTmp = new THREE.Matrix4();
+    const xAxis = new THREE.Vector3();
+    const yAxis = new THREE.Vector3();
+    const zAxis = new THREE.Vector3();
 
-          const gx = (sx * HALF + lx) / Q; // [-1, 1] across whole cube face
-          const gy = (sy * HALF + ly) / Q;
-          const gz = (sz * HALF + lz) / Q;
-          let u01 = 0;
-          let v01 = 0;
-          if (f.axis === 'x') {
-            u01 = gz * 0.5 + 0.5;
-            v01 = gy * 0.5 + 0.5;
-            if (f.dir < 0) u01 = 1.0 - u01;
-          } else if (f.axis === 'y') {
-            u01 = gx * 0.5 + 0.5;
-            v01 = gz * 0.5 + 0.5;
-            if (f.dir < 0) v01 = 1.0 - v01;
-          } else {
-            u01 = gx * 0.5 + 0.5;
-            v01 = gy * 0.5 + 0.5;
-            if (f.dir < 0) u01 = 1.0 - u01;
-          }
-          uv.push(clamp(u01, 0.0, 1.0), clamp(v01, 0.0, 1.0));
+    faces.forEach((f, fi) => {
+      zAxis.set(f.n[0], f.n[1], f.n[2]).normalize();
+      xAxis.set(f.u[0], f.u[1], f.u[2]).normalize();
+      yAxis.set(f.v[0], f.v[1], f.v[2]).normalize();
+      rotMatTmp.makeBasis(xAxis, yAxis, zAxis);
+      const qFace = new THREE.Quaternion().setFromRotationMatrix(rotMatTmp);
+
+      GOLDEN_SQUARE_TILES.forEach(([gx, gy, s], ti) => {
+        let lx = gx, ly = gy;
+        if (f.flip) lx = 8 - lx - s;
+        for (let r = 0; r < f.rot; r++) {
+          const nx = 8 - ly - s;
+          const ny = lx;
+          lx = nx;
+          ly = ny;
         }
-        p.dispose();
-        ni.dispose();
-      }
-      const gShell = new THREE.BufferGeometry();
-      gShell.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      gShell.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
-      gShell.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      gShell.setAttribute('uv1', new THREE.Float32BufferAttribute(uv.slice(), 2));
-      return track(gShell);
-    };
-
-    const gBacking = track(new THREE.BoxGeometry(Q - 0.060, Q - 0.060, Q - 0.060));
-    const gCorePoly = track(createTruncatedOctahedronGeometry(0.46));
-    const gCoreRingA = track(new THREE.TorusGeometry(0.62, 0.015, 10, 48));
-    const gCoreRingB = track(new THREE.TorusGeometry(0.72, 0.011, 8, 48));
-    const gHitBox = track(new THREE.BoxGeometry(2.14, 2.14, 2.14));
-    const gGlintBead = track(new THREE.SphereGeometry(1.0, 10, 8));
-
-    const quadSpecs = [];
-    for (const sx of [-1, 1]) {
-      for (const sy of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-          quadSpecs.push({
-            sx, sy, sz,
-            basePos: new THREE.Vector3(sx * (HALF + GAP), sy * (HALF + GAP), sz * (HALF + GAP)),
-            gShell: buildFlushOctantGeometries(sx, sy, sz),
-          });
-        }
-      }
-    }
+        const cx = ((lx + s * 0.5) - 4.0) * CELL;
+        const cy = ((ly + s * 0.5) - 4.0) * CELL;
+        const basePos = new THREE.Vector3()
+          .addScaledVector(xAxis, cx)
+          .addScaledVector(yAxis, cy)
+          .addScaledVector(zAxis, HALF - 0.04);
+        const worldSize = s * CELL;
+        const thickness = 0.14 + (5 - s) * 0.025;
+        const seed = ((fi * 31 + ti * 17 + 7) % 97) / 97;
+        tileMeta.push({
+          faceIdx: fi,
+          sizeCells: s,
+          worldSize,
+          thickness,
+          basePos,
+          normal: zAxis.clone(),
+          quat: qFace.clone(),
+          phase: seed * TWO_PI,
+          speed: 0.65 + seed * 0.95 + (s === 1 ? 0.35 : 0.0),
+          curPush: 0.0,
+          velPush: 0.0,
+        });
+      });
+    });
 
     const mountSide = (stage, isInner) => {
       const g = new THREE.Group();
       const stagePivot = new THREE.Group();
-      stagePivot.position.set(0, 1.96, 0);
+      stagePivot.position.set(0, 1.94, 0);
       g.add(stagePivot);
 
       const vaultRoot = new THREE.Group();
-      vaultRoot.rotation.set(0.49, 0.73, 0.0);
+      vaultRoot.rotation.set(0.46, 0.72, 0.0);
       stagePivot.add(vaultRoot);
 
-      // 齐平镜面黑曜铬外壳（100% 对齐参考视频前 10 秒：零彩虹霓虹油膜、三面利落银白切角与微蚀 BSP）
-      const mObsidianShell = track(new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#050609'),
-        metalness: 0.96,
-        roughness: 1.0,
-        roughnessMap: atlas.roughnessMap,
-        normalMap: atlas.normalMap,
-        normalScale: new THREE.Vector2(0.95, 0.95),
-        aoMap: atlas.aoMap,
-        aoMapIntensity: 1.10,
-        displacementMap: atlas.heightMap,
-        displacementScale: 0.018,
-        displacementBias: -0.018,
-        clearcoat: 0.30,
-        clearcoatRoughness: 0.06,
-        envMap: vaultEnv,
-        envMapIntensity: 1.35,
+      // Single InstancedMesh for all 126 golden-ratio crystal square prisms (Theme 1 Heart Crystal)
+      const mCrystalTile = track(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(isInner ? '#a494df' : '#e6e2f8'),
+        roughness: 0.08,
+        metalness: 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        transparent: true,
+        opacity: 0.90,
       }));
+      mCrystalTile.onBeforeCompile = (shader) => {
+        applyCrystalOpticsToShader(shader, this._heroCrystalUniforms);
+      };
 
-      const mInnerCorridor = track(new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#0b0e14'),
-        metalness: 0.88,
-        roughness: 0.28,
-        envMap: vaultEnv,
-        envMapIntensity: 1.10,
+      const instMesh = new THREE.InstancedMesh(gTile, mCrystalTile, tileMeta.length);
+      instMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      instMesh.userData.interactiveType = 'vaultCube';
+      instMesh.userData.realmSide = isInner ? 'inner' : 'surface';
+      instMesh.renderOrder = 5;
+
+      const cTmp = new THREE.Color();
+      tileMeta.forEach((m, idx) => {
+        if (m.sizeCells >= 4) cTmp.set(isInner ? '#cfc4f8' : '#f2efff');
+        else if (m.sizeCells === 3) cTmp.set(isInner ? '#9c8cd8' : '#dfd8f8');
+        else if (m.sizeCells === 2) cTmp.set(isInner ? '#e4deff' : '#ccc2ec');
+        else cTmp.set(isInner ? '#8274c4' : '#ebe7fb');
+        instMesh.setColorAt(idx, cTmp);
+      });
+      if (instMesh.instanceColor) instMesh.instanceColor.needsUpdate = true;
+      vaultRoot.add(instMesh);
+
+      // Recessed inner titanium cage + darkened smoky glass core chamber
+      const mInnerBox = track(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(isInner ? '#0b101b' : '#1b2230'),
+        metalness: 0.35,
+        roughness: 0.42,
+        transparent: true,
+        opacity: isInner ? 0.42 : 0.24,
       }));
+      vaultRoot.add(new THREE.Mesh(gInnerCoreBox, mInnerBox));
 
-      const quadrants = [];
-      for (const spec of quadSpecs) {
-        const qGrp = new THREE.Group();
-        qGrp.position.copy(spec.basePos);
-        const shellMesh = new THREE.Mesh(spec.gShell, mObsidianShell);
-        const backMesh = new THREE.Mesh(gBacking, mInnerCorridor);
-        qGrp.add(backMesh, shellMesh);
-        vaultRoot.add(qGrp);
-        quadrants.push({ group: qGrp, sx: spec.sx, sy: spec.sy, sz: spec.sz, basePos: spec.basePos.clone() });
-      }
+      const mCageLine = track(new THREE.LineBasicMaterial({
+        color: isInner ? 0xa6c4ec : 0xc8a258,
+        transparent: true,
+        opacity: isInner ? 0.48 : 0.56,
+      }));
+      vaultRoot.add(new THREE.LineSegments(gInnerCage, mCageLine));
 
-      // 内部星官光核：闭合态严格 hidden + intensity=0，绝无发光漏缝；仅点击切换时辰开匣裂解瞬间显现
+      // Luminous inner star core always softly breathing through translucent crystal tiles!
       const coreGroup = new THREE.Group();
-      coreGroup.visible = false;
-      const initLP = SHICHEN_LIGHTING[this.activeHero.shichenIndex] || SHICHEN_LIGHTING[9];
+      const moodCol = isInner ? '#9ec6f8' : '#e8b86a';
       const mCoreGlow = track(new THREE.MeshStandardMaterial({
-        color: new THREE.Color(initLP.keyColor),
-        emissive: new THREE.Color(initLP.keyColor),
-        emissiveIntensity: 0.0,
-        metalness: 0.3,
-        roughness: 0.14,
+        color: new THREE.Color(moodCol),
+        emissive: new THREE.Color(moodCol),
+        emissiveIntensity: 1.45,
+        metalness: 0.35,
+        roughness: 0.16,
+      }));
+      const mCoreRing = track(new THREE.MeshStandardMaterial({
+        color: new THREE.Color(isInner ? '#c8ddf8' : '#d8b46e'),
+        metalness: 0.88,
+        roughness: 0.22,
       }));
       const coreMesh = new THREE.Mesh(gCorePoly, mCoreGlow);
-      const ringA = new THREE.Mesh(gCoreRingA, mInnerCorridor);
-      const ringB = new THREE.Mesh(gCoreRingB, mInnerCorridor);
+      const ringA = new THREE.Mesh(gCoreRingA, mCoreRing);
+      const ringB = new THREE.Mesh(gCoreRingB, mCoreRing);
       ringA.rotation.x = 0.65;
       ringB.rotation.y = 0.85;
-      const coreLight = new THREE.PointLight(new THREE.Color(initLP.keyColor), 0.0, 5.2, 1.8);
+      const coreLight = new THREE.PointLight(new THREE.Color(moodCol), 2.4, 5.2, 1.8);
       coreGroup.add(coreMesh, ringA, ringB, coreLight);
       vaultRoot.add(coreGroup);
 
-      // 隐形精确拾取立方体（保持鼠标悬停贴面扫光交互）
+      // Invisible precise pick box for smooth cursor ripple tracking
       const hitMat = track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false }));
       const hitMesh = new THREE.Mesh(gHitBox, hitMat);
       hitMesh.userData.interactiveType = 'vaultCube';
       hitMesh.userData.realmSide = isInner ? 'inner' : 'surface';
       vaultRoot.add(hitMesh);
 
-      // 摄影机坐标系下的游走强点光 + 针尖 HDR 镜面微核（确保棱角/中脊星芒锐利且不吞没匣体）
-      const roamLight = new THREE.PointLight('#ffffff', 0.0, 4.6, 2.0);
-      roamLight.position.set(2.6, 1.8, 3.2);
-      const edgeRimLight = new THREE.DirectionalLight('#f2f6ff', 0.90);
-      edgeRimLight.position.set(2.5, 4.5, 5.5);
-      edgeRimLight.target = vaultRoot;
-      const edgeFillLight = new THREE.DirectionalLight('#dce6f8', 0.45);
-      edgeFillLight.position.set(-4.5, 1.8, 5.2);
-      edgeFillLight.target = vaultRoot;
-
-      const mBeadMain = track(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), toneMapped: false }));
-      const mBeadSide = track(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), toneMapped: false }));
-      const beadMain = new THREE.Mesh(gGlintBead, mBeadMain);
-      const beadL = new THREE.Mesh(gGlintBead, mBeadSide);
-      const beadR = new THREE.Mesh(gGlintBead, mBeadSide);
-      beadMain.visible = false;
-      beadL.visible = false;
-      beadR.visible = false;
-      beadMain.scale.setScalar(0.022);
-      beadL.scale.setScalar(0.015);
-      beadR.scale.setScalar(0.015);
-      beadMain.renderOrder = 20;
-      beadL.renderOrder = 20;
-      beadR.renderOrder = 20;
-
-      stagePivot.add(roamLight, edgeRimLight, edgeFillLight, beadMain, beadL, beadR);
-
       this.activeHero.vaultRigs.push({
         isInner,
         stagePivot,
         root: vaultRoot,
+        instMesh,
+        tileMeta: tileMeta.map((m) => ({ ...m, basePos: m.basePos.clone(), normal: m.normal.clone(), quat: m.quat.clone() })),
         hitMesh,
-        quadrants,
         coreGroup,
         coreMesh,
         ringA,
         ringB,
         mCoreGlow,
         coreLight,
-        roamLight,
-        edgeRimLight,
-        beadMain,
-        beadL,
-        beadR,
-        mBeadMain,
-        mBeadSide,
-        flareSmoothPos: new THREE.Vector3(2.6, 1.8, 3.2),
-        hoverWorldTmp: new THREE.Vector3(),
+        mCrystalTile,
       });
 
       stage.add(g);
@@ -4950,19 +5295,23 @@ class TiangongEngine {
     const innerHole = new THREE.Path();
     innerHole.absarc(0, 0, 1.66, 0, TWO_PI, true);
     outerSh.holes.push(innerHole);
-    const gOctBezel = track(new THREE.ExtrudeGeometry(outerSh, {
+    const gOctBezelRaw = new THREE.ExtrudeGeometry(outerSh, {
       depth: 0.16, bevelEnabled: true, bevelThickness: 0.024, bevelSize: 0.022, bevelSegments: 2,
-    }));
-    gOctBezel.translate(0, 0, -0.08);
+    });
+    gOctBezelRaw.translate(0, 0, -0.08);
+    const gOctBezel = track(attachCrystalEdgeMask(gOctBezelRaw));
+    gOctBezelRaw.dispose();
 
     const trimSh = makeOctShape(1.95);
     const trimHole = new THREE.Path();
     trimHole.absarc(0, 0, 1.72, 0, TWO_PI, true);
     trimSh.holes.push(trimHole);
-    const gOctTrim = track(new THREE.ExtrudeGeometry(trimSh, {
+    const gOctTrimRaw = new THREE.ExtrudeGeometry(trimSh, {
       depth: 0.036, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1,
-    }));
-    gOctTrim.translate(0, 0, 0.072);
+    });
+    gOctTrimRaw.translate(0, 0, 0.072);
+    const gOctTrim = track(attachCrystalEdgeMask(gOctTrimRaw));
+    gOctTrimRaw.dispose();
 
     const gBackPlate = track(new THREE.CylinderGeometry(1.74, 1.82, 0.10, 8));
     gBackPlate.rotateX(Math.PI * 0.5);
@@ -4970,7 +5319,9 @@ class TiangongEngine {
 
     const gDialFace  = track(new THREE.CircleGeometry(1.68, 64));
     const gGlassCap  = track(new THREE.CircleGeometry(1.67, 64));
-    const gInnerRing = track(new THREE.TorusGeometry(1.67, 0.022, 10, 64));
+    const gInnerRingRaw = new THREE.TorusGeometry(1.67, 0.022, 10, 64);
+    const gInnerRing = track(attachCrystalEdgeMask(gInnerRingRaw));
+    gInnerRingRaw.dispose();
     // 独立天池精密压环（对应盘面第一层天池 0.220R）
     const gPoolRing  = track(new THREE.TorusGeometry(1.68 * 0.215, 0.012, 10, 48));
 
@@ -4998,19 +5349,38 @@ class TiangongEngine {
       compRoot.rotation.x = -0.46;
       g.add(compRoot);
 
-      const mBody   = isInner ? this.materials.mat_metal_titanium : this.materials.mat_metal_titanium_dark;
+      const mBody = track(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(isInner ? '#9f90db' : '#e4e0f6'),
+        roughness: 0.08,
+        metalness: 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        transparent: true,
+        opacity: 0.90,
+      }));
+      mBody.onBeforeCompile = (shader) => { applyCrystalOpticsToShader(shader, this._heroCrystalUniforms); };
+      const mTrimHeart = track(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(isInner ? '#c4b8f2' : '#d2c9ee'),
+        roughness: 0.07,
+        metalness: 0.14,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        transparent: true,
+        opacity: 0.92,
+      }));
+      mTrimHeart.onBeforeCompile = (shader) => { applyCrystalOpticsToShader(shader, this._heroCrystalUniforms); };
       const mBronze = isInner ? this.materials.mat_metal_silver_track : this.materials.mat_metal_bronze_bright;
       const mGem    = isInner ? this.materials.mat_gem_sapphire : this.materials.mat_gem_ruby;
       const mRefl   = isInner ? this.materials.mat_reflector_rhodium : this.materials.mat_reflector_gold;
       const mCinn   = this.materials.mat_inlay_cinnabar;
 
-      // 1. 八角双阶外框 + 底板 + 内压环 + 天池金环
+      // 1. 八角双阶外框 + 底板 + 内压环 + 天池金环（主题 1 心形水晶光学统一）
       compRoot.add(new THREE.Mesh(gOctBezel, mBody));
-      compRoot.add(new THREE.Mesh(gOctTrim, mBronze));
+      compRoot.add(new THREE.Mesh(gOctTrim, mTrimHeart));
       const back = new THREE.Mesh(gBackPlate, this.materials.mat_metal_perlage);
       back.position.z = -0.095;
       compRoot.add(back);
-      const inRing = new THREE.Mesh(gInnerRing, mBronze);
+      const inRing = new THREE.Mesh(gInnerRing, mTrimHeart);
       inRing.position.z = 0.09;
       compRoot.add(inRing);
       const poolRing = new THREE.Mesh(gPoolRing, mBronze);
@@ -5055,6 +5425,15 @@ class TiangongEngine {
         transparent: true, opacity: 0.15, depthWrite: false, blending: THREE.AdditiveBlending,
       }));
       const sectorHighlights = [];
+      const sectorCrystals = [];
+      const sectorCrystalMat = track(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(isInner ? '#9cc4f8' : '#f0d494'),
+        roughness: 0.08,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+      }));
       for (let i = 0; i < 8; i++) {
         const azm = GATES[i].meta.azimuthDeg;
         const rotZ = (90 - azm) * DEG2RAD;
@@ -5072,7 +5451,28 @@ class TiangongEngine {
         hlMesh.visible = (i === this.activeHero.qimenGateIndex);
         compRoot.add(hlMesh);
         sectorHighlights.push(hlMesh);
+
+        const cSlice = new THREE.Mesh(gSectorHit, sectorCrystalMat);
+        cSlice.position.z = 0.028;
+        cSlice.rotation.z = rotZ;
+        compRoot.add(cSlice);
+        sectorCrystals.push(cSlice);
       }
+
+      // Slender additive azimuth starlight lock beam stopping neatly inside the crystal bezel
+      const gBeam = track(new THREE.PlaneGeometry(0.036, 1.42));
+      gBeam.translate(0, 0.96, 0);
+      const mBeam = track(new THREE.MeshBasicMaterial({
+        color: isInner ? 0x9ec6ff : 0xf4ce78,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }));
+      const azimuthBeam = new THREE.Mesh(gBeam, mBeam);
+      azimuthBeam.position.z = 0.11;
+      compRoot.add(azimuthBeam);
 
       // 3. 3D 立体古铜司南磁针（纤细不遮字 + 真实弹簧阻尼锁止）
       const needlePivot = new THREE.Group();
@@ -5105,6 +5505,8 @@ class TiangongEngine {
         root: compRoot,
         needlePivot,
         sectorHighlights,
+        sectorCrystals,
+        azimuthBeam,
       });
 
       stage.add(g);
@@ -5138,7 +5540,9 @@ class TiangongEngine {
     const eclTexInn  = track(createEclipticBandTexture(true, maxAniso));
 
     // 共用精密零件几何（统一纳入 disposables 零泄漏）
-    const gHorizTop    = track(createSolidArcGeometry(1.56, 1.70, 0.036, 0, TWO_PI, 72));
+    const gHorizTopRaw = createSolidArcGeometry(1.56, 1.70, 0.036, 0, TWO_PI, 72);
+    const gHorizTop    = track(attachCrystalEdgeMask(gHorizTopRaw));
+    gHorizTopRaw.dispose();
     const gHorizBot    = track(createSolidArcGeometry(1.58, 1.68, 0.024, 0, TWO_PI, 72));
     const gHorizFillet = track(new THREE.TorusGeometry(1.63, 0.011, 10, 72));
     gHorizFillet.rotateX(Math.PI * 0.5);
@@ -5147,8 +5551,12 @@ class TiangongEngine {
     const gCardinalPtr = track(new THREE.ConeGeometry(0.036, 0.125, 4));
     gCardinalPtr.rotateX(Math.PI * 0.5);
 
-    const gMeridian    = track(createSolidArcGeometry(1.42, 1.50, 0.044, 0, TWO_PI, 72));
-    const gColure      = track(createSolidArcGeometry(1.36, 1.42, 0.030, 0, TWO_PI, 64));
+    const gMeridianRaw = createSolidArcGeometry(1.42, 1.50, 0.044, 0, TWO_PI, 72);
+    const gMeridian    = track(attachCrystalEdgeMask(gMeridianRaw));
+    gMeridianRaw.dispose();
+    const gColureRaw   = createSolidArcGeometry(1.36, 1.42, 0.030, 0, TWO_PI, 64);
+    const gColure      = track(attachCrystalEdgeMask(gColureRaw));
+    gColureRaw.dispose();
     const gEclipticCyl = track(new THREE.CylinderGeometry(1.255, 1.255, 0.185, 80, 1, true));
     const gEclFlange   = track(new THREE.TorusGeometry(1.258, 0.015, 10, 80));
     gEclFlange.rotateX(Math.PI * 0.5);
@@ -5169,8 +5577,10 @@ class TiangongEngine {
     const gMoonSeam    = track(new THREE.TorusGeometry(0.094, 0.0055, 8, 32));
     gMoonSeam.rotateY(Math.PI * 0.5);
 
-    // 天枢极轴与中央星图晶球核
-    const gGlobeShell  = track(new THREE.SphereGeometry(0.45, 36, 24));
+    // 天枢极轴与中央星图晶球核（带折射水晶棱线 aEdgeMask）
+    const gGlobeShellRaw = new THREE.SphereGeometry(0.45, 32, 20);
+    const gGlobeShell    = track(attachCrystalEdgeMask(gGlobeShellRaw));
+    gGlobeShellRaw.dispose();
     const gGlobeWire   = track(new THREE.WireframeGeometry(new THREE.SphereGeometry(0.415, 16, 10)));
     const gAxisSpindle = track(new THREE.CylinderGeometry(0.013, 0.013, 3.24, 14));
     const gAxisCollar  = track(new THREE.CylinderGeometry(0.056, 0.042, 0.09, 16));
@@ -5197,9 +5607,27 @@ class TiangongEngine {
       armRoot.position.y = 1.92;
       g.add(armRoot);
 
-      const mMainMetal   = isInner ? this.materials.mat_metal_titanium : this.materials.mat_metal_titanium_dark;
+      const mMainMetal   = track(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(isInner ? '#9f90db' : '#e4e0f6'),
+        roughness: 0.08,
+        metalness: 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        transparent: true,
+        opacity: 0.88,
+      }));
+      mMainMetal.onBeforeCompile = (shader) => { applyCrystalOpticsToShader(shader, this._heroCrystalUniforms); };
       const mTrimBronze  = isInner ? this.materials.mat_metal_silver_track : this.materials.mat_metal_bronze_bright;
-      const mBronzeCore  = isInner ? this.materials.mat_metal_titanium : this.materials.mat_metal_bronze;
+      const mBronzeCore  = track(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(isInner ? '#b8a8ec' : '#dcd6f4'),
+        roughness: 0.08,
+        metalness: 0.10,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        transparent: true,
+        opacity: 0.84,
+      }));
+      mBronzeCore.onBeforeCompile = (shader) => { applyCrystalOpticsToShader(shader, this._heroCrystalUniforms); };
       const mPerlage     = this.materials.mat_metal_perlage;
       const mCinnabar    = this.materials.mat_inlay_cinnabar;
       const mGem         = isInner ? this.materials.mat_gem_sapphire : this.materials.mat_gem_ruby;
@@ -5360,21 +5788,26 @@ class TiangongEngine {
       moonOrbGroup.rotation.y = astro.moonPhaseRad;
       moonCarrier.add(moonOrbGroup);
 
-      // === 5. 中央光学星图玻璃球核（高透玻璃外壳 + 黄金经纬网 + 160 颗微星辰）===
+      // === 5. 中央光学星图玻璃球核（真折射水晶球壳 + 黄金经纬网 + 160 颗微星辰）===
       const starGlobe = new THREE.Group();
-      const globeShell = new THREE.Mesh(gGlobeShell, isInner ? this.materials.mat_glass_obsidian : this.materials.mat_glass_optical);
+      const globeShell = new THREE.Mesh(gGlobeShell, mMainMetal);
+      globeShell.userData.armillaryPart = 'globe';
       const globeLat   = new THREE.LineSegments(gGlobeWire, mGlobeWire);
       const globePts   = new THREE.Points(gInnerStars, mStarPts);
       starGlobe.add(globeShell, globeLat, globePts);
       polarFrame.add(starGlobe);
 
-      // 绑定交互拾取标签（点击浑天仪本体可平滑进入频道 05 特写）
+      // 绑定交互拾取标签（区分星核 / 黄道 / 白道 / 环框）
       armRoot.traverse((obj) => {
         if (obj.isMesh) {
           obj.userData.interactiveType = 'armillary';
           obj.userData.realmSide = isInner ? 'inner' : 'surface';
+          if (!obj.userData.armillaryPart) obj.userData.armillaryPart = 'ring';
         }
       });
+      eclipticTilt.traverse((obj) => { if (obj.isMesh) obj.userData.armillaryPart = 'ecliptic'; });
+      lunarTilt.traverse((obj) => { if (obj.isMesh) obj.userData.armillaryPart = 'lunar'; });
+      starGlobe.traverse((obj) => { if (obj.isMesh) obj.userData.armillaryPart = 'globe'; });
 
       this.activeHero.armillaryRigs.push({
         isInner,
@@ -5389,6 +5822,10 @@ class TiangongEngine {
         moonCarrier,
         moonOrbGroup,
         starGlobe,
+        globeLat,
+        globePts,
+        mGlobeWire,
+        mStarPts,
       });
 
       stage.add(g);
@@ -5408,9 +5845,9 @@ class TiangongEngine {
   _buildHeroPortalGate() {
     const track = (res) => { if (res) this.activeHero.disposables.push(res); return res; };
 
-    // 高定博物馆三阶雕刻画框尺寸（黄金分割 3.48 × 2.22，雕塑厚度 0.165）
-    const W = 3.48, H = 2.22;
-    const hw = W * 0.5, hh = H * 0.5;
+    // 高定透明水晶古典三联画框（无上下支架、无白色底座、三框全部采用真背景折射水晶材质！）
+    const W = 2.40, H = 1.60;
+    const hw = 1.04, hh = 0.645; // 中幅画布尺寸 2.08 × 1.29 (1.618:1)
     const makeRectFrame = (ow, oh, iw, ih, depth, bevT, bevS, zOff = 0) => {
       const sh = new THREE.Shape();
       sh.moveTo(-ow, -oh); sh.lineTo(ow, -oh); sh.lineTo(ow, oh); sh.lineTo(-ow, oh); sh.closePath();
@@ -5421,36 +5858,40 @@ class TiangongEngine {
         depth, bevelEnabled: true, bevelThickness: bevT, bevelSize: bevS, bevelSegments: 2,
       });
       g.translate(0, 0, zOff - depth * 0.5);
-      return track(g);
+      return track(attachCrystalEdgeMask(g));
     };
 
-    // 第 1 阶：厚重雕塑感乌木外框
-    const gOuterMolding = makeRectFrame(hw, hh, hw - 0.125, hh - 0.125, 0.145, 0.022, 0.018, 0.0);
-    // 第 2 阶：内缩暗槽古铜雕塑阶梯环（营造博物馆深邃立体层次）
-    const gMidStep      = makeRectFrame(hw - 0.095, hh - 0.095, hw - 0.155, hh - 0.155, 0.082, 0.012, 0.010, 0.048);
-    // 第 3 阶：内凹高抛光鎏金细画线（紧贴画布边缘捕捉优雅斜切高光）
-    const cw = hw - 0.172, ch = hh - 0.172;
-    const gGiltFillet   = makeRectFrame(hw - 0.150, hh - 0.150, cw, ch, 0.048, 0.008, 0.006, 0.036);
-    // 顶部画廊弧形黄铜射灯杆 + 细长圆柱灯罩
-    const gLightStem    = track(new THREE.CylinderGeometry(0.012, 0.014, 0.30, 10));
-    const gLightHood    = track(new THREE.CylinderGeometry(0.026, 0.026, 0.96, 16, 1, false, 0, Math.PI));
-    gLightHood.rotateZ(Math.PI * 0.5);
-    const gLightTube    = track(new THREE.CylinderGeometry(0.010, 0.010, 0.88, 12));
-    gLightTube.rotateZ(Math.PI * 0.5);
-    // 四角 L 形浮雕雕塑包角
-    const cornerSh = new THREE.Shape();
-    cornerSh.moveTo(0, 0); cornerSh.lineTo(0.28, 0); cornerSh.lineTo(0.24, 0.068);
-    cornerSh.lineTo(0.068, 0.068); cornerSh.lineTo(0.068, 0.24); cornerSh.lineTo(0, 0.28);
-    cornerSh.closePath();
-    const gCornerClasp = track(new THREE.ExtrudeGeometry(cornerSh, {
-      depth: 0.036, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2,
-    }));
-    gCornerClasp.translate(0, 0, -0.018);
+    const gPlaque      = track(new THREE.BoxGeometry(0.68, 0.068, 0.020));
+    const gCanvasPlane = track(new THREE.PlaneGeometry(hw * 2.01, hh * 2.01));
 
-    const gPlaque      = track(new THREE.BoxGeometry(0.62, 0.056, 0.022));
-    const gCanvasPlane = track(new THREE.PlaneGeometry(cw * 2.01, ch * 2.01));
+    // 中幅 方案 B（法式巴洛克路易十四）透明水晶雕刻几何（无灯架、无底座）
+    const gBaroqueBole   = makeRectFrame(hw + 0.20, hh + 0.20, hw + 0.145, hh + 0.145, 0.11, 0.018, 0.014, -0.01);
+    const gBaroqueOuter  = makeRectFrame(hw + 0.175, hh + 0.175, hw + 0.065, hh + 0.065, 0.09, 0.020, 0.016, 0.0);
+    const gBaroqueCove   = makeRectFrame(hw + 0.070, hh + 0.070, hw + 0.022, hh + 0.022, 0.068, 0.010, 0.008, 0.014);
+    const gBaroqueFillet = track(new THREE.ExtrudeGeometry((() => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-(hw + 0.028), -(hh + 0.028)); sh.lineTo(hw + 0.028, -(hh + 0.028));
+      sh.lineTo(hw + 0.028, hh + 0.028); sh.lineTo(-(hw + 0.028), hh + 0.028); sh.closePath();
+      const hl = new THREE.Path();
+      hl.moveTo(-hw, -hh); hl.lineTo(-hw, hh); hl.lineTo(hw, hh); hl.lineTo(hw, -hh); hl.closePath();
+      sh.holes.push(hl); return sh;
+    })(), { depth: 0.056, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.005, bevelSegments: 1 }));
+    gBaroqueFillet.translate(0, 0, -0.012);
 
-    // 模式 03：三大文艺复兴神性名画统一 5:3 (1280×768) 纹理包（2.5D深度 + 羊皮纸手稿 + 高清原画异步升级）
+    const scrollSh = new THREE.Shape();
+    scrollSh.moveTo(0, 0);
+    scrollSh.quadraticCurveTo(0.16, 0.02, 0.19, 0.13);
+    scrollSh.quadraticCurveTo(0.13, 0.13, 0.10, 0.10);
+    scrollSh.quadraticCurveTo(0.09, 0.16, 0.02, 0.19);
+    scrollSh.quadraticCurveTo(-0.02, 0.10, 0, 0);
+    const gBaroqueScroll = track(attachCrystalEdgeMask(new THREE.ExtrudeGeometry(scrollSh, {
+      depth: 0.046, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.008, bevelSegments: 2,
+    })));
+    const gCrestTorus = track(attachCrystalEdgeMask(new THREE.TorusGeometry(0.078, 0.020, 8, 20)));
+    const gBeadGeo    = track(new THREE.SphereGeometry(0.012, 8, 8));
+    const gGemOct     = track(new THREE.OctahedronGeometry(0.026, 0));
+
+    // 模式 03：中幅 3 幅文艺复兴名画 + 左右两幅公有领域名画（蒙娜丽莎 & 星月夜）
     const onArtUpgraded = (artIdx, srcType) => {
       this.portalInteraction.artSources[artIdx] = srcType;
       this.options.onPortalModeState?.({
@@ -5462,7 +5903,128 @@ class TiangongEngine {
     };
     const gallerySurf = createMasterpieceGalleryPack(false, onArtUpgraded);
     const galleryInn  = createMasterpieceGalleryPack(true, null);
-    this.activeHero.disposables.push(gallerySurf, galleryInn);
+    const onSideUpgraded = (id, srcType) => { this.portalInteraction.sideSources[id] = srcType; };
+    const monaSurf = createSideMasterpiecePack('mona_lisa', false, onSideUpgraded);
+    const monaInn  = createSideMasterpiecePack('mona_lisa', true, null);
+    const starSurf = createSideMasterpiecePack('starry_night', false, onSideUpgraded);
+    const starInn  = createSideMasterpiecePack('starry_night', true, null);
+    this.activeHero.disposables.push(gallerySurf, galleryInn, monaSurf, monaInn, starSurf, starInn);
+
+    // 统一水晶折射画框材质工厂（共享实时背景折射 Uniform）
+    const makeCrystalFrameMat = (hex, opacity = 0.88, opts = null) => {
+      const m = track(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(hex),
+        roughness: opts?.roughness ?? 0.09,
+        metalness: opts?.metalness ?? 0.08,
+        emissive: opts?.emissive ? new THREE.Color(opts.emissive) : new THREE.Color(0x000000),
+        emissiveIntensity: opts?.emissiveIntensity ?? 0.0,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        transparent: true,
+        opacity,
+      }));
+      m.onBeforeCompile = (shader) => { applyCrystalOpticsToShader(shader, this._heroCrystalUniforms); };
+      return m;
+    };
+
+    const mCassettaOuter = makeCrystalFrameMat('#8e82be', 0.90, { roughness: 0.10, metalness: 0.14, emissive: '#1e1938', emissiveIntensity: 0.22 });
+    const mCassettaGold  = makeCrystalFrameMat('#c8bef0', 0.90, { roughness: 0.08, metalness: 0.10 });
+    const mBaroqueBole   = makeCrystalFrameMat('#8674b8', 0.88, { roughness: 0.10, metalness: 0.14, emissive: '#22183c', emissiveIntensity: 0.22 });
+    const mBaroqueGold   = makeCrystalFrameMat('#e8e0ff', 0.90, { roughness: 0.07, metalness: 0.12 });
+    const mWalnutCrystal = makeCrystalFrameMat('#2f2a56', 0.94, { roughness: 0.12, metalness: 0.18, emissive: '#14102e', emissiveIntensity: 0.26 });
+    const mWalnutInner   = makeCrystalFrameMat('#201c42', 0.92, { roughness: 0.14, metalness: 0.16 });
+    const mCollarCrystal = makeCrystalFrameMat('#3b346b', 0.95, { roughness: 0.12, metalness: 0.22, emissive: '#1b1640', emissiveIntensity: 0.28 });
+
+    const makePlaqueTex = (text) => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 68;
+      const ctx = c.getContext('2d');
+      const pg = ctx.createLinearGradient(0, 0, 512, 68);
+      pg.addColorStop(0, '#1d160e'); pg.addColorStop(0.5, '#2e2315'); pg.addColorStop(1, '#1a140d');
+      ctx.fillStyle = pg; ctx.fillRect(0, 0, 512, 68);
+      ctx.strokeStyle = 'rgba(232, 199, 128, 0.85)'; ctx.lineWidth = 3;
+      ctx.strokeRect(5, 5, 502, 58);
+      ctx.fillStyle = '#fae7b4'; ctx.font = '700 20px "Cinzel", Georgia, serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 35);
+      const tex = track(new THREE.CanvasTexture(c));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    };
+    const makePlaqueMat = (text) => track(new THREE.MeshBasicMaterial({ map: makePlaqueTex(text) }));
+
+    const makeSideShaderMat = (pack, isInner) => {
+      const sp = pack.spec;
+      return track(new THREE.ShaderMaterial({
+        uniforms: {
+          tPaint: { value: pack.paintTex },
+          tSketch: { value: pack.sketchTex },
+          tDepth: { value: pack.depthTex },
+          uAspect: { value: sp.aspectW / sp.aspectH },
+          uLightPos: { value: new THREE.Vector2(sp.lightPos[0], sp.lightPos[1]) },
+          uLightDir: { value: new THREE.Vector2((sp.lightDir || [0, -1])[0], (sp.lightDir || [0, -1])[1]) },
+          uRaySpread: { value: sp.raySpread || 0.6 },
+          uLightCol: { value: new THREE.Color(sp.lightColor) },
+          uParallaxStr: { value: sp.parallaxStrength || 0.032 },
+          uParallax: { value: new THREE.Vector2(0, 0) },
+          uTime: { value: 0 },
+          uMouse: { value: new THREE.Vector2(0.5, 0.5) },
+          uHover: { value: 0 },
+          uFocusDim: { value: 1.0 },
+          uStage: { value: 2.0 },
+          uRealm: { value: isInner ? 1.0 : 0.0 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D tPaint; uniform sampler2D tSketch; uniform sampler2D tDepth;
+          uniform float uAspect; uniform vec2 uLightPos; uniform vec2 uLightDir;
+          uniform float uRaySpread; uniform vec3 uLightCol; uniform float uParallaxStr;
+          uniform vec2 uParallax; uniform float uTime; uniform vec2 uMouse;
+          uniform float uHover; uniform float uFocusDim; uniform float uStage; uniform float uRealm;
+          varying vec2 vUv;
+          float hash21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+          float noise2(vec2 p){
+            vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+            float a=hash21(i), b=hash21(i+vec2(1.0,0.0)), c=hash21(i+vec2(0.0,1.0)), d=hash21(i+vec2(1.0,1.0));
+            return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
+          }
+          void main() {
+            vec2 edge = smoothstep(0.0,0.10,vUv)*smoothstep(0.0,0.10,1.0-vUv);
+            float eMask = edge.x*edge.y;
+            vec2 pUv = vUv;
+            for(int i=0;i<3;i++){ float d=texture2D(tDepth,clamp(pUv,0.004,0.996)).r; pUv=vUv-uParallax*uParallaxStr*(d-0.44)*eMask; }
+            pUv=clamp(pUv,0.002,0.998);
+            vec3 colP=texture2D(tPaint,pUv).rgb;
+            vec3 colS=texture2D(tSketch,pUv).rgb;
+            vec2 asp=vec2(max(uAspect,0.5),1.0);
+            float distL=length((pUv-uLightPos)*asp);
+            float glow=exp(-distL*4.2)*(0.18+0.07*sin(uTime*1.3)+0.16*uHover)*mix(0.9,0.72,uRealm);
+            vec3 liv=colP+uLightCol*glow;
+            float lum=dot(liv,vec3(0.299,0.587,0.114));
+            vec3 wash=mix(vec3(lum*0.95,lum*0.89,lum*0.79),liv,0.42);
+            vec3 base=mix(colS,wash,clamp(uStage,0.0,1.0));
+            base=mix(base,liv,clamp(uStage-1.0,0.0,1.0));
+            float dm=length((vUv-uMouse)*asp);
+            float brushNoise=noise2(vUv*14.0+uTime*0.4)*0.075;
+            float lampR=mix(0.22,0.36,uHover);
+            float reveal=smoothstep(lampR+0.11,lampR-0.08,dm+brushNoise)*uHover;
+            vec3 col;
+            if (uStage > 1.5) {
+              float spot=exp(-dm*3.1)*0.16*uHover;
+              col=base+uLightCol*spot;
+            } else {
+              col=mix(base,liv,reveal);
+              float rim=exp(-pow(dm+brushNoise-lampR,2.0)*240.0)*0.48*uHover;
+              col+=mix(vec3(0.96,0.80,0.46),vec3(0.76,0.80,1.0),uRealm)*rim;
+            }
+            gl_FragColor=vec4(col*uFocusDim,1.0);
+          }
+        `,
+        side: THREE.DoubleSide,
+      }));
+    };
 
     // 模式 02 深化 3D 异界橱窗共用几何（起翘重檐水阁 + 折桥 + 提灯行者 + 暗盒内壁）
     const gPavRoofLo  = track(new THREE.ConeGeometry(0.98, 0.30, 4));
@@ -5501,67 +6063,113 @@ class TiangongEngine {
 
     const mountSide = (stage, isInner) => {
       const g = new THREE.Group();
+      const stageWrap = new THREE.Group();
+      stageWrap.position.y = 1.98;
+      g.add(stageWrap);
+
       const gateRoot = new THREE.Group();
-      gateRoot.position.y = 1.96;
-      g.add(gateRoot);
+      stageWrap.add(gateRoot);
 
       const mGilt  = isInner ? this.materials.mat_metal_silver_track : this.materials.mat_metal_bronze_bright;
-      const mMid   = isInner ? this.materials.mat_metal_titanium : this.materials.mat_metal_bronze_dark;
       const mGem   = isInner ? this.materials.mat_gem_sapphire : this.materials.mat_gem_ruby;
-      const mRefl  = isInner ? this.materials.mat_reflector_rhodium : this.materials.mat_reflector_gold;
 
-      // 1. 三阶雕塑感画框主体 + 鎏金内画线 + 底部铜铭牌
+      // 1. 中幅：方案 B 法式巴洛克路易十四透明水晶画框（无上下支架、无底座）
       gateRoot.add(
-        new THREE.Mesh(gOuterMolding, mLuxuryFrame),
-        new THREE.Mesh(gMidStep, mMid),
-        new THREE.Mesh(gGiltFillet, mGilt)
+        new THREE.Mesh(gBaroqueBole, mBaroqueBole),
+        new THREE.Mesh(gBaroqueOuter, mBaroqueGold),
+        new THREE.Mesh(gBaroqueCove, mBaroqueBole),
+        new THREE.Mesh(gBaroqueFillet, mGilt)
       );
-      const plaque = new THREE.Mesh(gPlaque, mGilt);
-      plaque.position.set(0, -(hh - 0.062), 0.088);
-      gateRoot.add(plaque);
+      const centerPlaque = new THREE.Mesh(gPlaque, makePlaqueMat("L'ULTIMA CENA · DA VINCI"));
+      centerPlaque.position.set(0, -(hh + 0.11), 0.088);
+      gateRoot.add(centerPlaque);
 
-      // 四角雕塑包角 + 红/蓝宝石镶座
-      const corners = [
-        { sx: -1, sy: -1, rot: 0 },
-        { sx:  1, sy: -1, rot: Math.PI * 0.5 },
-        { sx:  1, sy:  1, rot: Math.PI },
-        { sx: -1, sy:  1, rot: -Math.PI * 0.5 },
-      ];
-      for (const cn of corners) {
-        const cl = new THREE.Mesh(gCornerClasp, mGilt);
-        cl.position.set(cn.sx * (hw + 0.012), cn.sy * (hh + 0.012), 0.072);
-        cl.rotation.z = cn.rot;
-        gateRoot.add(cl);
-
-        const br = createGemBearingAssembly({
-          radius: 0.046, gemMat: mGem, reflectorMat: mRefl, chatonMat: mGilt,
-          bluedMat: this.materials.mat_metal_blued_steel, slotMat: this.materials.mat_screw_slot,
-          sign: 1, withScrews: false,
-        });
-        br.rotation.x = Math.PI * 0.5;
-        br.position.set(cn.sx * (hw - 0.048), cn.sy * (hh - 0.048), 0.094);
-        gateRoot.add(br);
+      for (const sx of [-1, 1]) {
+        for (const sy of [-1, 1]) {
+          const sc = new THREE.Mesh(gBaroqueScroll, mBaroqueGold);
+          sc.position.set(sx * (hw + 0.165), sy * (hh + 0.165), 0.056);
+          sc.scale.set(-sx, -sy, 1);
+          const gem = new THREE.Mesh(gGemOct, mGilt);
+          gem.position.set(sx * (hw + 0.112), sy * (hh + 0.112), 0.115);
+          gem.scale.set(1, 1, 0.55);
+          gateRoot.add(sc, gem);
+        }
+      }
+      for (const sy of [1, -1]) {
+        const crest = new THREE.Mesh(gCrestTorus, mBaroqueGold);
+        crest.position.set(0, sy * (hh + 0.132), 0.095);
+        crest.scale.set(1.65, sy > 0 ? 0.72 : 0.55, 0.62);
+        const cab = new THREE.Mesh(gGemOct, mGem);
+        cab.position.set(0, sy * (hh + 0.132), 0.112);
+        cab.scale.set(1.15, 0.85, 0.55);
+        gateRoot.add(crest, cab);
+      }
+      for (let i = -7; i <= 7; i++) {
+        if (i === 0) continue;
+        for (const sy of [1, -1]) {
+          const bead = new THREE.Mesh(gBeadGeo, mGilt);
+          bead.position.set(i * (hw * 0.12), sy * (hh + 0.044), 0.072);
+          gateRoot.add(bead);
+        }
       }
 
-      // 顶部画廊微缩黄铜展灯杆 + 柔和下照暖白灯管
-      const lampRig = new THREE.Group();
-      lampRig.position.set(0, hh + 0.02, 0.02);
-      for (const sx of [-0.34, 0.34]) {
-        const stem = new THREE.Mesh(gLightStem, mGilt);
-        stem.position.set(sx, 0.11, 0.14);
-        stem.rotation.x = 0.65;
-        lampRig.add(stem);
-      }
-      const hood = new THREE.Mesh(gLightHood, mGilt);
-      hood.position.set(0, 0.22, 0.28);
-      hood.rotation.x = -0.35;
-      const mLampGlow = track(new THREE.MeshBasicMaterial({ color: isInner ? 0xd2e6ff : 0xffe6ba }));
-      const tube = new THREE.Mesh(gLightTube, mLampGlow);
-      tube.position.set(0, 0.205, 0.275);
-      const galLight = new THREE.PointLight(new THREE.Color(isInner ? '#bcd8ff' : '#ffdca8'), 1.85, 3.8, 1.6);
-      galLight.position.set(0, 0.16, 0.34);
-      lampRig.add(hood, tube, galLight);
-      gateRoot.add(lampRig);
+      // 构建左幅（蒙娜丽莎 · 方案 A 文艺复兴卡塞塔透明水晶框）与右幅（星月夜 · 方案 C MoMA 烟晶金线框）
+      const buildSideFrame = (pack, styleKey, triptychIdx) => {
+        const grp = new THREE.Group();
+        const sw = pack.spec.aspectW, sh = pack.spec.aspectH;
+        const shw = sw * 0.5, shh = sh * 0.5;
+        const sMat = makeSideShaderMat(pack, isInner);
+        const sPane = new THREE.Mesh(track(new THREE.PlaneGeometry(sw, sh)), sMat);
+        sPane.position.z = 0.002;
+        sPane.userData.interactiveType = 'portalCanvas';
+        sPane.userData.triptychIndex = triptychIdx;
+        sPane.userData.realmSide = isInner ? 'inner' : 'surface';
+        grp.add(sPane);
+
+        if (styleKey === 'cassetta') {
+          grp.add(
+            new THREE.Mesh(makeRectFrame(shw + 0.165, shh + 0.165, shw + 0.122, shh + 0.122, 0.092, 0.015, 0.011, -0.012), mCassettaOuter),
+            new THREE.Mesh(makeRectFrame(shw + 0.126, shh + 0.126, shw + 0.038, shh + 0.038, 0.072, 0.010, 0.008, 0.0), mCassettaGold),
+            new THREE.Mesh(makeRectFrame(shw + 0.042, shh + 0.042, shw - 0.002, shh - 0.002, 0.056, 0.006, 0.005, 0.010), mGilt)
+          );
+          for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+            const boss = new THREE.Mesh(track(attachCrystalEdgeMask(new THREE.BoxGeometry(0.11, 0.11, 0.042))), mCassettaGold);
+            boss.position.set(sx * (shw + 0.086), sy * (shh + 0.086), 0.058);
+            const ros = new THREE.Mesh(gGemOct, mGilt);
+            ros.position.set(sx * (shw + 0.086), sy * (shh + 0.086), 0.082);
+            ros.scale.set(1, 1, 0.45);
+            grp.add(boss, ros);
+          }
+        } else {
+          grp.add(
+            new THREE.Mesh(makeRectFrame(shw + 0.140, shh + 0.140, shw + 0.054, shh + 0.054, 0.088, 0.010, 0.008, -0.012), mWalnutCrystal),
+            new THREE.Mesh(makeRectFrame(shw + 0.056, shh + 0.056, shw + 0.024, shh + 0.024, 0.060, 0.004, 0.003, 0.0), mWalnutInner),
+            new THREE.Mesh(makeRectFrame(shw + 0.026, shh + 0.026, shw - 0.002, shh - 0.002, 0.050, 0.005, 0.004, 0.010), mGilt),
+            new THREE.Mesh(makeRectFrame(shw + 0.172, shh + 0.172, shw + 0.144, shh + 0.144, 0.048, 0.008, 0.008, 0.006), mCollarCrystal)
+          );
+        }
+        const pq = new THREE.Mesh(gPlaque, makePlaqueMat(pack.spec.plaque));
+        pq.scale.set(0.84, 0.92, 1.0);
+        pq.position.set(0, -(shh + 0.095), 0.072);
+        grp.add(pq);
+
+        // Generous raycast hit plane seated slightly behind sPane so hovering painting hits exact 1:1 UV
+        const hit = new THREE.Mesh(
+          track(new THREE.PlaneGeometry(sw + 0.34, sh + 0.34)),
+          track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false }))
+        );
+        hit.position.z = -0.008;
+        hit.userData.interactiveType = 'portalCanvas';
+        hit.userData.triptychIndex = triptychIdx;
+        hit.userData.realmSide = isInner ? 'inner' : 'surface';
+        grp.add(hit);
+
+        stageWrap.add(grp);
+        return { root: grp, mat: sMat, mouseUv: new THREE.Vector2(0.5, 0.5), parallax: new THREE.Vector2(0, 0), hoverVal: 0, pos: new THREE.Vector3(), velPos: new THREE.Vector3(), rot: new THREE.Vector3(), velRot: new THREE.Vector3(), scale: 1, velScale: 0 };
+      };
+
+      const sideLeft  = buildSideFrame(isInner ? monaInn : monaSurf, 'cassetta', 0);
+      const sideRight = buildSideFrame(isInner ? starInn : starSurf, 'walnut', 2);
 
       // =====================================================================
       // 模式 02：stencil — 深化真 3D 异界橱窗（硬件 Stencil + 提灯行者 + 03 天光联动）
@@ -5930,6 +6538,7 @@ class TiangongEngine {
       const torchPane = new THREE.Mesh(gCanvasPlane, torchMat);
       torchPane.position.z = -0.002;
       torchPane.userData.interactiveType = 'portalCanvas';
+      torchPane.userData.triptychIndex = 1;
       torchPane.userData.realmSide = isInner ? 'inner' : 'surface';
       grpTorch.add(torchPane);
       gateRoot.add(grpTorch);
@@ -5939,9 +6548,38 @@ class TiangongEngine {
         grp.visible = (k === this.portalMode);
       }
 
+      const initPoses = PORTAL_FORMATIONS[0].poses;
+      const centerState = {
+        root: gateRoot,
+        pos: new THREE.Vector3(...initPoses[1].pos),
+        velPos: new THREE.Vector3(),
+        rot: new THREE.Vector3(...initPoses[1].rot),
+        velRot: new THREE.Vector3(),
+        scale: initPoses[1].scale,
+        velScale: 0,
+      };
+      sideLeft.pos.set(...initPoses[0].pos);
+      sideLeft.rot.set(...initPoses[0].rot);
+      sideLeft.scale = initPoses[0].scale;
+      sideLeft.root.position.copy(sideLeft.pos);
+      sideLeft.root.rotation.set(sideLeft.rot.x, sideLeft.rot.y, sideLeft.rot.z);
+      sideLeft.root.scale.setScalar(sideLeft.scale);
+
+      sideRight.pos.set(...initPoses[2].pos);
+      sideRight.rot.set(...initPoses[2].rot);
+      sideRight.scale = initPoses[2].scale;
+      sideRight.root.position.copy(sideRight.pos);
+      sideRight.root.rotation.set(sideRight.rot.x, sideRight.rot.y, sideRight.rot.z);
+      sideRight.root.scale.setScalar(sideRight.scale);
+
+      gateRoot.position.copy(centerState.pos);
+
       this.activeHero.portalRigs.push({
         isInner,
         root: gateRoot,
+        centerState,
+        triptychFrames: [sideLeft, centerState, sideRight],
+        sideFrames: [sideLeft, sideRight],
         modeGroups,
         gallery: gal,
         portalSkyMat,
@@ -5950,6 +6588,8 @@ class TiangongEngine {
         skyLanterns,
         moonMesh,
         torchMat,
+        centerPlaque,
+        plaqueTexFactory: makePlaqueTex,
         hoverBlend: 0,
       });
 
@@ -5990,6 +6630,12 @@ class TiangongEngine {
       if (u.uRaySpreadB) u.uRaySpreadB.value = b.spec.raySpread || 0.5;
       u.uLightColB.value.set(b.spec.lightColor);
       u.uParallaxStrB.value = b.spec.parallaxStrength;
+      if (rig.centerPlaque?.material && rig.plaqueTexFactory && rig._plaqueArtIdx !== idxA) {
+        const plaqueLabels = ["L'ULTIMA CENA · DA VINCI", "SCUOLA DI ATENE · RAPHAEL", "CREAZIONE DI ADAMO · MICHELANGELO"];
+        rig.centerPlaque.material.map = rig.plaqueTexFactory(plaqueLabels[idxA] || plaqueLabels[0]);
+        rig.centerPlaque.material.needsUpdate = true;
+        rig._plaqueArtIdx = idxA;
+      }
     }
   }
 
@@ -6013,6 +6659,58 @@ class TiangongEngine {
   /**
    * 实时切换频道 06 保留的双精品模式（02 stencil / 03 torch）
    */
+  setPortalFormation(idx, snap = false) {
+    const pi = this.portalInteraction;
+    const n = PORTAL_FORMATIONS.length;
+    pi.formationIndex = ((idx % n) + n) % n;
+    pi.cycleElapsed = 0;
+    if (PORTAL_FORMATIONS[pi.formationIndex].dynamicSpotlight) {
+      pi.spotlightIndex = (pi.spotlightIndex + 1) % 3;
+    }
+    if (snap) {
+      const form = PORTAL_FORMATIONS[pi.formationIndex];
+      for (const rig of this.activeHero.portalRigs || []) {
+        (rig.triptychFrames || []).forEach((tf, fi) => {
+          const p = form.dynamicSpotlight ? getPortalSpotlightPose(fi, pi.spotlightIndex) : form.poses[fi];
+          tf.pos.set(...p.pos); tf.velPos.set(0, 0, 0);
+          tf.rot.set(...p.rot); tf.velRot.set(0, 0, 0);
+          tf.scale = p.scale; tf.velScale = 0;
+          tf.root.position.copy(tf.pos);
+          tf.root.rotation.set(tf.rot.x, tf.rot.y, tf.rot.z);
+          tf.root.scale.setScalar(tf.scale);
+        });
+      }
+    }
+    this._playAudio('dialTick', { speed: 1.15 });
+    this.options.onPortalModeState?.({
+      mode: this.portalMode,
+      torchStage: pi.torchStage,
+      artIndex: pi.artIndex,
+      artSource: pi.artSources[pi.artIndex],
+      formationIndex: pi.formationIndex,
+      pausedByHover: pi.pausedByHover,
+      manualPaused: pi.manualPaused,
+      hoveredFrameIndex: pi.hoveredFrameIndex,
+    });
+  }
+
+  togglePortalAutoCycle() {
+    const pi = this.portalInteraction;
+    pi.manualPaused = !pi.manualPaused;
+    this._playAudio('click');
+    this.options.onPortalModeState?.({
+      mode: this.portalMode,
+      torchStage: pi.torchStage,
+      artIndex: pi.artIndex,
+      artSource: pi.artSources[pi.artIndex],
+      formationIndex: pi.formationIndex,
+      pausedByHover: pi.pausedByHover,
+      manualPaused: pi.manualPaused,
+      hoveredFrameIndex: pi.hoveredFrameIndex,
+    });
+    return !pi.manualPaused;
+  }
+
   setPortalMode(mode) {
     if (!['stencil', 'torch'].includes(mode)) return;
     this.portalMode = mode;
@@ -6060,7 +6758,9 @@ class TiangongEngine {
       this._playAudio('dialTick', { speed: 1.2 });
       this.sealPulse = 1.0;
     } else if (this.portalMode === 'torch') {
-      pi.torchStage = (pi.torchStage + 1) % 3;
+      const next = (pi.torchStage + 1) % 3;
+      pi.torchStage = next;
+      pi.frameStages = [next, next, next];
       this._playAudio('oracleDraw', { realm: this.realm });
     }
     return {
@@ -6068,7 +6768,58 @@ class TiangongEngine {
       torchStage: pi.torchStage,
       artIndex: pi.artIndex,
       artSource: pi.artSources[pi.artIndex],
+      formationIndex: pi.formationIndex,
+      pausedByHover: pi.pausedByHover,
+      manualPaused: pi.manualPaused,
+      hoveredFrameIndex: pi.hoveredFrameIndex,
     };
+  }
+
+  setVaultMood(mode) {
+    const valid = ['still', 'tide', 'meteor'];
+    const next = valid.includes(mode) ? mode : 'tide';
+    this.vaultMood = next;
+    this._playAudio('dialTick', { speed: next === 'meteor' ? 1.5 : (next === 'tide' ? 1.05 : 0.72) });
+    this.options.onVaultMoodChange?.(next);
+    return next;
+  }
+
+  triggerVaultBurst() {
+    this.activeHero.vaultBurstVel = 5.4;
+    this._playAudio('shardShatter', { speed: 1.1 });
+    return true;
+  }
+
+  _syncBiguaFanCards(shiftInt) {
+    const deckId = 'deck_bigua';
+    const base = ((Math.round(shiftInt) % DECK_SLOT_COUNT) + DECK_SLOT_COUNT) % DECK_SLOT_COUNT;
+    for (const [realmForSide, slots] of [['surface', this.activeHero.cardSlotsTop], ['inner', this.activeHero.cardSlotsBottom]]) {
+      const bundle = this._getDeckTextures(deckId, realmForSide, [base]);
+      for (const s of slots || []) {
+        const idx = ((base + (s.baseOffset || 0)) % DECK_SLOT_COUNT + DECK_SLOT_COUNT) % DECK_SLOT_COUNT;
+        if (s.cardIndex === idx) continue;
+        s.cardIndex = idx;
+        s.flipTarget = 0;
+        const texEntry = bundle?.ensure ? bundle.ensure(idx) : bundle?.textures?.[idx];
+        if (texEntry && s.artMaterial?.isShaderMaterial) {
+          syncCardGlassUniforms(s.artMaterial, {
+            colorMap: texEntry.color || null,
+            bumpMap: texEntry.bump || null,
+            emissiveMap: texEntry.emissive || null,
+          });
+        }
+        if (texEntry?.card && s.backMaterial) {
+          s.backMaterial.map = createMechanicalCardBackTexture(THREE, texEntry.card, realmForSide);
+          s.backMaterial.needsUpdate = true;
+        }
+        if (s.frameClone) {
+          s.frameClone.traverse((c) => {
+            if (c.isMesh) c.userData.cardIndex = idx;
+          });
+        }
+        if (s.backMesh) s.backMesh.userData.cardIndex = idx;
+      }
+    }
   }
 
   selectShichen(idx, emit = true) {
@@ -6182,7 +6933,7 @@ class TiangongEngine {
     if (forceImmediate) {
       this.channelId = channelId;
       this._buildHeroForChannel(channelId, true);
-      this.astralEnv?.setEclipse?.(channelId === '03' ? 1.0 : 0.0, true);
+      this.astralEnv?.setEclipse?.(0.0, true);
       this._syncCameraTargets();
       this.options.onChannelChange?.(channelId);
       return;
@@ -6453,11 +7204,12 @@ class TiangongEngine {
       return null;
     }
 
-    // 03 星官圭表：无框曲面星幕时段仪 → 切换/随机定格实时天光时段！
+    // 03 星官机枢匣：纯情绪解压仪（静息 / 潮汐 / 星雨）— 与画布提示词彻底解耦！
     if (ch.id === '03') {
-      const drawn = drawOracleCard('deck_xingguan', seedText, this.realm);
-      const nextIdx = seedText ? drawn.index : (this.activeHero.shichenIndex + 1) % 12;
-      return this.selectShichen(nextIdx, true);
+      const order = ['still', 'tide', 'meteor'];
+      const nxt = order[(order.indexOf(this.vaultMood) + 1) % order.length];
+      this.setVaultMood(nxt);
+      return null;
     }
 
     // 04 奇门玄鉴：八角实体罗盘构图仪 → 拨动 3D 司南磁针锁止八门建筑构图！
@@ -6666,6 +7418,19 @@ class TiangongEngine {
         }
       }
     }
+    if (this._heroCrystalUniforms?.uPaletteTint) {
+      this._computeCrystalPaletteTint(this._heroCrystalUniforms.uPaletteTint.value);
+      // Softly tint Theme 1 Heart Crystal optics with active palette while preserving amethyst-diamond clarity
+      const fBase = new THREE.Color(0x9b8ed8);
+      const cBase = new THREE.Color(0xc290ff);
+      const eBase = new THREE.Color(0xf4f0ff);
+      if (pal.crystFilter) fBase.lerp(new THREE.Color().setRGB(pal.crystFilter[0], pal.crystFilter[1], pal.crystFilter[2]), 0.30);
+      if (pal.crystCaustic) cBase.lerp(new THREE.Color().setRGB(pal.crystCaustic[0], pal.crystCaustic[1], pal.crystCaustic[2]), 0.28);
+      if (pal.crystEnvHi) eBase.lerp(new THREE.Color().setRGB(pal.crystEnvHi[0], pal.crystEnvHi[1], pal.crystEnvHi[2]), 0.25);
+      this._heroCrystalUniforms.uOptFilter?.value?.copy?.(fBase);
+      this._heroCrystalUniforms.uOptCaustic?.value?.copy?.(cBase);
+      this._heroCrystalUniforms.uOptEnvHi?.value?.copy?.(eBase);
+    }
     this.floatingShards?.setPalette?.(pal);
     const cardSlotsAll = [...(this.activeHero?.cardSlotsTop || []), ...(this.activeHero?.cardSlotsBottom || [])];
     if (cardSlotsAll.length) {
@@ -6724,13 +7489,25 @@ class TiangongEngine {
 
     if (this.astralEnv) {
       this.astralEnv.setRealmBlend(envBlend);
-      this.astralEnv.setEclipse(this.channelId === '03' ? 1.0 : 0.0);
+      this.astralEnv.setEclipse(0.0);
       const od = this.orbitDrag;
       this.astralEnv.setParallax(
         this.pointerSmooth.x * 0.032 + Math.sin(od.yaw) * 0.045,
         this.pointerSmooth.y * 0.020 + od.pitch * 0.03
       );
       this.astralEnv.update(dt, this.elapsed);
+      if (this._heroCrystalUniforms) {
+        const bgTex = this.astralEnv.getBgTexture?.() || null;
+        this._heroCrystalUniforms.uBgTex.value = bgTex;
+        this._heroCrystalUniforms.uHasBgTex.value = bgTex ? 1.0 : 0.0;
+        if (this._heroCrystalUniforms.uRealmMode) this._heroCrystalUniforms.uRealmMode.value = envBlend;
+        if (this.renderer?.domElement) {
+          this._heroCrystalUniforms.uResolution.value.set(
+            Math.max(1, this.renderer.domElement.width),
+            Math.max(1, this.renderer.domElement.height)
+          );
+        }
+      }
       if (this.astralBokeh?.material?.uniforms) {
         this.astralBokeh.material.uniforms.uTime.value = this.elapsed;
         this.astralBokeh.material.uniforms.uMode.value = envBlend;
@@ -6749,13 +7526,7 @@ class TiangongEngine {
       this.postRT && this.postMat &&
       (fx.zoom > 0.002 || fx.chromatic > 0.002 || fx.waveStrength > 0.002 || fx.slitStrength > 0.002)
     );
-    const useVaultHdrGlare = Boolean(
-      !usePost &&
-      this.channelId === '03' &&
-      !this.flipState.active &&
-      this.postRT &&
-      this.hdrGlarePass
-    );
+    const useVaultHdrGlare = false;
     const useSelectiveBloom = Boolean(
       !usePost &&
       !useVaultHdrGlare &&
@@ -6992,238 +7763,208 @@ class TiangongEngine {
       obj.rotation.y = Math.sin(this.elapsed * 0.36) * 0.14 + this.pointerSmooth.x * 0.22;
     }
 
-    // 频道 05：驱动四层微缩三轴浑天仪差速运转 + 实时太阳黄经日轮阻尼对齐
+    // 频道 05：驱动四层微缩三轴浑天仪差速运转 + 实时太阳黄经日轮阻尼对齐 + 二十八宿星核脉冲
     if (ah.armillaryRigs?.length) {
       const kE = 1 - Math.exp(-5.2 * dt);
+      const prevSun = ah.ephemerisSunCurrentDeg ?? 266;
       if (ah.ephemerisSunTargetDeg !== null) {
         if (ah.ephemerisSunCurrentDeg === null) ah.ephemerisSunCurrentDeg = ah.ephemerisSunTargetDeg;
         let diff = ((ah.ephemerisSunTargetDeg - ah.ephemerisSunCurrentDeg + 540) % 360) - 180;
         ah.ephemerisSunCurrentDeg = ((ah.ephemerisSunCurrentDeg + diff * kE) % 360 + 360) % 360;
       }
-      const sunRad = (ah.ephemerisSunCurrentDeg ?? 266) * DEG2RAD;
+      const sunDeg = ah.ephemerisSunCurrentDeg ?? 266;
+      const sunRad = sunDeg * DEG2RAD;
+      let dSun = ((sunDeg - prevSun + 540) % 360) - 180;
+      if (Math.abs(dSun) > 45) dSun = 0;
+      ah.armillaryPulse = Math.max(0, (ah.armillaryPulse || 0) - dt * 1.4);
+      const pulse = Math.sin(ah.armillaryPulse * Math.PI);
       for (const rig of ah.armillaryRigs) {
-        // 太阳黄经载具精确定位于当前黄经度数；外黄道环随地平缓慢岁差进动
         rig.sunCarrier.rotation.y = -sunRad;
         rig.eclipticSpin.rotation.y += dt * (0.14 + this.wheelImpulse * 0.35);
-        rig.sunOrbGroup.rotation.y += dt * 0.72;
-        rig.sunCorA.rotation.z += dt * 0.85;
-        rig.sunCorB.rotation.x -= dt * 0.62;
-        // 白道月轨慢速公转 + 分体月相球微旋
-        rig.moonCarrier.rotation.y += dt * 0.26;
+        rig.sunOrbGroup.rotation.y += dt * (0.72 + pulse * 1.8);
+        rig.sunCorA.rotation.z += dt * (0.85 + pulse * 2.2);
+        rig.sunCorB.rotation.x -= dt * (0.62 + pulse * 1.5);
+        // 真实会合周期耦合：太阳每走 Δλ，白道月轨与月相联动推进约 13.37×！
+        rig.moonCarrier.rotation.y += dt * 0.24 - dSun * DEG2RAD * 13.37 * 0.16;
+        rig.moonOrbGroup.rotation.y = (rig.moonCarrier.rotation.y - rig.sunCarrier.rotation.y);
         rig.starGlobe.rotation.y -= dt * 0.18;
+        const gs = 1.0 + pulse * 0.16;
+        rig.starGlobe.scale.setScalar(gs);
+        if (rig.mGlobeWire) rig.mGlobeWire.opacity = 0.36 + pulse * 0.56 + (ah.armillaryHoverPart === 'globe' ? 0.20 : 0.0);
+        if (rig.mStarPts) rig.mStarPts.size = 0.028 + pulse * 0.026;
       }
     }
 
-    // 频道 03：1:1 复刻参考视频 00:00–00:10 齐平黑曜密匣 + 贴面强点光驱动 HDR 十字衍射星芒 + 纯黑孤立无漏光
+    // 频道 03：黄金切分 6 面正方形通透水晶方阵 × 三档情绪解压仪（静息 / 潮汐 / 星雨）
     if (ah.vaultRigs?.length) {
-      const vs = ah.vaultSplit;
-      if (vs.active) {
-        vs.progress = Math.min(1.0, vs.progress + dt / 1.32);
-        if (!vs.snappedAudio && vs.progress >= 0.84) {
-          vs.snappedAudio = true;
-          this._playAudio('snapLock');
-        }
-        if (vs.progress >= 1.0) vs.active = false;
+      const mood = this.vaultMood || 'tide';
+      const freq = mood === 'still' ? 0.55 : (mood === 'meteor' ? 2.65 : 1.32);
+      const ampBase = mood === 'still' ? 0.08 : (mood === 'meteor' ? 0.27 : 0.17);
+      const moodHex = mood === 'still' ? '#8ab8f0' : (mood === 'meteor' ? '#f6cf78' : '#7dd2c8');
+      const coreCol = new THREE.Color(moodHex);
+
+      // Physical spring for double-click radial scatter & magnetic re-lock
+      const burstK = 22.0, burstD = 6.2;
+      const bAcc = (0.0 - ah.vaultBurst) * burstK - ah.vaultBurstVel * burstD;
+      ah.vaultBurstVel += bAcc * dt;
+      ah.vaultBurst = clamp(ah.vaultBurst + ah.vaultBurstVel * dt, -0.06, 1.35);
+      if (ah.vaultBurst > 0.05 && ah.vaultBurstVel < -0.25 && !this._vaultReLockSounded) {
+        this._vaultReLockSounded = true;
+        this._playAudio('shardReform');
+      } else if (ah.vaultBurst <= 0.02) {
+        this._vaultReLockSounded = false;
       }
 
-      const p = vs.active ? vs.progress : 1.0;
-      let splitAmt = 0.0;
-      let twistT = 1.0;
-      if (vs.active) {
-        if (p < 0.28) {
-          splitAmt = easeOutExpo(p / 0.28);
-          twistT = 0.0;
-        } else if (p < 0.72) {
-          splitAmt = 1.0 + Math.sin(((p - 0.28) / 0.44) * Math.PI) * 0.14;
-          twistT = easeInOutQuart((p - 0.28) / 0.44);
-        } else {
-          splitAmt = Math.max(0, 1.0 - easeOutBackSoft((p - 0.72) / 0.28));
-          twistT = 1.0;
-        }
-      }
-
-      const isVaultSolo = this.channelId === '03' && !this.flipState.active;
-      if (isVaultSolo) {
-        if (this.lights.key) this.lights.key.intensity = 0;
-        if (this.lights.hemi) this.lights.hemi.intensity = 0;
-        if (this.lights.rimBronze) this.lights.rimBronze.intensity = 0;
-        if (this.lights.rimCool) this.lights.rimCool.intensity = 0;
-        if (this.lights.centerPoint) this.lights.centerPoint.intensity = 0;
-        if (this.lights.mirrorPoint) this.lights.mirrorPoint.intensity = 0;
-      }
-
-      if (this._vaultManualTime === null) {
-        this._vaultTimelineTime = (this._vaultTimelineTime + dt) % 10.5;
-      }
-      const vt = this._vaultManualTime !== null ? (this._vaultManualTime % 10.5) : this._vaultTimelineTime;
-      const kfs = [
-        { t: 0.0,  yaw: 0.73,  pitch: 0.49,  roll: 0.00, lx:  2.60, ly:  1.80, lz: 3.20, li:  0.0, bx:  2.60, by:  1.80, bz: 3.20, bhdr: 0.0 },
-        { t: 1.0,  yaw: 0.66,  pitch: 0.44,  roll: 0.00, lx:  0.04, ly: -0.92, lz: 1.38, li:  9.0, bx:  0.02, by: -0.84, bz: 1.12, bhdr: 5.5 },
-        { t: 2.0,  yaw: 0.88,  pitch: 0.46,  roll: 0.00, lx: -0.04, ly:  1.12, lz: 1.48, li: 14.0, bx:  0.00, by:  0.88, bz: 1.08, bhdr: 7.4 },
-        { t: 3.0,  yaw: 0.56,  pitch: 0.38,  roll: 0.00, lx: -1.04, ly:  0.16, lz: 1.32, li: 12.0, bx: -0.92, by:  0.14, bz: 1.08, bhdr: 6.2 },
-        { t: 4.2,  yaw: 0.24,  pitch: 0.17,  roll: 0.00, lx: -0.38, ly:  0.10, lz: 1.42, li:  6.8, bx: -0.36, by:  0.10, bz: 1.12, bhdr: 4.0 },
-        { t: 5.0,  yaw: 0.18,  pitch: 0.16,  roll: 0.00, lx: -0.30, ly:  0.00, lz: 1.42, li:  5.8, bx: -0.28, by:  0.00, bz: 1.12, bhdr: 3.5 },
-        { t: 6.0,  yaw: 0.38,  pitch: 0.21,  roll: 0.00, lx:  2.80, ly: -1.80, lz: 3.00, li:  0.0, bx:  2.80, by: -1.80, bz: 3.00, bhdr: 0.0 },
-        { t: 7.2,  yaw: 0.45,  pitch: 0.28,  roll: 0.64, lx: -0.38, ly:  0.56, lz: 1.36, li:  9.5, bx: -0.36, by:  0.52, bz: 1.12, bhdr: 5.6 },
-        { t: 8.2,  yaw: -0.35, pitch: -0.20, roll: -0.14, lx: 0.00, ly: -0.92, lz: 1.38, li: 11.5, bx:  0.00, by: -0.84, bz: 1.06, bhdr: 5.4 },
-        { t: 9.1,  yaw: 0.77,  pitch: 0.45,  roll: 0.00, lx: -0.28, ly:  0.42, lz: 1.42, li: 11.0, bx: -0.26, by:  0.38, bz: 1.18, bhdr: 6.0 },
-        { t: 10.0, yaw: 0.72,  pitch: 0.36,  roll: 0.00, lx:  0.00, ly:  0.06, lz: 1.88, li: 16.0, bx:  0.00, by:  0.08, bz: 1.56, bhdr: 8.6 },
-        { t: 10.5, yaw: 0.73,  pitch: 0.49,  roll: 0.00, lx:  2.60, ly:  1.80, lz: 3.20, li:  0.0, bx:  2.60, by:  1.80, bz: 3.20, bhdr: 0.0 },
-      ];
-      const isWaterfallBeat = vt >= 7.8 && vt <= 8.6;
-      if (isWaterfallBeat) {
-        this._vaultGlareOverride = {
-          strength: 1.0,
-          attenuation: 0.954,
-          horizontalWeight: 0.28,
-          verticalWeight: 1.15,
-          verticalUpWeight: 0.04,
-          verticalDownWeight: 1.45,
-        };
-      } else if (vt >= 9.6 && vt <= 10.3) {
-        this._vaultGlareOverride = {
-          strength: 1.0,
-          attenuation: 0.962,
-          horizontalWeight: 1.0,
-          verticalWeight: 1.08,
-          verticalUpWeight: 1.0,
-          verticalDownWeight: 1.0,
-        };
-      } else {
-        this._vaultGlareOverride = {
-          strength: 1.0,
-          attenuation: 0.946,
-          horizontalWeight: 1.0,
-          verticalWeight: 1.05,
-          verticalUpWeight: 1.0,
-          verticalDownWeight: 1.0,
-        };
-      }
-      let a = kfs[0];
-      let b = kfs[kfs.length - 1];
-      for (let i = 0; i < kfs.length - 1; i++) {
-        if (vt >= kfs[i].t && vt <= kfs[i + 1].t) { a = kfs[i]; b = kfs[i + 1]; break; }
-      }
-      const span = Math.max(0.0001, b.t - a.t);
-      const rawU = clamp((vt - a.t) / span, 0, 1);
-      const u = rawU * rawU * (3 - 2 * rawU);
-      const poseYaw = lerp(a.yaw, b.yaw, u);
-      const posePitch = lerp(a.pitch, b.pitch, u);
-      const poseRoll = lerp(a.roll, b.roll, u);
-      const keyLx = lerp(a.lx, b.lx, u);
-      const keyLy = lerp(a.ly, b.ly, u);
-      const keyLz = lerp(a.lz, b.lz, u);
-      const keyLi = lerp(a.li, b.li, u);
-      const keyBx = lerp(a.bx, b.bx, u);
-      const keyBy = lerp(a.by, b.by, u);
-      const keyBz = lerp(a.bz, b.bz, u);
-      const keyBhdr = lerp(a.bhdr, b.bhdr, u);
-
-      const lp = SHICHEN_LIGHTING[ah.shichenIndex] || SHICHEN_LIGHTING[9];
-      const coreCol = new THREE.Color(lp.keyColor);
-      const isManualSnap = this._vaultManualTime !== null;
-      const activeGlareStrength = (ah.vaultHover.active && !isManualSnap) ? 1.0 : clamp(keyLi / 3.5, 0.0, 1.0);
-      this._vaultGlareOverride.strength = activeGlareStrength;
+      const dummy = this._tileTmpDummy;
+      const tmpPos = this._tileTmpVec;
+      const hovActive = Boolean(ah.vaultHover?.active && this.channelId === '03');
+      const hovPt = ah.vaultHover?.localHit;
 
       for (const rig of ah.vaultRigs) {
-        const curTwist = lerp(vs.baseTwistY, vs.targetTwistY, twistT);
-        const pxOff = isManualSnap ? 0 : this.pointerSmooth.x * 0.16;
-        const pyOff = isManualSnap ? 0 : this.pointerSmooth.y * 0.12;
-        rig.root.rotation.set(posePitch - pyOff, poseYaw + curTwist + pxOff, poseRoll);
+        rig.root.rotation.x = 0.44 - this.pointerSmooth.y * 0.14;
+        rig.root.rotation.y += dt * (mood === 'still' ? 0.10 : (mood === 'meteor' ? 0.26 : 0.17));
+        rig.root.rotation.y = lerp(rig.root.rotation.y, rig.root.rotation.y + this.pointerSmooth.x * 0.015, 0.2);
 
-        const expDist = splitAmt * 0.44;
-        for (const q of rig.quadrants) {
-          q.group.position.set(
-            q.basePos.x + q.sx * expDist,
-            q.basePos.y + q.sy * expDist,
-            q.basePos.z + q.sz * expDist
-          );
-          q.group.rotation.y = q.sy * Math.sin(splitAmt * Math.PI * 0.5) * 0.16 * vs.twistDir;
-        }
-
-        // 闭合态 100% 隐藏光核（零漏光）；开匣裂解瞬间点亮星官光核
-        const showCore = splitAmt > 0.01;
-        rig.coreGroup.visible = showCore;
-        rig.mCoreGlow.color.lerp(coreCol, 1 - Math.exp(-5.0 * dt));
-        rig.mCoreGlow.emissive.lerp(coreCol, 1 - Math.exp(-5.0 * dt));
-        rig.mCoreGlow.emissiveIntensity = showCore ? splitAmt * 3.8 : 0.0;
-        rig.coreLight.color.lerp(coreCol, 1 - Math.exp(-5.0 * dt));
-        rig.coreLight.intensity = showCore ? splitAmt * 8.5 : 0.0;
-        if (showCore) {
-          rig.coreMesh.rotation.y += dt * (0.9 + splitAmt * 2.5);
-          rig.coreMesh.rotation.x += dt * 0.55;
-          rig.ringA.rotation.z += dt * (1.1 + splitAmt * 2.2);
-          rig.ringB.rotation.x -= dt * (0.85 + splitAmt * 1.9);
-        }
-
-        if (ah.vaultHover.active && !isManualSnap) {
-          rig.hoverWorldTmp.copy(ah.vaultHover.localHit).addScaledVector(ah.vaultHover.localNormal, 0.24);
-          rig.root.localToWorld(rig.hoverWorldTmp);
-          rig.stagePivot.worldToLocal(rig.hoverWorldTmp);
-          rig.flareSmoothPos.lerp(rig.hoverWorldTmp, 1 - Math.exp(-14.0 * dt));
-          rig.roamLight.intensity = lerp(rig.roamLight.intensity, 12.0, 1 - Math.exp(-12.0 * dt));
-        } else {
-          if (isManualSnap) {
-            rig.flareSmoothPos.set(keyLx, keyLy, keyLz);
-            rig.roamLight.intensity = keyLi;
-          } else {
-            rig.flareSmoothPos.lerp(new THREE.Vector3(keyLx, keyLy, keyLz), 1 - Math.exp(-10.0 * dt));
-            rig.roamLight.intensity = lerp(rig.roamLight.intensity, keyLi, 1 - Math.exp(-10.0 * dt));
-          }
-        }
-        rig.roamLight.position.copy(rig.flareSmoothPos);
-
-        const showBead = rig.roamLight.intensity > 0.5 && (ah.vaultHover.active || keyBhdr > 0.25);
-        if (rig.beadMain) {
-          rig.beadMain.visible = showBead;
-          if (showBead) {
-            const bHdr = (ah.vaultHover.active && !isManualSnap) ? 6.4 : keyBhdr;
-            rig.mBeadMain.color.setRGB(bHdr, bHdr * 0.99, bHdr * 1.02);
-            if (isWaterfallBeat && !ah.vaultHover.active) {
-              rig.beadMain.scale.setScalar(0.015);
-              rig.beadMain.position.set(keyBx, keyBy, keyBz);
-              rig.mBeadSide.color.setRGB(bHdr * 0.92, bHdr * 0.93, bHdr * 0.98);
-              rig.beadL.visible = true;
-              rig.beadR.visible = true;
-              rig.beadL.position.set(keyBx - 0.18, keyBy, keyBz);
-              rig.beadR.position.set(keyBx + 0.16, keyBy, keyBz);
+        const inst = rig.instMesh;
+        const tiles = rig.tileMeta;
+        if (inst && tiles) {
+          for (let i = 0; i < tiles.length; i++) {
+            const m = tiles[i];
+            const weight = m.sizeCells === 1 ? 1.0 : (m.sizeCells === 2 ? 0.72 : (m.sizeCells === 3 ? 0.46 : 0.28));
+            let wave;
+            if (mood === 'meteor') {
+              const s = Math.sin(this.elapsed * freq * m.speed + m.phase);
+              wave = Math.pow(Math.max(0, s), 5.0) * 1.35 - 0.15;
+            } else if (mood === 'tide') {
+              wave = Math.sin(this.elapsed * freq + m.basePos.x * 1.3 + m.basePos.y * 1.1 + m.phase * 0.45);
             } else {
-              rig.beadMain.scale.setScalar(0.022);
-              if (ah.vaultHover.active && !isManualSnap) {
-                rig.beadMain.position.copy(rig.flareSmoothPos);
-              } else {
-                rig.beadMain.position.set(keyBx, keyBy, keyBz);
-              }
-              rig.beadL.visible = false;
-              rig.beadR.visible = false;
+              wave = Math.sin(this.elapsed * freq * 0.9 + m.phase) * 0.65;
             }
-          } else {
-            rig.beadL.visible = false;
-            rig.beadR.visible = false;
+            let targetOut = wave * ampBase * weight + ah.vaultBurst * (0.48 + (m.faceIdx % 3) * 0.14 + (5 - m.sizeCells) * 0.08);
+
+            // Cursor ripple wave push (spring-damped keycap depression + ring rebound!)
+            if (hovActive && hovPt) {
+              const dist = m.basePos.distanceTo(hovPt);
+              if (dist < 0.85) {
+                const falloff = 1.0 - dist / 0.85;
+                targetOut += -0.18 * falloff * falloff + Math.sin(dist * 9.0 - this.elapsed * 8.0) * 0.045 * falloff;
+              }
+            }
+
+            const tAcc = (targetOut - m.curPush) * 42.0 - m.velPush * 8.2;
+            m.velPush += tAcc * dt;
+            m.curPush += m.velPush * dt;
+
+            tmpPos.copy(m.basePos).addScaledVector(m.normal, m.curPush);
+            dummy.position.copy(tmpPos);
+            dummy.quaternion.copy(m.quat);
+            dummy.scale.set(m.worldSize, m.worldSize, m.thickness);
+            dummy.updateMatrix();
+            inst.setMatrixAt(i, dummy.matrix);
           }
+          inst.instanceMatrix.needsUpdate = true;
         }
+
+        rig.coreGroup.visible = true;
+        rig.mCoreGlow.color.lerp(coreCol, 1 - Math.exp(-4.0 * dt));
+        rig.mCoreGlow.emissive.lerp(coreCol, 1 - Math.exp(-4.0 * dt));
+        const pulseCore = mood === 'meteor' ? (1.6 + 0.85 * Math.sin(this.elapsed * 4.2)) : (1.15 + 0.35 * Math.sin(this.elapsed * freq * 1.4));
+        rig.mCoreGlow.emissiveIntensity = pulseCore + ah.vaultBurst * 1.6;
+        rig.coreLight.color.lerp(coreCol, 1 - Math.exp(-4.0 * dt));
+        rig.coreLight.intensity = 1.8 + ah.vaultBurst * 4.2;
+        rig.coreMesh.rotation.y += dt * (0.55 + (mood === 'meteor' ? 0.9 : 0.0) + ah.vaultBurst * 2.2);
+        rig.coreMesh.rotation.x += dt * 0.38;
+        rig.ringA.rotation.z += dt * (0.65 + (mood === 'meteor' ? 0.8 : 0.0));
+        rig.ringB.rotation.x -= dt * 0.52;
       }
     }
 
-    // 频道 04：驱动考据级八角罗盘 3D 司南磁针弹簧阻尼偏转锁止 + 俯仰姿态切换
+    // 频道 04：驱动水晶八角罗盘 3D 司南磁针弹簧阻尼偏转锁止 + 悬停扇区浮起 + 方位星光束
     if (ah.compassRigs?.length) {
-      const springK = 36.0, damping = 6.2;
-      const acc = (ah.qimenNeedleTarget - ah.qimenNeedleAngle) * springK - ah.qimenNeedleVel * damping;
-      ah.qimenNeedleVel += acc * dt;
-      ah.qimenNeedleAngle += ah.qimenNeedleVel * dt;
+      const prePull = (!ah.compassDrag?.active && ah.qimenHoverGate >= 0 && ah.qimenHoverGate !== ah.qimenGateIndex)
+        ? (() => {
+            const gCard = ORACLE_DECKS.deck_qimen.cards[ah.qimenHoverGate];
+            const gAng = -(gCard?.meta?.azimuthDeg ?? 0) * DEG2RAD;
+            const dAng = ((gAng - ah.qimenNeedleTarget + Math.PI * 3) % TWO_PI) - Math.PI;
+            return Math.sign(dAng) * Math.min(Math.abs(dAng) * 0.22, 0.16);
+          })()
+        : 0;
+      if (!ah.compassDrag?.active) {
+        const springK = 36.0, damping = 6.2;
+        const acc = ((ah.qimenNeedleTarget + prePull) - ah.qimenNeedleAngle) * springK - ah.qimenNeedleVel * damping;
+        ah.qimenNeedleVel += acc * dt;
+        ah.qimenNeedleAngle += ah.qimenNeedleVel * dt;
+      }
       const targetTiltX = this.viewMode === 'detail' ? -0.22 : -0.46;
       for (const rig of ah.compassRigs) {
         rig.root.rotation.x = lerp(rig.root.rotation.x, targetTiltX, 1 - Math.exp(-6.5 * dt));
-        rig.needlePivot.rotation.z = ah.qimenNeedleAngle + Math.sin(this.elapsed * 2.1) * 0.012;
+        rig.needlePivot.rotation.z = ah.qimenNeedleAngle + Math.sin(this.elapsed * 2.1) * 0.010;
+        if (rig.azimuthBeam) {
+          rig.azimuthBeam.rotation.z = ah.qimenNeedleAngle;
+        }
+        if (rig.sectorCrystals?.length) {
+          rig.sectorCrystals.forEach((sc, i) => {
+            const isLock = i === ah.qimenGateIndex;
+            const isHov = i === ah.qimenHoverGate;
+            const tz = isHov ? 0.072 : (isLock ? 0.048 : 0.022);
+            sc.position.z = lerp(sc.position.z, tz, 1 - Math.exp(-10.0 * dt));
+          });
+        }
       }
     }
 
-    // 频道 06：驱动高定博物馆画框 × 3 幅文艺复兴神光活画（2.5D深度视差 + 按住拖动平滑切画）& 02 异界橱窗
+    // 频道 06：高定透明水晶古典三联画框（5 组编排轮巡 + 悬停即停 + 2.5D视差）& 02 异界橱窗
     if (ah.portalRigs?.length) {
       const pHovered = (this.hoveredTarget?.interactiveType || this.hoveredTarget?.type) === 'portalCanvas';
+      const hovIdx = (pHovered && this.portalMode === 'torch' && !this.portalInteraction.dragging)
+        ? (this.hoveredTarget?.triptychIndex ?? 1)
+        : -1;
       const pi = this.portalInteraction;
 
-      // 按住拖动切画的物理惯性与磁吸归位
+      const prevPaused = pi.pausedByHover;
+      const prevForm = pi.formationIndex;
+      const prevHov = pi.hoveredFrameIndex;
+
+      if (hovIdx >= 0) {
+        pi.hoveredFrameIndex = hovIdx;
+        pi.pausedByHover = true;
+        pi.hoverLeaveTimer = 0;
+      } else {
+        pi.hoveredFrameIndex = -1;
+        if (pi.pausedByHover) {
+          pi.hoverLeaveTimer += dt;
+          if (pi.hoverLeaveTimer >= 0.65) {
+            pi.pausedByHover = false;
+            pi.hoverLeaveTimer = 0;
+          }
+        }
+      }
+
+      if (this.channelId === '06' && this.portalMode === 'torch' && !pi.pausedByHover && !pi.manualPaused && !pi.dragging) {
+        pi.cycleElapsed += dt;
+        if (pi.cycleElapsed >= pi.cycleDuration) {
+          pi.cycleElapsed = 0;
+          if (PORTAL_FORMATIONS[pi.formationIndex].dynamicSpotlight) {
+            pi.spotlightIndex = (pi.spotlightIndex + 1) % 3;
+          }
+          pi.formationIndex = (pi.formationIndex + 1) % PORTAL_FORMATIONS.length;
+        }
+      }
+
+      if (prevPaused !== pi.pausedByHover || prevForm !== pi.formationIndex || prevHov !== pi.hoveredFrameIndex) {
+        this.options.onPortalModeState?.({
+          mode: this.portalMode,
+          torchStage: pi.torchStage,
+          artIndex: pi.artIndex,
+          artSource: pi.artSources[pi.artIndex],
+          formationIndex: pi.formationIndex,
+          pausedByHover: pi.pausedByHover,
+          manualPaused: pi.manualPaused,
+          hoveredFrameIndex: pi.hoveredFrameIndex,
+        });
+      }
+
+      // 按住拖动切画的物理惯性与磁吸归位（中幅）
       if (!pi.dragging) {
         const kSlide = 1 - Math.exp(-10.5 * dt);
         pi.slideOffset = lerp(pi.slideOffset, pi.slideTarget, kSlide);
@@ -7240,32 +7981,93 @@ class TiangongEngine {
             torchStage: pi.torchStage,
             artIndex: pi.artIndex,
             artSource: pi.artSources[pi.artIndex],
+            formationIndex: pi.formationIndex,
+            pausedByHover: pi.pausedByHover,
+            manualPaused: pi.manualPaused,
+            hoveredFrameIndex: pi.hoveredFrameIndex,
           });
         } else if (pi.slideCommitDir === 0 && Math.abs(pi.slideOffset) < 0.002) {
           pi.slideOffset = 0;
         }
       }
 
-      pi.torchStageBlend = lerp(pi.torchStageBlend, pi.torchStage, 1 - Math.exp(-5.0 * dt));
+      pi.torchStageBlend = lerp(pi.torchStageBlend, pi.frameStages[1], 1 - Math.exp(-5.0 * dt));
+      pi.frameStageBlends[0] = lerp(pi.frameStageBlends[0], pi.frameStages[0], 1 - Math.exp(-5.0 * dt));
+      pi.frameStageBlends[2] = lerp(pi.frameStageBlends[2], pi.frameStages[2], 1 - Math.exp(-5.0 * dt));
       const t = this.elapsed;
       const lp = SHICHEN_LIGHTING[ah.shichenIndex] || SHICHEN_LIGHTING[9];
 
-      // 2.5D 深度视差输入（鼠标悬停画框时灵动响应 + 闲置极克制呼吸摆动）
-      const targetPx = pHovered ? (this.portalMouseUv.x - 0.5) * 2.0 : Math.sin(t * 0.52) * 0.36;
-      const targetPy = pHovered ? (this.portalMouseUv.y - 0.5) * 2.0 : Math.cos(t * 0.40) * 0.24;
+      const targetPx = (pHovered && hovIdx === 1) ? (this.portalMouseUv.x - 0.5) * 2.0 : Math.sin(t * 0.52) * 0.30;
+      const targetPy = (pHovered && hovIdx === 1) ? (this.portalMouseUv.y - 0.5) * 2.0 : Math.cos(t * 0.40) * 0.20;
       pi.parallaxSmooth.x = lerp(pi.parallaxSmooth.x, targetPx, 1 - Math.exp(-6.5 * dt));
       pi.parallaxSmooth.y = lerp(pi.parallaxSmooth.y, targetPy, 1 - Math.exp(-6.5 * dt));
 
+      const springStep = (cur, vel, target, k) => {
+        const d = 2.0 * Math.sqrt(k) * 0.90;
+        const nv = vel + ((target - cur) * k - vel * d) * dt;
+        return [cur + nv * dt, nv];
+      };
+      const form = PORTAL_FORMATIONS[pi.formationIndex];
+      const isStencil = this.portalMode === 'stencil';
+
       for (const rig of ah.portalRigs) {
-        rig.hoverBlend = lerp(rig.hoverBlend, (pHovered || pi.dragging) ? 1.0 : 0.0, 1 - Math.exp(-8.5 * dt));
+        rig.hoverBlend = lerp(rig.hoverBlend, ((pHovered && hovIdx === 1) || (pi.dragging && pi.dragFrameIndex === 1)) ? 1.0 : 0.0, 1 - Math.exp(-8.5 * dt));
 
-        // 拖拽切画时给予高定画框极克制的物理回弹微倾感（手感真实！）
-        const targetRotY = pi.slideOffset * 0.085 + pi.parallaxSmooth.x * 0.035;
-        const targetRotX = -pi.parallaxSmooth.y * 0.025;
-        rig.root.rotation.y = lerp(rig.root.rotation.y, targetRotY, 1 - Math.exp(-9.0 * dt));
-        rig.root.rotation.x = lerp(rig.root.rotation.x, targetRotX, 1 - Math.exp(-9.0 * dt));
+        // 临界阻尼弹簧驱动三幅透明水晶古典画框在 5 组编排间丝滑过渡！
+        (rig.triptychFrames || []).forEach((tf, fi) => {
+          let pose;
+          if (isStencil) {
+            pose = fi === 1
+              ? { pos: [0, 0.06, 0.36], rot: [0, 0, 0], scale: 1.06 }
+              : { pos: [fi === 0 ? -2.85 : 2.85, -0.05, -0.82], rot: [0, fi === 0 ? 0.32 : -0.32, 0], scale: 0.72 };
+          } else {
+            pose = form.dynamicSpotlight ? getPortalSpotlightPose(fi, pi.spotlightIndex) : form.poses[fi];
+          }
+          const isH = !isStencil && pi.hoveredFrameIndex === fi;
+          const bob = isH ? 0.008 : Math.sin(t * 0.9 + fi * 2.1) * 0.024;
+          const tx = pose.pos[0];
+          const ty = pose.pos[1] + bob + (isH ? 0.06 : 0);
+          const tz = pose.pos[2] + (isH ? (fi === 1 ? 0.42 : 0.96) : 0);
+          const rY = (isH ? pose.rot[1] * 0.28 : pose.rot[1]) + (fi === 1 ? pi.slideOffset * 0.08 : 0);
+          const rX = pose.rot[0] + (fi === 1 ? -pi.parallaxSmooth.y * 0.02 : 0);
+          const rZ = isH ? 0.0 : pose.rot[2];
+          const tS = pose.scale * (isH ? 1.075 : 1.0);
 
-        // 模式 02：深化真 3D 异界橱窗（侧窥视差 + 桥上缓步提灯行者 + 同步 03 时辰天光色温！）
+          const k = 28.0;
+          let nx, nvx, ny, nvy, nz, nvz;
+          [nx, nvx] = springStep(tf.pos.x, tf.velPos.x, tx, k);
+          [ny, nvy] = springStep(tf.pos.y, tf.velPos.y, ty, k);
+          [nz, nvz] = springStep(tf.pos.z, tf.velPos.z, tz, k);
+          tf.pos.set(nx, ny, nz); tf.velPos.set(nvx, nvy, nvz);
+          let rx, rvx, ry, rvy, rz, rvz;
+          [rx, rvx] = springStep(tf.rot.x, tf.velRot.x, rX, k);
+          [ry, rvy] = springStep(tf.rot.y, tf.velRot.y, rY, k);
+          [rz, rvz] = springStep(tf.rot.z, tf.velRot.z, rZ, k);
+          tf.rot.set(rx, ry, rz); tf.velRot.set(rvx, rvy, rvz);
+          [tf.scale, tf.velScale] = springStep(tf.scale, tf.velScale, tS, k);
+
+          tf.root.position.copy(tf.pos);
+          tf.root.rotation.set(tf.rot.x, tf.rot.y, tf.rot.z);
+          tf.root.scale.setScalar(tf.scale);
+
+          if (fi !== 1 && tf.mat) {
+            const anyH = pi.hoveredFrameIndex >= 0;
+            const dimTarget = anyH ? (isH ? 1.08 : 0.72) : 1.0;
+            tf.mat.uniforms.uFocusDim.value = lerp(tf.mat.uniforms.uFocusDim.value, dimTarget, 1 - Math.exp(-6.5 * dt));
+            tf.hoverVal = lerp(tf.hoverVal, isH ? 1.0 : 0.0, 1 - Math.exp(-8.0 * dt));
+            const px = (tf.mouseUv.x - 0.5) * 1.1 * tf.hoverVal + Math.sin(t * 0.35 + fi) * 0.14;
+            const py = (tf.mouseUv.y - 0.5) * 1.1 * tf.hoverVal + Math.cos(t * 0.30 + fi) * 0.10;
+            tf.parallax.x = lerp(tf.parallax.x, px, 1 - Math.exp(-7.0 * dt));
+            tf.parallax.y = lerp(tf.parallax.y, py, 1 - Math.exp(-7.0 * dt));
+            tf.mat.uniforms.uParallax.value.copy(tf.parallax);
+            tf.mat.uniforms.uMouse.value.copy(tf.mouseUv);
+            tf.mat.uniforms.uHover.value = tf.hoverVal;
+            tf.mat.uniforms.uStage.value = pi.frameStageBlends[fi];
+            tf.mat.uniforms.uTime.value = t;
+          }
+        });
+
+        // 模式 02：深化真 3D 异界橱窗
         if (rig.modeGroups.stencil.visible) {
           rig.miniWorld.rotation.y = lerp(rig.miniWorld.rotation.y, -this.pointerSmooth.x * 0.36, 1 - Math.exp(-6.5 * dt));
           rig.miniWorld.rotation.x = lerp(rig.miniWorld.rotation.x,  this.pointerSmooth.y * 0.18, 1 - Math.exp(-6.5 * dt));
@@ -7286,7 +8088,7 @@ class TiangongEngine {
           }
         }
 
-        // 模式 03：三大文艺复兴神性活画（2.5D 深度视差 + 动态神光 + 拖拽推滑切换）
+        // 模式 03：中幅文艺复兴活画
         if (rig.modeGroups.torch.visible) {
           const u = rig.torchMat.uniforms;
           u.uTime.value = t;
@@ -7389,8 +8191,11 @@ class TiangongEngine {
         const isHov = this.hoveredTarget &&
           (((this.hoveredTarget.interactiveType || this.hoveredTarget.type) === 'heroCard' && this.hoveredTarget.fanSlot === s.slot) ||
            ((this.hoveredTarget.interactiveType || this.hoveredTarget.type) === 'orbitalCard' && this.hoveredTarget.cardIndex === s.cardIndex));
-        if (isHov) { tPos.y += 0.16; tScale *= 1.07; }
+        if (isHov) { tPos.y += 0.16; tPos.z += 0.24; tScale *= 1.07; }
         s.hoverBlend = lerp(s.hoverBlend || 0, isHov ? 1.0 : 0.0, 1 - Math.exp(-10 * dt));
+        s.tiltX = lerp(s.tiltX || 0, isHov ? -this.pointer.y * 0.14 : 0.0, 1 - Math.exp(-9 * dt));
+        s.tiltY = lerp(s.tiltY || 0, isHov ? this.pointer.x * 0.16 : 0.0, 1 - Math.exp(-9 * dt));
+        s.flipAngle = lerp(s.flipAngle || 0, s.flipTarget || 0, 1 - Math.exp(-8.5 * dt));
         if (s.artMaterial?.isShaderMaterial) {
           syncCardGlassUniforms(s.artMaterial, {
             hover: s.hoverBlend,
@@ -7402,8 +8207,8 @@ class TiangongEngine {
         else s.spinBoost = 0;
 
         s.group.position.lerp(tPos, k);
-        s.group.rotation.x = lerp(s.group.rotation.x, tRot.x, k);
-        s.group.rotation.y = lerp(s.group.rotation.y, tRot.y + s.spinBoost, k);
+        s.group.rotation.x = lerp(s.group.rotation.x, tRot.x + s.tiltX, k);
+        s.group.rotation.y = lerp(s.group.rotation.y, tRot.y + s.spinBoost + s.flipAngle + s.tiltY, k);
         s.group.rotation.z = lerp(s.group.rotation.z, tRot.z, k);
         const curS = lerp(s.group.scale.x, Math.max(0.001, tScale), k);
         s.group.scale.setScalar(curS);
@@ -7721,23 +8526,42 @@ class TiangongEngine {
 
     const hits = this.raycaster.intersectObjects(targets, true);
     let hitVault = false;
+    let hitQimen = -1;
+    let hitArmPart = null;
     for (const h of hits) {
       const itype = h.object?.userData?.interactiveType;
       if (itype) {
         if (h.uv && itype === 'portalCanvas') {
-          this.portalMouseUv.copy(h.uv);
+          const fi = h.object.userData.triptychIndex ?? 1;
+          if (fi === 1) this.portalMouseUv.copy(h.uv);
+          for (const rig of this.activeHero.portalRigs || []) {
+            const tf = rig.triptychFrames?.[fi];
+            if (tf && tf.mouseUv) tf.mouseUv.copy(h.uv);
+          }
         } else if (itype === 'vaultCube' && h.object.parent) {
           hitVault = true;
           this.activeHero.vaultHover.active = true;
           const localPt = h.object.parent.worldToLocal(h.point.clone());
           this.activeHero.vaultHover.localHit.copy(localPt);
           if (h.face) this.activeHero.vaultHover.localNormal.copy(h.face.normal).normalize();
+        } else if (itype === 'qimenSector') {
+          hitQimen = h.object.userData.gateIndex;
+        } else if (itype === 'armillary') {
+          hitArmPart = h.object.userData.armillaryPart || 'ring';
+        }
+        if (this.activeHero) {
+          this.activeHero.qimenHoverGate = hitQimen;
+          this.activeHero.armillaryHoverPart = hitArmPart;
         }
         return h.object.userData;
       }
     }
     if (!hitVault && this.activeHero?.vaultHover) {
       this.activeHero.vaultHover.active = false;
+    }
+    if (this.activeHero) {
+      this.activeHero.qimenHoverGate = -1;
+      this.activeHero.armillaryHoverPart = null;
     }
     return null;
   }
@@ -7769,6 +8593,74 @@ class TiangongEngine {
         pi.slideTarget = norm;
       }
       this.renderer.domElement.style.cursor = 'grabbing';
+      return;
+    }
+
+    // 频道 02 十二辟卦：横向拖拽甩牌轮转 12 张卦牌
+    const cd = this.activeHero?.cardDrag;
+    if (cd?.active && this.channelId === '02') {
+      const dx = ev.clientX - cd.startX;
+      if (Math.abs(dx) > 8) cd.moved = true;
+      if (cd.moved) {
+        this.activeHero.cardFanShift = cd.startShift - dx / 135;
+        const roundIdx = Math.round(this.activeHero.cardFanShift);
+        if (roundIdx !== this.activeHero.cardFanTarget) {
+          this.activeHero.cardFanTarget = roundIdx;
+          this._syncBiguaFanCards(roundIdx);
+          this._playAudio('dialTick', { speed: 1.15 });
+        }
+      }
+      this.renderer.domElement.style.cursor = 'grabbing';
+      return;
+    }
+
+    // 频道 04 奇门罗盘：直接按住拖拽拨盘旋转 + 棘轮刻度音
+    const cpd = this.activeHero?.compassDrag;
+    if (cpd?.active && this.channelId === '04') {
+      const dist = Math.hypot(ev.clientX - cpd.startX, ev.clientY - cpd.startY);
+      if (dist > 6) cpd.moved = true;
+      if (cpd.moved) {
+        const cx = window.innerWidth * 0.5;
+        const cy = window.innerHeight * 0.46;
+        const ang = Math.atan2(-(ev.clientY - cy), ev.clientX - cx);
+        let dAng = ang - cpd.lastAngle;
+        if (dAng > Math.PI) dAng -= TWO_PI;
+        if (dAng < -Math.PI) dAng += TWO_PI;
+        cpd.lastAngle = ang;
+        this.activeHero.qimenNeedleAngle += dAng;
+        this.activeHero.qimenNeedleTarget = this.activeHero.qimenNeedleAngle;
+        this.activeHero.qimenNeedleVel = 0;
+        const degNow = (((-this.activeHero.qimenNeedleAngle / DEG2RAD) % 360) + 360) % 360;
+        const nearGate = Math.round(degNow / 45) % 8;
+        if (nearGate !== cpd.lastGateIdx) {
+          cpd.lastGateIdx = nearGate;
+          this._playAudio('dialTick', { speed: 1.25 });
+        }
+      }
+      this.renderer.domElement.style.cursor = 'grabbing';
+      return;
+    }
+
+    // 频道 05 浑天星历：横向拖拽推演太阳黄经与月相
+    const ad = this.activeHero?.armillaryDrag;
+    if (ad?.active && this.channelId === '05') {
+      const dx = ev.clientX - ad.lastX;
+      ad.lastX = ev.clientX;
+      if (Math.abs(ev.clientX - ad.startX) > 6) ad.moved = true;
+      if (ad.moved) {
+        this.activeHero.ephemerisIsLive = false;
+        const cur = this.activeHero.ephemerisSunTargetDeg ?? 266;
+        const next = ((cur + dx * 0.65) % 360 + 360) % 360;
+        this.activeHero.ephemerisSunTargetDeg = next;
+        this.activeHero.ephemerisTargetAngle = -next * DEG2RAD;
+        const termIdx = Math.floor(next / 15);
+        if (termIdx !== ad.lastTermIdx) {
+          ad.lastTermIdx = termIdx;
+          this._playAudio('dialTick', { speed: 1.1 });
+          this.options.onEphemerisSync?.({ mode: 'scrub', sunLonDeg: next });
+        }
+      }
+      this.renderer.domElement.style.cursor = 'ew-resize';
       return;
     }
 
@@ -7806,9 +8698,11 @@ class TiangongEngine {
     // 频道 06 神光活画画框内仍优先保留「按住左右拖切换名画」
     if (pType === 'portalCanvas' || pType === 'portalGate') {
       const pi = this.portalInteraction;
+      const fi = picked?.triptychIndex ?? 1;
       if (this.portalMode === 'torch' && pi.slideCommitDir === 0) {
         pi.dragging = true;
         pi.dragMoved = false;
+        pi.dragFrameIndex = fi;
         pi.dragStartX = ev.clientX;
         pi.dragStartY = ev.clientY;
         pi.dragLastX  = ev.clientX;
@@ -7820,6 +8714,34 @@ class TiangongEngine {
         this.sealPulse = 1.0;
         this._playAudio('dialTick', { speed: 1.25 });
       }
+      return;
+    }
+
+    // 频道 02 十二辟卦牌阵拖拽/翻牌
+    if (pType === 'heroCard' && this.channelId === '02') {
+      const cd = this.activeHero.cardDrag;
+      cd.active = true; cd.pointerId = ev.pointerId; cd.startX = ev.clientX; cd.lastX = ev.clientX;
+      cd.moved = false; cd.startShift = this.activeHero.cardFanShift; cd.picked = picked;
+      try { this.renderer.domElement.setPointerCapture?.(ev.pointerId); } catch (_) {}
+      return;
+    }
+    // 频道 04 奇门罗盘拖拽拨盘
+    if (pType === 'qimenSector' && this.channelId === '04') {
+      const cpd = this.activeHero.compassDrag;
+      const cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.46;
+      cpd.active = true; cpd.pointerId = ev.pointerId; cpd.startX = ev.clientX; cpd.startY = ev.clientY;
+      cpd.lastAngle = Math.atan2(-(ev.clientY - cy), ev.clientX - cx);
+      cpd.moved = false; cpd.lastGateIdx = this.activeHero.qimenGateIndex; cpd.picked = picked;
+      try { this.renderer.domElement.setPointerCapture?.(ev.pointerId); } catch (_) {}
+      return;
+    }
+    // 频道 05 浑天仪拖拽推演节气
+    if (pType === 'armillary' && this.channelId === '05') {
+      const ad = this.activeHero.armillaryDrag;
+      ad.active = true; ad.pointerId = ev.pointerId; ad.startX = ev.clientX; ad.lastX = ev.clientX;
+      ad.moved = false; ad.lastTermIdx = Math.floor((this.activeHero.ephemerisSunCurrentDeg ?? 0) / 15);
+      ad.picked = picked;
+      try { this.renderer.domElement.setPointerCapture?.(ev.pointerId); } catch (_) {}
       return;
     }
 
@@ -7849,13 +8771,23 @@ class TiangongEngine {
       return;
     }
     if (pType === 'armillary') {
+      if (picked.armillaryPart === 'globe') {
+        const live = computeLiveAstronomy(new Date());
+        this.activeHero.armillaryPulse = 1.0;
+        this.activeHero.ephemerisSunTargetDeg = live.sunLonDeg;
+        this.activeHero.ephemerisTargetAngle = null;
+        this.activeHero.ephemerisIsLive = true;
+        this._playAudio('snapLock');
+        this.options.onEphemerisSync?.({ mode: 'live', sunLonDeg: live.sunLonDeg, termName: live.termName });
+        return;
+      }
       this._playAudio('dialTick', { speed: 1.5 });
       if (this.viewMode === 'lobby') this.enterDetail();
       else this.triggerChannelAction();
       return;
     }
     if (pType === 'vaultCube') {
-      this.selectShichen((this.activeHero.shichenIndex + 1) % 12, true);
+      this.triggerChannelAction();
       return;
     }
     if (pType === 'qimenSector') {
@@ -7863,6 +8795,15 @@ class TiangongEngine {
       return;
     }
     if (pType === 'heroCard' || pType === 'orbitalCard') {
+      if (this.channelId === '02' && picked.fanSlot !== undefined) {
+        const slots = this.realm === 'inner' ? this.activeHero.cardSlotsBottom : this.activeHero.cardSlotsTop;
+        const slotObj = slots[picked.fanSlot];
+        if (picked.fanSlot === 2 && slotObj) {
+          slotObj.flipTarget = slotObj.flipTarget > 0.5 ? 0.0 : Math.PI;
+          this._playAudio('oracleDraw', { realm: this.realm });
+          return;
+        }
+      }
       if (this.viewMode === 'lobby') {
         this.enterDetail();
       } else {
@@ -7880,6 +8821,64 @@ class TiangongEngine {
   }
 
   _handlePointerUp() {
+    const cd = this.activeHero?.cardDrag;
+    if (cd?.active) {
+      cd.active = false;
+      try { if (cd.pointerId !== null) this.renderer.domElement.releasePointerCapture?.(cd.pointerId); } catch (_) {}
+      cd.pointerId = null;
+      if (cd.moved) {
+        this._syncBiguaFanCards(Math.round(this.activeHero.cardFanShift));
+        this._playAudio('snapLock');
+        const centerSlots = this.realm === 'inner' ? this.activeHero.cardSlotsBottom : this.activeHero.cardSlotsTop;
+        const cSlot = centerSlots[2];
+        if (cSlot) {
+          const card = ORACLE_DECKS.deck_bigua.cards[cSlot.cardIndex];
+          this.options.onCardSelect?.({ deckId: 'deck_bigua', stageRole: 'aura', realm: this.realm, slotIndex: cSlot.cardIndex, raw: card });
+        }
+      } else if (cd.picked) {
+        this._triggerPickedClick(cd.picked);
+      }
+      cd.picked = null;
+      this.renderer.domElement.style.cursor = this.hoveredTarget ? 'pointer' : 'grab';
+      return;
+    }
+
+    const cpd = this.activeHero?.compassDrag;
+    if (cpd?.active) {
+      cpd.active = false;
+      try { if (cpd.pointerId !== null) this.renderer.domElement.releasePointerCapture?.(cpd.pointerId); } catch (_) {}
+      cpd.pointerId = null;
+      if (cpd.moved) {
+        const curDeg = (((-this.activeHero.qimenNeedleAngle / DEG2RAD) % 360) + 360) % 360;
+        const gates = ORACLE_DECKS.deck_qimen.cards.slice(0, 8);
+        let bestIdx = 0, bestDist = 999;
+        gates.forEach((g, idx) => {
+          const a = ((g.meta?.azimuthDeg ?? 0) + 360) % 360;
+          const d = Math.min(Math.abs(curDeg - a), 360 - Math.abs(curDeg - a));
+          if (d < bestDist) { bestDist = d; bestIdx = idx; }
+        });
+        this.selectQimenGate(bestIdx, true);
+      } else if (cpd.picked) {
+        this._triggerPickedClick(cpd.picked);
+      }
+      cpd.picked = null;
+      this.renderer.domElement.style.cursor = this.hoveredTarget ? 'pointer' : 'grab';
+      return;
+    }
+
+    const ad = this.activeHero?.armillaryDrag;
+    if (ad?.active) {
+      ad.active = false;
+      try { if (ad.pointerId !== null) this.renderer.domElement.releasePointerCapture?.(ad.pointerId); } catch (_) {}
+      ad.pointerId = null;
+      if (!ad.moved && ad.picked) {
+        this._triggerPickedClick(ad.picked);
+      }
+      ad.picked = null;
+      this.renderer.domElement.style.cursor = this.hoveredTarget ? 'pointer' : 'grab';
+      return;
+    }
+
     const od = this.orbitDrag;
     if (od.active) {
       const wasClick = od.movedPx < 5.5;
@@ -7920,16 +8919,21 @@ class TiangongEngine {
           this._playAudio('snapLock');
         }
       } else if (this.portalMode === 'torch') {
-        // 原地单击（无拖动，220ms 防抖避免双击穿画时闪切画风）
+        const fi = pi.dragFrameIndex ?? 1;
         clearTimeout(this._portalClickTimer);
         this._portalClickTimer = setTimeout(() => {
-          pi.torchStage = (pi.torchStage + 1) % 3;
+          pi.frameStages[fi] = (pi.frameStages[fi] + 1) % 3;
+          if (fi === 1) pi.torchStage = pi.frameStages[1];
           this._playAudio('click');
           this.options.onPortalModeState?.({
             mode: 'torch',
             torchStage: pi.torchStage,
             artIndex: pi.artIndex,
             artSource: pi.artSources[pi.artIndex],
+            formationIndex: pi.formationIndex,
+            pausedByHover: pi.pausedByHover,
+            manualPaused: pi.manualPaused,
+            hoveredFrameIndex: pi.hoveredFrameIndex,
           });
         }, 220);
       }
@@ -7941,6 +8945,10 @@ class TiangongEngine {
   _handleDblClick(ev) {
     clearTimeout(this._portalClickTimer);
     if (this.isPaused || !this.isReady) return;
+    if (this.channelId === '03') {
+      this.triggerVaultBurst();
+      return;
+    }
     if (this.channelId === '06') {
       const picked = this._pick(this._getNDC(ev));
       if (picked && (picked.interactiveType === 'portalCanvas' || picked.interactiveType === 'portalGate')) {

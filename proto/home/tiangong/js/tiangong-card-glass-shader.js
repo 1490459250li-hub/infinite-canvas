@@ -157,18 +157,19 @@ void main() {
   float spec2 = pow(max(dot(N, H2), 0.0), specPower * 0.5) * 0.45;
   float specIntensity = mix(0.32, 0.25, uIsInner) * (1.0 + 0.45 * hover + 0.3 * modeActive);
 
-  // 悬停斜向扫光与微弱虹彩
+  // 悬停斜向扫光与微弱虹彩（对齐主题 1 心形水晶紫银折射棱边）
   float sheenCoord = (vUv.x * 0.7 + vUv.y * 0.5) - (hover * 0.6 + modeActive * 0.2);
-  float sheen = exp(-pow(sheenCoord * 4.5, 2.0)) * (0.12 * hover + 0.15 * modeRitual);
+  float sheen = exp(-pow(sheenCoord * 4.5, 2.0)) * (0.14 * hover + 0.16 * modeRitual);
   vec3 iridescence = thinFilmIridescence(NdotV, hover * 0.35 + modeRitual * 0.5);
 
-  vec3 rimColor = mix(uPaletteTint, iridescence, 0.25 + 0.25 * hover);
-  float rimStrength = mix(0.65, 0.35, uIsInner) * (1.0 + 0.6 * hover + 0.45 * modeActive + 0.4 * modeRitual);
+  vec3 heartEdge = mix(vec3(0.76, 0.72, 0.96), iridescence, 0.42 + 0.28 * hover);
+  vec3 rimColor = mix(heartEdge, uPaletteTint, 0.34);
+  float rimStrength = mix(0.72, 0.48, uIsInner) * (1.0 + 0.6 * hover + 0.45 * modeActive + 0.4 * modeRitual);
 
-  glassColor += rimColor * (fresnel * rimStrength + borderMask * (0.28 + 0.35 * hover + 0.3 * modeActive));
-  glassColor += mix(vec3(1.0), uPaletteTint, 0.35) * ((spec1 + spec2) * specIntensity + sheen);
-  // 昼仪宣纸亮底下的冷青灰斜切玻璃边缘描边
-  glassColor = mix(glassColor, glassColor * vec3(0.56, 0.63, 0.78), borderMask * (1.0 - uIsInner) * 0.38);
+  glassColor += rimColor * (fresnel * rimStrength + borderMask * (0.36 + 0.38 * hover + 0.32 * modeActive));
+  glassColor += mix(vec3(0.95, 0.92, 1.02), uPaletteTint, 0.22) * ((spec1 + spec2) * specIntensity + sheen);
+  // 昼仪宣纸亮底下的冷紫靛斜切玻璃边缘描边
+  glassColor = mix(glassColor, glassColor * vec3(0.50, 0.48, 0.74), borderMask * (1.0 - uIsInner) * 0.42);
 
   // 3. 卦象主贴图（仅正面渲染，背面为纯净通透蓝宝石磨砂玻璃，彻底消除双面镜像文字重影！）
   float frontFace = gl_FrontFacing ? 1.0 : 0.0;

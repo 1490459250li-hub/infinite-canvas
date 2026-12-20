@@ -52,6 +52,18 @@ export const CRYSTAL_OPTICS_PRESETS = Object.freeze({
     fresnelPower: 4.0,
     causticStrength: 0.18,
   }),
+  astral_heart: Object.freeze({
+    ior: 1.544,
+    dispersion: 0.032,
+    refractStrength: 0.078,
+    filterColor: 0x9b8ed8,
+    causticColor: 0xc290ff,
+    envHighlight: 0xf4f0ff,
+    edgeBoost: 1.38,
+    transparency: 0.84,
+    fresnelPower: 3.8,
+    causticStrength: 0.30,
+  }),
 });
 
 const OPTICS_SHADER_MARKER = 'TIANGONG_CRYSTAL_OPTICS_V1';
@@ -106,6 +118,8 @@ uniform float uOptCausticAmt;
 uniform float uOptFresnelPow;
 uniform vec3 uPaletteTint;
 uniform float uOptIor;
+uniform float uHeartStyle;
+uniform float uRealmMode;
 
 float crystLuma( vec3 c ) {
   return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -261,9 +275,28 @@ const FRAGMENT_OPTICS_CHUNK = /* glsl */ `
   vec3 optSparkle = uOptEnvHi * ( optGlint * ( 0.55 + uOptEdgeBoost * 0.35 ) );
 
   // 汇总光学层：绝不抬高透明水晶中心 Alpha，让 3D 表盘清晰透现
-  vec3 optAdditive = ( optEdgeGlow + optRimGlow + optCausticGlow + optSparkle ) * optVisMask;
+  // 可选：主题 1 心形水晶光学融合（uHeartStyle > 0.5 时激活，不影响 01 原生双晶）
+  vec3 optHeartAdd = vec3( 0.0 );
+  float optHeartBoostA = 0.0;
+  if ( uHeartStyle > 0.5 ) {
+    vec3 hR = reflect( -optV, optFaceN );
+    float hFlashA = smoothstep( 0.84, 0.985, dot( hR, normalize( vec3( -0.56, 0.68, 0.47 ) ) ) );
+    float hFlashB = smoothstep( 0.86, 0.985, dot( hR, normalize( vec3(  0.66, 0.56, 0.50 ) ) ) );
+    float hRimC   = smoothstep( 0.74, 0.95,  dot( hR, normalize( vec3( -0.74, -0.32, 0.59 ) ) ) );
+    vec3 hPrism   = 0.5 + 0.5 * cos( 6.28318 * ( optOneMinusNdv * 3.8 + vec3( 0.0, 0.33, 0.67 ) ) );
+    float hPrismW = optFresnel * optObliqueFace * mix( 0.34, 0.52, uRealmMode );
+    vec3 hEdgeCol = mix( vec3( 0.16, 0.14, 0.30 ), vec3( 0.94, 0.91, 1.02 ), uRealmMode );
+    optComped = mix( optComped, hEdgeCol, clamp( optCreaseLine * mix( 0.56, 0.18, uRealmMode ), 0.0, 0.64 ) );
+    optHeartAdd += vec3( 0.84, 0.80, 0.98 ) * ( hFlashA * 0.46 + hFlashB * 0.38 ) * optVisMask;
+    optHeartAdd += vec3( 0.68, 0.56, 0.92 ) * hRimC * 0.28 * optVisMask;
+    optHeartAdd += hPrism * hPrismW * optVisMask;
+    optHeartAdd += vec3( 0.94, 0.91, 1.02 ) * optCreaseLine * uRealmMode * 0.42 * optVisMask;
+    optHeartBoostA = ( hFlashA * 0.24 + hFlashB * 0.20 + hPrismW * 0.18 ) * optVisMask;
+  }
+
+  vec3 optAdditive = ( optEdgeGlow + optRimGlow + optCausticGlow + optSparkle ) * optVisMask + optHeartAdd;
   float optOutAlpha = clamp(
-    optBaseA + ( optCreaseLine * ( 0.36 + 0.34 * optCrystalTir ) + optObliqueFace * 0.30 * optCrystalTir + optGlint * 0.38 ) * optVisMask,
+    optBaseA + ( optCreaseLine * ( 0.36 + 0.34 * optCrystalTir ) + optObliqueFace * 0.30 * optCrystalTir + optGlint * 0.38 ) * optVisMask + optHeartBoostA,
     0.0,
     1.0
   );
@@ -323,6 +356,8 @@ export function createCrystalOpticsUniforms(THREE, presetKey = 'fluorite') {
     uOptFresnelPow: { value: preset.fresnelPower },
     uPaletteTint: { value: new THREE.Color(1, 1, 1) },
     uOptIor: { value: preset.ior },
+    uHeartStyle: { value: 0.0 },
+    uRealmMode: { value: 1.0 },
   };
 }
 
@@ -348,6 +383,8 @@ export function applyCrystalOpticsToShader(shader, extraUniforms) {
     uOptCausticAmt: CRYSTAL_OPTICS_PRESETS.fluorite.causticStrength,
     uOptFresnelPow: CRYSTAL_OPTICS_PRESETS.fluorite.fresnelPower,
     uOptIor: CRYSTAL_OPTICS_PRESETS.fluorite.ior,
+    uHeartStyle: 0.0,
+    uRealmMode: 1.0,
   };
   for (const key of Object.keys(fallbackScalarDefaults)) {
     if (!Object.prototype.hasOwnProperty.call(shader.uniforms, key)) {

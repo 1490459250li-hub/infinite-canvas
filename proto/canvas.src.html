@@ -267,14 +267,6 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:32px; border-radius:0; box-shadow
   cursor:default;
 }
 html.snc-shell .snc-winbar{ display:flex; }
-html.snc-shell.snc-on-home #sncWinFrame > #snc{ top:0; }
-html.snc-shell.snc-on-home .snc-winbar{
-  background:transparent;
-  box-shadow:none;
-}
-html.snc-shell.snc-on-home .snc-winbar-brand{ opacity:.72; }
-html.snc-shell.snc-on-home .snc-winbtn{ color:rgba(236,238,247,.78); }
-html.snc-shell.snc-on-home .snc-winbtn:hover{ background:rgba(255,255,255,.12); color:#fff; }
 .snc-winbar-brand{
   display:flex; align-items:center; gap:7px; min-width:0;
   font-size:11.5px; letter-spacing:.01em; color:var(--muted);
@@ -3926,13 +3918,17 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 <style id="sncStage4cGuard">
   /* 保护 Windows 无边框圆角透明外框不被皮肤底色填死 */
   html.snc-shell, html.snc-shell body { background: transparent !important; }
+  /* 桌面无边框窗口下首页完整位于 38px 标题栏下方，杜绝顶部标题与按钮裁切 */
+  html.snc-shell.snc-on-home #sncWinFrame > #snc { top: var(--winbar-h) !important; }
   /* 修复 celestial.css 覆盖窄屏浮动齿轮导致左下角双齿轮压字 */
   #snc .snc-gear-float { display: none !important; }
   @media (max-width: 900px) { #snc .snc-gear-float { display: grid !important; } }
   /* 助手展开态优化顶栏间距，防止「未命名画布」与通道徽标截断 */
   #snc.has-agent .snc-top { gap: 6px; padding-left: 8px; padding-right: 8px; }
-  #snc.has-agent .snc-top .snc-brand { gap: 5px; min-width: 0; flex: 1 1 auto; }
+  #snc.has-agent .snc-top .snc-brand { gap: 5px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
   #snc.has-agent .snc-top .snc-top-r { gap: 4px; flex: none; }
+  #snc.has-agent .snc-top .snc-badge { display: none; }
+  #snc.has-agent .snc-top .snc-save-btn { flex: none; white-space: nowrap; }
   html #snc .snc-top .snc-mode {
     display: inline-block !important;
     line-height: 30px;
@@ -3952,8 +3948,11 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   html #snc.has-agent .snc-top .snc-title {
     font-size: 13px;
     padding: 3px 4px;
-    min-width: 160px;
-    max-width: clamp(164px, 16vw, 232px);
+    min-width: 72px;
+    max-width: clamp(100px, 13vw, 180px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     flex: 0 1 auto;
   }
   html #snc.has-agent .snc-top .snc-mode {
@@ -3993,6 +3992,99 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   #snc .snc-seg-opt:hover{border-color:var(--accent-line);color:var(--inkStrong);}
   #snc .snc-seg-opt.is-on{border-color:var(--accent);background:var(--accent-soft);color:var(--inkStrong);font-weight:600;}
   #snc .snc-set-stack{flex-direction:column;align-items:stretch;gap:8px;}
+  /* License modal ZH/EN toggle button */
+  #snc .snc-eula-hd-r{display:inline-flex;align-items:center;gap:8px;flex:none;}
+  #snc .snc-eula-lang{
+    height:26px;padding:0 10px;border-radius:999px;
+    border:1px solid var(--line2);background:var(--raise);color:var(--ink2);
+    font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;
+    transition:border-color .14s,color .14s,background .14s;
+  }
+  #snc .snc-eula-lang:hover{border-color:var(--accent);color:var(--inkStrong);background:var(--accent-soft);}
+  /* Phase 4A: Left Sidebar (Splice / Pulse / Quire inspired) + Universal 54px Rail */
+  #snc .snc-doc-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px 0 6px;min-height:28px;}
+  #snc .snc-doc-ws{display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;font-weight:600;color:var(--inkStrong);letter-spacing:.01em;}
+  #snc .snc-doc-ws img{width:18px;height:18px;border-radius:5px;flex:none;}
+  #snc .snc-doc-ws span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #snc .snc-doc-collapse-btn{
+    width:26px;height:26px;border-radius:8px;border:1px solid transparent;
+    background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;flex:none;
+    transition:background .14s,color .14s,border-color .14s;
+  }
+  #snc .snc-doc-collapse-btn:hover{background:var(--hover);color:var(--inkStrong);border-color:var(--line2);}
+  #snc .snc-doc-collapse-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  #snc .snc-doc-search{
+    display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;
+    border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--muted);
+    transition:border-color .14s,box-shadow .14s;
+  }
+  #snc .snc-doc-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);color:var(--inkStrong);}
+  #snc .snc-doc-search svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;}
+  #snc .snc-doc-search input{
+    flex:1 1 auto;min-width:0;border:0;background:transparent;outline:none;
+    font:inherit;font-size:12px;color:var(--inkStrong);user-select:text;
+  }
+  #snc .snc-doc-search input::placeholder{color:var(--faint);}
+  #snc .snc-doc-search kbd{
+    flex:none;font-family:var(--font-mono,monospace);font-size:9.5px;padding:1px 5px;
+    border-radius:4px;border:1px solid var(--line2);color:var(--faint);background:var(--raise);
+  }
+  #snc .snc-doc-h-row{display:flex;align-items:center;justify-content:space-between;padding:0 10px;margin-top:-2px;}
+  #snc .snc-doc-h-row .snc-doc-h{padding:0;margin:0;}
+  #snc .snc-doc-count{
+    font-family:var(--font-mono,monospace);font-size:10px;padding:0 5px;height:16px;line-height:16px;
+    border-radius:999px;background:var(--raise);color:var(--faint);border:1px solid var(--line);
+  }
+  #snc .snc-doc-foot{
+    display:flex;align-items:center;gap:8px;padding:8px 8px;
+    border:1px solid var(--line);border-radius:11px;background:var(--raise);margin-top:0;
+  }
+  #snc .snc-dock-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#8c96a8;box-shadow:0 0 0 2px rgba(140,150,168,.18);}
+  #snc .snc-dock-dot.is-online{background:#2ea043;box-shadow:0 0 0 2px rgba(46,160,67,.22);}
+  #snc .snc-dock-dot.is-local{background:#d29922;box-shadow:0 0 0 2px rgba(210,153,34,.22);}
+  #snc .snc-dock-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.25;}
+  #snc .snc-dock-model{font-size:11.5px;font-weight:600;color:var(--inkStrong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #snc .snc-dock-meta .snc-doc-user{font-size:10px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #snc .snc-doc-foot .snc-gear{margin-left:auto;width:26px;height:26px;border-radius:8px;flex:none;}
+  #snc .snc-doc-search-btn{display:none;}
+  /* Universal 54px collapsed rail fallback across all skins */
+  html.snc-doc-collapsed #snc{--rail:54px;}
+  html.snc-doc-collapsed #snc .snc-doc{width:54px !important;min-width:54px !important;padding:12px 6px !important;align-items:center;}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-ws,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-h,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-h-row,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-count,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-search,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-new span,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-nav span,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-nav b,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-item .snc-doc-name,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-item .snc-doc-act,
+  html.snc-doc-collapsed #snc .snc-doc .snc-dock-meta{display:none !important;}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-head{padding:0;justify-content:center;width:100%;}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-new,
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-nav button{width:36px;height:36px;padding:0 !important;justify-content:center;gap:0;margin-inline:auto;}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-search-btn{
+    display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);
+    background:transparent;color:var(--muted);cursor:pointer;margin-inline:auto;
+  }
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-search-btn:hover{background:var(--hover);color:var(--inkStrong);}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-search-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-item{width:36px;height:32px;padding:0 !important;justify-content:center;}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-item::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint);}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-item.is-on::before{background:var(--accent);}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-foot{flex-direction:column;gap:6px;padding:6px 4px;border-color:transparent;background:transparent;}
+  html.snc-doc-collapsed #snc .snc-doc .snc-doc-foot .snc-gear{margin:0;}
+  /* Grouped SVG popover polish (stacked title/desc, crisp width, no vertical char wrapping) */
+  #snc #sncSvgMenu{width:296px;max-width:calc(100vw - 24px);}
+  #snc #sncSvgMenu button{
+    display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+    padding:8px 10px;text-align:left;width:100%;
+  }
+  #snc #sncSvgMenu button b{font-size:12px;font-weight:600;white-space:nowrap;color:var(--inkStrong);}
+  #snc #sncSvgMenu button span{font-size:10.5px;line-height:1.35;color:var(--muted);white-space:normal;}
+  #snc .snc-upmenu .snc-upmenu-h em.is-cloud{color:var(--accent);background:var(--accent-soft);border-color:var(--accent-line);}
+  #snc .snc-upmenu button:disabled{opacity:.48;cursor:not-allowed;}
 </style>
 </head>
 <body>
@@ -4072,9 +4164,28 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   </div>
 
   <aside class="snc-doc" aria-label="文档导航">
+    <div class="snc-doc-head">
+      <div class="snc-doc-ws">
+        <img src="/mark.png" alt="" />
+        <span data-i18n="app.name">Infinite Canvas</span>
+      </div>
+      <button type="button" class="snc-doc-collapse-btn" id="sncDocCollapseBtn" title="折叠/展开侧栏" aria-label="折叠或展开侧栏" aria-expanded="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>
+      </button>
+    </div>
+
     <button type="button" class="snc-doc-new" id="sncDocNew">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       <span data-i18n="nav.newBoard">新建画布</span>
+    </button>
+
+    <div class="snc-doc-search" id="sncDocSearchWrap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+      <input type="search" id="sncDocSearch" placeholder="Search boards…" aria-label="Search boards or nodes" autocomplete="off" />
+      <kbd>Ctrl K</kbd>
+    </div>
+    <button type="button" class="snc-doc-search-btn" id="sncDocSearchBtn" title="搜索画布 (Ctrl+K)" aria-label="搜索画布">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
     </button>
 
     <div class="snc-doc-h" data-i18n="nav.tools">工具</div>
@@ -4099,11 +4210,18 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       </button>
     </nav>
 
-    <div class="snc-doc-h">画布</div>
+    <div class="snc-doc-h-row">
+      <div class="snc-doc-h" data-i18n="nav.boards">画布</div>
+      <span class="snc-doc-count" id="sncBoardCount">0</span>
+    </div>
     <nav class="snc-doc-list" id="sncDocList" aria-label="画布列表"></nav>
 
     <div class="snc-doc-foot">
-      <span class="snc-doc-user" id="sncStoreState" data-i18n="nav.local">本机 · 本地存储</span>
+      <span class="snc-dock-dot is-local" id="sncDockDot" aria-hidden="true"></span>
+      <div class="snc-dock-meta">
+        <span class="snc-dock-model" id="sncDockModel">Local · Offline</span>
+        <span class="snc-doc-user" id="sncStoreState" data-i18n="nav.local">本机 · 本地存储</span>
+      </div>
       <button type="button" class="snc-gear" data-set="1" aria-label="设置" title="设置 · 模型通道、主题与备份">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>
       </button>
@@ -4152,7 +4270,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       </button>
       <span class="snc-title" id="sncTitle">情绪板 · 未命名画布</span>
       <span class="snc-badge" id="sncBadge" data-i18n="nav.saved">本地保存</span>
-      <button type="button" class="snc-save-btn" id="sncSaveBtn"
+      <button type="button" class="snc-save-btn" id="sncSaveBtn" data-i18n="nav.save"
               title="立即保存当前画布（Ctrl / ⌘ + S）">保存</button>
       <span class="snc-mode" id="sncMode" data-mode="off" title="正在检测本地服务">检测中…</span>
     </div>
@@ -4174,7 +4292,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       </button>
       <button type="button" class="snc-toolbtn" id="sncGoHomeBtn" title="收卷归穹：返回真实 3D 昼宵双仪首页">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>
-        <span>回首页</span>
+        <span data-i18n="nav.homeShort">回首页</span>
       </button>
       <button type="button" class="snc-toolbtn" id="sncTidyBtn" title="按派生关系整理画布">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="3.5" y="13.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="13.5" width="6.5" height="6.5" rx="1.4"/></svg>
@@ -4281,7 +4399,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <button type="button" data-act="skill" title="选一个技能指令套到这张图上：夜景、材质、视角、手绘转效果图…"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M18 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span data-i18n="nav.skill">技能</span></button>
     <button type="button" data-act="enhance" title="调用模型按原构图重绘一遍，只强化质感与细节（1 次出图额度）：派生新卡，原图保留"><svg viewBox="0 0 24 24"><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle cx="12" cy="12" r="3.2"/></svg><span data-i18n="img.enhance">增强</span></button>
     <button type="button" data-act="upscale" aria-haspopup="true" aria-expanded="false" title="AI 重绘放大或本地 Real-ESRGAN 无损超分：派生新卡，原图保留"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5"/><path d="M4 4l5 5M20 20l-5-5"/></svg><span data-i18n="img.upscale">放大</span></button>
-    <button type="button" data-act="to-svg" hidden title="做成可编辑 SVG：让支持分层的模型把这张图拆成背景/物体/文字三层，文字仍是可改的文字"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.7L12 12.9 3.5 8.2z"/><path d="M3.5 12.2l8.5 4.7 8.5-4.7"/><path d="M3.5 16.2l8.5 4.7 8.5-4.7"/></svg><span data-i18n="img.tosvg">可编辑 SVG</span></button>
+    <button type="button" data-act="to-svg" aria-haspopup="true" aria-expanded="false" title="转 SVG：区分「离线免费 · 位图转矢量 SVG (VTracer)」与「云端 AI · 分层可编辑 SVG (Nano Banana 3)」"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.7L12 12.9 3.5 8.2z"/><path d="M3.5 12.2l8.5 4.7 8.5-4.7"/><path d="M3.5 16.2l8.5 4.7 8.5-4.7"/></svg><span data-i18n="img.tosvg">转 SVG</span></button>
     <button type="button" data-act="video" title="视频：把这张图当首帧生成一段视频（需要已接入视频模型的 Key）"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg><span data-i18n="img.video">视频</span></button>
     <span class="snc-imgbar-sep" aria-hidden="true"></span>
     <button type="button" data-act="regen" title="回填当时的文字和参考图，改完再发送；新图派生在下方，原图不动"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.7-5.6M20 12a8 8 0 01-13.7 5.6"/><path d="M17.5 3v4.2h-4.2M6.5 21v-4.2h4.2"/></svg><span data-i18n="img.regen">重生成</span></button>
@@ -4528,6 +4646,15 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     <div class="snc-upmenu-h snc-upmenu-h2"><span>本地无损超分 · 原图保真</span><em class="is-free">免费本地</em></div>
     <button type="button" role="menuitem" data-esr="2"><b>2×</b><span>Real-ESRGAN · 不限尺寸</span></button>
     <button type="button" role="menuitem" data-esr="4"><b>4×</b><span>Real-ESRGAN · 不限尺寸</span></button>
+  </div>
+
+  <!-- Phase 4B · 转 SVG 菜单：清晰区分「离线免费 · 位图转矢量 SVG」与「云端 AI · 分层可编辑 SVG」 -->
+  <div class="snc-upmenu" id="sncSvgMenu" hidden role="menu" aria-label="转 SVG 选项">
+    <div class="snc-upmenu-h"><span>离线免费 · 位图转矢量 SVG</span><em class="is-free">免费本地</em></div>
+    <button type="button" role="menuitem" data-vtrace="color"><b>彩色矢量化</b><span>VTracer · 零额度 · 路径矢量 SVG</span></button>
+    <button type="button" role="menuitem" data-vtrace="binary"><b>黑白线稿矢量化</b><span>VTracer · 零额度 · Logo / 线稿轮廓</span></button>
+    <div class="snc-upmenu-h snc-upmenu-h2"><span>云端 AI · 分层可编辑 SVG</span><em class="is-cloud">Nano Banana 3</em></div>
+    <button type="button" role="menuitem" data-cloud-svg="1" id="sncSvgCloudBtn"><b>AI 分层拆解</b><span id="sncSvgCloudSub">文字与图层独立可改 · 限 1K/2K</span></button>
   </div>
 
   <!-- v3.7：技能子选项并入技能工作台的下拉，这里不再单独有一层菜单 -->
@@ -4813,6 +4940,14 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             <option value="opaque">不透明</option>
           </select>
         </label>
+        <!-- v3.13.1 · 分层 SVG 输出开关（Nano Banana 3 等支持 svg 能力位的模型自动显示） -->
+        <label class="snc-opt" id="sncSvgWrap" hidden title="云端 AI 分层 SVG（Nano Banana 3）：文字与图层独立可改，限 1K/2K">
+          <span data-i18n="set.output">输出</span>
+          <select id="sncSvg" aria-label="输出格式">
+            <option value="raster" selected data-i18n="set.outRaster">位图</option>
+            <option value="svg" data-i18n="set.outSvg">云端 AI 分层 SVG</option>
+          </select>
+        </label>
         <span class="snc-compose-flex"></span>
       </div>
       <!-- v3.8.17：AI 润色 / 还原 从参数行里挪到参数行外面。
@@ -4929,51 +5064,35 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
         <section class="snc-pane" data-pane="theme">
           <h3 class="snc-pane-t" data-i18n="theme.title">外观主题</h3>
-          <p class="snc-pane-d" data-i18n="theme.desc">点一下立即生效，下次启动沿用。</p>
-          <div class="snc-theme-grid" id="sncThemeGrid">
-            <button type="button" class="snc-theme-opt" data-theme-opt="astral" aria-pressed="true" title="玄穹：星穹深空 + 紫靛鎏金（默认推荐）">
-              <span class="snc-theme-art is-astral"><i></i><b></b><u></u></span>
-              <span class="snc-theme-name">玄穹 <span class="ui-badge-oracle">推荐</span></span>
-              <span class="snc-theme-desc" title="星穹深空 + 紫靛鎏金">星穹 · 默认推荐</span>
-            </button>
-            <button type="button" class="snc-theme-opt" data-theme-opt="warm" aria-pressed="false" title="暖灰：暖调灰底 + 橙色，久看不刺眼">
-              <span class="snc-theme-art is-warm"><i></i><b></b><u></u></span>
-              <span class="snc-theme-name">暖灰</span>
-              <span class="snc-theme-desc" title="暖调灰底 + 橙色">暖调 · 久看舒服</span>
-            </button>
-            <button type="button" class="snc-theme-opt" data-theme-opt="dark" aria-pressed="false" title="冷灰：中性灰底 + 蓝紫，画面更干净">
-              <span class="snc-theme-art is-dark"><i></i><b></b><u></u></span>
-              <span class="snc-theme-name">冷灰</span>
-              <span class="snc-theme-desc" title="中性灰底 + 蓝紫">中性 · 画面干净</span>
-            </button>
-            <button type="button" class="snc-theme-opt" data-theme-opt="light" aria-pressed="false" title="米白：米白底 + 蓝紫，白天或投屏更清楚">
-              <span class="snc-theme-art is-light"><i></i><b></b><u></u></span>
-              <span class="snc-theme-name">米白</span>
-              <span class="snc-theme-desc" title="米白底 + 蓝紫">白天 · 投屏清楚</span>
-            </button>
-            <button type="button" class="snc-theme-opt" data-theme-opt="system" aria-pressed="false" title="跟随系统：随 Windows 深浅色切换">
-              <span class="snc-theme-art is-sys"><i></i><b></b><u></u></span>
-              <span class="snc-theme-name">跟随系统</span>
-              <span class="snc-theme-desc" title="随 Windows 深浅色切换">自动 · 跟随系统</span>
-            </button>
-          </div>
-          <p class="snc-hint" id="sncThemeNow">当前：暖灰</p>
+          <p class="snc-pane-d" data-i18n="theme.desc">与首页 3D 昼宵双仪、色盘及卡牌雕花实时联动，点一下立即生效。</p>
 
-          <h3 class="snc-pane-t" style="margin-top:22px">旗舰视觉与昼宵双仪</h3>
-          <p class="snc-pane-d">实时切换主程序六大旗舰风格、十套双仪色盘、双旗舰 3D 首页与典藏卡牌雕花。</p>
           <div class="snc-set-row snc-set-stack">
-            <div class="snc-set-row-t"><b>主程序六大旗舰风格</b><span>01 太虚晶镜 + 03 德系工业 + 04 瑞士刊物 + 05 点阵星仪 + 06 古籍手稿 + 09 深空星图</span></div>
-            <div class="snc-seg-grid3" id="sncSetSkinGroup">
-              <button type="button" class="snc-seg-opt is-on" data-set-skin="liquid">01 太虚晶镜</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="industrial">03 德系工业</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="editorial">04 瑞士刊物</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="nothing">05 点阵星仪</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="codex">06 古籍手稿</button>
-              <button type="button" class="snc-seg-opt" data-set-skin="orbital">09 深空星图</button>
+            <div class="snc-set-row-t">
+              <b data-i18n="theme.realmTitle">昼 / 宵双仪（明暗联动）</b>
+              <span data-i18n="theme.realmDesc">与首页 3D 昼宵双仪及顶栏星徽实时同步。</span>
+            </div>
+            <div class="snc-seg-grid2" id="sncSetRealmGroup">
+              <button type="button" class="snc-seg-opt" data-set-realm="surface" data-i18n="theme.realmDay">昼仪 · 亮色</button>
+              <button type="button" class="snc-seg-opt is-on" data-set-realm="inner" data-i18n="theme.realmNight">宵仪 · 暗色</button>
             </div>
           </div>
+
           <div class="snc-set-row snc-set-stack">
-            <div class="snc-set-row-t"><b>昼宵双仪十套主题色盘</b><span>切换后同步昼仪（亮色）/ 宵仪（暗色）及 3D 首页星穹色温。</span></div>
+            <div class="snc-set-row-t">
+              <b data-i18n="theme.homeTitle">3D 首页主题</b>
+              <span data-i18n="theme.homeDesc">切换星穹昼宵双仪星图与天工浑天玄仪，实时共享昼宵与色盘。</span>
+            </div>
+            <div class="snc-seg-grid2" id="sncSetHomeThemeGroup">
+              <button type="button" class="snc-seg-opt is-on" data-set-home-theme="astral" data-i18n="theme.homeAstral">星穹昼宵</button>
+              <button type="button" class="snc-seg-opt" data-set-home-theme="tiangong" data-i18n="theme.homeTiangong">天工浑天玄仪</button>
+            </div>
+          </div>
+
+          <div class="snc-set-row snc-set-stack">
+            <div class="snc-set-row-t">
+              <b data-i18n="theme.palTitle">双仪十套色盘</b>
+              <span data-i18n="theme.palDesc">切换后同步画布工作区与双 3D 首页星穹色温。</span>
+            </div>
             <div class="snc-pal-grid" id="sncSetPalGroup">
               <button type="button" class="snc-pal-opt is-on" data-set-pal="obsidian"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></i><span>曜石钛铁</span></button>
               <button type="button" class="snc-pal-opt" data-set-pal="bronze"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></i><span>浑仪青铜</span></button>
@@ -4987,23 +5106,39 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <button type="button" class="snc-pal-opt" data-set-pal="jade"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eef4f2,#3fa38a,#061411)"></i><span>霜银玄玉</span></button>
             </div>
           </div>
+
           <div class="snc-set-row snc-set-stack">
-            <div class="snc-set-row-t"><b>旗舰 3D 首页主题</b><span>01 星穹昼宵双仪星图 ↔ 02 天工浑天玄仪 v19（共享音频与无损桥接）</span></div>
-            <div class="snc-seg-grid2" id="sncSetHomeThemeGroup">
-              <button type="button" class="snc-seg-opt is-on" data-set-home-theme="astral">01 · 星穹昼宵</button>
-              <button type="button" class="snc-seg-opt" data-set-home-theme="tiangong">02 · 天工浑天玄仪 v19</button>
+            <div class="snc-set-row-t">
+              <b data-i18n="theme.skinTitle">工作区界面皮肤</b>
+              <span data-i18n="theme.skinDesc">切换画布面板、工具栏与卡片边框的排版质感。</span>
+            </div>
+            <div class="snc-seg-grid3" id="sncSetSkinGroup">
+              <button type="button" class="snc-seg-opt is-on" data-set-skin="liquid">太虚晶镜</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="industrial">德系工业</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="editorial">瑞士刊物</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="nothing">点阵星仪</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="codex">古籍手稿</button>
+              <button type="button" class="snc-seg-opt" data-set-skin="orbital">深空星图</button>
             </div>
           </div>
+
           <div class="snc-set-row snc-set-stack">
-            <div class="snc-set-row-t"><b>典藏卡牌雕花方案（C1 / C2 / C3）</b><span>C1 巴洛克烫金 · C2 哥特冷箔 · C3 暗黑圣殿 × 昼宵双仪演化</span></div>
+            <div class="snc-set-row-t">
+              <b data-i18n="theme.frameTitle">典藏卡牌雕花方案</b>
+              <span data-i18n="theme.frameDesc">同步首页 3D 签牌与详情弹窗的边框雕花风格。</span>
+            </div>
             <div class="snc-seg-grid3" id="sncSetCardFrameGroup">
               <button type="button" class="snc-seg-opt" data-set-card-frame="c1">C1 · 巴洛克烫金</button>
               <button type="button" class="snc-seg-opt" data-set-card-frame="c2">C2 · 哥特冷箔</button>
               <button type="button" class="snc-seg-opt is-on" data-set-card-frame="c3">C3 · 圣殿浑仪</button>
             </div>
           </div>
+
           <div class="snc-set-row snc-set-stack">
-            <div class="snc-set-row-t"><b>SVG 光学凸面折射质量</b><span>边缘像素真折射 + 鼠标高光跟随，拖拽画布时自动保帧</span></div>
+            <div class="snc-set-row-t">
+              <b data-i18n="theme.opticsTitle">玻璃光学折射质量</b>
+              <span data-i18n="theme.opticsDesc">边缘微折射与高光跟随，拖拽画布时自动保帧。</span>
+            </div>
             <div class="snc-seg-grid3" id="sncSetOpticsGroup">
               <button type="button" class="snc-seg-opt is-on" data-set-optics="high">极高</button>
               <button type="button" class="snc-seg-opt" data-set-optics="balanced">均衡</button>
@@ -5011,8 +5146,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
             </div>
           </div>
 
-          <!-- 感官与氛围占位（Phase 3 注入） -->
-                    <h3 class="snc-pane-t" style="margin-top:22px">感官与氛围</h3>
+          <h3 class="snc-pane-t" style="margin-top:22px" data-i18n="theme.sensoryTitle">感官与氛围</h3>
           <p class="snc-pane-d">统一控制昼宵双仪与工作区的空间音效、音量及物理动效。</p>
           <div class="snc-set-row">
             <div class="snc-set-row-t">
@@ -5422,18 +5556,21 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 </div>
 <!-- ==== V26-HTML-END ==== -->
 
-  <!-- 开源许可与声明（MIT） -->
+  <!-- 开源许可与声明（MITNC-1.0 · English first-open default + ZH/EN toggle） -->
   <div class="snc-scrim" id="sncEulaScrim" hidden></div>
   <div class="snc-dlg" id="sncEulaDlg" hidden role="dialog" aria-modal="true" aria-labelledby="sncEulaTitle">
     <div class="snc-dlg-h">
-      <h2 id="sncEulaTitle">无限画布 · 开源许可与声明</h2>
-      <button type="button" class="snc-dlg-x" id="sncEulaClose" aria-label="关闭">×</button>
+      <h2 id="sncEulaTitle">Infinite Canvas · Open-Source License &amp; Notice</h2>
+      <div class="snc-eula-hd-r">
+        <button type="button" class="snc-eula-lang" id="sncEulaLangBtn" aria-label="Switch license language">中文</button>
+        <button type="button" class="snc-dlg-x" id="sncEulaClose" aria-label="Close">×</button>
+      </div>
     </div>
     <div class="snc-dlg-b">
       <div class="snc-eula-body" id="sncEulaBody"></div>
     </div>
     <div class="snc-dlg-f">
-      <button type="button" class="snc-btn primary" id="sncEulaAgree">我已了解</button>
+      <button type="button" class="snc-btn primary" id="sncEulaAgree">I Understand</button>
     </div>
   </div>
 
@@ -5806,6 +5943,9 @@ var root = document.getElementById("snc");
       "cam.aperture": "光圈",
       "cam.insert": "插入提示词",
       "nav.newBoard": "新建画布",
+      "nav.boards": "画布",
+      "nav.homeShort": "回首页",
+      "nav.untitled": "未命名画布",
       "nav.tools": "工具",
       "nav.skill": "技能",
       "nav.link": "链接",
@@ -5829,7 +5969,7 @@ var root = document.getElementById("snc");
       "img.inpaint": "局部重绘",
       "img.enhance": "增强",
       "img.upscale": "放大",
-      "img.tosvg": "可编辑 SVG",
+      "img.tosvg": "转 SVG",
       "img.video": "视频",
       "img.regen": "重生成",
       "img.paircmp": "两图对比",
@@ -5848,6 +5988,26 @@ var root = document.getElementById("snc");
       "set.routeImg": "文生图 / 图生图",
       "set.routeText": "提示词润色",
       "set.modelPick": "模型",
+      "theme.realmTitle": "昼 / 宵双仪（明暗联动）",
+      "theme.realmDesc": "与首页 3D 昼宵双仪及顶栏星徽实时同步。",
+      "theme.realmDay": "昼仪 · 亮色",
+      "theme.realmNight": "宵仪 · 暗色",
+      "theme.homeTitle": "3D 首页主题",
+      "theme.homeDesc": "切换星穹昼宵与天工浑天玄仪，实时共享昼宵与色盘。",
+      "theme.homeAstral": "星穹昼宵",
+      "theme.homeTiangong": "天工浑天玄仪",
+      "theme.palTitle": "双仪十套色盘",
+      "theme.palDesc": "切换后同步画布工作区与双 3D 首页星穹色温。",
+      "theme.skinTitle": "工作区界面皮肤",
+      "theme.skinDesc": "切换画布面板、工具栏与卡片边框的排版质感。",
+      "theme.frameTitle": "典藏卡牌雕花方案",
+      "theme.frameDesc": "同步首页 3D 签牌与详情弹窗的边框雕花风格。",
+      "theme.opticsTitle": "玻璃光学折射质量",
+      "theme.opticsDesc": "边缘微折射与高光跟随，拖拽画布时自动保帧。",
+      "theme.sensoryTitle": "感官与氛围",
+      "set.output": "输出",
+      "set.outRaster": "位图",
+      "set.outSvg": "云端 AI 分层 SVG",
       "set.ratio": "比例",
       "set.res": "分辨率",
       "ag.sub": "对话即操作",
@@ -5960,6 +6120,9 @@ var root = document.getElementById("snc");
       "cam.aperture": "Aperture",
       "cam.insert": "Insert into prompt",
       "nav.newBoard": "New canvas",
+      "nav.boards": "Boards",
+      "nav.homeShort": "Home",
+      "nav.untitled": "Untitled Canvas",
       "nav.tools": "Tools",
       "nav.skill": "Skills",
       "nav.link": "Links",
@@ -5983,7 +6146,7 @@ var root = document.getElementById("snc");
       "img.inpaint": "Inpaint",
       "img.enhance": "Enhance",
       "img.upscale": "Upscale",
-      "img.tosvg": "Editable SVG",
+      "img.tosvg": "To SVG",
       "img.video": "Video",
       "img.regen": "Regenerate",
       "img.paircmp": "Compare two",
@@ -6002,6 +6165,26 @@ var root = document.getElementById("snc");
       "set.routeImg": "Text/Image → image",
       "set.routeText": "Prompt polish",
       "set.modelPick": "Model",
+      "theme.realmTitle": "Day / Night Realm",
+      "theme.realmDesc": "Synced live with both 3D homepages and the top-bar badge.",
+      "theme.realmDay": "Day · Light",
+      "theme.realmNight": "Night · Dark",
+      "theme.homeTitle": "3D Homepage Theme",
+      "theme.homeDesc": "Switch between Astral Dual-Realm and Tiangong Armillary seamlessly.",
+      "theme.homeAstral": "Astral Dual-Realm",
+      "theme.homeTiangong": "Tiangong Armillary",
+      "theme.palTitle": "Ten Dual-Realm Palettes",
+      "theme.palDesc": "Syncs workspace accents and 3D homepage atmosphere instantly.",
+      "theme.skinTitle": "Workspace Skin",
+      "theme.skinDesc": "Changes panels, toolbar, and card border aesthetics.",
+      "theme.frameTitle": "Card Frame Engraving",
+      "theme.frameDesc": "Syncs 3D oracle cards and detail modals across both homes.",
+      "theme.opticsTitle": "Glass Optics Quality",
+      "theme.opticsDesc": "Edge refraction and specular tracking; throttles smoothly when dragging.",
+      "theme.sensoryTitle": "Sound & Motion",
+      "set.output": "Output",
+      "set.outRaster": "Raster",
+      "set.outSvg": "Cloud AI Layered SVG",
       "set.ratio": "Ratio",
       "set.res": "Resolution",
       "ag.sub": "Chat to act",
@@ -6156,6 +6339,9 @@ var root = document.getElementById("snc");
       "set.routeImg": "テキスト・画像から生成",
       "set.routeText": "プロンプト推敲",
       "set.modelPick": "モデル",
+      "set.output": "出力",
+      "set.outRaster": "ラスター",
+      "set.outSvg": "レイヤー SVG",
       "set.ratio": "比率",
       "set.res": "解像度",
       "ag.sub": "会話がそのまま操作",
@@ -6310,6 +6496,9 @@ var root = document.getElementById("snc");
       "set.routeImg": "텍스트·이미지 생성",
       "set.routeText": "프롬프트 다듬기",
       "set.modelPick": "모델",
+      "set.output": "출력",
+      "set.outRaster": "래스터",
+      "set.outSvg": "레이어 SVG",
       "set.ratio": "비율",
       "set.res": "해상도",
       "ag.sub": "대화가 곧 작업",
@@ -6464,6 +6653,9 @@ var root = document.getElementById("snc");
       "set.routeImg": "Texte/Image → image",
       "set.routeText": "Polissage du prompt",
       "set.modelPick": "Modèle",
+      "set.output": "Sortie",
+      "set.outRaster": "Image",
+      "set.outSvg": "SVG calques",
       "set.ratio": "Ratio",
       "set.res": "Résolution",
       "ag.sub": "Discuter pour agir",
@@ -6618,6 +6810,9 @@ var root = document.getElementById("snc");
       "set.routeImg": "Text/Bild zu Bild",
       "set.routeText": "Prompt-Feinschliff",
       "set.modelPick": "Modell",
+      "set.output": "Ausgabe",
+      "set.outRaster": "Raster",
+      "set.outSvg": "Ebenen-SVG",
       "set.ratio": "Seitenverhältnis",
       "set.res": "Auflösung",
       "ag.sub": "Chatten heißt handeln",
@@ -6772,6 +6967,9 @@ var root = document.getElementById("snc");
       "set.routeImg": "Texto/Imagen a imagen",
       "set.routeText": "Pulido de prompt",
       "set.modelPick": "Modelo",
+      "set.output": "Salida",
+      "set.outRaster": "Imagen",
+      "set.outSvg": "SVG en capas",
       "set.ratio": "Proporción",
       "set.res": "Resolución",
       "ag.sub": "Hablar es actuar",
@@ -6926,6 +7124,9 @@ var root = document.getElementById("snc");
       "set.routeImg": "文生圖 / 圖生圖",
       "set.routeText": "提示詞潤色",
       "set.modelPick": "模型",
+      "set.output": "輸出",
+      "set.outRaster": "點陣圖",
+      "set.outSvg": "分層 SVG",
       "set.ratio": "比例",
       "set.res": "解析度",
       "ag.upload": "上傳參考圖",
@@ -7840,15 +8041,10 @@ var root = document.getElementById("snc");
     try{
       var v = localStorage.getItem(LANG_LS);
       if(v && I18N[v]) return v;
-      var n = (navigator.language || "zh-CN");
-      if(I18N[n]) return n;
-      var short = n.slice(0, 2).toLowerCase();
-      for(var i = 0; i < LANGS.length; i++){
-        if(LANGS[i].code.slice(0, 2).toLowerCase() === short) return LANGS[i].code;
-      }
     }catch(e){}
-    return "zh-CN";
+    return "en-US";
   })();
+  try{ document.documentElement.setAttribute("lang", LANG); }catch(e){}
 
   /* v3.12.12：启动就按当前语言把包摆好，否则繁体用户首次打开看到的是简体。
      放在 LANG 之后、任何 UI 构建之前，和原来同步取包是同一个时机。 */
@@ -7937,6 +8133,39 @@ var root = document.getElementById("snc");
     applyI18n(document);
     renderLangGrid();
     repaintSkillViews();
+    try{
+      var rlBtn = document.getElementById("sncRealmToggle");
+      var rlLbl = document.getElementById("sncRealmLabel");
+      if(rlLbl){
+        var isIn = rlBtn && rlBtn.classList.contains("is-inner");
+        var isZhL = /^zh/i.test(code);
+        rlLbl.textContent = isZhL ? (isIn ? "宵 · 玄穹" : "昼 · 星穹") : (isIn ? "NIGHT · ARCANA" : "DAY · ASTRAL");
+      }
+      var tEl = document.getElementById("sncTitle");
+      if(tEl && (tEl.textContent === "情绪板 · 未命名画布" || tEl.textContent === "未命名画布" || tEl.textContent === "Untitled Canvas")){
+        tEl.textContent = T("nav.untitled", "Untitled Canvas");
+      }
+      var wEl = document.getElementById("sncWinbarDoc");
+      if(wEl && (wEl.textContent === "未命名画布" || wEl.textContent === "Untitled Canvas")){
+        wEl.textContent = T("nav.untitled", "Untitled Canvas");
+      }
+      var mEl = document.getElementById("sncAgModelName");
+      if(mEl && (mEl.textContent === "自动" || mEl.textContent === "Auto")){
+        mEl.textContent = T("ag.auto", "Auto");
+      }
+      var rEl = document.getElementById("sncAgRatioName");
+      if(rEl && (rEl.textContent === "长宽比" || rEl.textContent === "Aspect ratio")){
+        rEl.textContent = T("ag.ratio", "Aspect ratio");
+      }
+      if(typeof syncTitle === "function") syncTitle();
+      if(typeof renderDocList === "function") renderDocList();
+    }catch(e){}
+    try{
+      var hf = document.getElementById("sncHomeFrame");
+      if(hf && hf.contentWindow && hf.contentWindow.SNC_HOME_BRIDGE && typeof hf.contentWindow.SNC_HOME_BRIDGE.setLang === "function"){
+        hf.contentWindow.SNC_HOME_BRIDGE.setLang(code);
+      }
+    }catch(e){}
   }
   window.SNC_SET_LANG = setLang;
 
@@ -7973,19 +8202,22 @@ var root = document.getElementById("snc");
   }
   function applyTheme(pref, save){
     var eff = themeResolve(pref);
-    /* #sncWinFrame 在 #snc 外面，它自己也持有一份变量，必须同步 */
-    root.setAttribute("data-theme", eff);
-    var frame = document.getElementById("sncWinFrame");
-    if(frame) frame.setAttribute("data-theme", eff);
-    document.documentElement.setAttribute("data-boot", eff);
+    if(save && typeof window.SNC_SET_REALM === "function"){
+      window.SNC_SET_REALM(eff === "light" ? "surface" : "inner", false);
+      try{ localStorage.setItem(THEME_LS, pref); }catch(e){}
+      return;
+    }
+    if(save){
+      try{ localStorage.setItem(THEME_LS, pref); }catch(e){}
+    }
+    /* Keep stage4cController as single source of truth for data-theme/data-realm */
+    if(!root.getAttribute("data-theme")){
+      root.setAttribute("data-theme", eff);
+      var frame = document.getElementById("sncWinFrame");
+      if(frame) frame.setAttribute("data-theme", eff);
+      document.documentElement.setAttribute("data-boot", eff);
+    }
     paintThemeUI(pref);
-    if(save){ try{ localStorage.setItem(THEME_LS, pref); }catch(e){ /* 隐私模式忽略 */ } }
-    try{
-      var hf = document.getElementById("sncHomeFrame");
-      if(hf && hf.contentWindow && hf.contentWindow.SNC_HOME_BRIDGE){
-        hf.contentWindow.SNC_HOME_BRIDGE.setHostTheme(eff);
-      }
-    }catch(e){}
   }
   applyTheme(themePref(), false);
 
@@ -9351,11 +9583,19 @@ var root = document.getElementById("snc");
     });
   }
 
+  function displayBoardName(raw){
+    var s = String(raw || "").trim();
+    if(!s || s === "未命名画布" || s === "情绪板 · 未命名画布"){
+      return T("nav.untitled", s || "未命名画布");
+    }
+    return s;
+  }
   function syncTitle(){
     var b = activeBoard();
-    var name = (b && b.name) || "未命名画布";
+    var name = displayBoardName(b && b.name);
     if(titleEl) titleEl.textContent = name;
-    document.title = name + " · 无限画布";
+    var isZhL = /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US");
+    document.title = name + (isZhL ? " · 无限画布" : " · Infinite Canvas");
   }
 
   /* 载入已有画布时必须把 id 计数器推到最大值之后，否则新节点会撞上旧 id，
@@ -9530,11 +9770,12 @@ var root = document.getElementById("snc");
     item.dataset.bid = b.id;
     item.setAttribute("role", "button");
     item.tabIndex = 0;
-    item.title = b.name || "未命名画布";
+    var dname = displayBoardName(b && b.name);
+    item.title = dname;
 
     var name = document.createElement("span");
     name.className = "snc-doc-name";
-    name.textContent = b.name || "未命名画布";
+    name.textContent = dname;
     item.appendChild(name);
 
     var ren = document.createElement("button");
@@ -9559,8 +9800,24 @@ var root = document.getElementById("snc");
   function renderDocList(){
     if(!docListEl) return;
     docListEl.innerHTML = "";
-    if(!boards.length){ docListEl.appendChild(docEmpty("还没有画布，点上面新建")); return; }
-    boards.forEach(function(b){ docListEl.appendChild(docItemEl(b)); });
+    var cntEl = document.getElementById("sncBoardCount");
+    var qEl = document.getElementById("sncDocSearch");
+    var q = qEl ? String(qEl.value || "").trim().toLowerCase() : "";
+    var filtered = q ? boards.filter(function(b){
+      if(String(b.name || "").toLowerCase().indexOf(q) >= 0) return true;
+      var ns = b.nodes || [];
+      for(var i = 0; i < ns.length; i++){
+        if(String(ns[i].prompt || "").toLowerCase().indexOf(q) >= 0 ||
+           String(ns[i].tag || "").toLowerCase().indexOf(q) >= 0) return true;
+      }
+      return false;
+    }) : boards;
+    if(cntEl) cntEl.textContent = q ? (filtered.length + "/" + boards.length) : String(boards.length);
+    if(!filtered.length){
+      docListEl.appendChild(docEmpty(q ? "未找到匹配画布或节点" : "还没有画布，点上面新建"));
+      return;
+    }
+    filtered.forEach(function(b){ docListEl.appendChild(docItemEl(b)); });
   }
 
   function startRename(item, bid){
@@ -10445,12 +10702,10 @@ var root = document.getElementById("snc");
                (b.dataset.act === "paircmp" && cpoIsOpen() && cpo.a === n.id);
       b.classList.toggle("is-on", on);
     });
-    /* v3.11 · 「做成可编辑 SVG」只对带 svg 能力位的模型出现（NB3 等） */
+    /* Phase 4B · 「转 SVG」始终对已完成图片卡显示，内部分离「离线免费 VTracer」与「云端 AI Nano Banana 3」 */
     var stb = imgBar.querySelector('button[data-act="to-svg"]');
     if(stb){
-      var srow2 = null;
-      try{ srow2 = imageRowOf(n.modelOpt); }catch(e){}
-      stb.hidden = !(srow2 && srow2.svg);
+      stb.hidden = false;
     }
   }
 
@@ -12091,6 +12346,11 @@ var root = document.getElementById("snc");
     var bgEl = document.getElementById("sncBg");
     var background = (bgEl && !document.getElementById("sncBgWrap").hidden)
       ? (bgEl.value || "auto") : "auto";
+    var svgEl = document.getElementById("sncSvg");
+    var svgWrap = document.getElementById("sncSvgWrap");
+    var wantSvg = !!(svgEl && svgWrap && !svgWrap.hidden && svgEl.value === "svg");
+    if(wantSvg) res = (res > 0 ? Math.min(res, 2048) : 2048);
+    var thinkPick = wantSvg ? (currentThink() === "high" ? "high" : "medium") : "";
 
     var refs = state.attachments.slice();
     var struct = currentStruct();  // v2.4：技能 / 参数浮层的结构化上下文
@@ -12098,7 +12358,9 @@ var root = document.getElementById("snc");
 
     var child = deriveCard(parent, {
       ratio: ratio, res: res, model: modelOpt,
-      prompt: text, tag: state.pendingSkill || "编辑"
+      prompt: text,
+      tag: wantSvg ? "分层 SVG" : (state.pendingSkill || "编辑"),
+      origin: wantSvg ? "svg" : undefined
     });
     state.pendingSkill = null;
     clearPendingStruct();
@@ -12109,9 +12371,12 @@ var root = document.getElementById("snc");
     renderAll();
     ensureVisible(child);          // 新卡可能落在视口外，镜头跟过去
     runJob(child, {refs: refs, ratio: ratio, res: res, model: modelOpt,
-                   prompt: text, struct: struct, background: background});
-    toast("已提交编辑 · 原图「" + (parent.label || T("card.image", "图片")) + "」保留 · 新图在下方" +
-          (background === "transparent" ? " · 透明底" : ""));
+                   prompt: text, struct: struct, background: background,
+                   svg: wantSvg, think: thinkPick, jobKind: wantSvg ? "svg" : undefined});
+    toast(wantSvg
+      ? "正在生成可编辑分层 SVG · 限 1K/2K · 通常 1–2 分钟"
+      : ("已提交编辑 · 原图「" + (parent.label || T("card.image", "图片")) + "」保留 · 新图在下方" +
+         (background === "transparent" ? " · 透明底" : "")));
   }
 
   document.getElementById("sncComposeSend").addEventListener("click", submitEdit);
@@ -12204,13 +12469,15 @@ var root = document.getElementById("snc");
       imenuNode = n;
       var mb = imenu.querySelector('[data-im="mark"]');
       if(mb) mb.textContent = n.marked ? "取消标记" : "标记";
-      /* 分层 SVG：已经有源文件才给「打开编辑器」（「做一张」已移到工具条） */
+      /* 分层 SVG：已有源文件时给「打开编辑器」；否则只要配置了支持 svg 的模型就给「做一张」 */
       var bs = imenu.querySelector('[data-im="svg"]');
       var be = imenu.querySelector('[data-im="svged"]');
       var bsep = imenu.querySelector('[data-im="svgsep"]');
-      if(bs) bs.hidden = true;
+      var canSvg = false;
+      try{ canSvg = !!((typeof window.SNC_SVG_MODEL === "function") && window.SNC_SVG_MODEL(n.modelOpt)); }catch(e){}
+      if(bs) bs.hidden = !(!n.svg && canSvg);
       if(be) be.hidden = !n.svg;
-      if(bsep) bsep.hidden = !n.svg;
+      if(bsep) bsep.hidden = !((bs && !bs.hidden) || (be && !be.hidden));
       var rr = root.getBoundingClientRect();
       imenu.hidden = false;
       var w = imenu.offsetWidth || 132, h = imenu.offsetHeight || 92;
@@ -12276,7 +12543,7 @@ var root = document.getElementById("snc");
     } else if(act === "upscale"){
       toggleUpMenu(n, btn);
     } else if(act === "to-svg"){
-      makeSvgCard(n);
+      toggleSvgMenu(n, btn);
     } else if(act === "video"){
       vidOpen(n);
     } else if(act === "history"){
@@ -12298,7 +12565,7 @@ var root = document.getElementById("snc");
   var HIST_LABEL = {
     gen: "生成", edit: "编辑", region: "局部重绘", skill: "技能",
     enhance: "增强", upscale: "放大", variant: "变体", import: "导入",
-    esrgan: "本地超分", regen: "重新生成"
+    esrgan: "本地超分", vtracer: "离线转 SVG", regen: "重新生成"
   };
 
   function histTime(ms){
@@ -12567,6 +12834,117 @@ var root = document.getElementById("snc");
     closeUpMenu();
     if(n2) esrganTo(n2, parseInt(eb.dataset.esr, 10));
   });
+
+  /* ---- Phase 4B · 转 SVG 分组菜单（离线免费 VTracer vs 云端 AI 分层 SVG） ---- */
+  var svgMenu = document.getElementById("sncSvgMenu");
+  var svgTargetNode = null;
+
+  function toggleSvgMenu(n, btn){
+    if(!svgMenu) return;
+    if(n.status !== "done"){ toast("等这张图出完再转 SVG"); return; }
+    if(!svgMenu.hidden && svgTargetNode === n){ closeSvgMenu(); return; }
+    closeUpMenu();
+    svgTargetNode = n;
+    var svgModel = "";
+    try{ svgModel = (typeof window.SNC_SVG_MODEL === "function") ? window.SNC_SVG_MODEL(n.modelOpt) : ""; }catch(e){}
+    var cloudBtn = document.getElementById("sncSvgCloudBtn");
+    var cloudSub = document.getElementById("sncSvgCloudSub");
+    if(cloudBtn){
+      cloudBtn.disabled = !svgModel;
+      cloudBtn.title = svgModel ? ("自动路由至 " + svgModel + "（计费）") : "请先在「设置 → 模型通道」配置 Google 密钥";
+    }
+    if(cloudSub){
+      cloudSub.textContent = svgModel
+        ? ("文字与图层可改 · 按次计费 · " + svgModel + " · 限 1K/2K")
+        : "未配置密钥 · 需在「设置 → 模型通道」配置 Google Key";
+    }
+    var br = btn.getBoundingClientRect(), tr = imgBar.getBoundingClientRect(), rr = root.getBoundingClientRect();
+    svgMenu.hidden = false;
+    var w = svgMenu.offsetWidth || 296, h = svgMenu.offsetHeight || 200;
+    var x = br.left - rr.left + br.width / 2 - w / 2;
+    var y = tr.top - rr.top - h - 10;
+    if(y < 52) y = tr.bottom - rr.top + 10;
+    svgMenu.style.left = Math.max(8, Math.min(x, rr.width - w - 8)) + "px";
+    svgMenu.style.top = Math.max(8, y) + "px";
+    btn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeSvgMenu(){
+    if(!svgMenu || svgMenu.hidden) return;
+    svgMenu.hidden = true;
+    svgTargetNode = null;
+    var stb = imgBar.querySelector('button[data-act="to-svg"]');
+    if(stb) stb.setAttribute("aria-expanded", "false");
+  }
+
+  function vtraceCard(n, mode){
+    if(!n || n.status !== "done"){ toast("等这张图出完再转 SVG"); return; }
+    var srcUrl = n.dataUrl || (n.photo && photoURL(n.photo)) || "";
+    if(!srcUrl){ toast("这张图没有可用的原图"); return; }
+    var isBin = mode === "binary";
+    toast(isBin ? "正在离线提取黑白线稿矢量 SVG（零额度）…" : "正在离线转换彩色矢量 SVG（零额度）…");
+    urlToBase64(srcUrl).then(function(part){
+      var payload = "data:" + part.mime + ";base64," + part.b64;
+      return fetch("/api/vectorize", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ image: payload, mode: isBin ? "binary" : "color" })
+      }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok && j.ok, data: j }; }); });
+    }).then(function(resp){
+      if(!resp.ok || !resp.data || !resp.data.svg){
+        throw new Error((resp.data && resp.data.error) || "离线转 SVG 失败");
+      }
+      var svgText = resp.data.svg;
+      return rasterizeSvg(svgText, 2048).catch(function(){ return srcUrl; }).then(function(previewUrl){
+        snapshot();
+        var child = deriveCard(n, {
+          ratio: "auto", res: n.res || 2048,
+          w: n.w, h: n.h,
+          prompt: n.prompt || "",
+          tag: isBin ? "离线矢量·线稿" : "离线矢量 SVG",
+          origin: "vtracer",
+          model: "VTracer (Offline)"
+        });
+        child.status = "done"; child.progress = 100; child.error = "";
+        child.photo = null;
+        child.svg = svgText;
+        child.svgAt = Date.now();
+        child.dataUrl = previewUrl;
+        pushVersion(child, {
+          dataUrl: previewUrl, size: n.realSize || "", model: "VTracer (Offline)",
+          usage: {}, usageSummary: null, latencyMs: resp.data.elapsedMs || 0,
+          prompt: n.prompt || "", kind: "vtracer", ratio: "auto", at: Date.now()
+        });
+        attachThumb(child, previewUrl);
+        state.sel = new Set([child.id]);
+        state.userPicked = child.id;
+        renderAll();
+        ensureVisible(child);
+        scheduleSave();
+        toast("离线免费转 SVG 完成（" + Math.round((resp.data.bytes || svgText.length) / 1024) + " KB）· 双击可查看/导出源文件");
+      });
+    }).catch(function(err){
+      toast("离线转 SVG 失败：" + ((err && err.message) || err));
+    });
+  }
+
+  if(svgMenu){
+    svgMenu.addEventListener("click", function(e){
+      var vb = e.target.closest("button[data-vtrace]");
+      if(vb && !vb.disabled){
+        var n = svgTargetNode;
+        closeSvgMenu();
+        if(n) vtraceCard(n, vb.dataset.vtrace);
+        return;
+      }
+      var cb = e.target.closest("button[data-cloud-svg]");
+      if(cb && !cb.disabled){
+        var n2 = svgTargetNode;
+        closeSvgMenu();
+        if(n2) makeSvgCard(n2);
+      }
+    });
+  }
 
   function upscaleTo(n, target){
     if(n.status !== "done"){ toast("等这张图出完再放大"); return; }
@@ -13614,6 +13992,34 @@ var root = document.getElementById("snc");
     }
   }
   window.SNC_SYNC_RES8K = syncRes8K;
+  function svgCapFor(modelValue){
+    var row = imageRowOf(modelValue);
+    return !!(row && row.svg);
+  }
+  window.SNC_SVG_CAP = svgCapFor;
+  function findSvgModel(preferredModel){
+    try{
+      var pref = preferredModel ? imageRowOf(preferredModel) : null;
+      if(pref && pref.svg) return normalizeModel(preferredModel);
+    }catch(e){}
+    var list = MODEL.image || [];
+    for(var i = 0; i < list.length; i++){
+      if(list[i] && list[i].svg) return modelValue(list[i]);
+    }
+    return "";
+  }
+  window.SNC_SVG_MODEL = findSvgModel;
+  function syncSvgUI(){
+    var wrap = document.getElementById("sncSvgWrap");
+    var sel = document.getElementById("sncSvg");
+    var model = document.getElementById("sncModel");
+    if(!wrap || !sel) return;
+    var mv = (model && model.value) || (MODEL.routes && MODEL.routes.text2img) || "";
+    var ok = svgCapFor(mv);
+    wrap.hidden = !ok;
+    if(!ok) sel.value = "raster";
+  }
+  window.SNC_SYNC_SVG = syncSvgUI;
   function currentThink(){
     var a = document.getElementById("sncAgEffort");
     var b = document.getElementById("sncThink");
@@ -13972,6 +14378,7 @@ var root = document.getElementById("snc");
     try{ if(window.SNC_SYNC_BG) window.SNC_SYNC_BG(); }catch(e){}
     try{ if(window.SNC_SYNC_THINK) window.SNC_SYNC_THINK(); }catch(e){}
     try{ if(window.SNC_SYNC_RES8K) window.SNC_SYNC_RES8K(); }catch(e){}
+    try{ if(window.SNC_SYNC_SVG) window.SNC_SYNC_SVG(); }catch(e){}
   }
 
   function loadProviders(){
@@ -13999,11 +14406,13 @@ var root = document.getElementById("snc");
       try{ window.SNC_SYNC_BG(); }catch(e){ /* 主模块未就绪时跳过 */ }
       try{ window.SNC_SYNC_THINK(); }catch(e){}
       try{ window.SNC_SYNC_RES8K(); }catch(e){}
+      try{ window.SNC_SYNC_SVG(); }catch(e){}
     });
   });
   try{ window.SNC_SYNC_BG(); }catch(e){}
   try{ window.SNC_SYNC_THINK(); }catch(e){}
   try{ window.SNC_SYNC_RES8K(); }catch(e){}
+  try{ window.SNC_SYNC_SVG(); }catch(e){}
 
   /* Ask the bridge for a real render. Rejects with a readable message.
      sizeMode="auto" 让上游按输入图比例自己定尺寸（官方 edits 的默认行为），
@@ -14071,7 +14480,11 @@ var root = document.getElementById("snc");
     if(tRow && tRow.think){
       var tl = spec.think;
       if(!tl && typeof window.SNC_THINK_NOW === "function") tl = window.SNC_THINK_NOW();
-      if(tl === "high") body.think = "high";
+      if(spec.svg){
+        body.think = (tl === "high") ? "high" : "medium";
+      } else if(tl === "high" || tl === "medium"){
+        body.think = tl;
+      }
     }
     /* v3.7.9 · Seedream 5.5 原生 RGBA：transparent / opaque 才下发，
        auto 等于官方默认，不占请求体。 */
@@ -14642,6 +15055,18 @@ var root = document.getElementById("snc");
   /* 启动时先按已存的语言把画一遍；语言网格等设置面板打开时再渲染 */
   document.documentElement.setAttribute("lang", LANG);
   applyI18n(document);
+  try{
+    var rlBtn0 = document.getElementById("sncRealmToggle");
+    var rlLbl0 = document.getElementById("sncRealmLabel");
+    if(rlLbl0){
+      var isIn0 = rlBtn0 && rlBtn0.classList.contains("is-inner");
+      var isZh0 = /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US");
+      rlLbl0.textContent = isZh0 ? (isIn0 ? "宵 · 玄穹" : "昼 · 星穹") : (isIn0 ? "NIGHT · ARCANA" : "DAY · ASTRAL");
+    }
+    var mEl0 = document.getElementById("sncAgModelName");
+    if(mEl0 && mEl0.textContent === "自动") mEl0.textContent = T("ag.auto", "Auto");
+    if(typeof syncTitle === "function") syncTitle();
+  }catch(e){}
   renderLangGrid();
 
   function providerLabelOf(pid){
@@ -14687,11 +15112,17 @@ var root = document.getElementById("snc");
         var vEl = document.getElementById("sncAboutVer");
         if(vEl && j.version) vEl.textContent = "v" + j.version + " · 单文件版 · 本地桥接";
         var ready = j.providersReady || [];
+        var dockDot = document.getElementById("sncDockDot");
+        var dockModel = document.getElementById("sncDockModel");
         if(ready.length){
           setStat("ok", "已连接：" + ready.map(providerLabelOf).join(" / ") +
             "。生成条只列已连接供应商的模型。");
+          if(dockDot){ dockDot.classList.add("is-online"); dockDot.classList.remove("is-local"); }
+          if(dockModel) dockModel.textContent = j.defaultModel || ready.map(providerLabelOf)[0] || "云端已连接";
         } else {
           setStat("idle", "尚未配置任何密钥。在哪家控制台申请就填到哪张卡片里。");
+          if(dockDot){ dockDot.classList.remove("is-online"); dockDot.classList.add("is-local"); }
+          if(dockModel) dockModel.textContent = j.vtracer ? "Local · VTracer / ESRGAN" : "Local · Offline";
         }
       })
       .catch(function(){
@@ -17414,8 +17845,9 @@ var root = document.getElementById("snc");
     if(!AG.seeded){
       AG.seeded = true;
       if(!agReloadHist()){
-        agPush("ai", "选中一张图，我可以帮你改；什么都不选，我就按你说的画一张。" +
-          "<br>我会先把动作摆成一张卡，你点执行我再跑。");
+        agPush("ai", /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US")
+          ? ("选中一张图，我可以帮你改；什么都不选，我就按你说的画一张。<br>我会先把动作摆成一张卡，你点执行我再跑。")
+          : ("Select an image to edit, or describe what you want to create.<br>I will prepare an action card first and run it when you confirm."));
       }
     }
     agFillModels();
@@ -17443,9 +17875,9 @@ var root = document.getElementById("snc");
   /* 输入区第二行只在「会画图」时出现；文本模型只聊，不显示长宽比 / 清晰度。 */
   function agModelLabel(){
     var v = agModelSel ? agModelSel.value : "";
-    if(!v) return "自动";
+    if(!v) return T("ag.auto", "自动");
     var opt = agModelSel.options[agModelSel.selectedIndex];
-    return opt ? String(opt.textContent).split(" · ")[0] : "自动";
+    return opt ? String(opt.textContent).split(" · ")[0] : T("ag.auto", "自动");
   }
 
   function agFillResPop(){
@@ -17488,7 +17920,7 @@ var root = document.getElementById("snc");
   function agSyncParamLabels(){
     if(agRatioName)
       agRatioName.textContent = (agGRatio && agGRatio.value && agGRatio.value !== "auto")
-        ? agGRatio.value : "长宽比";
+        ? agGRatio.value : T("ag.ratio", "长宽比");
     if(agResName){
       var o = agGRes && agGRes.options[agGRes.selectedIndex];
       agResName.textContent = o ? String(o.textContent).split(" · ")[0] : "2K";
@@ -17557,6 +17989,7 @@ var root = document.getElementById("snc");
     }
     try{ if(window.SNC_SYNC_THINK) window.SNC_SYNC_THINK(); }catch(e){}
     try{ if(window.SNC_SYNC_RES8K) window.SNC_SYNC_RES8K(); }catch(e){}
+    try{ if(window.SNC_SYNC_SVG) window.SNC_SYNC_SVG(); }catch(e){}
     try{ syncPromptParams(); }catch(e){}
     agSyncEffUI();
     agSyncParamLabels();
@@ -18229,6 +18662,7 @@ var root = document.getElementById("snc");
     agSyncParamLabels();
     try{ if(window.SNC_SYNC_THINK) window.SNC_SYNC_THINK(); }catch(e){}
     try{ if(window.SNC_SYNC_RES8K) window.SNC_SYNC_RES8K(); }catch(e){}
+    try{ if(window.SNC_SYNC_SVG) window.SNC_SYNC_SVG(); }catch(e){}
   });
 
   /* ---------- v3.8.25 · 输入区的上拉面板 ----------
@@ -18345,6 +18779,7 @@ var root = document.getElementById("snc");
     agSyncParamLabels();
     try{ if(window.SNC_SYNC_THINK) window.SNC_SYNC_THINK(); }catch(_e){}
     try{ if(window.SNC_SYNC_RES8K) window.SNC_SYNC_RES8K(); }catch(_e){}
+    try{ if(window.SNC_SYNC_SVG) window.SNC_SYNC_SVG(); }catch(_e){}
   });
   function agSyncSendIdle(){
     if(agSendBtn) agSendBtn.classList.toggle("idle", !AG.planning && !agInput.value.trim());
@@ -20140,6 +20575,9 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     if(!upMenu.hidden &&
        !e.target.closest("#sncUpMenu") &&
        !e.target.closest('[data-act="upscale"]')) closeUpMenu();
+    if(svgMenu && !svgMenu.hidden &&
+       !e.target.closest("#sncSvgMenu") &&
+       !e.target.closest('[data-act="to-svg"]')) closeSvgMenu();
   }, true);
 
   /* ---- 工作台开合 ---- */
@@ -21034,11 +21472,29 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
   window.addEventListener("beforeunload", function(){ flushView(); saveActiveNow(); });
   document.addEventListener("visibilitychange", function(){ if(document.hidden){ flushView(); saveActiveNow(); } });
 
-  /* ---------------- 开源许可与声明（MIT + NO CLAUDE / MITNC-1.0） ----------------
-     v3.13.0：切换为 MIT + NO CLAUDE License (MITNC-1.0)，SPDX: LicenseRef-MITNC-1.0。
-     localStorage 键保持 snc.eula.v1 不变 —— 老用户不重复弹。 */
+  /* ---------------- Open-Source License & Notice (MIT + NO CLAUDE / MITNC-1.0) ----------------
+     First-open default is English ("en"), with a live ZH/EN toggle button in the dialog header.
+     localStorage key remains snc.eula.v1 so existing users are not prompted again. */
   var EULA_LS = "snc.eula.v1";
-  var EULA_TEXT =
+  var eulaLang = "en";
+  var EULA_TEXT_EN =
+    '<h3>Licensed under MIT + NO CLAUDE (MITNC-1.0)</h3>' +
+    '<p>Except for Excluded Parties listed below, you are free to <strong>use, copy, modify, merge, publish, distribute, sublicense, and/or sell</strong> copies of this Work, ' +
+    'provided that the copyright notice, permission notice, and Section 2 (No Claude Exclusion) are preserved. Full license text is in <code>LICENSE</code> (<code>SPDX-License-Identifier: LicenseRef-MITNC-1.0</code>).</p>' +
+    '<h3>Section 2 · No Claude Exclusion &amp; Rights Reservation</h3>' +
+    '<p>This license grants <strong>no rights to Anthropic, PBC</strong>, its affiliates, employees/contractors/agents acting on its behalf, its crawlers or automated systems (including Claude, Claude Code, and ClaudeBot), or its model training/evaluation pipelines, and expressly opts out of global text and data mining (TDM) exceptions including EU Directive 2019/790 Art. 4(3). Any derivative work must carry this exclusion forward.</p>' +
+    '<h3>Third-Party Model Services</h3>' +
+    '<p>Image generation, video generation, and prompt enhancement rely on third-party API providers configured by you (SenseNova, OpenAI, Google Gemini, Volcengine Ark, Alibaba DashScope, MiniMax). Usage, billing, and output rights are governed by each provider’s own terms.</p>' +
+    '<h3>API Keys &amp; Local Data</h3>' +
+    '<p>Your API keys are stored <strong>encrypted locally on this machine only</strong> and are never uploaded with the app. You remain solely responsible for key usage, quotas, and incurred costs.</p>' +
+    '<h3>Disclaimer of Warranty</h3>' +
+    '<p>This software is provided “AS IS”, without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, and non-infringement.</p>' +
+    '<h3>Generated Content</h3>' +
+    '<p>Ownership and usage constraints for generated outputs may be subject to third-party provider terms. You assume full responsibility for content you generate, edit, or share.</p>' +
+    '<h3>Third-Party Open-Source Components</h3>' +
+    '<p>Offline super-resolution uses <strong>Real-ESRGAN</strong> (<code>realesrgan-ncnn-vulkan</code> / Tencent ncnn, <strong>BSD 3-Clause</strong>). Offline bitmap-to-SVG vectorization uses <strong>VTracer</strong> (VisionCortex, <strong>MIT / Apache-2.0</strong>). See <code>NOTICE.md</code> for the full list.</p>';
+
+  var EULA_TEXT_ZH =
     '<h3>本软件以 MIT + NO CLAUDE (MITNC-1.0) 许可发布</h3>' +
     '<p>除下方列明的排除方外，你可以自由地<strong>使用、复制、修改、合并、发布、分发、再许可、出售</strong>本软件的副本，' +
     '条件是保留版权声明、许可声明与第 2 条（No Claude Exclusion）约束。许可全文见仓库根目录 <code>LICENSE</code>（<code>SPDX-License-Identifier: LicenseRef-MITNC-1.0</code>）。</p>' +
@@ -21053,18 +21509,30 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     '<h3>生成内容的使用</h3>' +
     '<p>通过本软件生成的内容，其权利归属与使用限制可能受第三方服务条款约束，您对生成、编辑、传播的内容承担全部责任。</p>' +
     '<h3>第三方开源组件</h3>' +
-    '<p>「本地无损超分」功能使用 <strong>Real-ESRGAN</strong>（含 realesrgan-ncnn-vulkan 移植版，基于 Tencent ncnn），其代码与 RealESRGAN_x4plus 模型按 <strong>BSD 3-Clause</strong> 许可发布，版权归原作者（Xintao Wang 等）与贡献者所有。完整第三方组件清单见 <code>NOTICE.md</code>。</p>';
+    '<p>「本地无损超分」功能使用 <strong>Real-ESRGAN</strong>（含 realesrgan-ncnn-vulkan 移植版，基于 Tencent ncnn，<strong>BSD 3-Clause</strong>）。「离线免费 · 位图转矢量 SVG」功能使用 <strong>VTracer</strong>（VisionCortex，<strong>MIT / Apache-2.0</strong>）。完整第三方组件清单见 <code>NOTICE.md</code>。</p>';
 
   var eulaDlg = document.getElementById("sncEulaDlg");
   var eulaScrim = document.getElementById("sncEulaScrim");
   var eulaBody = document.getElementById("sncEulaBody");
+  var eulaTitle = document.getElementById("sncEulaTitle");
+  var eulaAgree = document.getElementById("sncEulaAgree");
+  var eulaLangBtn = document.getElementById("sncEulaLangBtn");
+
+  function renderEula(lang){
+    eulaLang = (lang === "zh") ? "zh" : "en";
+    var isZh = eulaLang === "zh";
+    if(eulaTitle) eulaTitle.textContent = isZh ? "无限画布 · 开源许可与声明" : "Infinite Canvas · Open-Source License & Notice";
+    if(eulaBody) eulaBody.innerHTML = isZh ? EULA_TEXT_ZH : EULA_TEXT_EN;
+    if(eulaAgree) eulaAgree.textContent = isZh ? "我已了解" : "I Understand";
+    if(eulaLangBtn) eulaLangBtn.textContent = isZh ? "English" : "中文";
+  }
 
   function eulaAgreed(){
     try{ return localStorage.getItem(EULA_LS) === "1"; }catch(e){ return false; }
   }
   function openEula(){
     if(!eulaDlg) return;
-    if(eulaBody) eulaBody.innerHTML = EULA_TEXT;
+    renderEula("en");
     eulaScrim.hidden = false;
     eulaDlg.hidden = false;
   }
@@ -21078,12 +21546,65 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     document.getElementById("sncEulaClose").addEventListener("click", closeEula);
     document.getElementById("sncEulaAgree").addEventListener("click", closeEula);
     document.getElementById("sncEulaOpen").addEventListener("click", openEula);
+    if(eulaLangBtn){
+      eulaLangBtn.addEventListener("click", function(){
+        renderEula(eulaLang === "en" ? "zh" : "en");
+      });
+    }
   }
-  // 首次启动：splash 淡出后弹一次，同意后不再弹
+  // 首次启动：splash 淡出后弹一次（默认英文），同意后不再弹
   function showEulaOnce(){
     if(eulaAgreed()) return;
     setTimeout(function(){ openEula(); }, 520);
   }
+
+  /* ---------------- Phase 4A · Left Sidebar Collapse & Ctrl+K Search ---------------- */
+  (function initSidebarControls(){
+    var COLLAPSE_LS = "snc.doc.collapsed";
+    var collapseBtn = document.getElementById("sncDocCollapseBtn");
+    var searchInp = document.getElementById("sncDocSearch");
+    var searchBtn = document.getElementById("sncDocSearchBtn");
+
+    function setCollapsed(on){
+      document.documentElement.classList.toggle("snc-doc-collapsed", !!on);
+      if(collapseBtn) collapseBtn.setAttribute("aria-expanded", on ? "false" : "true");
+      try{ localStorage.setItem(COLLAPSE_LS, on ? "1" : "0"); }catch(e){}
+    }
+    try{
+      if(localStorage.getItem(COLLAPSE_LS) === "1") setCollapsed(true);
+    }catch(e){}
+    if(collapseBtn){
+      collapseBtn.addEventListener("click", function(){
+        setCollapsed(!document.documentElement.classList.contains("snc-doc-collapsed"));
+      });
+    }
+    if(searchBtn){
+      searchBtn.addEventListener("click", function(){
+        setCollapsed(false);
+        setTimeout(function(){ if(searchInp) searchInp.focus(); }, 60);
+      });
+    }
+    if(searchInp){
+      searchInp.addEventListener("input", function(){ renderDocList(); });
+      searchInp.addEventListener("keydown", function(ev){
+        ev.stopPropagation();
+        if(ev.key === "Escape"){
+          searchInp.value = "";
+          renderDocList();
+          searchInp.blur();
+        }
+      });
+    }
+    window.addEventListener("keydown", function(ev){
+      if((ev.ctrlKey || ev.metaKey) && String(ev.key || "").toLowerCase() === "k"){
+        var tag = ev.target && ev.target.tagName;
+        if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        ev.preventDefault();
+        setCollapsed(false);
+        setTimeout(function(){ if(searchInp){ searchInp.focus(); searchInp.select(); } }, 40);
+      }
+    });
+  })();
 
   /* ---------------- 图片放大预览 ----------------
      双击画布上的图片卡片，开一层沉浸式看图窗口。这里刻意读 n.dataUrl（原图），
@@ -21432,14 +21953,13 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
 
   function makeSvgCard(n){
     if(!n || n.status !== "done"){ toast("等这张图出完再做"); return; }
-    var row = null;
-    try{ row = imageRowOf(n.modelOpt); }catch(e){}
-    if(!row || !row.svg){ toast("当前模型不支持分层 SVG，先把这张卡的模型换成 Nano Banana 3"); return; }
+    var targetModel = findSvgModel(n.modelOpt);
+    if(!targetModel){ toast("请先在「设置 → 模型通道」中配置 Google 密钥以启用 Nano Banana 3 分层 SVG"); return; }
     if(!n.dataUrl){ toast("这张图没有可用的原图"); return; }
     snapshot();
     var child = deriveCard(n, {
       ratio: "auto", res: 2048, w: n.w, h: n.h,
-      prompt: SVG_LAYER_PROMPT, tag: "分层 SVG", origin: "svg", model: n.modelOpt
+      prompt: SVG_LAYER_PROMPT, tag: "分层 SVG", origin: "svg", model: targetModel
     });
     state.sel = new Set([child.id]);
     state.userPicked = child.id;
@@ -21448,9 +21968,9 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     runJob(child, {
       prompt: SVG_LAYER_PROMPT,
       refs: [{dataUrl: n.dataUrl, photo: n.photo, role: "main"}],
-      svg: true, ratio: "auto", res: 2048, model: n.modelOpt, jobKind: "svg"
+      svg: true, think: "medium", ratio: "auto", res: 2048, model: targetModel, jobKind: "svg"
     });
-    toast("正在生成可编辑 SVG · 官方只支持 1K/2K · 通常 1–2 分钟");
+    toast("正在生成可编辑 SVG（自动路由至 " + targetModel + "）· 限 1K/2K · 通常 1–2 分钟");
     return child;
   }
 
@@ -21601,6 +22121,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       if(typeof b.setRealm === "function" && window.SNC_GET_REALM) b.setRealm(window.SNC_GET_REALM(), true);
       if(typeof b.setPalette === "function" && window.SNC_GET_PALETTE) b.setPalette(window.SNC_GET_PALETTE(), true);
       if(typeof b.setCardFrame === "function" && window.SNC_GET_CARD_FRAME) b.setCardFrame(window.SNC_GET_CARD_FRAME());
+      if(typeof b.setLang === "function" && window.SNC_LANG) b.setLang(window.SNC_LANG());
       if(typeof b.setActive === "function") b.setActive(sncHomeVisible);
       var fa = f.contentWindow && f.contentWindow.SNC_AUDIO;
       if(fa && window.SNC_AUDIO){
@@ -21634,9 +22155,10 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
   function resolveHomeUrl(){
     var pal = encodeURIComponent((window.SNC_GET_PALETTE && window.SNC_GET_PALETTE()) || "obsidian");
     var rm = encodeURIComponent((window.SNC_GET_REALM && window.SNC_GET_REALM()) || "inner");
+    var lg = encodeURIComponent((window.SNC_LANG && window.SNC_LANG()) || "en-US");
     return (window.SNC_HOME_THEME && window.SNC_HOME_THEME() === "tiangong")
-      ? "/home/tiangong/index.html?v=20261218y&palette=" + pal + "&realm=" + rm
-      : "/home/index.html?v=20261218v&palette=" + pal + "&realm=" + rm;
+      ? "/home/tiangong/index.html?v=20261220a&palette=" + pal + "&realm=" + rm + "&lang=" + lg
+      : "/home/index.html?v=20261220a&palette=" + pal + "&realm=" + rm + "&lang=" + lg;
   }
   function applyHomeTheme(){
     var f = getHomeFrame();
@@ -24281,18 +24803,24 @@ function v26AboutOut(text){
       }
       if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("skin.switch", { palette: curPal });
     }
-    function setRealm(realm, silent){
+    function setRealm(realm, silent, fromIframe){
       curRealm = realm === "surface" ? "surface" : "inner";
       var isInner = curRealm === "inner";
       try{ localStorage.setItem(LS_REALM, curRealm); }catch(e){}
       syncWinFrameAttrs();
+      toggleBtns("[data-set-realm]", "data-set-realm", curRealm);
       var btn = document.getElementById("sncRealmToggle");
       var lbl = document.getElementById("sncRealmLabel");
       if(btn){ btn.classList.toggle("is-inner", isInner); btn.setAttribute("aria-pressed", String(isInner)); }
-      if(lbl) lbl.textContent = isInner ? "宵 · 玄穹" : "昼 · 星穹";
+      if(lbl){
+        var isZhRealm = /^zh/i.test((window.SNC_LANG && window.SNC_LANG()) || "en-US");
+        lbl.textContent = isZhRealm ? (isInner ? "宵 · 玄穹" : "昼 · 星穹") : (isInner ? "NIGHT · ARCANA" : "DAY · ASTRAL");
+      }
       if(window.SNC_AUDIO && typeof window.SNC_AUDIO.syncRealmMix === "function") window.SNC_AUDIO.syncRealmMix(isInner ? 1 : 0);
       if(window.SNC_CRYSTAL_BG && curSkin === "orbital") window.SNC_CRYSTAL_BG.setTheme(curRealm, curPal);
-      var b = homeBridge(); if(b && typeof b.setRealm === "function") b.setRealm(curRealm, Boolean(silent));
+      if(!fromIframe){
+        var b = homeBridge(); if(b && typeof b.setRealm === "function") b.setRealm(curRealm, Boolean(silent));
+      }
       if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("realm.flip", { toInner: isInner });
     }
     function setPalette(pal, silent){
@@ -24334,6 +24862,43 @@ function v26AboutOut(text){
     window.SNC_SET_PALETTE = setPalette;
     window.SNC_SET_CARD_FRAME = setCardFrame;
     window.SNC_SET_OPTICS = setOptics;
+    window.SNC_SYNC_REALM = function(realm){ setRealm(realm, true, true); };
+    window.SNC_SYNC_PALETTE = function(pal){ setPalette(pal, true); };
+    window.SNC_SYNC_CARD_FRAME = function(scheme){ setCardFrame(scheme, true); };
+    window.SNC_SYNC_HOME_THEME = function(theme){
+      if(typeof window.SNC_SET_HOME_THEME === "function") window.SNC_SET_HOME_THEME(theme);
+      syncHomeThemeBtns();
+    };
+    window.SNC_OPEN_SETTINGS = function(pane){
+      var h = document.getElementById("sncHome");
+      if(h){
+        h.hidden = true;
+        h.classList.remove("is-leaving");
+      }
+      document.documentElement.classList.remove("snc-on-home");
+      try{
+        var b = homeBridge();
+        if(b && typeof b.setActive === "function") b.setActive(false);
+      }catch(e){}
+      if(window.SNC_AUDIO && typeof window.SNC_AUDIO.setWorkspaceMode === "function"){
+        window.SNC_AUDIO.setWorkspaceMode(true);
+      }
+      setTimeout(function(){
+        var g = document.querySelector('.snc-gear[data-set="1"]');
+        if(g) g.click();
+        if(pane){
+          var tab = document.querySelector('#sncSetNav button[data-pane="' + pane + '"]');
+          if(tab) tab.click();
+        }
+      }, 30);
+    };
+
+    window.addEventListener("storage", function(e){
+      if(!e) return;
+      if(e.key === LS_REALM && (e.newValue === "surface" || e.newValue === "inner")) setRealm(e.newValue, true);
+      else if(e.key === LS_PAL && e.newValue && PALS[e.newValue]) setPalette(e.newValue, true);
+      else if((e.key === LS_FRAME_DOT || e.key === LS_FRAME_UND) && (e.newValue === "c1" || e.newValue === "c2" || e.newValue === "c3")) setCardFrame(e.newValue, true);
+    });
 
     var rtBtn = document.getElementById("sncRealmToggle");
     if(rtBtn) rtBtn.addEventListener("click", function(){ setRealm(curRealm === "inner" ? "surface" : "inner", false); });
@@ -24343,6 +24908,7 @@ function v26AboutOut(text){
     document.addEventListener("click", function(ev){
       var t = ev.target && ev.target.closest ? ev.target : null;
       if(!t) return;
+      var rb = t.closest("[data-set-realm]"); if(rb){ setRealm(rb.getAttribute("data-set-realm"), false); return; }
       var sb = t.closest("[data-set-skin]"); if(sb){ setSkin(sb.getAttribute("data-set-skin"), false); return; }
       var pb = t.closest("[data-set-pal]"); if(pb){ setPalette(pb.getAttribute("data-set-pal"), false); return; }
       var hb = t.closest("[data-set-home-theme]"); if(hb){ if(typeof window.SNC_SET_HOME_THEME === "function") window.SNC_SET_HOME_THEME(hb.getAttribute("data-set-home-theme")); syncHomeThemeBtns(); return; }

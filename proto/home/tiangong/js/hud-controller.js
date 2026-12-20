@@ -130,8 +130,8 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       $('rail-arc-inner').setAttribute('d', railArcPath(RAIL_CFG.rInner, -28.5, 28.5));
       $('rail-arc-main').setAttribute('d',  railArcPath(RAIL_CFG.rMain,  -29.0, 29.0));
       $('rail-arc-outer').setAttribute('d', railArcPath(RAIL_CFG.rOuter, -28.0, 28.0));
-      $('rail-path-surf').setAttribute('d',  railArcPath(RAIL_CFG.rText, -27.5, -14.8));
-      $('rail-path-inner').setAttribute('d', railArcPath(RAIL_CFG.rText,  14.8,  27.5));
+      $('rail-path-surf').setAttribute('d',  railArcPath(RAIL_CFG.rText, -30.5, -13.5));
+      $('rail-path-inner').setAttribute('d', railArcPath(RAIL_CFG.rText,  13.5,  30.5));
 
       // 生成 129 道瑞士游标精密刻度短齿
       ticksGrp.innerHTML = '';
@@ -190,6 +190,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       const idx = CHANNELS.findIndex((c) => c.id === chId);
       const ch = CHANNELS[idx] || CHANNELS[0];
       document.body.dataset.channel = ch.id;
+      $('vault-mood-bar')?.classList.toggle('visible', ch.id === '03');
 
       els.chNumCur.textContent = ch.id;
       els.chFill.style.width = `${((idx + 1) / CHANNELS.length) * 100}%`;
@@ -202,6 +203,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         els.actLabel.textContent = ch.actionLabel;
         els.actSub.textContent = ch.actionSub;
         els.heroBox.classList.remove('switching');
+        window.SNC_HOME_I18N?.apply?.();
       }, 145);
       syncStatusReadouts(ch.id, null);
 
@@ -224,6 +226,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         els.hintScroll.innerHTML = '<svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23 4.5H1.5M5 1L1.5 4.5L5 8" stroke="currentColor" stroke-width="0.9"/></svg><span>滚动 · 翻页</span><svg class="scroll-arrow-svg" viewBox="0 0 24 9" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 4.5H22.5M19 1L22.5 4.5L19 8" stroke="currentColor" stroke-width="0.9"/></svg>';
       }
       if (window.__tgBackdrop) window.__tgBackdrop.refresh();
+      window.SNC_HOME_I18N?.apply?.();
     }
 
     function syncStatusReadouts(chId, cardPayload) {
@@ -251,12 +254,12 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
           ? `气韵已定 · ${cardPayload.raw.title} · ${cardPayload.raw.subtitle}`
           : `十二辟卦 · 定画面氛围与季节气韵`;
       } else if (id === '03') {
-        const sIdx = engine.activeHero?.shichenIndex ?? 9;
-        const lp = SHICHEN_LIGHTING[sIdx] || SHICHEN_LIGHTING[9];
-        const card = ORACLE_DECKS.deck_xingguan.cards[sIdx];
-        els.trsLeft.textContent = `${realmName} · 星官机枢匣`;
-        els.trsRight.textContent = lp.kelvin.split(' · ')[0];
-        els.detailMeta.textContent = `点击或滚轮开匣换光 · ${card?.title || '酉·大梁'} · ${lp.kelvin}`;
+        const moodMap = { still: '静息', tide: '潮汐', meteor: '星雨' };
+        const moodEn = { still: 'STILL', tide: 'TIDE', meteor: 'METEOR' };
+        const mKey = engine.vaultMood || 'tide';
+        els.trsLeft.textContent = `${realmName} · 水晶解压方阵`;
+        els.trsRight.textContent = moodEn[mKey] || 'TIDE';
+        els.detailMeta.textContent = `黄金切分水晶 · ${moodMap[mKey] || '潮汐'} · 悬停波纹按压 · 双击散裂重组`;
       } else if (id === '04') {
         const gIdx = engine.activeHero?.qimenGateIndex ?? 4;
         const card = ORACLE_DECKS.deck_qimen.cards[gIdx];
@@ -295,12 +298,15 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
     function syncRealmUI(realm) {
       document.body.dataset.realm = realm;
-      els.lblSurf.classList.toggle('cur', realm === 'surface');
-      els.lblInner.classList.toggle('cur', realm === 'inner');
+      els.lblSurf?.classList.toggle('cur', realm === 'surface');
+      els.lblInner?.classList.toggle('cur', realm === 'inner');
       $('rail-insc-surf')?.classList.toggle('cur', realm === 'surface');
       $('rail-insc-inner')?.classList.toggle('cur', realm === 'inner');
-      syncStatusReadouts(engine.channelId, null);
+      $('btn-tg-surface')?.classList.toggle('active', realm === 'surface');
+      $('btn-tg-inner')?.classList.toggle('active', realm === 'inner');
       if (window.__tgBackdrop) window.__tgBackdrop.setRealm(realm);
+      window.SNC_HOME_I18N?.apply?.();
+      syncStatusReadouts(engine.channelId, null);
     }
 
     const composerState = { aura: null, light: null, layout: null };
@@ -366,15 +372,25 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     buildRail();
 
     const initPaletteParam = (() => {
-      try { return new URLSearchParams(window.location.search).get('palette') || 'obsidian'; }
-      catch (_) { return 'obsidian'; }
+      try {
+        const q = new URLSearchParams(window.location.search).get('palette');
+        if (q) return q;
+        return localStorage.getItem('snc.palette.v1') || 'obsidian';
+      } catch (_) { return 'obsidian'; }
     })();
     const initRealmParam = (() => {
       try {
-        const r = new URLSearchParams(window.location.search).get('realm');
-        return r === 'inner' ? 'inner' : 'surface';
+        const q = new URLSearchParams(window.location.search).get('realm');
+        if (q === 'inner' || q === 'surface') return q;
+        const ls = localStorage.getItem('snc.realm.v1');
+        return ls === 'inner' ? 'inner' : 'surface';
       } catch (_) { return 'surface'; }
     })();
+    let initCardFrame = 'c3';
+    try {
+      const f0 = localStorage.getItem('snc.card.frame.scheme') || localStorage.getItem('snc_card_frame_scheme');
+      if (f0 === 'c1' || f0 === 'c2' || f0 === 'c3') initCardFrame = f0;
+    } catch (_) {}
     document.documentElement.dataset.palette = initPaletteParam;
 
     const engine = new TiangongEngine(els.stage, {
@@ -392,9 +408,13 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         els.loaderStatus.textContent = txt;
       },
       onReady: (st) => {
-        els.knobHint.textContent = `Tiangong v19 · 机枢匣×考据罗盘×神光活画`;
+        if (els.knobHint) els.knobHint.textContent = `Tiangong · 机枢匣×考据罗盘×神光活画`;
         engine.setRealm(engine.realm, true);
         engine.setPalette?.(initPaletteParam, true);
+        window.SNC_TIANGONG_CARD_MODAL?.setPalette?.(initPaletteParam);
+        window.SNC_TIANGONG_CARD_MODAL?.setScheme?.(initCardFrame);
+        document.querySelectorAll('.tg-pal-chip').forEach((b) => b.classList.toggle('active', b.dataset.palette === initPaletteParam));
+        document.querySelectorAll('[data-card-frame]').forEach((b) => b.classList.toggle('active', b.dataset.cardFrame === initCardFrame));
         syncPresetSliders(engine.crystalToneKey);
         syncRealmUI(engine.realm);
         syncStatusReadouts('01', null);
@@ -411,14 +431,26 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         if (vf) vf.textContent = '0%';
       },
       onRealmChange: (realm) => {
+        try { localStorage.setItem('snc.realm.v1', realm); } catch (_) {}
         syncRealmUI(realm);
         syncPresetSliders(engine.crystalToneKey);
-        // 宿主通过 SNC_HOME_BRIDGE 同步表裏界，兼容保留 postMessage 通知
         if (window.parent && window.parent !== window) {
-          try { window.parent.postMessage({ type: 'tiangong:realmChange', realm }, '*'); } catch (_) {}
+          try {
+            if (typeof window.parent.SNC_SYNC_REALM === 'function') {
+              window.parent.SNC_SYNC_REALM(realm);
+            } else {
+              window.parent.postMessage({ type: 'tiangong:realmChange', realm }, '*');
+            }
+          } catch (_) {}
         }
       },
       onChannelChange: (id) => syncChannelUI(id),
+      onVaultMoodChange: (mode) => {
+        document.querySelectorAll('#vault-mood-bar [data-vmood]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.vmood === mode);
+        });
+        syncStatusReadouts('03', null);
+      },
       onViewModeChange: (mode) => syncViewModeUI(mode),
       onCardSelect: (payload) => {
         renderCardResult(payload);
@@ -631,7 +663,8 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       torch:   { hint: '按住画作左右拖动切换名画 · 移动光标体验 2.5D 深度视差与动态神光 · 单击切换手稿显影 · 双击入画布', act: '模式：神光活画' },
       stencil: { hint: '移动光标侧窥真 3D 宋式水阁与提灯行者 · 实时同步 03 时辰天光 · 双击进入画布', act: '月晕呼吸' },
     };
-    const TORCH_STAGE_NAMES = ['模式：手稿提灯', '模式：淡彩显影', '模式：神光活画'];
+    const TORCH_STAGE_NAMES = ['提灯：手稿显影', '提灯：淡彩显影', '提灯：神光活画'];
+    const TORCH_STAGE_NAMES_EN = ['Lantern: Sketch', 'Lantern: Wash', 'Lantern: Living'];
     const ART_SRC_BADGES = { procedural: '策展', wikimedia: 'HD真迹', local: 'HD离线' };
 
     function syncPortalModeSubBtn(st) {
@@ -640,16 +673,43 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       const pi = engine.portalInteraction;
       const nav = $('pm-gallery-nav');
       if (nav) nav.style.display = (m === 'torch') ? 'inline-flex' : 'none';
+      const isZh = (window.SNC_HOME_I18N?.getLang?.() || 'zh-CN').toLowerCase().startsWith('zh');
 
       if (m === 'torch') {
         const sIdx = (st && typeof st.torchStage === 'number') ? st.torchStage : pi.torchStage;
-        if (btn) btn.textContent = TORCH_STAGE_NAMES[sIdx % 3];
+        const stageLabels = isZh ? TORCH_STAGE_NAMES : TORCH_STAGE_NAMES_EN;
+        if (btn) {
+          btn.textContent = stageLabels[sIdx % 3];
+          btn.classList.toggle('is-lantern', (sIdx % 3) < 2);
+        }
         const aIdx = (st && typeof st.artIndex === 'number') ? st.artIndex : pi.artIndex;
         const art = MASTERPIECE_GALLERY[aIdx] || MASTERPIECE_GALLERY[0];
         const src = (st && st.artSource) || pi.artSources[aIdx] || 'procedural';
         const numEl = $('pm-art-num'); if (numEl) numEl.textContent = `0${aIdx + 1}/03`;
         const ttlEl = $('pm-art-title'); if (ttlEl) ttlEl.textContent = art.shortLabel;
         const srcEl = $('pm-art-src'); if (srcEl) srcEl.textContent = ART_SRC_BADGES[src] || '策展';
+        const fIdx = (st && typeof st.formationIndex === 'number') ? st.formationIndex : (pi.formationIndex || 0);
+        document.querySelectorAll('#pm-form-group [data-pform]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.pform) === fIdx);
+        });
+        const cycBtn = $('btn-pm-cycle');
+        if (cycBtn) {
+          const isHovPaused = Boolean(st?.pausedByHover ?? pi.pausedByHover);
+          const isManPaused = Boolean(st?.manualPaused ?? pi.manualPaused);
+          const hIdx = st?.hoveredFrameIndex ?? pi.hoveredFrameIndex;
+          const names = ['蒙娜丽莎', art.title, '星月夜'];
+          cycBtn.classList.toggle('paused', isHovPaused || isManPaused);
+          if (isHovPaused) {
+            cycBtn.textContent = '⏸ 悬停';
+            cycBtn.title = `已悬停暂停 · ${names[hIdx >= 0 ? hIdx : 1]}`;
+          } else if (isManPaused) {
+            cycBtn.textContent = '⏸ 已锁定';
+            cycBtn.title = '点击恢复编排轮巡';
+          } else {
+            cycBtn.textContent = '▶ 轮巡';
+            cycBtn.title = '手动锁定/恢复编排轮巡';
+          }
+        }
         if (engine.channelId === '06') syncStatusReadouts('06', null);
       } else {
         if (btn) btn.textContent = PORTAL_MODE_META[m]?.act || '互动';
@@ -680,6 +740,10 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     });
     $('btn-art-prev')?.addEventListener('click', () => engine.stepPortalArtwork(-1));
     $('btn-art-next')?.addEventListener('click', () => engine.stepPortalArtwork(1));
+    document.querySelectorAll('#pm-form-group [data-pform]').forEach((b) => {
+      b.addEventListener('click', () => engine.setPortalFormation(Number(b.dataset.pform), false));
+    });
+    $('btn-pm-cycle')?.addEventListener('click', () => engine.togglePortalAutoCycle());
     $('btn-pm-action')?.addEventListener('click', () => {
       const res = engine.triggerPortalModeAction();
       syncPortalModeSubBtn(res);
@@ -722,23 +786,114 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         btn.addEventListener('click', () => applyRealmFx(btn.dataset.realmfx));
       });
 
-      $('btn-replay-opening').addEventListener('click', () => {
+      $('btn-replay-opening')?.addEventListener('click', () => {
         toggleStudioDrawer(false);
         engine.replayOpening();
       });
 
-      $('btn-test-realm-fx').addEventListener('click', () => {
+      $('btn-test-realm-fx')?.addEventListener('click', () => {
         toggleStudioDrawer(false);
         engine.toggleRealm();
       });
     })();
 
+    // === 精简抽屉：首页世界主题 / 昼宵双仪 / 十套色盘 / 卡牌雕花 / 跳转画布设置 ===
+    document.querySelectorAll('[data-home-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.homeTheme === 'astral' ? 'astral' : 'tiangong';
+        try { localStorage.setItem('snc.home.theme', next); } catch (_) {}
+        document.querySelectorAll('[data-home-theme]').forEach((b) => b.classList.toggle('active', b.dataset.homeTheme === next));
+        if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_HOME_THEME === 'function') {
+          window.parent.SNC_SYNC_HOME_THEME(next);
+        } else if (next === 'astral') {
+          const pal = encodeURIComponent(engine.paletteId || 'obsidian');
+          const rm = encodeURIComponent(engine.realm === 'inner' ? 'inner' : 'surface');
+          const lg = encodeURIComponent((window.SNC_HOME_I18N && window.SNC_HOME_I18N.getLang()) || 'en-US');
+          window.location.href = '../index.html?palette=' + pal + '&realm=' + rm + '&lang=' + lg;
+        }
+      });
+    });
+
+    // Phase 3A: Top-left unified world switch button (Tiangong ⇄ Astral)
+    $('btn-tg-world-switch')?.addEventListener('click', () => {
+      try { localStorage.setItem('snc.home.theme', 'astral'); } catch (_) {}
+      document.querySelectorAll('[data-home-theme]').forEach((b) => b.classList.toggle('active', b.dataset.homeTheme === 'astral'));
+      if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_HOME_THEME === 'function') {
+        window.parent.SNC_SYNC_HOME_THEME('astral');
+      } else {
+        const pal = encodeURIComponent(engine.paletteId || 'obsidian');
+        const rm = encodeURIComponent(engine.realm === 'inner' ? 'inner' : 'surface');
+        const lg = encodeURIComponent((window.SNC_HOME_I18N && window.SNC_HOME_I18N.getLang()) || 'en-US');
+        window.location.href = '../index.html?palette=' + pal + '&realm=' + rm + '&lang=' + lg;
+      }
+    });
+
+    // Phase 3A: Ch03 decoupled decompression mood bar
+    document.querySelectorAll('#vault-mood-bar [data-vmood]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.vmood || 'tide';
+        engine.setVaultMood(mode);
+        document.querySelectorAll('#vault-mood-bar [data-vmood]').forEach((b) => b.classList.toggle('active', b.dataset.vmood === mode));
+        syncStatusReadouts('03', null);
+      });
+    });
+    $('btn-vault-burst')?.addEventListener('click', () => engine.triggerVaultBurst());
+
+    $('btn-tg-surface')?.addEventListener('click', () => {
+      try { localStorage.setItem('snc.realm.v1', 'surface'); } catch (_) {}
+      try { window.parent?.SNC_SYNC_REALM?.('surface'); } catch (_) {}
+      if (engine.realm !== 'surface') engine.setRealm('surface', false);
+    });
+    $('btn-tg-inner')?.addEventListener('click', () => {
+      try { localStorage.setItem('snc.realm.v1', 'inner'); } catch (_) {}
+      try { window.parent?.SNC_SYNC_REALM?.('inner'); } catch (_) {}
+      if (engine.realm !== 'inner') engine.setRealm('inner', false);
+    });
+
+    document.querySelectorAll('.tg-pal-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pal = btn.dataset.palette || 'obsidian';
+        try { localStorage.setItem('snc.palette.v1', pal); } catch (_) {}
+        document.documentElement.dataset.palette = pal;
+        document.querySelectorAll('.tg-pal-chip').forEach((b) => b.classList.toggle('active', b.dataset.palette === pal));
+        engine.setPalette?.(pal, false);
+        window.SNC_TIANGONG_CARD_MODAL?.setPalette?.(pal);
+        try { window.parent?.SNC_SYNC_PALETTE?.(pal); } catch (_) {}
+      });
+    });
+
+    document.querySelectorAll('[data-card-frame]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sc = btn.dataset.cardFrame;
+        if (sc !== 'c1' && sc !== 'c2' && sc !== 'c3') return;
+        try {
+          localStorage.setItem('snc.card.frame.scheme', sc);
+          localStorage.setItem('snc_card_frame_scheme', sc);
+        } catch (_) {}
+        document.querySelectorAll('[data-card-frame]').forEach((b) => b.classList.toggle('active', b.dataset.cardFrame === sc));
+        window.SNC_TIANGONG_CARD_MODAL?.setScheme?.(sc);
+        try { window.parent?.SNC_SYNC_CARD_FRAME?.(sc); } catch (_) {}
+      });
+    });
+
+    const btnOpenHostSet = $('btn-open-host-settings');
+    if (btnOpenHostSet) {
+      if (window.parent === window) {
+        btnOpenHostSet.style.display = 'none';
+      } else {
+        btnOpenHostSet.addEventListener('click', () => {
+          try { window.parent.SNC_OPEN_SETTINGS?.('theme'); } catch (_) {}
+        });
+      }
+    }
+
     const alphaBar = $('crystal-alpha-bar');
 
     function syncAlphaUI(val) {
       const pct = `${Math.round(val * 100)}%`;
-      $('sl-alpha').value = val.toFixed(2);
-      $('val-alpha').textContent = pct;
+      const sl = $('sl-alpha'), vl = $('val-alpha');
+      if (sl) sl.value = val.toFixed(2);
+      if (vl) vl.textContent = pct;
       document.querySelectorAll('.alpha-chip').forEach((c) => {
         c.classList.toggle('active', Math.abs(Number(c.dataset.alpha) - val) < 0.02);
       });
@@ -750,11 +905,11 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         : (engine.crystalPairing === 'fluorite' ? 'fluorite' : (engine.realm === 'inner' ? 'crimson' : 'fluorite'));
       const profKey = key === 'native' ? (activeKind === 'crimson' ? 'crimson_native' : 'fluorite_native') : key;
       const p = CRYSTAL_MATERIAL_PROFILES[profKey] || CRYSTAL_MATERIAL_PROFILES.fluorite_native;
-      $('sl-ior').value = p.ior; $('val-ior').textContent = p.ior.toFixed(2);
-      $('sl-env').value = p.envMapIntensity; $('val-env').textContent = p.envMapIntensity.toFixed(2);
-      $('sl-disp').value = p.dispersion; $('val-disp').textContent = p.dispersion.toFixed(2);
+      if ($('sl-ior')) { $('sl-ior').value = p.ior; if ($('val-ior')) $('val-ior').textContent = p.ior.toFixed(2); }
+      if ($('sl-env')) { $('sl-env').value = p.envMapIntensity; if ($('val-env')) $('val-env').textContent = p.envMapIntensity.toFixed(2); }
+      if ($('sl-disp')) { $('sl-disp').value = p.dispersion; if ($('val-disp')) $('val-disp').textContent = p.dispersion.toFixed(2); }
       const showA = (key === 'crystal');
-      alphaBar.classList.toggle('show', showA);
+      alphaBar?.classList.toggle('show', showA);
       syncStatusReadouts(engine.channelId, null);
     }
 
@@ -784,10 +939,9 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       });
     });
 
-    // 透明水晶透明度已统一由调校台内滑杆与快捷档位联动控制
-
     const bindRange = (id, vid, fmt, fn) => {
       const el = $(id), v = $(vid);
+      if (!el || !v) return;
       el.addEventListener('input', () => {
         const n = Number(el.value);
         v.textContent = typeof fmt === 'function' ? fmt(n) : n.toFixed(fmt);
@@ -813,6 +967,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
     const bindSdToggle = (id, init, fn) => {
       const el = $(id);
+      if (!el) return;
       let on = init;
       el.addEventListener('click', () => {
         on = !on;
@@ -823,10 +978,10 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     bindSdToggle('tg-hrings', true,  on => engine.setStudioParam('showHeroRings', on));
     bindSdToggle('tg-dhalos', true,  on => engine.setStudioParam('showDialHalos', on));
     bindSdToggle('tg-orbit',  false, (on, el) => {
-      el.textContent = on ? '自由360°环视 ON' : '自由360°环视 OFF';
+      el.textContent = on ? '自由环视 ON' : '自由环视 OFF';
       engine.setStudioParam('freeOrbit', on);
     });
-    $('btn-flip-now').addEventListener('click', () => engine.toggleRealm());
+    $('btn-flip-now')?.addEventListener('click', () => engine.toggleRealm());
 
     document.querySelectorAll('[data-bg]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -838,14 +993,15 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       });
     });
 
-    $('sd-reset').addEventListener('click', () => {
-      engine.setCrystalTone(engine.crystalToneKey);
-      syncPresetSliders(engine.crystalToneKey);
+    $('sd-reset')?.addEventListener('click', () => {
+      engine.setCrystalTone('native');
+      document.querySelectorAll('.mat-pill').forEach(b => b.classList.toggle('active', b.dataset.mat === 'native'));
+      syncPresetSliders('native');
       syncAlphaUI(0.78);
       engine.setStudioParam('crystalTransparency', 0.78);
-      $('sl-drift').value = '1.00'; $('val-drift').textContent = '1.0x';
+      if ($('sl-drift')) { $('sl-drift').value = '1.00'; if ($('val-drift')) $('val-drift').textContent = '1.0x'; }
       engine.setStudioParam('driftMul', 1.0);
-      $('sl-frac').value = '0'; $('val-frac').textContent = '0%';
+      if ($('sl-frac')) { $('sl-frac').value = '0'; if ($('val-frac')) $('val-frac').textContent = '0%'; }
       engine.setStudioParam('manualFracture', 0);
       const defs = [
         ['sl-cscale','val-cscale',1.00,2,'crystalScale'],
@@ -857,10 +1013,11 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         ['sl-tilt','val-tilt',0.0,2,'tiltZOffset'],
       ];
       for (const [sid, vid, val, dec, p] of defs) {
-        $(sid).value = val; $(vid).textContent = val.toFixed(dec);
+        if ($(sid)) $(sid).value = val;
+        if ($(vid)) $(vid).textContent = val.toFixed(dec);
         engine.setStudioParam(p, val);
       }
-      $('sl-svgop').value = 1; $('val-svgop').textContent = '1.00';
+      if ($('sl-svgop')) { $('sl-svgop').value = 1; if ($('val-svgop')) $('val-svgop').textContent = '1.00'; }
       document.documentElement.style.setProperty('--svg-op-mul', '1');
       delete document.body.dataset.bgmode;
       document.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === 'split'));
@@ -992,6 +1149,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
       function tickAlmanac() {
         const now = new Date();
+        const isZh = !window.SNC_HOME_I18N || window.SNC_HOME_I18N.isZh();
         const hh = String(now.getHours()).padStart(2, '0');
         const mm = String(now.getMinutes()).padStart(2, '0');
         const shichenIdx = Math.floor(((now.getHours() + 1) % 24) / 2);
@@ -999,21 +1157,34 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
         if (elHH) elHH.textContent = hh;
         if (elMM) elMM.textContent = mm;
-        if (elShichen) elShichen.textContent = shichen;
+        if (elShichen) elShichen.textContent = isZh ? shichen : 'LOCAL';
         if (elCTime) elCTime.textContent = `${hh}:${mm}`;
 
-        const dKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${shichenIdx}`;
+        const dKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${shichenIdx}-${isZh ? 'z' : 'e'}`;
         if (dKey !== lastDateKey) {
           lastDateKey = dKey;
           const greg = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
-          const lunar = computeLunarParts(now);
-          const info = computeDayInfo(now);
-
+          const tagYi = document.querySelector('#alm-yiji .alm-tag.yi');
+          const tagJi = document.querySelector('#alm-yiji .alm-tag.ji');
           if (elGreg) elGreg.textContent = greg;
-          if (elGanzhi) elGanzhi.textContent = `${lunar.yearGZ}年 ${lunar.monthStr}${lunar.dayStr} · ${info.termName}`;
-          if (elYi) elYi.textContent = info.jc.yi;
-          if (elJi) elJi.textContent = info.jc.ji;
-          if (elCMeta) elCMeta.textContent = `${shichen} · ${lunar.yearGZ}${lunar.monthStr}${lunar.dayStr} · ${info.termName} · ${info.jc.name}`;
+          if (isZh) {
+            const lunar = computeLunarParts(now);
+            const info = computeDayInfo(now);
+            if (tagYi) tagYi.textContent = '宜';
+            if (tagJi) tagJi.textContent = '忌';
+            if (elGanzhi) elGanzhi.textContent = `${lunar.yearGZ}年 ${lunar.monthStr}${lunar.dayStr} · ${info.termName}`;
+            if (elYi) elYi.textContent = info.jc.yi;
+            if (elJi) elJi.textContent = info.jc.ji;
+            if (elCMeta) elCMeta.textContent = `${shichen} · ${lunar.yearGZ}${lunar.monthStr}${lunar.dayStr} · ${info.termName} · ${info.jc.name}`;
+          } else {
+            const wks = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            if (tagYi) tagYi.textContent = 'DO';
+            if (tagJi) tagJi.textContent = 'AVOID';
+            if (elGanzhi) elGanzhi.textContent = `${wks[now.getDay()]} · SOLAR DIAL`;
+            if (elYi) elYi.textContent = 'Focus · Refine · Craft';
+            if (elJi) elJi.textContent = 'Drift';
+            if (elCMeta) elCMeta.textContent = 'LOCAL · SOLAR ALMANAC';
+          }
         }
       }
 
@@ -1027,6 +1198,10 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
           almPaused = false;
           tickAlmanac();
           if (!almTimer) almTimer = setInterval(() => { if (!almPaused && !document.hidden) tickAlmanac(); }, 1000);
+        },
+        refresh() {
+          lastDateKey = '';
+          tickAlmanac();
         },
         isPaused() { return almPaused; }
       };
@@ -1067,11 +1242,19 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       setPalette(paletteId, instant = false) {
         const pal = paletteId || 'obsidian';
         document.documentElement.dataset.palette = pal;
+        document.querySelectorAll('.tg-pal-chip').forEach((b) => b.classList.toggle('active', b.dataset.palette === pal));
         engine.setPalette?.(pal, Boolean(instant));
         window.SNC_TIANGONG_CARD_MODAL?.setPalette?.(pal);
       },
       setCardFrame(scheme) {
-        if (scheme) window.SNC_TIANGONG_CARD_MODAL?.setScheme?.(scheme);
+        if (scheme) {
+          document.querySelectorAll('[data-card-frame]').forEach((b) => b.classList.toggle('active', b.dataset.cardFrame === scheme));
+          window.SNC_TIANGONG_CARD_MODAL?.setScheme?.(scheme);
+        }
+      },
+      setLang(code) {
+        window.SNC_HOME_I18N?.apply?.(code);
+        almanacCtrl?.refresh?.();
       }
     };
 

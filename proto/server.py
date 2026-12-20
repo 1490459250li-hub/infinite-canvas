@@ -304,28 +304,16 @@ PROVIDER_SPECS = {
              "note": "上一代 · 同步出片"}
         ],
         "image": [
-            # 2026 换代：gemini-2.5-flash-image 已于 2026-10-02 关停（调了必 404），
-            # 现在三档都在 3.x 上。max_side 按各自真实能力写，别再一律 1024 ——
-            # 3.x 认 imageConfig.imageSize（"1K"/"2K"/"4K"），选大档是真能出大图。
-            # 2026-10-06 GA 的 2.1 是唯一支持蒙版 / 笔迹编辑的一代（mask=True），
-            # 价格也比 NB2 便宜一半（1K 约 $0.034/张），所以放第一位做默认。
-            {"key": "nano-banana-2.1", "id": "gemini-nano-banana-2.1",
-             "label": "Nano Banana 2.1", "badge": "蒙版",
-             "note": "2026-10 新代 · 支持蒙版 / 笔迹编辑，只重绘涂抹区 · 1K 约 $0.034/张，比 NB2 便宜一半",
-             "max_side": 4096, "mask": True, "max_refs": 14, "think": True,
-             "ratios": ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]},
-            # v3.9.0 · 2026-12-08 发布的新一代（底座 Gemini 3.6 Flash，官方没有单独的 Pro 版）。
-            # 能力：点选/圈画/蒙版隔离编辑、拆图层、HEX 换色与指定字体、透明底、
-            #       可要分层 SVG（image/svg+xml，文字是活的）、原生 1K/2K 可升 4K/8K。
-            # ⚠️ 模型 id 尚未实测：第三方资料写 gemini-nano-banana-3，也存在 gemini-3.6-flash-image
-            #    的可能。跑 mock/probe_banana3.py 确认后，改下面这一个字符串即可。
+            # 2026 换代：gemini-2.5-flash-image 已于 2026-10-02 关停（调了必 404）。
+            # v3.13.1：将 2026-12-08 发布的 Nano Banana 3（Gemini 3.6 Flash 底座）提至第一位做默认，
+            # 完整支持 8K / 蒙版隔离编辑 / 光栅拆层 / 透明底 / 可编辑分层 SVG（image/svg+xml）/ 直接超分。
             {"key": "nano-banana-3", "id": "gemini-nano-banana-3", "label": "Nano Banana 3",
              "badge": "8K", "note": "2026-12 新代 · 蒙版隔离编辑 / 光栅拆层 / 透明底 / 可编辑分层 SVG · 1K/2K 原生，4K/8K 为放大档",
              "max_side": 4096, "res8k": True, "mask": True, "max_refs": 14, "think": True,
-             # v3.9.7 · 能力位全部按官方《Gemini Nano Banana 3》文档写：
-             #   svg  = imageConfig.task="SVG_LAYERING"（仅单轮，2K 上限，不能和蒙版/超分混用）
-             #   alpha= imageConfig.background="TRANSPARENT"（必须 png）
-             #   up   = imageConfig.task="UPSCALE"（1–14 张直接超分 2K/4K/8K，不重画）
+             # 能力位全部按官方《Gemini Nano Banana 3》文档写：
+             #   svg  = image_config.task="svg_layering"（仅单轮，2K 上限，thinking_level 必须 medium/high）
+             #   alpha= background="transparent"（必须 png）
+             #   up   = image_config.task="upscale"（1–14 张直接超分 2K/4K/8K，不重画）
              #   layers= 提示词驱动的光栅图层分解（官方无 task 参数）
              "svg": True, "alpha": True, "layers": True, "layers_max": 6, "up": True,
              # 官方支持的 14 种比例 + auto（省略 aspectRatio 时由模型从提示词选，缺省 16:9）
@@ -333,6 +321,12 @@ PROVIDER_SPECS = {
                         "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1"],
              # 官方 thinkingLevel 只有这三档（大写枚举）
              "think_levels": ["MINIMAL", "MEDIUM", "HIGH"]},
+            # 2026-10-06 GA 的 2.1：支持蒙版 / 笔迹编辑，1K 约 $0.034/张，作为轻量经济档保留第二位。
+            {"key": "nano-banana-2.1", "id": "gemini-nano-banana-2.1",
+             "label": "Nano Banana 2.1", "badge": "蒙版",
+             "note": "2026-10 新代 · 支持蒙版 / 笔迹编辑，只重绘涂抹区 · 1K 约 $0.034/张，比 NB2 便宜一半",
+             "max_side": 4096, "mask": True, "max_refs": 14, "think": True,
+             "ratios": ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]},
             {"key": "nano-banana-pro", "id": "gemini-3-pro-image", "label": "Nano Banana Pro",
              "badge": "4K", "note": "指令跟随与文字渲染最强 · 支持 1K/2K/4K · 最多 14 张参考图",
              "max_side": 4096, "mask": False, "max_refs": 14, "think": True,
@@ -3243,6 +3237,134 @@ def _google_image_size(res) -> str:
     return "1K"
 
 
+def _render_google_interaction(base, key, entry, req, imgs, want_svg, want_mask,
+                               want_up, want_alpha, ratio, img_cfg, tl):
+    """Official v1beta /interactions fallback for Nano Banana 3 special tasks."""
+    inputs = []
+    if want_mask:
+        inputs.append({
+            "type": "image",
+            "mime_type": _mime_of(imgs[0]),
+            "data": _b64_of(imgs[0]),
+            "annotations": [{"type": "image_metadata", "reference_type": "base_image"}],
+        })
+        inputs.append({
+            "type": "image",
+            "mime_type": "image/png",
+            "data": _b64_of(req["mask"]),
+            "annotations": [{"type": "image_metadata", "reference_type": "mask"}],
+        })
+        for u in imgs[1:]:
+            inputs.append({"type": "image", "mime_type": _mime_of(u), "data": _b64_of(u)})
+        inputs.append({"type": "text", "text": req.get("prompt") or "按蒙版区域重绘，区域外像素保持不变。"})
+    elif want_up:
+        for u in imgs[:14]:
+            inputs.append({"type": "image", "mime_type": _mime_of(u), "data": _b64_of(u)})
+    else:
+        for u in (imgs[:1] if want_svg else imgs):
+            inputs.append({"type": "image", "mime_type": _mime_of(u), "data": _b64_of(u)})
+        prompt_txt = req.get("prompt") or ""
+        if prompt_txt:
+            inputs.append({"type": "text", "text": prompt_txt})
+
+    body = {
+        "model": entry["id"],
+        "input": inputs,
+        "response_modalities": ["image"] if want_up else ["text", "image"],
+    }
+    gen_cfg = {}
+    if want_svg:
+        gen_cfg["thinking_level"] = "high" if tl == "high" else "medium"
+        gen_cfg["image_config"] = {"task": "svg_layering"}
+    elif want_up:
+        gen_cfg["image_config"] = {"task": "upscale"}
+    elif entry.get("think") and tl in ("minimal", "low", "medium", "high"):
+        gen_cfg["thinking_level"] = "minimal" if tl == "low" else tl
+    if gen_cfg:
+        body["generation_config"] = gen_cfg
+
+    rf = {"type": "image"}
+    if want_alpha:
+        rf["background"] = "transparent"
+        rf["mime_type"] = "image/png"
+    elif want_mask or want_up or want_svg:
+        rf["mime_type"] = "image/png"
+    if img_cfg.get("imageSize"):
+        rf["image_size"] = img_cfg["imageSize"]
+    if (not want_up) and (not want_mask) and img_cfg.get("aspectRatio"):
+        rf["aspect_ratio"] = img_cfg["aspectRatio"]
+    body["response_format"] = rf
+
+    url = base.rstrip("/") + "/interactions"
+    try:
+        r = requests.post(url, headers={"x-goog-api-key": key,
+                                        "Content-Type": "application/json"},
+                          data=json.dumps(body), timeout=(10, 400))
+    except requests.RequestException as exc:
+        return {"ok": False, "code": "network", "error": "Google Interactions 请求失败：%s" % exc}
+    if r.status_code >= 400:
+        code, message = classify(r.status_code, r.text)
+        return {"ok": False, "code": code, "error": "Google Interactions 拒绝请求：" + message,
+                "status": r.status_code, "raw": r.text[:400]}
+    try:
+        data = r.json() or {}
+    except ValueError:
+        return {"ok": False, "code": "server", "error": "Google Interactions 返回的不是 JSON"}
+
+    svg_text, preview, collected_layers, notes = "", None, [], []
+    for step in data.get("steps") or []:
+        if step.get("type") != "model_output":
+            continue
+        for c in step.get("content") or []:
+            ctype = str(c.get("type") or "").lower()
+            cmime = str(c.get("mime_type") or c.get("mimeType") or "").lower()
+            cdata = c.get("data") or ""
+            if ctype == "text" and c.get("text"):
+                txt = str(c["text"])
+                if not svg_text and "<svg" in txt.lower():
+                    svg_text = txt
+                else:
+                    notes.append(txt)
+                continue
+            if cmime == "image/svg+xml" or ctype == "svg":
+                if not svg_text and cdata:
+                    if "<svg" in str(cdata).lower():
+                        svg_text = str(cdata)
+                    else:
+                        try:
+                            svg_text = base64.b64decode(cdata).decode("utf-8", "ignore")
+                        except Exception:  # noqa: BLE001
+                            svg_text = ""
+                continue
+            if (ctype == "image" or cmime.startswith("image/")) and cdata:
+                item = {"data": cdata, "mime": cmime or "image/png", "uri": ""}
+                collected_layers.append(item)
+                if preview is None:
+                    preview = item
+    if svg_text and not preview:
+        preview = {"data": "", "mime": "image/svg+xml", "uri": ""}
+    if not preview:
+        return {"ok": False, "code": "server", "error": "Google Interactions 没有返回图片"}
+
+    mime = preview.get("mime") or "image/png"
+    fmt = "png" if ("png" in mime or "svg" in mime) else ("webp" if "webp" in mime else "jpeg")
+    out = {
+        "ok": True,
+        "b64": preview.get("data") or "",
+        "format": fmt,
+        "model": entry["id"],
+        "usage": data.get("usage") or {},
+        "sizeAsked": img_cfg.get("imageSize") or ratio,
+        "note": " · ".join(notes)[:300],
+        "alpha": want_alpha and entry.get("alpha") is True,
+    }
+    if svg_text:
+        out["svg"] = svg_text
+    if len(collected_layers) > 1:
+        out["layers"] = collected_layers
+    return out
+
+
 def render_google(key, entry, req):
     """Google：generateContent + responseModalities=[TEXT, IMAGE]，参考图走 inline_data。"""
     if req.get("layers"):
@@ -3348,10 +3470,12 @@ def render_google(key, entry, req):
         gc["imageConfig"] = img_cfg
 
     # 「细节推理」开关。官方 thinkingLevel 是枚举（MINIMAL / MEDIUM / HIGH），
-    # NB3 三档都有，所以按 entry.think_levels 挑最近的一档；
-    # 老一代（Pro / 2.1）没有声明档位，保持原来的两档写法不动，免得把跑通的路径改坏。
+    # 官方硬要求：SVG_LAYERING 必须使用 MEDIUM 或 HIGH 思考档位，MINIMAL/省略会被 400 拒绝。
     tl = str(req.get("think") or "").lower()
-    if entry.get("think") and tl in ("high", "minimal", "low", "medium"):
+    if want_svg and entry.get("think"):
+        pick = "HIGH" if tl == "high" else "MEDIUM"
+        gc["thinkingConfig"] = {"thinkingLevel": pick}
+    elif entry.get("think") and tl in ("high", "minimal", "low", "medium"):
         levels = entry.get("think_levels") or []
         if levels:
             if tl in ("minimal", "low"):
@@ -3374,6 +3498,18 @@ def render_google(key, entry, req):
                              data=json.dumps(p), timeout=(10, 400))
 
     resp = _post(payload)
+    # Nano Banana 3 的 5 项新字段（SVG_LAYERING / UPSCALE / TRANSPARENT / MASK / 8K）
+    # 在官方 v1beta 上走 /v1beta/interactions；若 generateContent 返回 400/404，自动回退一次。
+    is_nb3_v1beta = (entry.get("id") == "gemini-nano-banana-3") and (
+        want_svg or want_up or want_alpha or want_mask or img_cfg.get("imageSize") == "8K"
+    )
+    if resp.status_code in (400, 404) and is_nb3_v1beta:
+        ia_out = _render_google_interaction(
+            base, key, entry, req, imgs, want_svg, want_mask,
+            want_up, want_alpha, ratio, img_cfg, tl
+        )
+        if ia_out.get("ok"):
+            return ia_out
     note8k = ""
     # 8K 是「放大档」，有的账号/渠道还没开；被拒就退 4K 重试一次，
     # 而不是把一次参数错直接甩给用户（图还是能出的，只是小一档）。
@@ -5227,6 +5363,7 @@ class Handler(BaseHTTPRequestHandler):
                 "catalogError": catalog["error"],
                 "providers": states,
                 "providersReady": [s["id"] for s in ready],
+                "vtracer": _vtracer_available(),
                 "routes": routes,
                 "capabilities": {
                     "textToImage": True,
@@ -5381,7 +5518,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/save-raw":
             self._handle_save_raw()
             return
-        body = self._read_json(ESRGAN_BODY_LIMIT if path == "/api/esrgan" else MAX_BODY_BYTES)
+        body = self._read_json(ESRGAN_BODY_LIMIT if path in ("/api/esrgan", "/api/vectorize") else MAX_BODY_BYTES)
 
         # v2.7：导出走系统「另存为」，前端拿不到窗口就自动回退浏览器下载
         if path == "/api/save-file":
@@ -5471,6 +5608,10 @@ class Handler(BaseHTTPRequestHandler):
         # v3.8.32 · 本地无损超分（Real-ESRGAN）
         if path == "/api/esrgan":
             self._handle_esrgan(body)
+            return
+        # Phase 4 · 离线免费位图转矢量 SVG（VTracer Rust 引擎）
+        if path == "/api/vectorize":
+            self._handle_vectorize(body)
             return
 
         self._json({"ok": False, "error": "not found"}, 404)
@@ -5882,6 +6023,18 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             scale = 4
         res = run_esrgan(image, scale)
+        self._json(res, 200 if res.get("ok") else 400)
+
+    # ---- 离线免费位图转矢量 SVG（Phase 4 · VTracer）----
+    def _handle_vectorize(self, body):
+        image = str((body or {}).get("image") or "").strip()
+        if not image:
+            self._json({"ok": False, "error": "没有收到图片"}, 400)
+            return
+        mode = str((body or {}).get("mode") or "color").strip().lower()
+        if mode not in ("color", "binary"):
+            mode = "color"
+        res = run_vtracer(image, mode)
         self._json(res, 200 if res.get("ok") else 400)
 
     # ---- 生成 ----
@@ -6488,6 +6641,68 @@ def _icon_path() -> str:
 # v3.8.32 · 本地无损超分（Real-ESRGAN / realesrgan-ncnn-vulkan）
 # --------------------------------------------------------------------------
 _ESRGAN_LOCK = threading.Lock()
+_VTRACER_LOCK = threading.Lock()
+
+
+def _vtracer_available() -> bool:
+    try:
+        import vtracer  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def run_vtracer(data_url: str, mode: str = "color"):
+    """离线免费位图转矢量 SVG（VTracer 1.0.0 Rust 引擎，零云端调用、零额度消耗）。"""
+    t0 = time.time()
+    raw, mime = _bytes_of(data_url)
+    if not raw:
+        return {"ok": False, "error": "图片数据为空"}
+    try:
+        import vtracer
+    except Exception as exc:
+        return {"ok": False, "error": "离线矢量化组件未安装（vtracer）：%s" % exc}
+
+    if mode not in ("color", "binary"):
+        mode = "color"
+    try:
+        with _VTRACER_LOCK:
+            if mode == "binary":
+                cfg = vtracer.Config(
+                    clustering="binary",
+                    hierarchical="stacked",
+                    mode="spline",
+                    filter_speckle=4,
+                    corner_threshold=60,
+                    length_threshold=4.0,
+                    splice_threshold=45,
+                )
+            else:
+                cfg = vtracer.Config(
+                    clustering="color-cluster",
+                    hierarchical="stacked",
+                    mode="spline",
+                    filter_speckle=4,
+                    color_precision=6,
+                    layer_difference=16,
+                    corner_threshold=60,
+                    length_threshold=4.0,
+                    splice_threshold=45,
+                )
+            svg_text = vtracer.convert_bytes(raw, config=cfg)
+        if not svg_text or "<svg" not in svg_text:
+            return {"ok": False, "error": "离线转 SVG 未生成有效矢量内容"}
+        elapsed_ms = int((time.time() - t0) * 1000)
+        return {
+            "ok": True,
+            "svg": svg_text,
+            "mode": mode,
+            "bytes": len(svg_text.encode("utf-8")),
+            "elapsedMs": elapsed_ms,
+        }
+    except Exception as exc:
+        log("vtracer failed: %s" % exc)
+        return {"ok": False, "error": "离线转 SVG 失败：%s" % exc}
 
 
 def _esrgan_exe() -> str:

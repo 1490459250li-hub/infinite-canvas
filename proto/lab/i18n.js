@@ -261,9 +261,9 @@
   };
   for(var _l in TOAST){ var _d = I18N[_l] || (I18N[_l] = {}); for(var _k in TOAST[_l]) _d[_k] = TOAST[_l][_k]; }
 
-  var LANG = "zh-CN";
-  try{ LANG = localStorage.getItem("snc.lang") || "zh-CN"; }catch(e){}
-  if(!I18N[LANG]) LANG = "zh-CN";
+  var LANG = "en-US";
+  try{ var _v = localStorage.getItem("snc.lang"); if(_v) LANG = _v; }catch(e){}
+  if(LANG !== "zh-CN" && !I18N[LANG]) LANG = "en-US";
   function T(key, fb){
     var d = I18N[LANG] || {};
     return d[key] != null ? d[key] : fb;

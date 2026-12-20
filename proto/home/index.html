@@ -162,15 +162,25 @@
       </div>
     </div>
 
-    <!-- 仪象参数与 5 套配色调校抽屉（无原生丑滚动条） -->
+    <!-- 外观与展厅抽屉（精简纯净版 · 与画布及天工主题实时双向同步） -->
     <aside id="tuning-panel" class="collapsed">
   <div class="panel-header">
-    <span class="panel-header-title">仪象与参数调校</span>
-    <span class="panel-header-sub">STAGE 8 · OFFLINE</span>
+    <span class="panel-header-title" id="tp-title">外观与展厅</span>
   </div>
 
-  
-  <div class="section-label first">硬朗工业 · 中性五色（新 · 3D 溶墨换色）</div>
+  <div class="section-label first" id="tp-lbl-home">首页世界主题</div>
+  <div class="seg-row cols-2" role="group" aria-label="首页世界主题">
+    <button type="button" class="ctrl-btn on" data-home-theme="astral">星穹昼宵</button>
+    <button type="button" class="ctrl-btn" data-home-theme="tiangong">天工浑天玄仪</button>
+  </div>
+
+  <div class="section-label" id="tp-lbl-realm">昼 / 宵双仪（明暗联动）</div>
+  <div class="seg-row cols-2">
+    <button type="button" class="ctrl-btn" id="btn-mode-surface">昼仪 · 亮色</button>
+    <button type="button" class="ctrl-btn on" id="btn-mode-inner">宵仪 · 暗色</button>
+  </div>
+
+  <div class="section-label" id="tp-lbl-pal-ind">硬朗工业 · 中性五色</div>
   <div class="theme-grid-5" role="group" aria-label="硬朗工业高级配色">
     <button type="button" class="theme-chip on" data-palette="obsidian"><span class="theme-swatch" style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></span><span>曜石钛铁</span></button>
     <button type="button" class="theme-chip" data-palette="bronze"><span class="theme-swatch" style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></span><span>浑仪青铜</span></button>
@@ -178,7 +188,8 @@
     <button type="button" class="theme-chip" data-palette="basalt"><span class="theme-swatch" style="background:linear-gradient(135deg,#eeede9,#c73724,#0b0b0d)"></span><span>玄武赤铁</span></button>
     <button type="button" class="theme-chip" data-palette="inkslate"><span class="theme-swatch" style="background:linear-gradient(135deg,#f2f2ef,#2a6654,#090a0b)"></span><span>松烟冷墨</span></button>
   </div>
-  <div class="section-label">典藏博物 · 原有五色</div>
+
+  <div class="section-label" id="tp-lbl-pal-mus">典藏博物 · 原有五色</div>
   <div class="theme-grid-5" role="group" aria-label="典藏博物配色主题">
     <button type="button" class="theme-chip" data-palette="original"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f1fa,#d96ff8,#1a1130)"></span><span>原片紫微</span></button>
     <button type="button" class="theme-chip" data-palette="celadon"><span class="theme-swatch" style="background:linear-gradient(135deg,#f3f1ea,#76a8b8,#0e2430)"></span><span>宋瓷天青</span></button>
@@ -187,291 +198,32 @@
     <button type="button" class="theme-chip" data-palette="jade"><span class="theme-swatch" style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></span><span>霜银玄玉</span></button>
   </div>
 
-  <div class="section-label">首页背景音景（纯离线物理建模）</div>
+  <div class="section-label" id="tp-lbl-bgm">首页背景音景（纯离线）</div>
   <div class="bgm-grid-2" role="group" aria-label="背景音景选择">
-    <button type="button" class="ctrl-btn on" data-bgm="1" title="Nils Frahm 式近场毛毡立式钢伴 × 水晶泛音">1 · 星穹毛毡钢琴</button>
-    <button type="button" class="ctrl-btn" data-bgm="2" title="非谐波古玉石磬 × 1Hz 黄铜擒纵微秒针">2 · 天工古玉编磬</button>
-    <button type="button" class="ctrl-btn" data-bgm="3" title="电影级暖模拟弦乐 · 16 秒大调休止呼吸，零压耳感">3 · 暖弦乐潮汐呼吸</button>
-    <button type="button" class="ctrl-btn" data-bgm="0" title="零常驻 BGM，全精力雕琢物理交互微声景">0 · 绝对静谧展厅</button>
+    <button type="button" class="ctrl-btn on" data-bgm="1">1 · 星穹毛毡钢琴</button>
+    <button type="button" class="ctrl-btn" data-bgm="2">2 · 天工古玉编磬</button>
+    <button type="button" class="ctrl-btn" data-bgm="3">3 · 暖弦乐潮汐呼吸</button>
+    <button type="button" class="ctrl-btn" data-bgm="0">0 · 绝对静谧展厅</button>
   </div>
 
-  <div class="section-label">典藏卡牌雕花方案（C1 / C2 / C3）</div>
+  <div class="section-label" id="tp-lbl-card">典藏卡牌雕花与性能</div>
   <div class="seg-row cols-3" role="group" aria-label="典藏卡牌雕花方案选择">
-    <button type="button" class="ctrl-btn" data-card-frame="c1" title="Theory11 维多利亚巴洛克烫金">C1 · 巴洛克</button>
-    <button type="button" class="ctrl-btn" data-card-frame="c2" title="Stockholm17 哥特新艺术冷箔">C2 · 哥特冷箔</button>
-    <button type="button" class="ctrl-btn on" data-card-frame="c3" title="暗黑圣殿 × 汉唐宋青铜浑仪双界演化">C3 · 圣殿浑仪</button>
+    <button type="button" class="ctrl-btn" data-card-frame="c1">C1 · 巴洛克</button>
+    <button type="button" class="ctrl-btn" data-card-frame="c2">C2 · 哥特冷箔</button>
+    <button type="button" class="ctrl-btn on" data-card-frame="c3">C3 · 圣殿浑仪</button>
   </div>
   <div class="seg-row cols-1" style="margin-top:6px;">
-    <button type="button" class="ctrl-btn on" id="btn-toggle-reversed" aria-pressed="true" title="启占抽牌时启用约 30% 逆位概率">启占逆位概率（30% 已开启）</button>
+    <button type="button" class="ctrl-btn on" id="btn-toggle-reversed" aria-pressed="true">启占逆位概率（30% 已开启）</button>
+  </div>
+  <div class="seg-row cols-2" style="margin-top:6px;">
+    <button class="ctrl-btn on" id="btn-render-full" type="button">全特效</button>
+    <button class="ctrl-btn" id="btn-render-eco" type="button">省电轻效</button>
   </div>
 
-  <div class="section-label">系统时间总线 · 节气漫游测试</div>
-  <div class="time-row-bar">
-    <span>当前历法偏移：<b id="val-time-travel">本机实时</b></span>
-    <button type="button" class="time-reset-btn" id="btn-time-now">归位实时</button>
-  </div>
-  <div class="slider-row" style="margin-bottom:8px">
-    <input type="range" id="sl-time-travel" min="-180" max="180" step="1" value="0" />
-  </div>
-
-  <div class="section-label">渲染后端与硬件能力自检</div>
-  <div class="gpu-badge-box" id="gpu-backend-info"><b>渲染管线：</b>正在探测 GPU / WebGPU 能力…</div>
-  <div class="seg-row cols-2">
-    <button class="ctrl-btn on" id="btn-render-full" type="button">WebGL2 · 全特效</button>
-    <button class="ctrl-btn" id="btn-render-eco" type="button">WebGL2 · 省电轻效</button>
-  </div>
-
-  <div class="section-label">昼 / 宵双仪切换（亦可直点左上角星穹/玄穹）</div>
-  <div class="seg-row cols-2">
-    <button class="ctrl-btn on" id="btn-mode-surface">昼仪 · 完整水晶心</button>
-    <button class="ctrl-btn" id="btn-mode-inner">宵仪 · 左缘细碎心</button>
-  </div>
-
-  <div class="section-label">4 拍电影级穿面转场验收台（阶段 6）</div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>转场时间轴 (0=昼 · 1=宵)</span>
-      <span class="slider-val" id="val-realm-blend">1.00 · 宵仪圣殿</span>
-    </div>
-    <input type="range" id="sl-realm-blend" min="0.00" max="1.00" step="0.005" value="1.00" />
-  </div>
-
-  <div class="seg-row cols-4">
-    <button class="ctrl-btn" id="btn-beat-1" title="00:05.4 俯冲压低">05.4 俯冲</button>
-    <button class="ctrl-btn" id="btn-beat-2" title="00:06.0 穿膜仰拍 + 倒置 VI 掠卡">06.0 穿膜</button>
-    <button class="ctrl-btn" id="btn-beat-3" title="00:06.5 碎膜爆发 + 高速拉远">06.5 爆发</button>
-    <button class="ctrl-btn" id="btn-beat-4" title="00:07.5 圣殿回弹定格">07.5 定格</button>
-  </div>
-
-  <div class="seg-row cols-2">
-    <button class="ctrl-btn" id="btn-s6-slowmo">0.35× 慢放转场</button>
-    <button class="ctrl-btn on" id="btn-s6-radial">高速拉远径向模糊</button>
-  </div>
-
-  <div class="section-label">观测机位预设</div>
-  <div class="seg-row cols-3">
-    <button class="ctrl-btn on" id="btn-cam-hero">00:02 原片</button>
-    <button class="ctrl-btn" id="btn-cam-close">00:05 推近</button>
-    <button class="ctrl-btn" id="btn-cam-side">侧视星环</button>
-  </div>
-
-  <div class="section-label">水晶心与碎晶光学（1v3 还原）</div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>水晶透明度 (透光率)</span>
-      <span class="slider-val" id="val-trans">0.86</span>
-    </div>
-    <input type="range" id="sl-trans" min="0.35" max="0.98" step="0.01" value="0.86" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>镜面反射强度</span>
-      <span class="slider-val" id="val-refl">0.36</span>
-    </div>
-    <input type="range" id="sl-refl" min="0.05" max="1.00" step="0.01" value="0.36" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>屏幕空间折光扭曲</span>
-      <span class="slider-val" id="val-refr">0.55</span>
-    </div>
-    <input type="range" id="sl-refr" min="0.00" max="1.20" step="0.01" value="0.55" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>棱边微倒角高光</span>
-      <span class="slider-val" id="val-edge">0.46</span>
-    </div>
-    <input type="range" id="sl-edge" min="0.00" max="1.20" step="0.02" value="0.46" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>碎晶漂浮离析幅度</span>
-      <span class="slider-val" id="val-drift">1.00</span>
-    </div>
-    <input type="range" id="sl-drift" min="0.00" max="2.20" step="0.05" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>碎晶个体尺寸微调</span>
-      <span class="slider-val" id="val-shard-scale">1.00</span>
-    </div>
-    <input type="range" id="sl-shard-scale" min="0.50" max="1.60" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>Bloom 柔光</span>
-      <span class="slider-val" id="val-bloom">0.55</span>
-    </div>
-    <input type="range" id="sl-bloom" min="0.00" max="1.20" step="0.02" value="0.55" />
-  </div>
-
-  <div class="section-label">表世界雾气与星环（阶段 2 v3）</div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>环境飘散雾气浓度</span>
-      <span class="slider-val" id="val-wash">1.00</span>
-    </div>
-    <input type="range" id="sl-wash" min="0.00" max="1.80" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>深空雾谷宽幅</span>
-      <span class="slider-val" id="val-rift-w">1.00</span>
-    </div>
-    <input type="range" id="sl-rift-w" min="0.60" max="1.45" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>边缘云雾飘散柔度</span>
-      <span class="slider-val" id="val-mist-soft">1.00</span>
-    </div>
-    <input type="range" id="sl-mist-soft" min="0.20" max="1.80" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>精密星盘环亮度</span>
-      <span class="slider-val" id="val-astro">1.00</span>
-    </div>
-    <input type="range" id="sl-astro" min="0.20" max="1.80" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>双粉紫流光环亮度</span>
-      <span class="slider-val" id="val-glow">1.00</span>
-    </div>
-    <input type="range" id="sl-glow" min="0.00" max="1.80" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>裂谷幽灵倒影卡透明度</span>
-      <span class="slider-val" id="val-ghost">0.72</span>
-    </div>
-    <input type="range" id="sl-ghost" min="0.00" max="1.60" step="0.02" value="0.72" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>星环与雾气慢转速率</span>
-      <span class="slider-val" id="val-speed">1.00</span>
-    </div>
-    <input type="range" id="sl-speed" min="0.00" max="3.00" step="0.05" value="1.00" />
-  </div>
-
-
-  <div class="section-label">表世界 12 卡第 5 环顺时针系统（阶段 3 v2）</div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>卡框玻璃折射与通透</span>
-      <span class="slider-val" id="val-card-glass">1.00</span>
-    </div>
-    <input type="range" id="sl-card-glass" min="0.20" max="1.80" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>杏仁窗表里反相强度</span>
-      <span class="slider-val" id="val-card-portal">1.00</span>
-    </div>
-    <input type="range" id="sl-card-portal" min="0.25" max="1.25" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>12 卡第 5 环顺时针转速</span>
-      <span class="slider-val" id="val-card-orbit">1.00</span>
-    </div>
-    <input type="range" id="sl-card-orbit" min="0.00" max="4.00" step="0.05" value="1.00" />
-  </div>
-
-  <div class="seg-row cols-2">
-    <button class="ctrl-btn on" id="btn-show-cards">显示 12 卡片 (C)</button>
-    <button class="ctrl-btn" id="btn-test-tarot-svg">测试注入塔罗 SVG</button>
-  </div>
-  <div class="seg-row cols-2">
-    <button class="ctrl-btn on" id="btn-show-axis">底部 5 节点刻度轴</button>
-    <button class="ctrl-btn" id="btn-reset-card-focus">重置卡片聚焦</button>
-  </div>
-
-
-  <div class="section-label">里世界圣殿环境（阶段 4+5 已冻结）</div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>圣殿光环与法文环亮度</span>
-      <span class="slider-val" id="val-sanc-halo">1.00</span>
-    </div>
-    <input type="range" id="sl-sanc-halo" min="0.20" max="1.80" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>底部纯白雾海浓度</span>
-      <span class="slider-val" id="val-sanc-mist">1.00</span>
-    </div>
-    <input type="range" id="sl-sanc-mist" min="0.00" max="1.40" step="0.02" value="1.00" />
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-label-line">
-      <span>76 透明碎镜近景景深虚化</span>
-      <span class="slider-val" id="val-sanc-dof">1.00</span>
-    </div>
-    <input type="range" id="sl-sanc-dof" min="0.00" max="1.50" step="0.02" value="1.00" />
-  </div>
-
-  <div class="seg-row cols-2">
-    <button class="ctrl-btn on" id="btn-show-shards">76 透明碎镜 (M)</button>
-    <button class="ctrl-btn on" id="btn-mouse-parallax">里世界鼠标视差</button>
-  </div>
-  <div class="seg-row cols-1">
-    <button class="ctrl-btn" id="btn-focus-0010">锁回 00:10 圣殿广角</button>
-  </div>
-
-  <div class="section-label">图层与辅助开关</div>
-  <div class="toggle-grid">
-    <button class="ctrl-btn on" id="btn-show-heart">显示水晶心 (H)</button>
-    <button class="ctrl-btn on" id="btn-breathe">呼吸漂浮悬停</button>
-    <button class="ctrl-btn on" id="btn-show-ghosts">裂谷幽灵倒影卡</button>
-    <button class="ctrl-btn" id="btn-show-anchors">阶段 3 卡片锚点</button>
-    <button class="ctrl-btn" id="btn-wireframe">C++ 实心拓扑线</button>
-    <button class="ctrl-btn" id="btn-show-tel">显示技术遥测</button>
-    <button class="ctrl-btn on" id="btn-ctx-bg">表/里纯净底景</button>
-    <button class="ctrl-btn" id="btn-reset-cam">重置当前机位</button>
-  </div>
-
-  <div class="panel-shortcut-note">
-    快捷键：Space 表西↔里中 4 拍电影级穿面转场 · 点击底部「启牌/演卦」或「占问/问卜」互动起卦 · 右上角声钮启空间音效 · 1/2/3 机位 · Esc 关闭弹窗
+  <div class="seg-row cols-1" style="margin-top:12px;">
+    <button type="button" class="ctrl-btn" id="btn-open-host-settings">打开画布完整设置 ↗</button>
   </div>
 </aside>
-
-    <!-- 技术遥测（默认隐藏） -->
-    <div id="telemetry-box" class="hidden">
-      <div class="tel-row"><span class="tel-k">HEART FACETS</span><span class="tel-v" id="tel-base">200 tris (1 tip)</span></div>
-      <div class="tel-row"><span class="tel-k">SOLID INTACT VOL</span><span class="tel-v" id="tel-vol">90.7%</span></div>
-      <div class="tel-row"><span class="tel-k">FLOATING SHARDS</span><span class="tel-v" id="tel-chunks">-- solid</span></div>
-      <div class="tel-row"><span class="tel-k">ORDERED RINGS</span><span class="tel-v">4 Dial + 2 Glow</span></div>
-      <div class="tel-row"><span class="tel-k">CARD GLB ASSET</span><span class="tel-v" id="tel-glb">loading...</span></div>
-      <div class="tel-row"><span class="tel-k">CARD MODE</span><span class="tel-v" id="tel-card-mode">12 Unified GLB</span></div>
-      <div class="tel-row"><span class="tel-k">SANCTUARY SHARDS</span><span class="tel-v" id="tel-sanc-shards">loading...</span></div>
-      <div class="tel-row"><span class="tel-k">STAGE 6 MEMBRANE</span><span class="tel-v" id="tel-s6-mem">loading...</span></div>
-      <div class="tel-row"><span class="tel-k">RENDER FPS</span><span class="tel-v" id="tel-fps">60 fps</span></div>
-    </div>
 
     <!-- 底部 5 节点微凹弧形刻度轴 -->
     <nav id="bottom-scale-nav" aria-label="星图底部分度导航">
@@ -630,6 +382,7 @@
 <script src="js/bgm-soundscapes.js?v=20261218v"></script>
 <script src="shared/audio-v2.js?v=20261218v"></script>
 <script src="shared/home-bridge-core.js?v=20261218v"></script>
+<script src="shared/home-i18n.js?v=20261220a"></script>
 <script src="js/astral_engine.js?v=20261218v"></script>
 <script src="js/draw-ritual-overlay.js?v=20261218v"></script>
 <script src="js/home_bridge.js?v=20261218v"></script>

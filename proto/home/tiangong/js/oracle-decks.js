@@ -691,9 +691,34 @@ function drawCornerBrackets(ctx, x, y, w, h, len, color, lw) {
 // 三、牌组 1 渲染器：十二辟卦 · 琉璃玉简碑 (640 × 1140)
 // ============================================================================
 
+const BIGUA_CONSTELLATIONS = [
+  // 12 authentic 28-mansion inspired asterisms mapped to Sovereign Hexagrams 0..11
+  { name: '角亢', stars: [[-0.55,-0.32,1.2],[-0.15,-0.52,1.0],[0.38,-0.28,1.1],[0.52,0.22,0.9],[0.08,0.48,1.0],[-0.38,0.24,0.8]], lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,4]] },
+  { name: '氐房', stars: [[-0.62,0.18,1.0],[-0.26,-0.16,1.1],[0.12,-0.38,1.2],[0.54,-0.12,1.0],[0.38,0.34,0.9],[-0.08,0.28,0.9]], lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[1,5]] },
+  { name: '心尾', stars: [[-0.58,-0.46,0.9],[-0.28,-0.20,1.0],[0.00,0.06,1.35],[0.32,0.26,1.0],[0.58,0.42,0.9],[0.42,0.56,0.8],[0.16,0.52,0.85]], lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
+  { name: '箕斗', stars: [[-0.52,-0.36,1.0],[-0.14,-0.44,1.1],[-0.02,-0.02,1.0],[-0.42,0.08,0.9],[0.26,0.18,1.1],[0.58,0.44,1.2],[0.16,0.52,0.9]], lines: [[0,1],[1,2],[2,3],[3,0],[2,4],[4,5],[4,6]] },
+  { name: '牛女', stars: [[-0.48,-0.48,0.9],[-0.04,-0.26,1.25],[0.42,-0.40,1.0],[0.00,0.18,1.0],[0.36,0.46,0.9],[-0.42,0.34,0.85]], lines: [[0,1],[1,2],[1,3],[3,4],[3,5]] },
+  { name: '虚危', stars: [[-0.56,-0.22,1.0],[-0.16,-0.42,1.15],[0.22,-0.26,1.1],[0.58,-0.44,0.9],[0.40,0.24,1.0],[-0.06,0.42,1.1],[-0.46,0.28,0.9]], lines: [[0,1],[1,2],[2,3],[2,4],[4,5],[5,6],[6,0]] },
+  { name: '室壁', stars: [[-0.42,-0.44,1.2],[0.42,-0.44,1.15],[0.44,0.38,1.15],[-0.42,0.38,1.1],[0.02,-0.04,0.85],[0.00,-0.58,0.8]], lines: [[0,1],[1,2],[2,3],[3,0],[0,4],[2,4],[1,5]] },
+  { name: '奎娄', stars: [[-0.60,-0.30,1.0],[-0.34,-0.02,1.1],[-0.10,-0.38,0.9],[0.16,-0.06,1.2],[0.42,0.22,1.0],[0.12,0.46,0.9],[-0.26,0.36,0.95]], lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,1]] },
+  { name: '胃昴', stars: [[-0.44,-0.32,1.1],[0.02,-0.50,1.0],[0.38,-0.16,1.2],[0.14,0.08,1.0],[-0.18,0.14,0.95],[0.42,0.40,0.9],[-0.38,0.48,0.85]], lines: [[0,1],[1,2],[2,3],[3,4],[4,0],[3,5],[4,6]] },
+  { name: '毕参', stars: [[-0.50,-0.42,1.15],[0.46,-0.38,1.25],[-0.18,0.00,1.1],[0.00,-0.03,1.2],[0.18,-0.06,1.1],[-0.44,0.46,1.1],[0.44,0.42,1.25]], lines: [[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[0,1],[5,6]] },
+  { name: '井鬼', stars: [[-0.42,-0.50,1.0],[0.36,-0.46,1.05],[-0.24,-0.08,1.1],[0.22,-0.04,1.15],[-0.38,0.38,0.95],[0.38,0.40,1.0],[0.00,0.18,0.9]], lines: [[0,2],[2,4],[1,3],[3,5],[2,3],[2,6],[3,6]] },
+  { name: '柳星', stars: [[-0.60,-0.18,1.0],[-0.32,-0.44,1.1],[0.04,-0.28,1.25],[0.34,0.06,1.05],[0.56,0.38,0.95],[-0.12,0.28,0.9],[-0.44,0.42,0.85]], lines: [[0,1],[1,2],[2,3],[3,4],[2,5],[5,6]] },
+];
+
+function traceMandorlaPath(c, cx, cy, rx, ry) {
+  c.beginPath();
+  c.moveTo(cx, cy - ry);
+  c.bezierCurveTo(cx + rx * 1.18, cy - ry * 0.44, cx + rx * 1.18, cy + ry * 0.44, cx, cy + ry);
+  c.bezierCurveTo(cx - rx * 1.18, cy + ry * 0.44, cx - rx * 1.18, cy - ry * 0.44, cx, cy - ry);
+  c.closePath();
+}
+
 function renderBiguaChannel(ctx, card, realm, channel, w, h) {
   const pal = getPalette(realm, channel);
   const { meta } = card;
+  const cx = w * 0.5;
   const padX = 36;
   const padY = 36;
 
@@ -702,6 +727,7 @@ function renderBiguaChannel(ctx, card, realm, channel, w, h) {
     c.rect(padX - 10, padY - 10, w - (padX - 10) * 2, h - (padY - 10) * 2);
   });
 
+  // Outer mechanical frame & vernier side ticks
   ctx.save();
   ctx.strokeStyle = pal.bronze;
   ctx.lineWidth = 1.8;
@@ -713,8 +739,8 @@ function renderBiguaChannel(ctx, card, realm, channel, w, h) {
 
   ctx.strokeStyle = pal.bronzeDark;
   ctx.lineWidth = 1;
-  for (let y = 140; y <= h - 140; y += 20) {
-    const isMajor = (y - 140) % 100 === 0;
+  for (let y = 148; y <= h - 148; y += 22) {
+    const isMajor = (y - 148) % 110 === 0;
     const len = isMajor ? 10 : 5;
     ctx.beginPath();
     ctx.moveTo(padX + 10, y); ctx.lineTo(padX + 10 + len, y);
@@ -723,21 +749,22 @@ function renderBiguaChannel(ctx, card, realm, channel, w, h) {
   }
   ctx.restore();
 
-  const headerY = 92;
+  // Header serial & 36-tick brass ruler
+  const headerY = 86;
   ctx.save();
-  drawTrackedText(ctx, `NO. ${meta.roman}`, w * 0.5, headerY - 6, 6, `600 26px ${FONT_EN}`, pal.inkMain);
-  drawTrackedText(ctx, 'SOVEREIGN HEXAGRAM TABLET', w * 0.5, headerY + 26, 3.2, `500 11px ${FONT_EN}`, pal.bronzeDark);
+  drawTrackedText(ctx, `NO. ${meta.roman}`, cx, headerY - 6, 6, `600 24px ${FONT_EN}`, pal.inkMain);
+  drawTrackedText(ctx, 'SOVEREIGN ASTROLABE TABLET', cx, headerY + 24, 3.0, `500 10.5px ${FONT_EN}`, pal.bronzeDark);
 
-  const rulerY = 144;
+  const rulerY = 138;
   ctx.strokeStyle = pal.bronze;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(86, rulerY); ctx.lineTo(w - 86, rulerY);
+  ctx.moveTo(82, rulerY); ctx.lineTo(w - 82, rulerY);
   ctx.stroke();
   const ticks = 36;
-  const span = w - 172;
+  const span = w - 164;
   for (let t = 0; t <= ticks; t++) {
-    const tx = 86 + (span * t) / ticks;
+    const tx = 82 + (span * t) / ticks;
     const major = t % 6 === 0;
     const mid = t % 3 === 0;
     const th = major ? 10 : mid ? 6 : 3.5;
@@ -750,199 +777,239 @@ function renderBiguaChannel(ctx, card, realm, channel, w, h) {
   }
   ctx.restore();
 
-  const yaoWidth = 372;
-  const yaoX = (w - yaoWidth) * 0.5;
-  const yaoHeight = 30;
-  const yaoGap = 24;
-  const yaoPitch = yaoHeight + yaoGap;
-  const yaoTopY = 202;
-  const yaoBottomY = yaoTopY + 5 * yaoPitch;
-  const yinSplitGap = 48;
-  const yaoLabels = ['初', '二', '三', '四', '五', '上'];
+  // Center C-Spot: Mechanical Pointed-Oval Mandorla (Astral 28-Mansion Star Chart + Compact Hexagram)
+  const mandCy = 442;
+  const mandRx = 166;
+  const mandRy = 262;
+  const constellation = BIGUA_CONSTELLATIONS[(card.index || 0) % BIGUA_CONSTELLATIONS.length];
 
+  // Radial sunburst calibration lines behind the mandorla
   ctx.save();
-  const boxTop = yaoTopY - 24;
-  const boxH = 5 * yaoPitch + yaoHeight + 48;
-  ctx.fillStyle = pal.panelWash;
-  ctx.fillRect(yaoX - 38, boxTop, yaoWidth + 76, boxH);
   ctx.strokeStyle = pal.hairline;
-  ctx.lineWidth = 1;
-  ctx.strokeRect(yaoX - 38, boxTop, yaoWidth + 76, boxH);
+  ctx.lineWidth = 0.85;
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const isCard = i % 6 === 0;
+    const r0 = isCard ? 196 : 206;
+    const r1 = isCard ? 236 : 222;
+    ctx.globalAlpha = isCard ? 0.52 : 0.24;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0 * 0.88, mandCy + Math.sin(a) * r0 * 1.12);
+    ctx.lineTo(cx + Math.cos(a) * r1 * 0.88, mandCy + Math.sin(a) * r1 * 1.12);
+    ctx.stroke();
+  }
+  ctx.restore();
 
-  const trigramMidY = yaoTopY + 2.5 * yaoPitch + yaoHeight * 0.5;
-  ctx.setLineDash([4, 5]);
-  ctx.strokeStyle = pal.bronzeDark;
-  ctx.beginPath();
-  ctx.moveTo(yaoX - 34, trigramMidY); ctx.lineTo(yaoX - 10, trigramMidY);
-  ctx.moveTo(yaoX + yaoWidth + 10, trigramMidY); ctx.lineTo(yaoX + yaoWidth + 34, trigramMidY);
+  // Outer brass mechanical mandorla rings
+  ctx.save();
+  traceMandorlaPath(ctx, cx, mandCy, mandRx + 14, mandRy + 16);
+  ctx.strokeStyle = pal.hairline;
+  ctx.lineWidth = 1.0;
+  ctx.setLineDash([4, 6]);
   ctx.stroke();
   ctx.setLineDash([]);
+
+  // Mandorla interior wash + double engraved rim
+  traceMandorlaPath(ctx, cx, mandCy, mandRx, mandRy);
+  if (channel === 'bump') {
+    ctx.fillStyle = '#383838';
+  } else if (channel === 'emissive') {
+    ctx.fillStyle = 'rgba(18, 22, 34, 0.28)';
+  } else {
+    const mg = ctx.createRadialGradient(cx, mandCy - 52, 18, cx, mandCy, mandRy);
+    if (realm === 'inner') {
+      mg.addColorStop(0.0, 'rgba(30, 44, 72, 0.88)');
+      mg.addColorStop(0.58, 'rgba(12, 18, 30, 0.94)');
+      mg.addColorStop(1.0, 'rgba(6, 9, 16, 0.98)');
+    } else {
+      mg.addColorStop(0.0, 'rgba(248, 245, 236, 0.92)');
+      mg.addColorStop(0.65, 'rgba(232, 226, 214, 0.94)');
+      mg.addColorStop(1.0, 'rgba(208, 198, 180, 0.96)');
+    }
+    ctx.fillStyle = mg;
+  }
+  ctx.fill();
+
+  ctx.save();
+  traceMandorlaPath(ctx, cx, mandCy, mandRx, mandRy);
+  ctx.clip();
+
+  // Upper 58%: Astrolabe declination rings & 28-Mansion constellation map
+  const starCy = 368;
+  ctx.strokeStyle = channel === 'bump' ? '#9a9a9a' : pal.hairline;
+  ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.arc(cx, starCy, 118, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath(); ctx.arc(cx, starCy, 82, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(cx, starCy - 134); ctx.lineTo(cx, starCy + 134);
+  ctx.moveTo(cx - 134, starCy); ctx.lineTo(cx + 134, starCy);
+  ctx.stroke();
+
+  // Constellation edges
+  const starColor = channel === 'bump' ? '#F0F0F0' : (channel === 'emissive' ? pal.yangBevel : pal.inkMain);
+  const lineColor = channel === 'bump' ? '#D6D6D6' : pal.bronze;
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = channel === 'emissive' ? 2.4 : 1.9;
+  for (const [a, b] of constellation.lines) {
+    const sa = constellation.stars[a];
+    const sb = constellation.stars[b];
+    ctx.beginPath();
+    ctx.moveTo(cx + sa[0] * 98, starCy + sa[1] * 98);
+    ctx.lineTo(cx + sb[0] * 98, starCy + sb[1] * 98);
+    ctx.stroke();
+  }
+  // Constellation star nodes (multi-magnitude + 4-point diamond flare)
+  for (const [sx, sy, mag] of constellation.stars) {
+    const px = cx + sx * 98;
+    const py = starCy + sy * 98;
+    const r = 4.2 * mag;
+    if (channel !== 'bump') {
+      const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 3.2);
+      glow.addColorStop(0, realm === 'inner' || channel === 'emissive' ? 'rgba(232,202,137,0.68)' : 'rgba(138,98,34,0.34)');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(px, py, r * 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = starColor;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+    if (mag >= 1.1) {
+      const fl = r * 2.4;
+      ctx.strokeStyle = starColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(px - fl, py); ctx.lineTo(px + fl, py);
+      ctx.moveTo(px, py - fl); ctx.lineTo(px, py + fl);
+      ctx.stroke();
+    }
+  }
+
+  // Mansion micro label above hexagram
+  drawTrackedText(ctx, `${constellation.name} · 宿`, cx, 496, 3.0, `500 13px ${FONT_ZH}`, pal.bronze);
+
+  // Mid diamond hairline inside mandorla
+  ctx.strokeStyle = pal.bronze;
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.moveTo(cx - 102, 524); ctx.lineTo(cx - 10, 524);
+  ctx.moveTo(cx + 10, 524); ctx.lineTo(cx + 102, 524);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(cx, 524); ctx.rotate(Math.PI * 0.25);
+  ctx.fillStyle = pal.bronze; ctx.fillRect(-3.5, -3.5, 7, 7);
   ctx.restore();
 
-  const drawBeveledBar = (bx, by, bw, bh, isYang) => {
-    const cut = 5;
-    const pathChamfer = (ox, oy, inset = 0) => {
-      const x0 = bx + ox + inset;
-      const y0 = by + oy + inset;
-      const x1 = bx + ox + bw - inset;
-      const y1 = by + oy + bh - inset;
-      const c = Math.max(1, cut - inset * 0.4);
-      ctx.beginPath();
-      ctx.moveTo(x0 + c, y0); ctx.lineTo(x1 - c, y0);
-      ctx.lineTo(x1, y0 + c); ctx.lineTo(x1, y1 - c);
-      ctx.lineTo(x1 - c, y1); ctx.lineTo(x0 + c, y1);
-      ctx.lineTo(x0, y1 - c); ctx.lineTo(x0, y0 + c);
-      ctx.closePath();
-    };
+  // Lower 34%: Compact diamond-chamfered mechanical 6-line hexagram bars inside mandorla
+  const yaoWidth = 148;
+  const yaoX = cx - yaoWidth * 0.5;
+  const yaoHeight = 11;
+  const yaoGap = 9;
+  const yaoPitch = yaoHeight + yaoGap;
+  const yaoBottomY = 648;
+  const yinSplitGap = 24;
 
-    ctx.save();
-    pathChamfer(4, 4.5, 0);
-    ctx.strokeStyle = pal.parallaxGhost;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.save();
-    pathChamfer(0, 0, 0);
+  const drawMiniBar = (bx, by, bw, bh, isYang) => {
+    const cut = 3;
+    ctx.beginPath();
+    ctx.moveTo(bx + cut, by); ctx.lineTo(bx + bw - cut, by);
+    ctx.lineTo(bx + bw, by + bh * 0.5);
+    ctx.lineTo(bx + bw - cut, by + bh); ctx.lineTo(bx + cut, by + bh);
+    ctx.lineTo(bx, by + bh * 0.5); ctx.closePath();
     if (channel === 'bump') {
-      ctx.fillStyle = isYang ? '#2C2C2C' : '#3C3C3C';
+      ctx.fillStyle = isYang ? '#EFEFEF' : '#C8C8C8';
       ctx.fill();
-      ctx.strokeStyle = '#F2F2F2';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
     } else if (channel === 'emissive') {
-      ctx.fillStyle = isYang ? 'rgba(197,160,89,0.14)' : 'rgba(180,196,216,0.10)';
+      ctx.fillStyle = isYang ? pal.yangBevel : 'rgba(180,196,216,0.45)';
       ctx.fill();
-      ctx.strokeStyle = isYang ? pal.yangBevel : pal.yinBevel;
-      ctx.lineWidth = 2.0;
-      ctx.stroke();
     } else {
-      ctx.fillStyle = isYang
-        ? (realm === 'inner' ? 'rgba(220,227,238,0.88)' : 'rgba(22,26,34,0.92)')
-        : (realm === 'inner' ? 'rgba(154,166,184,0.68)' : 'rgba(22,26,34,0.72)');
+      ctx.fillStyle = isYang ? pal.bronze : pal.inkSoft;
       ctx.fill();
       ctx.strokeStyle = pal.inkMain;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 0.9;
       ctx.stroke();
     }
-
-    pathChamfer(0, 0, 4.5);
-    ctx.strokeStyle = isYang ? pal.yangBevel : pal.yinBevel;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(bx + cut, by + 1.5);
-    ctx.lineTo(bx + bw - cut, by + 1.5);
-    ctx.strokeStyle = isYang ? pal.yangBevel : pal.yinBevel;
-    ctx.lineWidth = isYang ? 2.6 : 2.0;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(bx + 12, by + bh * 0.5);
-    ctx.lineTo(bx + bw - 12, by + bh * 0.5);
-    ctx.strokeStyle = isYang
-      ? (channel === 'color' && realm === 'surface' ? 'rgba(197,160,89,0.65)' : pal.bronze)
-      : pal.hairline;
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
-    ctx.restore();
   };
-
   for (let i = 0; i < 6; i++) {
-    const bit = meta.bits[i];
+    const isYang = meta.bits[i] === 1;
     const by = yaoBottomY - i * yaoPitch;
-    const isYang = bit === 1;
     if (isYang) {
-      drawBeveledBar(yaoX, by, yaoWidth, yaoHeight, true);
+      drawMiniBar(yaoX, by, yaoWidth, yaoHeight, true);
     } else {
       const segW = (yaoWidth - yinSplitGap) * 0.5;
-      drawBeveledBar(yaoX, by, segW, yaoHeight, false);
-      drawBeveledBar(yaoX + segW + yinSplitGap, by, segW, yaoHeight, false);
-
-      ctx.save();
-      const midX = w * 0.5;
-      const midY = by + yaoHeight * 0.5;
-      ctx.strokeStyle = pal.bronzeDark;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(midX - 6, midY); ctx.lineTo(midX + 6, midY);
-      ctx.moveTo(midX, midY - 6); ctx.lineTo(midX, midY + 6);
-      ctx.stroke();
-      ctx.restore();
+      drawMiniBar(yaoX, by, segW, yaoHeight, false);
+      drawMiniBar(yaoX + segW + yinSplitGap, by, segW, yaoHeight, false);
     }
+  }
+  ctx.restore(); // end mandorla clip
 
+  // Double rim stroke over clip edge
+  traceMandorlaPath(ctx, cx, mandCy, mandRx, mandRy);
+  ctx.strokeStyle = channel === 'bump' ? '#FFFFFF' : pal.bronze;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  traceMandorlaPath(ctx, cx, mandCy, mandRx - 8, mandRy - 10);
+  ctx.strokeStyle = pal.inkMain;
+  ctx.lineWidth = 1.0;
+  ctx.stroke();
+  // Apex cardinal finials
+  for (const sgn of [-1, 1]) {
     ctx.save();
-    ctx.font = `500 13px ${FONT_ZH}`;
-    ctx.fillStyle = pal.inkSoft;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(yaoLabels[i], yaoX - 14, by + yaoHeight * 0.5);
-
-    ctx.font = `500 11px ${FONT_EN}`;
-    ctx.fillStyle = isYang ? pal.bronze : pal.inkSoft;
-    ctx.textAlign = 'left';
-    ctx.fillText(isYang ? 'YANG' : 'YIN', yaoX + yaoWidth + 12, by + yaoHeight * 0.5);
+    ctx.translate(cx, mandCy + sgn * (mandRy + 2));
+    ctx.rotate(Math.PI * 0.25);
+    ctx.fillStyle = channel === 'bump' ? '#FFFFFF' : pal.bronze;
+    ctx.fillRect(-5, -5, 10, 10);
     ctx.restore();
   }
-
-  const midSectionTop = 580;
-  const midSectionBot = 930;
-  ctx.save();
-  ctx.strokeStyle = pal.bronze;
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(96, midSectionTop - 16); ctx.lineTo(w * 0.5 - 14, midSectionTop - 16);
-  ctx.moveTo(w * 0.5 + 14, midSectionTop - 16); ctx.lineTo(w - 96, midSectionTop - 16);
-  ctx.stroke();
-  ctx.translate(w * 0.5, midSectionTop - 16);
-  ctx.rotate(Math.PI * 0.25);
-  ctx.strokeRect(-4.5, -4.5, 9, 9);
   ctx.restore();
 
-  const titleChars = Array.from(card.title);
-  const titleCenterX = w * 0.5;
-  if (titleChars.length === 1) {
-    ctx.save();
-    ctx.font = `500 162px ${FONT_ZH}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = pal.parallaxGhost;
-    ctx.fillText(card.title, titleCenterX + 3, 742 + 3);
-    ctx.fillStyle = pal.inkMain;
-    ctx.fillText(card.title, titleCenterX, 742);
-    ctx.restore();
-  } else {
-    ctx.save();
-    drawVerticalText(ctx, card.title, titleCenterX + 2.5, 682 + 2.5, 118, `500 108px ${FONT_ZH}`, pal.parallaxGhost);
-    drawVerticalText(ctx, card.title, titleCenterX, 682, 118, `500 108px ${FONT_ZH}`, pal.inkMain);
-    ctx.restore();
-  }
-
+  // Flanking mechanical annotations & cinnabar seal
   ctx.save();
-  ctx.strokeStyle = pal.hairline;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.5 - 110, 610); ctx.lineTo(w * 0.5 - 110, 886);
-  ctx.moveTo(w * 0.5 + 110, 610); ctx.lineTo(w * 0.5 + 110, 886);
-  ctx.stroke();
-
   const leftNote = `${meta.upperTrigram}上${meta.lowerTrigram}下`;
-  drawVerticalText(ctx, leftNote, w * 0.5 - 150, 648, 30, `500 22px ${FONT_ZH}`, pal.inkSoft);
-  drawVerticalText(ctx, meta.phaseLabel, w * 0.5 + 150, 648, 30, `500 22px ${FONT_ZH}`, pal.bronze);
-  drawCinnabarSeal(ctx, meta.sealChar, w * 0.5 + 150, 836, 44, pal, channel, true);
-
-  ctx.font = `400 34px ${FONT_ZH}`;
+  drawVerticalText(ctx, leftNote, 84, 338, 28, `500 20px ${FONT_ZH}`, pal.inkSoft);
+  drawVerticalText(ctx, meta.phaseLabel, w - 84, 338, 28, `500 20px ${FONT_ZH}`, pal.bronze);
+  ctx.font = `400 30px ${FONT_ZH}`;
   ctx.fillStyle = pal.bronzeDark;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(card.symbolCode, w * 0.5 - 150, 836);
+  ctx.fillText(card.symbolCode, 84, 650);
+  drawCinnabarSeal(ctx, meta.sealChar, w - 84, 650, 40, pal, channel, true);
   ctx.restore();
 
-  const scaleTop = midSectionBot + 16;
-  const barX = 88;
-  const barW = w - 176;
-  const barY = scaleTop + 44;
+  // Bottom Main Title Plate (large hexagram name relocated here!)
+  const divY = 740;
+  ctx.save();
+  ctx.strokeStyle = pal.bronze;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(82, divY); ctx.lineTo(cx - 16, divY);
+  ctx.moveTo(cx + 16, divY); ctx.lineTo(w - 82, divY);
+  ctx.stroke();
+  ctx.translate(cx, divY); ctx.rotate(Math.PI * 0.25);
+  ctx.strokeRect(-5, -5, 10, 10);
+  ctx.restore();
+
+  const titleChars = Array.from(card.title);
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const titleFont = titleChars.length === 1
+    ? `500 124px ${FONT_ZH}`
+    : (titleChars.length <= 3 ? `500 84px ${FONT_ZH}` : `500 64px ${FONT_ZH}`);
+  ctx.font = titleFont;
+  ctx.fillStyle = pal.parallaxGhost;
+  ctx.fillText(card.title, cx + 2.5, 836 + 2.5);
+  ctx.fillStyle = channel === 'bump' ? '#F0F0F0' : pal.inkMain;
+  ctx.fillText(card.title, cx, 836);
+  // Subtle framing ticks flanking bottom title
+  drawCornerBrackets(ctx, 96, 766, w - 192, 134, 14, pal.hairline, 1.2);
+  ctx.restore();
+
+  // Solar term & YANG/YIN% vernier bar
+  const scaleTop = 930;
+  const barX = 84;
+  const barW = w - 168;
+  const barY = scaleTop + 42;
   const barH = 12;
 
   ctx.save();
@@ -966,7 +1033,6 @@ function renderBiguaChannel(ctx, card, realm, channel, w, h) {
     ctx.fillStyle = channel === 'bump' ? '#D6D6D6' : pal.bronze;
     ctx.fillRect(barX + 2, barY + 2, Math.max(0, yangFillW - 4), barH - 4);
   }
-
   for (let s = 0; s <= 12; s++) {
     const sx = barX + (barW * s) / 12;
     const isMajor = s % 2 === 0;
@@ -977,8 +1043,7 @@ function renderBiguaChannel(ctx, card, realm, channel, w, h) {
     ctx.lineTo(sx, barY + barH + (isMajor ? 11 : 6));
     ctx.stroke();
   }
-
-  drawTrackedText(ctx, card.latinTag, w * 0.5, h - 76, 3.2, `500 13px ${FONT_EN}`, pal.inkSoft);
+  drawTrackedText(ctx, card.latinTag, cx, h - 72, 3.2, `500 13px ${FONT_EN}`, pal.inkSoft);
   ctx.restore();
 }
 
@@ -1523,7 +1588,9 @@ function createDeckThreeTextures(THREE, deckId, realm = 'surface', options = { s
     return tex;
   };
 
-  const textures = deck.cards.map((card) => {
+  const buildCardTex = (idx) => {
+    const card = deck.cards[idx];
+    if (!card) return null;
     const canvases = renderCardTextureSet(card, safeRealm, scale);
     return {
       id: card.id,
@@ -1533,10 +1600,27 @@ function createDeckThreeTextures(THREE, deckId, realm = 'surface', options = { s
       bump: makeTex(canvases.bump, false),
       emissive: makeTex(canvases.emissive, true),
     };
-  });
+  };
+
+  const textures = new Array(deck.cards.length).fill(null);
+  const reqIdx = Array.isArray(options && options.indices) && options.indices.length
+    ? options.indices
+    : deck.cards.map((_, i) => i);
+  for (const idx of reqIdx) {
+    if (idx >= 0 && idx < deck.cards.length && !textures[idx]) {
+      textures[idx] = buildCardTex(idx);
+    }
+  }
+
+  const ensure = (idx) => {
+    if (idx < 0 || idx >= deck.cards.length) return null;
+    if (!textures[idx]) textures[idx] = buildCardTex(idx);
+    return textures[idx];
+  };
 
   const dispose = () => {
     for (const item of textures) {
+      if (!item) continue;
       item.color?.dispose?.();
       item.bump?.dispose?.();
       item.emissive?.dispose?.();
@@ -1547,6 +1631,7 @@ function createDeckThreeTextures(THREE, deckId, realm = 'surface', options = { s
     deckId,
     realm: safeRealm,
     textures,
+    ensure,
     dispose,
     [Symbol.iterator]: () => textures[Symbol.iterator](),
   };
@@ -1602,8 +1687,105 @@ function drawOracleCard(deckId, seedText = '', realm = 'surface') {
   };
 }
 
-  return { DECK_IDS, ORACLE_DECKS, renderCardTextureSet, createDeckThreeTextures, drawOracleCard };
+const _backTexCache = new Map();
+function createMechanicalCardBackTexture(THREE, card, realm = 'surface') {
+  const safeRealm = realm === 'inner' ? 'inner' : 'surface';
+  const key = `${card?.id || 'default'}_${safeRealm}`;
+  if (_backTexCache.has(key)) return _backTexCache.get(key);
+
+  const w = 640, h = 1140;
+  const cx = w * 0.5, cy = h * 0.5;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d');
+  const pal = getPalette(safeRealm, 'color');
+
+  // Deep engraved metallic/parchment back-plate
+  const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, h * 0.62);
+  if (safeRealm === 'inner') {
+    bg.addColorStop(0.0, '#182236');
+    bg.addColorStop(0.65, '#0d1320');
+    bg.addColorStop(1.0, '#070a12');
+  } else {
+    bg.addColorStop(0.0, '#f4efe2');
+    bg.addColorStop(0.65, '#e2d8c5');
+    bg.addColorStop(1.0, '#cdc0a8');
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Double frame + corner brackets
+  ctx.strokeStyle = pal.bronze;
+  ctx.lineWidth = 2.0;
+  ctx.strokeRect(42, 42, w - 84, h - 84);
+  ctx.strokeStyle = pal.hairline;
+  ctx.lineWidth = 1.0;
+  ctx.strokeRect(56, 56, w - 112, h - 112);
+  drawCornerBrackets(ctx, 32, 32, w - 64, h - 64, 28, pal.inkMain, 2.2);
+
+  // Astrolabe gear medallion & 28-mansion compass ring
+  ctx.save();
+  ctx.translate(cx, cy - 30);
+  for (const r of [210, 178, 128, 72]) {
+    ctx.strokeStyle = r === 178 ? pal.bronze : pal.hairline;
+    ctx.lineWidth = r === 178 ? 2.2 : 1.1;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  }
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const r0 = i % 7 === 0 ? 156 : 168;
+    ctx.strokeStyle = i % 7 === 0 ? pal.bronze : pal.bronzeDark;
+    ctx.lineWidth = i % 7 === 0 ? 2.0 : 1.1;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+    ctx.lineTo(Math.cos(a) * 196, Math.sin(a) * 196);
+    ctx.stroke();
+  }
+  // 8-point geometric star gear
+  ctx.strokeStyle = pal.bronze;
+  ctx.lineWidth = 1.4;
+  for (let k = 0; k < 2; k++) {
+    ctx.save();
+    ctx.rotate(k * Math.PI * 0.25);
+    ctx.strokeRect(-90, -90, 180, 180);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Back inscription: hexagram title + short omen + cinnabar seal
+  if (card) {
+    drawTrackedText(ctx, `NO. ${card.meta?.roman || 'I'} · 背铭星印`, cx, 146, 4.0, `500 18px ${FONT_EN}`, pal.bronze);
+    ctx.save();
+    ctx.font = `500 92px ${FONT_ZH}`;
+    ctx.fillStyle = pal.inkMain;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(card.title || '', cx, cy - 30);
+    ctx.restore();
+    drawTrackedText(ctx, card.subtitle || '', cx, cy + 236, 3.0, `500 22px ${FONT_ZH}`, pal.bronze);
+    const omen = String(card.omen || card.promptZh || '').slice(0, 26);
+    if (omen) {
+      ctx.save();
+      ctx.font = `400 18px ${FONT_ZH}`;
+      ctx.fillStyle = pal.inkSoft;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(omen, cx, cy + 292);
+      ctx.restore();
+    }
+    drawCinnabarSeal(ctx, card.meta?.sealChar || '印', cx, h - 156, 48, pal, 'color', true);
+  }
+  drawTrackedText(ctx, 'TIANGONG · CELESTIAL ARCHIVE', cx, h - 78, 3.0, `500 12px ${FONT_EN}`, pal.inkSoft);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  _backTexCache.set(key, tex);
+  return tex;
+}
+
+  return { DECK_IDS, ORACLE_DECKS, renderCardTextureSet, createDeckThreeTextures, drawOracleCard, createMechanicalCardBackTexture };
 })();
-export const { DECK_IDS, ORACLE_DECKS, renderCardTextureSet, createDeckThreeTextures, drawOracleCard } = __ORACLE_MOD__;
+export const { DECK_IDS, ORACLE_DECKS, renderCardTextureSet, createDeckThreeTextures, drawOracleCard, createMechanicalCardBackTexture } = __ORACLE_MOD__;
 if (typeof window !== 'undefined') window.SNC_TIANGONG_ORACLES = ORACLE_DECKS;
 export default __ORACLE_MOD__;

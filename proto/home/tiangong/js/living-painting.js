@@ -4,6 +4,45 @@ const TWO_PI = Math.PI * 2;
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 
+const SIDE_MASTERPIECES = {
+  mona_lisa: {
+    id: 'mona_lisa',
+    title: '蒙娜丽莎',
+    plaque: 'MONA LISA · LEONARDO DA VINCI',
+    artist: '达芬奇 · Leonardo da Vinci',
+    shortLabel: '蒙娜丽莎 · 达芬奇',
+    year: '1503–1519',
+    focusX: 0.50,
+    focusY: 0.40,
+    lightPos: [0.34, 0.72],
+    lightDir: [0.25, -0.92],
+    lightColor: '#ffe2ad',
+    raySpread: 0.62,
+    parallaxStrength: 0.032,
+    aspectW: 1.08,
+    aspectH: 1.62,
+    urls: ['./assets/art/mona_lisa.jpg'],
+  },
+  starry_night: {
+    id: 'starry_night',
+    title: '星月夜',
+    plaque: 'THE STARRY NIGHT · VINCENT VAN GOGH',
+    artist: '梵高 · Vincent van Gogh',
+    shortLabel: '星月夜 · 梵高',
+    year: '1889',
+    focusX: 0.50,
+    focusY: 0.50,
+    lightPos: [0.80, 0.78],
+    lightDir: [-0.72, -0.25],
+    lightColor: '#ffe38e',
+    raySpread: 0.78,
+    parallaxStrength: 0.038,
+    aspectW: 1.50,
+    aspectH: 1.20,
+    urls: ['./assets/art/starry_night.jpg'],
+  },
+};
+
 const MASTERPIECE_GALLERY = [
   {
     id: 'last_supper',
@@ -158,6 +197,28 @@ function buildMasterpieceDepthCanvas(artId, paintCanvas = null) {
     stG.addColorStop(0.4, 'rgba(222,222,222,0.92)');
     stG.addColorStop(1, '#f8f8f8');
     ctx.fillStyle = stG; ctx.fillRect(0, h * 0.62, w, h * 0.38);
+  } else if (artId === 'mona_lisa') {
+    ctx.fillStyle = '#242424'; ctx.fillRect(0, 0, w, h);
+    const halo = ctx.createRadialGradient(w * 0.50, h * 0.34, 18, w * 0.50, h * 0.44, w * 0.52);
+    halo.addColorStop(0, '#c8c8c8'); halo.addColorStop(0.58, '#666666'); halo.addColorStop(1, 'rgba(36,36,36,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, w, h);
+    const torso = ctx.createRadialGradient(w * 0.52, h * 0.72, 22, w * 0.50, h * 0.76, w * 0.46);
+    torso.addColorStop(0, '#f2f2f2'); torso.addColorStop(0.62, '#c0c0c0'); torso.addColorStop(1, 'rgba(36,36,36,0)');
+    ctx.fillStyle = torso; ctx.fillRect(0, 0, w, h);
+    const face = ctx.createRadialGradient(w * 0.50, h * 0.28, 12, w * 0.50, h * 0.30, w * 0.24);
+    face.addColorStop(0, '#dcdcdc'); face.addColorStop(0.7, '#9e9e9e'); face.addColorStop(1, 'rgba(36,36,36,0)');
+    ctx.fillStyle = face; ctx.fillRect(0, 0, w, h);
+  } else if (artId === 'starry_night') {
+    ctx.fillStyle = '#262626'; ctx.fillRect(0, 0, w, h);
+    const hills = ctx.createLinearGradient(0, h * 0.56, 0, h);
+    hills.addColorStop(0, '#4d4d4d'); hills.addColorStop(0.45, '#8c8c8c'); hills.addColorStop(1, '#c8c8c8');
+    ctx.fillStyle = hills; ctx.fillRect(0, h * 0.58, w, h * 0.42);
+    const cypress = ctx.createRadialGradient(w * 0.16, h * 0.58, 12, w * 0.17, h * 0.56, w * 0.22);
+    cypress.addColorStop(0, '#fafafa'); cypress.addColorStop(0.6, '#b8b8b8'); cypress.addColorStop(1, 'rgba(38,38,38,0)');
+    ctx.fillStyle = cypress; ctx.fillRect(0, 0, w * 0.42, h);
+    const moon = ctx.createRadialGradient(w * 0.82, h * 0.22, 6, w * 0.82, h * 0.22, w * 0.18);
+    moon.addColorStop(0, '#787878'); moon.addColorStop(1, 'rgba(38,38,38,0)');
+    ctx.fillStyle = moon; ctx.fillRect(w * 0.55, 0, w * 0.45, h * 0.5);
   } else {
     // 3. 米开朗基罗《创造亚当》：远空微暗(0.14)，左亚当斜坡(0.76)与右上帝红袍云团(0.84)立体悬浮，中央双手指尖最前(0.96)！
     ctx.fillStyle = '#222222'; ctx.fillRect(0, 0, w, h);
@@ -507,10 +568,89 @@ export function createMasterpieceGalleryPack(isInner = false, onArtworkUpgraded 
   return slots;
 }
 
+function cropImageToAspectCanvas(imgEl, tw, th, focusX = 0.5, focusY = 0.5) {
+  const c = document.createElement('canvas'); c.width = tw; c.height = th;
+  const ctx = c.getContext('2d');
+  const iw = imgEl.naturalWidth || imgEl.width;
+  const ih = imgEl.naturalHeight || imgEl.height;
+  const ir = iw / Math.max(1, ih);
+  const cr = tw / th;
+  let sx = 0, sy = 0, sw = iw, sh = ih;
+  if (ir > cr) {
+    sw = ih * cr;
+    sx = clamp(iw * focusX - sw * 0.5, 0, Math.max(0, iw - sw));
+  } else {
+    sh = iw / cr;
+    sy = clamp(ih * focusY - sh * 0.5, 0, Math.max(0, ih - sh));
+  }
+  ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, tw, th);
+  return c;
+}
+
+function createSideMasterpiecePack(artId, isInner = false, onArtworkUpgraded = null) {
+  const spec = SIDE_MASTERPIECES[artId];
+  if (!spec) return null;
+  let cancelled = false;
+  const longSide = 1024;
+  const tw = spec.aspectW >= spec.aspectH ? longSide : Math.round(longSide * (spec.aspectW / spec.aspectH));
+  const th = spec.aspectH > spec.aspectW ? longSide : Math.round(longSide * (spec.aspectH / spec.aspectW));
+
+  const makeTex = (canvas, isColor) => {
+    const t = new THREE.CanvasTexture(canvas);
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true;
+    t.needsUpdate = true;
+    return t;
+  };
+
+  const placeholder = document.createElement('canvas'); placeholder.width = tw; placeholder.height = th;
+  const pCtx = placeholder.getContext('2d');
+  const pg = pCtx.createLinearGradient(0, 0, 0, th);
+  pg.addColorStop(0, artId === 'starry_night' ? '#122042' : '#2a241b');
+  pg.addColorStop(1, '#10141e');
+  pCtx.fillStyle = pg; pCtx.fillRect(0, 0, tw, th);
+
+  const slot = {
+    spec,
+    source: 'procedural',
+    disposed: false,
+    paintTex: makeTex(placeholder, true),
+    sketchTex: makeTex(buildParchmentSketchFromCanvas(placeholder, isInner), true),
+    depthTex: makeTex(buildMasterpieceDepthCanvas(artId, null), false),
+    dispose: () => {
+      cancelled = true;
+      slot.disposed = true;
+      try { slot.paintTex?.dispose?.(); } catch (_) {}
+      try { slot.sketchTex?.dispose?.(); } catch (_) {}
+      try { slot.depthTex?.dispose?.(); } catch (_) {}
+    },
+  };
+
+  const img = new Image();
+  img.onload = () => {
+    if (cancelled || slot.disposed) return;
+    const pCanvas = cropImageToAspectCanvas(img, tw, th, spec.focusX, spec.focusY);
+    const sCanvas = buildParchmentSketchFromCanvas(pCanvas, isInner);
+    const dCanvas = buildMasterpieceDepthCanvas(artId, pCanvas);
+    slot.paintTex.image = pCanvas; slot.paintTex.needsUpdate = true;
+    slot.sketchTex.image = sCanvas; slot.sketchTex.needsUpdate = true;
+    slot.depthTex.image = dCanvas; slot.depthTex.needsUpdate = true;
+    slot.source = 'local';
+    if (typeof onArtworkUpgraded === 'function') onArtworkUpgraded(artId, 'local');
+  };
+  img.src = spec.urls[0];
+  return slot;
+}
+
 export {
   MASTERPIECE_GALLERY,
+  SIDE_MASTERPIECES,
   buildParchmentSketchFromCanvas,
   buildMasterpieceDepthCanvas,
   createProceduralMasterpieceCanvas,
-  cropImageToUnifiedFrame
+  cropImageToUnifiedFrame,
+  cropImageToAspectCanvas,
+  createSideMasterpiecePack
 };

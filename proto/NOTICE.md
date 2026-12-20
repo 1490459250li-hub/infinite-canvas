@@ -51,6 +51,7 @@ Copyright (c) 2026 1490459250li-hub
 | OpenSSL | Apache-2.0 | OpenSSL Project |
 | libffi | MIT | libffi 项目 |
 | realesrgan-ncnn-vulkan / RealESRGAN_x4plus | BSD 3-Clause | Xintao Wang 等 / Tencent ncnn |
+| vtracer (offline bitmap-to-SVG) | MIT / Apache-2.0 | VisionCortex |
 | certifi（cacert.pem） | MPL-2.0 | Mozilla / certifi |
 | charset_normalizer | MIT | Ousret |
 | pythonnet + clr_loader | MIT | pythonnet 团队 |

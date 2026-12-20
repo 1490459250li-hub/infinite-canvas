@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>无限画布 · 天工浑天玄仪 v19</title>
   <link rel="stylesheet" href="../css/fonts.css?v=20261218v" />
-  <link rel="stylesheet" href="./css/tiangong.css?v=20261218y" />
+  <link rel="stylesheet" href="./css/tiangong.css?v=20261220p3b" />
   <script type="importmap">
   {
     "imports": {
@@ -34,16 +34,42 @@
       <span>调校</span>
     </button>
 
-    <!-- 右侧全收纳精密调校台抽屉（收编形态/材质/透明水晶/外环/背景/镜头/音效/节能） -->
+    <!-- 右侧外观与展厅抽屉（精简纯净版 · 与画布及星穹实时双向同步） -->
     <aside class="studio-drawer collapsed" id="studio-drawer">
       <div class="sd-sec-title">
-        <span>双晶形态与材质</span>
+        <span id="tg-sd-home-lbl">首页世界主题</span>
         <button id="sd-reset" style="background:none;border:none;color:#8fa0b8;font-size:10.5px;cursor:pointer;">恢复默认</button>
       </div>
+      <div class="sd-btn-grid two">
+        <button class="sd-mini" data-home-theme="astral">星穹昼宵</button>
+        <button class="sd-mini active" data-home-theme="tiangong">天工浑天玄仪</button>
+      </div>
+
+      <div class="sd-sec-title"><span id="tg-sd-realm-lbl">昼 / 宵双仪（明暗联动）</span></div>
+      <div class="sd-btn-grid two">
+        <button class="sd-mini" id="btn-tg-surface">昼仪 · 亮色</button>
+        <button class="sd-mini" id="btn-tg-inner">宵仪 · 暗色</button>
+      </div>
+
+      <div class="sd-sec-title"><span id="tg-sd-pal-lbl">双仪十套色盘</span></div>
+      <div class="tg-pal-grid" role="group" aria-label="双仪十套色盘">
+        <button type="button" class="tg-pal-chip active" data-palette="obsidian"><i style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></i><span>曜石钛铁</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="bronze"><i style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></i><span>浑仪青铜</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="cobalt"><i style="background:linear-gradient(135deg,#edf1f7,#2b63e3,#060a14)"></i><span>寒渊深靛</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="basalt"><i style="background:linear-gradient(135deg,#eeede9,#c73724,#0b0b0d)"></i><span>玄武赤铁</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="inkslate"><i style="background:linear-gradient(135deg,#f2f2ef,#2a6654,#090a0b)"></i><span>松烟冷墨</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="original"><i style="background:linear-gradient(135deg,#f4f1fa,#d96ff8,#1a1130)"></i><span>原片紫微</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="celadon"><i style="background:linear-gradient(135deg,#f3f1ea,#76a8b8,#0e2430)"></i><span>宋瓷天青</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="parchment"><i style="background:linear-gradient(135deg,#f5efe4,#c89b6e,#18120e)"></i><span>炼金羊皮</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="dunhuang"><i style="background:linear-gradient(135deg,#f4f0e8,#5e8fe0,#d45b4b)"></i><span>敦煌石青</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="jade"><i style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></i><span>霜银玄玉</span></button>
+      </div>
+
+      <div class="sd-sec-title"><span id="tg-sd-mat-lbl">双晶材质（天工专属）</span></div>
       <div class="sd-btn-grid">
-        <button class="sd-mini shape-pill active" data-pair="dual" title="昼仪阶梯紫萤石 · 宵仪深红熔曜棱柱">昼萤·宵曜</button>
-        <button class="sd-mini shape-pill" data-pair="fluorite" title="表裏双面均为阶梯立方紫萤石">紫萤</button>
-        <button class="sd-mini shape-pill" data-pair="crimson" title="表裏双面均为深红熔曜棱柱">红曜</button>
+        <button class="sd-mini shape-pill active" data-pair="dual">昼萤·宵曜</button>
+        <button class="sd-mini shape-pill" data-pair="fluorite">紫萤</button>
+        <button class="sd-mini shape-pill" data-pair="crimson">红曜</button>
       </div>
       <div class="sd-btn-grid">
         <button class="sd-mini mat-pill active" data-mat="native"><span class="dot" style="background:linear-gradient(135deg,#765dd6 0%,#c81610 100%);"></span>原生</button>
@@ -59,114 +85,24 @@
         </div>
       </div>
 
-      <div class="sd-sec-title"><span>光学与参差破碎</span></div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>手动破碎检视 (参差弹坑)</span><span class="val" id="val-frac">0%</span></div>
-        <input id="sl-frac" type="range" min="0.00" max="1.00" step="0.01" value="0.00" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>透明水晶透明度</span><span class="val" id="val-alpha">78%</span></div>
-        <input id="sl-alpha" type="range" min="0.00" max="1.00" step="0.01" value="0.78" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>微漂浮扩散幅度 Drift</span><span class="val" id="val-drift">1.0x</span></div>
-        <input id="sl-drift" type="range" min="0.00" max="2.00" step="0.05" value="1.00" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>折射率 IOR</span><span class="val" id="val-ior">1.43</span></div>
-        <input id="sl-ior" type="range" min="1.30" max="2.45" step="0.02" value="1.43" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>镜面反射强度 Env</span><span class="val" id="val-env">1.68</span></div>
-        <input id="sl-env" type="range" min="0.60" max="4.50" step="0.04" value="1.68" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>棱镜色散火彩 Dispersion</span><span class="val" id="val-disp">0.34</span></div>
-        <input id="sl-disp" type="range" min="0.00" max="2.00" step="0.04" value="0.34" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>晶体比例 Scale</span><span class="val" id="val-cscale">1.00</span></div>
-        <input id="sl-cscale" type="range" min="0.70" max="1.45" step="0.02" value="1.00" />
-      </div>
-
-      <div class="sd-sec-title"><span>浑天外环调控</span></div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>浑天斜环倾角 (4A=1.0x)</span><span class="val" id="val-rrad">1.00</span></div>
-        <input id="sl-rrad" type="range" min="0.00" max="1.75" step="0.05" value="1.00" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>浑天外环转速倍率</span><span class="val" id="val-rspd">1.00</span></div>
-        <input id="sl-rspd" type="range" min="0.00" max="3.50" step="0.10" value="1.00" />
-      </div>
-      <div class="sd-btn-grid two">
-        <button class="sd-mini on" id="tg-hrings">赤道玻璃垫底</button>
-        <button class="sd-mini on" id="tg-dhalos">4A浑天斜环</button>
-      </div>
-
-      <div class="sd-sec-title"><span>背景氛围</span></div>
+      <div class="sd-sec-title"><span id="tg-sd-card-lbl">卡牌雕花与运行</span></div>
       <div class="sd-btn-grid">
-        <button class="sd-mini on" data-bg="split">45°二分</button>
-        <button class="sd-mini" data-bg="dark">深渊纯暗</button>
-        <button class="sd-mini" data-bg="light">冷宣纯白</button>
+        <button class="sd-mini" data-card-frame="c1">C1 · 巴洛克</button>
+        <button class="sd-mini" data-card-frame="c2">C2 · 冷箔</button>
+        <button class="sd-mini active" data-card-frame="c3">C3 · 浑仪</button>
       </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>星轨底纹透明度</span><span class="val" id="val-svgop">1.00</span></div>
-        <input id="sl-svgop" type="range" min="0.00" max="1.00" step="0.05" value="1.00" />
-      </div>
-
-      <div class="sd-sec-title"><span>镜头与构图</span></div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>焦距 FOV (°)</span><span class="val" id="val-fov">34</span></div>
-        <input id="sl-fov" type="range" min="22" max="56" step="1" value="34" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>镜头推拉偏移 ΔZ</span><span class="val" id="val-camz">0.00</span></div>
-        <input id="sl-camz" type="range" min="-6.0" max="6.0" step="0.2" value="0.0" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>机位高度偏移 ΔY</span><span class="val" id="val-camy">0.00</span></div>
-        <input id="sl-camy" type="range" min="-3.0" max="5.0" step="0.2" value="0.0" />
-      </div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>表盘斜切角 ΔTilt</span><span class="val" id="val-tilt">0.00</span></div>
-        <input id="sl-tilt" type="range" min="-0.35" max="0.35" step="0.01" value="0.00" />
-      </div>
-      <div class="sd-btn-grid two">
-        <button class="sd-mini" id="tg-orbit">自由360°环视 OFF</button>
-        <button class="sd-mini" id="btn-flip-now">昼·宵 180°翻转</button>
-      </div>
-
-      <div class="sd-sec-title"><span>光学转场与开屏拉镜</span></div>
-      <div class="sd-row">
-        <div class="sd-row-top"><span>昼·宵 翻转光学模式</span><span class="val" id="val-realm-fx">B 蓝宝石折射波</span></div>
-        <div class="sd-btn-grid two">
-          <button class="sd-mini realm-fx-btn active" data-realmfx="wave">B 蓝宝石折射波</button>
-          <button class="sd-mini realm-fx-btn" data-realmfx="slit">C 45°光学裂隙</button>
-        </div>
-      </div>
-      <div class="sd-btn-grid two">
-        <button class="sd-mini" id="btn-replay-opening">重播暗房拉镜</button>
-        <button class="sd-mini" id="btn-test-realm-fx">试映双界光效</button>
-      </div>
-
-      <div class="sd-sec-title"><span>06 无限画布活画模式</span></div>
-      <div class="sd-btn-grid two">
-        <button class="sd-mini pm-drawer-btn active" data-pmode="torch">03 神光活画 (3幅)</button>
-        <button class="sd-mini pm-drawer-btn" data-pmode="stencil">02 异界橱窗</button>
-      </div>
-
-      <div class="sd-sec-title"><span>系统与运行</span></div>
       <div class="sd-btn-grid two">
         <button class="sd-mini on" id="btn-audio">金石音效 ON</button>
         <button class="sd-mini" id="btn-perf">节能模式 OFF</button>
       </div>
-      <div class="sd-foot-note">
-        <span id="knob-hint">Tiangong v19 · 机枢匣×考据罗盘×神光活画</span>
-        <span>快捷键 T</span>
+      <div class="sd-btn-grid" style="grid-template-columns:1fr;margin-top:4px;">
+        <button class="sd-mini" id="tg-orbit">自由环视 OFF</button>
       </div>
+
+      <button type="button" class="tg-host-set-btn" id="btn-open-host-settings">打开画布完整设置 ↗</button>
     </aside>
 
-    <!-- 左上角：品牌题标 + 同色系明暗 昼·宵 切换 -->
+    <!-- 左上角：统一品牌题标 + 昼·宵翻转 + 首页世界切换（天工 ⇄ 星穹） -->
     <header class="hud-top-left">
       <div class="brand-row">
         <span class="brand-name">无限画布</span>
@@ -175,6 +111,7 @@
           <span class="realm-sep">·</span>
           <span id="lbl-inner">宵</span>
         </button>
+        <button class="hud-btn world-switch-pill" id="btn-tg-world-switch" title="切换至星穹昼宵首页">天工 ⇄ 星穹</button>
       </div>
       <div class="brand-latin">Tiangong Armillary · Dual-Realm Studio</div>
     </header>
@@ -324,24 +261,41 @@
       </span>
     </div>
 
-    <!-- 频道 06 专属：高定博物馆画框 × 3 幅文艺复兴神光活画策展栏（按住画作左右拖动切画！） -->
-    <div class="pm-hint" id="portal-mode-hint">按住画作左右拖动切换名画 · 移动光标体验 2.5D 深度视差与动态神光 · 单击切换手稿显影 · 双击入画布</div>
+    <!-- 频道 03 专属：星官机枢匣「三档情绪解压仪（静息 / 潮汐 / 星雨）」 -->
+    <div class="vault-mood-bar" id="vault-mood-bar" aria-label="情绪解压律动">
+      <button class="hud-btn vm-btn" data-vmood="still">静息</button>
+      <button class="hud-btn vm-btn active" data-vmood="tide">潮汐</button>
+      <button class="hud-btn vm-btn" data-vmood="meteor">星雨</button>
+      <span class="vm-sep"></span>
+      <button class="hud-btn vm-btn vm-burst" id="btn-vault-burst">散裂重组</button>
+    </div>
+
+    <!-- 频道 06 专属：透明水晶三联古典画框 × 5 组编排轮巡（悬停即停 · 无支架无底座） -->
+    <div class="pm-hint" id="portal-mode-hint">悬停任意画幅立即暂停轮巡赏析 · 中幅左右拖动切换名画 · 单击切换手稿显影 · 双击入画布</div>
     <div class="portal-mode-bar" id="portal-mode-bar">
       <button class="hud-btn pm-btn active" data-pmode="torch"><span class="pm-idx">03</span><span>神光活画</span></button>
       <button class="hud-btn pm-btn" data-pmode="stencil"><span class="pm-idx">02</span><span>异界橱窗</span></button>
       <span class="pm-divider"></span>
+      <div class="pm-form-group" id="pm-form-group">
+        <button class="hud-btn pm-form-btn active" data-pform="0">① 沙龙</button>
+        <button class="hud-btn pm-form-btn" data-pform="1">② 叠影</button>
+        <button class="hud-btn pm-form-btn" data-pform="2">③ 扇屏</button>
+        <button class="hud-btn pm-form-btn" data-pform="3">④ 巡礼</button>
+        <button class="hud-btn pm-form-btn" data-pform="4">⑤ 阶梯</button>
+      </div>
+      <button class="hud-btn pm-cycle-btn" id="btn-pm-cycle" title="手动锁定/恢复编排轮巡">▶ 轮巡</button>
+      <button class="hud-btn pm-sub-act" id="btn-pm-action" title="切换三幅名画提灯阶段（手稿提灯 / 淡彩显影 / 神光活画）">提灯：神光活画</button>
+      <span class="pm-divider"></span>
       <div class="pm-gallery-nav" id="pm-gallery-nav">
-        <button class="hud-btn pm-art-arrow" id="btn-art-prev" title="上一幅名画">‹</button>
+        <button class="hud-btn pm-art-arrow" id="btn-art-prev" title="上一幅中幅名画">‹</button>
         <span class="pm-art-pill" id="pm-art-pill">
           <span class="pm-art-num" id="pm-art-num">01/03</span>
           <span id="pm-art-title">最后的晚餐 · 达芬奇</span>
           <span class="pm-art-status" id="pm-art-src">策展</span>
         </span>
-        <button class="hud-btn pm-art-arrow" id="btn-art-next" title="下一幅名画">›</button>
+        <button class="hud-btn pm-art-arrow" id="btn-art-next" title="下一幅中幅名画">›</button>
       </div>
-      <span class="pm-divider"></span>
-      <button class="hud-btn pm-sub-act" id="btn-pm-action">模式：神光活画</button>
-      <button class="hud-btn pm-sub-act" id="btn-pm-upload" title="本地替换当前展位名画 JPG（自动适配统一画框、2.5D深度与神光）">本地换画</button>
+      <button class="hud-btn pm-sub-act" id="btn-pm-upload" title="本地替换中幅名画 JPG">本地换画</button>
       <input type="file" id="pm-file-input" accept="image/*" style="display:none" />
     </div>
 
@@ -402,11 +356,12 @@
   <script src="../shared/audio-v2.js?v=20261218v"></script>
   <script src="../shared/snc-metallophone-pack.js?v=20261218v"></script>
   <script src="../shared/home-bridge-core.js?v=20261218v"></script>
+  <script src="../shared/home-i18n.js?v=20261220p3b"></script>
   <script src="../js/tarot-22-deck-data.js?v=20261218v"></script>
   <script src="../js/yijing-64-data.js?v=20261218v"></script>
   <script src="../js/luxury-card-frames.js?v=20261218v"></script>
   <script src="../js/draw-ritual-overlay.js?v=20261218v"></script>
   <script src="./js/tiangong-luxury-card-modal.js?v=20261218v"></script>
-  <script type="module" src="./js/hud-controller.js?v=20261218x"></script>
+  <script type="module" src="./js/hud-controller.js?v=20261220p3b"></script>
 </body>
 </html>

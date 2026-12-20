@@ -359,9 +359,9 @@ export function createAstralEnvPass(THREE, options = {}) {
         vec3 surfCol = mix(paper, uPaleFog, clamp(outerHaze * (0.45 + 0.40 * wisp) * uWashBoost, 0.0, 0.78));
         surfCol = mix(surfCol, uSmokyFog, clamp(midSmoke * (0.58 + 0.35 * billow), 0.0, 0.88));
         surfCol = mix(surfCol, cosmos, innerCore);
-        // 宣纸左侧留白（默认 0.0 对星穹首页无影响；使用纯 purePaper 而非被 tlCol 染黑的 paper！）
-        float hudPaperFade = smoothstep(0.34, 0.19, vUv.x) * clamp(uHudPaperClean, 0.0, 1.0);
-        surfCol = mix(surfCol, purePaper, hudPaperFade * 0.96);
+        // 宣纸左侧留白：保持深色文字清晰度同时保留珠光瓷釉层次，杜绝纯白过曝
+        float hudPaperFade = smoothstep(0.28, 0.10, vUv.x) * clamp(uHudPaperClean, 0.0, 1.0);
+        surfCol = mix(surfCol, purePaper * 0.92, hudPaperFade * 0.56);
 
         // ---------- 里世界：深邃星穹 + 底部 25% 同源白雾海 ----------
         vec2 ip = p - vec2(0.0, 0.02);
@@ -437,7 +437,7 @@ export function createAstralEnvPass(THREE, options = {}) {
         vec3 c = texture2D(tBg, vUv).rgb;
         if (uToLinear > 0.5) {
           float hi = smoothstep(0.55, 0.95, max(c.r, max(c.g, c.b)));
-          c = pow(max(c, vec3(0.0)), vec3(2.2)) * mix(1.0, 1.36, hi);
+          c = pow(max(c, vec3(0.0)), vec3(2.2)) * mix(1.0, 1.04, hi);
         }
         gl_FragColor = vec4(c, 1.0);
       }

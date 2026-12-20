@@ -2259,8 +2259,8 @@ async function initStage2v3() {
   const surfaceHeartGeo = buildFlatBarycentricGeo(baseTris);
   const csg = buildSolidVoronoiCSG(baseTris);
 
-  document.getElementById('tel-base').textContent = `${baseTris.length} tris (1 tip)`;
-  document.getElementById('tel-vol').textContent = `${csg.intactPct.toFixed(1)}%`;
+  const _tb = document.getElementById('tel-base'); if (_tb) _tb.textContent = `${baseTris.length} tris (1 tip)`;
+  const _tv = document.getElementById('tel-vol'); if (_tv) _tv.textContent = `${csg.intactPct.toFixed(1)}%`;
 
   // ================= 4.2 环境底景 GLSL：表世界飘散雾气裂谷 / 里世界纯净深紫星空 =================
 
@@ -3265,7 +3265,7 @@ async function initStage2v3() {
       }
     });
   }
-  document.getElementById('tel-chunks').textContent = `${chunkPairs.length} solid`;
+  const _tc = document.getElementById('tel-chunks'); if (_tc) _tc.textContent = `${chunkPairs.length} solid`;
 
   // 里世界 80 颗细腻微尘
   const dustCount = 80;
@@ -3909,13 +3909,13 @@ async function initStage2v3() {
       vertexShader: `
         varying vec2 vUv;
         varying vec3 vWorldPos;
-        varying vec2 vScreenUv;
+        varying vec4 vClipPos;
         void main() {
           vUv = uv;
           vec4 wp = modelMatrix * vec4(position, 1.0);
           vWorldPos = wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
-          vScreenUv = (gl_Position.xy / max(0.0001, gl_Position.w)) * 0.5 + 0.5;
+          vClipPos = projectionMatrix * viewMatrix * wp;
+          gl_Position = vClipPos;
         }
       `,
       fragmentShader: `
@@ -3927,7 +3927,7 @@ async function initStage2v3() {
         uniform float uIsOblique;
         varying vec2 vUv;
         varying vec3 vWorldPos;
-        varying vec2 vScreenUv;
+        varying vec4 vClipPos;
         void main() {
           float show = smoothstep(0.32, 0.96, uRealmBlend);
           if (show < 0.005) discard;
@@ -3938,9 +3938,10 @@ async function initStage2v3() {
           float inkMix = clamp(uMistBoost, 0.0, 1.0);
           vec3 col = mix(s.rgb, mix(darkOverMist, s.rgb, mistSub), inkMix);
           float alphaBoost = mix(1.22, 1.0, mistSub);
-          float navClearX = 1.0 - smoothstep(0.22, 0.38, abs(vScreenUv.x - 0.5));
-          float navClearY = 1.0 - smoothstep(0.085, 0.145, vScreenUv.y);
-          float navFade = 1.0 - 0.94 * navClearX * navClearY;
+          vec2 screenUv = (vClipPos.xy / max(0.0001, vClipPos.w)) * 0.5 + 0.5;
+          float navClearX = 1.0 - smoothstep(0.28, 0.45, abs(screenUv.x - 0.5));
+          float navClearY = 1.0 - smoothstep(0.11, 0.19, screenUv.y);
+          float navFade = 1.0 - navClearX * navClearY;
           gl_FragColor = vec4(col, clamp(s.a * alphaBoost * uOpacity * show * uHaloBoost * navFade, 0.0, 1.0));
         }
       `
@@ -4400,7 +4401,7 @@ async function initStage2v3() {
 
   let cardFrameScheme = 'c3';
   try {
-    const savedFrame = localStorage.getItem('snc_card_frame_scheme');
+    const savedFrame = localStorage.getItem('snc.card.frame.scheme') || localStorage.getItem('snc_card_frame_scheme');
     if (savedFrame === 'c1' || savedFrame === 'c2' || savedFrame === 'c3') cardFrameScheme = savedFrame;
   } catch (_e) {}
 
@@ -5861,6 +5862,9 @@ async function initStage2v3() {
     if (hudDom.ephJieQi) hudDom.ephJieQi.textContent = snap.cnJieQi;
     if (hudDom.ephXiu) hudDom.ephXiu.textContent = snap.cnXiu;
     if (hudDom.ephHex) hudDom.ephHex.textContent = snap.sovHex.station + ' · ' + snap.sovHex.name;
+    if (window.SNC_HOME_I18N && typeof window.SNC_HOME_I18N.apply === 'function') {
+      window.SNC_HOME_I18N.apply();
+    }
   }
 
   function updateInnerClockTick(nowMs, isInnerVisible) {
@@ -5882,7 +5886,10 @@ async function initStage2v3() {
       s7Audio.playClockTick();
     }
     if (hudDom.icFoot && lastAstroSnap) {
-      hudDom.icFoot.textContent = lastAstroSnap.shichenStr + getNightWatchStr(d.getHours()) + (clockPaused ? ' · 星汉凝滞，更漏暂歇' : ' · 星汉西流，更漏清响');
+      const isZhClock = !window.SNC_HOME_I18N || window.SNC_HOME_I18N.isZh();
+      hudDom.icFoot.textContent = isZhClock
+        ? (lastAstroSnap.shichenStr + getNightWatchStr(d.getHours()) + (clockPaused ? ' · 星汉凝滞，更漏暂歇' : ' · 星汉西流，更漏清响'))
+        : (clockPaused ? 'LOCAL TIME · CLEPSYDRA PAUSED' : 'LOCAL TIME · LIVE CLEPSYDRA');
     }
   }
 
@@ -5890,7 +5897,12 @@ async function initStage2v3() {
     hudDom.clockBox.addEventListener('click', () => {
       clockPaused = !clockPaused;
       if (clockPaused) frozenClockMs = Date.now();
-      if (hudDom.icStatusZh) hudDom.icStatusZh.textContent = clockPaused ? '‖ 更 漏 凝 滞' : '▶ 更 漏 清 流';
+      const isZhClock = !window.SNC_HOME_I18N || window.SNC_HOME_I18N.isZh();
+      if (hudDom.icStatusZh) {
+        hudDom.icStatusZh.textContent = isZhClock
+          ? (clockPaused ? '‖ 更 漏 凝 滞' : '▶ 更 漏 清 流')
+          : (clockPaused ? '‖ CLEPSYDRA HELD' : '▶ CLEPSYDRA');
+      }
       if (hudDom.icStatusEn) hudDom.icStatusEn.textContent = clockPaused ? '· TEMPS SUSPENDU' : '· TEMPS EN COURS';
       s7Audio.playCardHover(clockPaused ? 4 : 9, -0.45, true);
     });
@@ -6372,14 +6384,15 @@ async function initStage2v3() {
     orbit.targetDist = p.dist;
     orbit.targetRoll = p.roll;
 
-    document.getElementById('btn-cam-hero').classList.toggle('on', key === 'hero');
-    document.getElementById('btn-cam-close').classList.toggle('on', key === 'close');
-    document.getElementById('btn-cam-side').classList.toggle('on', key === 'side');
+    const _bh = document.getElementById('btn-cam-hero'); if (_bh) _bh.classList.toggle('on', key === 'hero');
+    const _bc = document.getElementById('btn-cam-close'); if (_bc) _bc.classList.toggle('on', key === 'close');
+    const _bs = document.getElementById('btn-cam-side'); if (_bs) _bs.classList.toggle('on', key === 'side');
   }
 
-  function applyMode(mode, resetCam, instant) {
+  function applyMode(mode, resetCam, instant, fromHost) {
     state.mode = mode;
     const isInner = mode === 'inner';
+    try { localStorage.setItem('snc.realm.v1', mode); } catch (_e) {}
 
     // 全部场景资产统一常驻，由 realmAnim.current (0 -> 1) 驱动丝滑连续 3D 变形与渐进碎心！
     surfaceEnvGroup.visible = true;
@@ -6395,8 +6408,8 @@ async function initStage2v3() {
 
     syncDualHudText(isInner);
     if (!instant) s7Audio.playTransitionCinema(isInner, s6Inspect.slowMo);
-    document.getElementById('btn-mode-surface').classList.toggle('on', !isInner);
-    document.getElementById('btn-mode-inner').classList.toggle('on', isInner);
+    const _bms = document.getElementById('btn-mode-surface'); if (_bms) _bms.classList.toggle('on', !isInner);
+    const _bmi = document.getElementById('btn-mode-inner'); if (_bmi) _bmi.classList.toggle('on', isInner);
 
     const bHero = document.getElementById('btn-cam-hero');
     const bClose = document.getElementById('btn-cam-close');
@@ -6412,6 +6425,16 @@ async function initStage2v3() {
       renderModalCard(undefined, undefined, undefined, { fromDeck: true });
     }
     updateHudTheme();
+    if (window.SNC_HOME_I18N && typeof window.SNC_HOME_I18N.apply === 'function') {
+      window.SNC_HOME_I18N.apply();
+    }
+    if (!fromHost) {
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_REALM === 'function') {
+          window.parent.SNC_SYNC_REALM(mode);
+        }
+      } catch (_e) {}
+    }
     if (instant) {
       s6Inspect.rawProgress = realmAnim.target;
       s6Inspect.rawTarget = realmAnim.target;
@@ -6444,7 +6467,10 @@ async function initStage2v3() {
   function setCardFrameScheme(scheme, fromHost) {
     const next = (scheme === 'c1' || scheme === 'c2' || scheme === 'c3') ? scheme : 'c3';
     cardFrameScheme = next;
-    try { localStorage.setItem('snc_card_frame_scheme', next); } catch (_e) {}
+    try {
+      localStorage.setItem('snc.card.frame.scheme', next);
+      localStorage.setItem('snc_card_frame_scheme', next);
+    } catch (_e) {}
     document.querySelectorAll('[data-card-frame]').forEach((btn) => {
       btn.classList.toggle('on', btn.dataset.cardFrame === next);
     });
@@ -6494,6 +6520,7 @@ async function initStage2v3() {
     const p = S8_PALETTES[paletteId] || S8_PALETTES.obsidian || S8_PALETTES.original;
     palState.currentId = p.id;
     palState.target = p;
+    try { localStorage.setItem('snc.palette.v1', p.id); } catch (_e) {}
     const rootStyle = document.documentElement.style;
     rootStyle.setProperty('--s8-accent', p.cssAccent);
     rootStyle.setProperty('--s8-accent-glow', p.cssGlow);
@@ -6524,8 +6551,36 @@ async function initStage2v3() {
   applyStage8Palette(_initPal.id, true);
   window.AstralCardSlots.setPalette = applyStage8Palette;
   window.AstralCardSlots.getPalette = () => palState.currentId;
-  window.AstralCardSlots.setMode = (m, instant) => applyMode(m === 'inner' ? 'inner' : 'surface', true, !!instant);
+  window.AstralCardSlots.setMode = (m, instant) => applyMode(m === 'inner' ? 'inner' : 'surface', true, !!instant, true);
+  window.AstralCardSlots.getState = () => ({ mode: state.mode, palette: palState.currentId, cardFrame: cardFrameScheme });
   window.AstralCardSlots.listPalettes = () => Object.keys(S8_PALETTES);
+
+  // 首页世界主题切换（星穹 ⇄ 天工）& 跳转画布完整设置
+  document.querySelectorAll('[data-home-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.homeTheme === 'tiangong' ? 'tiangong' : 'astral';
+      try { localStorage.setItem('snc.home.theme', next); } catch (_e) {}
+      document.querySelectorAll('[data-home-theme]').forEach((b) => b.classList.toggle('on', b.dataset.homeTheme === next));
+      if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_HOME_THEME === 'function') {
+        window.parent.SNC_SYNC_HOME_THEME(next);
+      } else if (next === 'tiangong') {
+        const pal = encodeURIComponent(palState.currentId || 'obsidian');
+        const rm = encodeURIComponent(state.mode === 'inner' ? 'inner' : 'surface');
+        const lg = encodeURIComponent((window.SNC_HOME_I18N && window.SNC_HOME_I18N.getLang()) || 'en-US');
+        window.location.href = './tiangong/index.html?palette=' + pal + '&realm=' + rm + '&lang=' + lg;
+      }
+    });
+  });
+  const btnOpenHostSet = document.getElementById('btn-open-host-settings');
+  if (btnOpenHostSet) {
+    if (window.parent === window) {
+      btnOpenHostSet.style.display = 'none';
+    } else {
+      btnOpenHostSet.addEventListener('click', () => {
+        try { window.parent.SNC_OPEN_SETTINGS?.('theme'); } catch (_e) {}
+      });
+    }
+  }
 
   // 设置内时间漫游预览（默认锁死 0 = 本机实时系统时间）
   const slTimeTravel = document.getElementById('sl-time-travel');
@@ -6601,18 +6656,25 @@ async function initStage2v3() {
     );
   };
 
-  // 设置抽屉开关（默认折叠）
-  document.getElementById('btn-toggle-panel').addEventListener('click', toggleSettingsDrawer);
+  const _bPanel = document.getElementById('btn-toggle-panel');
+  if (_bPanel) _bPanel.addEventListener('click', toggleSettingsDrawer);
 
-  document.getElementById('btn-mode-surface').addEventListener('click', () => applyMode('surface', true));
-  document.getElementById('btn-mode-inner').addEventListener('click', () => applyMode('inner', true));
-  document.getElementById('btn-cam-hero').addEventListener('click', () => setCameraPreset('hero'));
-  document.getElementById('btn-cam-close').addEventListener('click', () => setCameraPreset('close'));
-  document.getElementById('btn-cam-side').addEventListener('click', () => setCameraPreset('side'));
-  document.getElementById('btn-reset-cam').addEventListener('click', () => setCameraPreset(state.camKey));
+  const _bMS = document.getElementById('btn-mode-surface');
+  if (_bMS) _bMS.addEventListener('click', () => applyMode('surface', true));
+  const _bMI = document.getElementById('btn-mode-inner');
+  if (_bMI) _bMI.addEventListener('click', () => applyMode('inner', true));
+  const _bCH = document.getElementById('btn-cam-hero');
+  if (_bCH) _bCH.addEventListener('click', () => setCameraPreset('hero'));
+  const _bCC = document.getElementById('btn-cam-close');
+  if (_bCC) _bCC.addEventListener('click', () => setCameraPreset('close'));
+  const _bCS = document.getElementById('btn-cam-side');
+  if (_bCS) _bCS.addEventListener('click', () => setCameraPreset('side'));
+  const _bCR = document.getElementById('btn-reset-cam');
+  if (_bCR) _bCR.addEventListener('click', () => setCameraPreset(state.camKey));
 
   function bindSlider(id, valId, cb) {
     const el = document.getElementById(id), vl = document.getElementById(valId);
+    if (!el || !vl) return;
     el.addEventListener('input', () => {
       const v = parseFloat(el.value);
       vl.textContent = v.toFixed(2);
@@ -6715,117 +6777,141 @@ async function initStage2v3() {
   const btnShowShards = document.getElementById('btn-show-shards');
   function toggleSanctuaryShards() {
     state.showShards = !state.showShards;
-    btnShowShards.classList.toggle('on', state.showShards);
+    if (btnShowShards) btnShowShards.classList.toggle('on', state.showShards);
     farShardsGroup.visible = state.showShards;
     frontShardsGroup.visible = state.showShards;
   }
-  btnShowShards.addEventListener('click', toggleSanctuaryShards);
+  if (btnShowShards) btnShowShards.addEventListener('click', toggleSanctuaryShards);
 
   const btnParallax = document.getElementById('btn-mouse-parallax');
-  btnParallax.addEventListener('click', () => {
-    state.mouseParallax = !state.mouseParallax;
-    btnParallax.classList.toggle('on', state.mouseParallax);
-  });
+  if (btnParallax) {
+    btnParallax.addEventListener('click', () => {
+      state.mouseParallax = !state.mouseParallax;
+      btnParallax.classList.toggle('on', state.mouseParallax);
+    });
+  }
 
-  document.getElementById('btn-focus-0010').addEventListener('click', () => {
-    applyMode('inner', false);
-    setCameraPreset('hero');
-  });
+  const btnFocus0010 = document.getElementById('btn-focus-0010');
+  if (btnFocus0010) {
+    btnFocus0010.addEventListener('click', () => {
+      applyMode('inner', false);
+      setCameraPreset('hero');
+    });
+  }
 
   const btnShowCards = document.getElementById('btn-show-cards');
   function toggleCards() {
     state.showCards = !state.showCards;
-    btnShowCards.classList.toggle('on', state.showCards);
+    if (btnShowCards) btnShowCards.classList.toggle('on', state.showCards);
     cardRoot.visible = state.showCards;
   }
-  btnShowCards.addEventListener('click', toggleCards);
+  if (btnShowCards) btnShowCards.addEventListener('click', toggleCards);
 
   const btnShowAxis = document.getElementById('btn-show-axis');
-  btnShowAxis.addEventListener('click', () => {
-    state.showAxis = !state.showAxis;
-    btnShowAxis.classList.toggle('on', state.showAxis);
-    if (bottomNavEl) bottomNavEl.classList.toggle('hidden', !state.showAxis);
-  });
+  if (btnShowAxis) {
+    btnShowAxis.addEventListener('click', () => {
+      state.showAxis = !state.showAxis;
+      btnShowAxis.classList.toggle('on', state.showAxis);
+      if (bottomNavEl) bottomNavEl.classList.toggle('hidden', !state.showAxis);
+    });
+  }
 
   const btnResetFocus = document.getElementById('btn-reset-card-focus');
-  btnResetFocus.addEventListener('click', () => {
-    selectedCard = null;
-    hoveredCard = null;
-  });
+  if (btnResetFocus) {
+    btnResetFocus.addEventListener('click', () => {
+      selectedCard = null;
+      hoveredCard = null;
+    });
+  }
 
   const btnTestSvg = document.getElementById('btn-test-tarot-svg');
-  btnTestSvg.addEventListener('click', () => {
-    state.testTarotSvg = !state.testTarotSvg;
-    btnTestSvg.classList.toggle('on', state.testTarotSvg);
-    if (state.testTarotSvg) {
-      Object.entries(TEST_TAROT_SVGS).forEach(([id, svg]) => {
-        window.AstralCardSlots.setCardSvg(id, svg);
-      });
-    } else {
-      window.AstralCardSlots.resetCardSvg();
-    }
-  });
+  if (btnTestSvg) {
+    btnTestSvg.addEventListener('click', () => {
+      state.testTarotSvg = !state.testTarotSvg;
+      btnTestSvg.classList.toggle('on', state.testTarotSvg);
+      if (state.testTarotSvg) {
+        Object.entries(TEST_TAROT_SVGS).forEach(([id, svg]) => {
+          window.AstralCardSlots.setCardSvg(id, svg);
+        });
+      } else {
+        window.AstralCardSlots.resetCardSvg();
+      }
+    });
+  }
 
   const btnHeart = document.getElementById('btn-show-heart');
   function toggleHeart() {
     state.showHeart = !state.showHeart;
-    btnHeart.classList.toggle('on', state.showHeart);
+    if (btnHeart) btnHeart.classList.toggle('on', state.showHeart);
     pivotBack.visible = state.showHeart;
     pivotFront.visible = state.showHeart;
     pivotBloomOcc.visible = state.showHeart;
   }
-  btnHeart.addEventListener('click', toggleHeart);
+  if (btnHeart) btnHeart.addEventListener('click', toggleHeart);
 
   const btnBreathe = document.getElementById('btn-breathe');
-  btnBreathe.addEventListener('click', () => {
-    state.breathe = !state.breathe;
-    btnBreathe.classList.toggle('on', state.breathe);
-  });
+  if (btnBreathe) {
+    btnBreathe.addEventListener('click', () => {
+      state.breathe = !state.breathe;
+      btnBreathe.classList.toggle('on', state.breathe);
+    });
+  }
 
   const btnGhosts = document.getElementById('btn-show-ghosts');
-  btnGhosts.addEventListener('click', () => {
-    state.showGhosts = !state.showGhosts;
-    btnGhosts.classList.toggle('on', state.showGhosts);
-    ghostGroup.visible = state.showGhosts;
-  });
+  if (btnGhosts) {
+    btnGhosts.addEventListener('click', () => {
+      state.showGhosts = !state.showGhosts;
+      btnGhosts.classList.toggle('on', state.showGhosts);
+      ghostGroup.visible = state.showGhosts;
+    });
+  }
 
   const btnAnchors = document.getElementById('btn-show-anchors');
-  btnAnchors.addEventListener('click', () => {
-    state.showAnchors = !state.showAnchors;
-    btnAnchors.classList.toggle('on', state.showAnchors);
-    anchorGroup.visible = state.showAnchors;
-  });
+  if (btnAnchors) {
+    btnAnchors.addEventListener('click', () => {
+      state.showAnchors = !state.showAnchors;
+      btnAnchors.classList.toggle('on', state.showAnchors);
+      anchorGroup.visible = state.showAnchors;
+    });
+  }
 
   const btnWire = document.getElementById('btn-wireframe');
-  btnWire.addEventListener('click', () => {
-    state.wireframe = !state.wireframe;
-    btnWire.classList.toggle('on', state.wireframe);
-    surfWireMesh.visible = state.wireframe;
-    innerWireOuter.visible = state.wireframe;
-    innerWireWall.visible = state.wireframe;
-    chunkPairs.forEach(c => {
-      c.wOuter.visible = state.wireframe;
-      if (c.wWall) c.wWall.visible = state.wireframe;
+  if (btnWire) {
+    btnWire.addEventListener('click', () => {
+      state.wireframe = !state.wireframe;
+      btnWire.classList.toggle('on', state.wireframe);
+      surfWireMesh.visible = state.wireframe;
+      innerWireOuter.visible = state.wireframe;
+      innerWireWall.visible = state.wireframe;
+      chunkPairs.forEach(c => {
+        c.wOuter.visible = state.wireframe;
+        if (c.wWall) c.wWall.visible = state.wireframe;
+      });
+      cardWireMeshes.forEach(wm => { wm.visible = state.wireframe; });
+      shardWireMeshes.forEach(wm => { wm.visible = state.wireframe; });
+      plumeWireMeshes.forEach(wm => { wm.visible = state.wireframe; });
     });
-    cardWireMeshes.forEach(wm => { wm.visible = state.wireframe; });
-    shardWireMeshes.forEach(wm => { wm.visible = state.wireframe; });
-    plumeWireMeshes.forEach(wm => { wm.visible = state.wireframe; });
-  });
+  }
 
   const btnTel = document.getElementById('btn-show-tel');
-  btnTel.addEventListener('click', () => {
-    state.showTel = !state.showTel;
-    btnTel.classList.toggle('on', state.showTel);
-    document.getElementById('telemetry-box').classList.toggle('hidden', !state.showTel);
-  });
+  if (btnTel) {
+    btnTel.addEventListener('click', () => {
+      state.showTel = !state.showTel;
+      btnTel.classList.toggle('on', state.showTel);
+      const tb = document.getElementById('telemetry-box');
+      if (tb) tb.classList.toggle('hidden', !state.showTel);
+    });
+  }
 
   const btnCtx = document.getElementById('btn-ctx-bg');
-  btnCtx.addEventListener('click', () => {
-    state.contextualBg = !state.contextualBg;
-    envUniforms.uShowContext.value = state.contextualBg ? 1.0 : 0.0;
-    btnCtx.classList.toggle('on', state.contextualBg);
-    updateHudTheme();
-  });
+  if (btnCtx) {
+    btnCtx.addEventListener('click', () => {
+      state.contextualBg = !state.contextualBg;
+      envUniforms.uShowContext.value = state.contextualBg ? 1.0 : 0.0;
+      btnCtx.classList.toggle('on', state.contextualBg);
+      updateHudTheme();
+    });
+  }
 
   window.addEventListener('keydown', (e) => {
     const viewEl = document.getElementById('viewStart');
@@ -6981,7 +7067,7 @@ async function initStage2v3() {
     fpsFrames++;
     fpsAcc += dt;
     if (fpsAcc >= 0.45) {
-      fpsEl.textContent = `${Math.round(fpsFrames / fpsAcc)} fps`;
+      if (fpsEl) fpsEl.textContent = `${Math.round(fpsFrames / fpsAcc)} fps`;
       fpsFrames = 0; fpsAcc = 0;
     }
 
