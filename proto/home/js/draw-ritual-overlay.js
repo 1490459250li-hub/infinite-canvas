@@ -244,10 +244,10 @@
       /* ================= 表世界：卡槽区 ================= */
       '.snc-ritual-slots{',
       '  display:flex;align-items:stretch;justify-content:center;gap:clamp(14px,3vw,34px);',
-      '  margin:2px auto 10px;width:100%;max-width:740px;',
+      '  margin:2px auto 10px;width:100%;max-width:780px;',
       '}',
       '.snc-ritual-slot{',
-      '  position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;width:clamp(108px,13vw,134px);',
+      '  position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;width:clamp(124px,14.8vw,154px);',
       '}',
       '.snc-ritual-slot-frame{',
       '  position:relative;width:100%;aspect-ratio:380/610;border-radius:12px;',
@@ -275,26 +275,34 @@
       '.snc-ritual-slot-label{font-size:11.5px;letter-spacing:.12em;color:var(--snc-text-muted);white-space:nowrap;}',
       '.snc-ritual-slot.is-next .snc-ritual-slot-label{color:var(--snc-accent-bright);}',
       '.snc-ritual-slot-card{',
-      '  position:relative;width:100%;height:100%;padding:10px 8px;display:flex;flex-direction:column;',
-      '  align-items:center;justify-content:space-between;text-align:center;',
+      '  position:relative;width:100%;height:100%;padding:8px 7px 7px;display:flex;flex-direction:column;',
+      '  align-items:center;justify-content:space-between;text-align:center;gap:3px;',
       '  animation:snc-card-settle .46s var(--snc-ease-spring) both;',
       '}',
       '@keyframes snc-card-settle{from{opacity:0;transform:scale(.88);}to{opacity:1;transform:scale(1);}}',
       '.snc-ritual-slot-card::before{',
-      '  content:"";position:absolute;inset:5px;border-radius:8px;border:1px solid var(--snc-accent-dim);pointer-events:none;',
+      '  content:"";position:absolute;inset:4px;border-radius:8px;border:1px solid var(--snc-accent-dim);pointer-events:none;',
       '}',
-      '.snc-ritual-slot-numeral{font-size:11px;letter-spacing:.2em;color:var(--snc-accent-bright);opacity:.9;}',
-      '.snc-ritual-slot-emblem{',
-      '  width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;',
-      '  font-size:22px;color:var(--snc-accent-bright);border:1px solid var(--snc-accent-dim);',
-      '  background:radial-gradient(circle,var(--snc-accent-dim) 0%,transparent 72%);',
+      '.snc-ritual-slot-numeral{font-size:10.5px;letter-spacing:.2em;color:var(--snc-accent-bright);opacity:.92;line-height:1;flex:none;}',
+      '.snc-ritual-slot-art{',
+      '  position:relative;width:82%;flex:1 1 auto;min-height:0;border-radius:999px;',
+      '  display:flex;align-items:center;justify-content:center;padding:5px;',
+      '  border:1px solid var(--snc-accent-dim);overflow:hidden;',
+      '  background:radial-gradient(ellipse at 50% 42%,rgba(196,170,248,.18) 0%,rgba(26,22,48,.68) 62%,rgba(8,10,20,.92) 100%);',
+      '  box-shadow:0 0 18px rgba(0,0,0,.45) inset,0 0 14px var(--snc-accent-dim);',
       '  transition:transform .4s var(--snc-ease-silk);',
       '}',
-      '.snc-ritual-slot-card.is-reversed .snc-ritual-slot-emblem{transform:rotate(180deg);}',
-      '.snc-ritual-slot-name{font-size:13.5px;font-weight:600;letter-spacing:.1em;color:var(--snc-text);line-height:1.25;}',
-      '.snc-ritual-slot-en{font-size:9.5px;letter-spacing:.08em;color:var(--snc-text-muted);text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.snc-ritual-slot-art svg{',
+      '  display:block;width:100%;height:100%;max-width:100%;max-height:100%;',
+      '  filter:drop-shadow(0 0 6px var(--snc-accent-glow));pointer-events:none;',
+      '}',
+      '.snc-ritual-slot-art.is-glyph-only svg{width:54%;height:54%;}',
+      '.snc-ritual-slot-card.is-reversed .snc-ritual-slot-art{transform:rotate(180deg);}',
+      '.snc-ritual-slot-meta{width:100%;flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;}',
+      '.snc-ritual-slot-name{font-size:12.5px;font-weight:600;letter-spacing:.08em;color:var(--snc-text);line-height:1.22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}',
+      '.snc-ritual-slot-en{font-size:8.5px;letter-spacing:.07em;color:var(--snc-text-muted);text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.snc-ritual-orient-badge{',
-      '  padding:2px 8px;border-radius:999px;font-size:10px;letter-spacing:.12em;',
+      '  flex:none;padding:1.5px 7px;border-radius:999px;font-size:9.5px;letter-spacing:.12em;',
       '  border:1px solid var(--snc-accent-dim);color:var(--snc-accent-bright);background:rgba(255,255,255,.05);',
       '}',
       '.snc-ritual-orient-badge.is-reversed{border-color:rgba(232,126,154,.45);color:#ffb7cb;background:rgba(232,126,154,.14);}',
@@ -850,6 +858,37 @@
   // =========================================================================
   // 表世界：HTML 构建、扇面排布、洗牌与飞牌翻面
   // =========================================================================
+  function renderTarotFaceArtHtml(card, reversed) {
+    var artSvg = '';
+    var isGlyphOnly = false;
+    try {
+      var idKey = card && (card.id != null ? String(card.id) : (card.numeral ? String(card.numeral) : ''));
+      var numKey = card && card.numeral ? String(card.numeral) : '';
+      var gMap = (typeof GEMINI_VERIFIED_SVGS !== 'undefined' && GEMINI_VERIFIED_SVGS) || global.GEMINI_VERIFIED_SVGS || null;
+      var t22Map = (global.SNC_TAROT_22_DATA && global.SNC_TAROT_22_DATA.NEW_ARCANA_SVGS) || null;
+      var rawArt = (gMap && (gMap[idKey] || gMap[numKey])) || (t22Map && (t22Map[idKey] || t22Map[numKey])) || '';
+      if (typeof rawArt === 'string' && rawArt.indexOf('<svg') !== -1) {
+        artSvg = rawArt.replace(/#ffffff/gi, 'var(--snc-accent-bright,#f4e4c1)');
+      } else {
+        var esoMap = (typeof S7_ESOTERIC_PATHS !== 'undefined' && S7_ESOTERIC_PATHS) || global.S7_ESOTERIC_PATHS || null;
+        var gKey = (card && (card.glyph || (card.raw && card.raw.esotericIcon))) || '';
+        var ico = esoMap && gKey ? esoMap[gKey] : null;
+        if (ico && ico.d) {
+          isGlyphOnly = true;
+          artSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (ico.vb || '0 0 24 24') + '" aria-hidden="true">' +
+            '<path d="' + ico.d + '" fill="var(--snc-accent-bright,#f4e4c1)"/></svg>';
+        }
+      }
+    } catch (_) {}
+    if (!artSvg) {
+      isGlyphOnly = true;
+      var fallbackChar = (card && card.glyph && !/^(sign-|planet-|trigram-)/.test(String(card.glyph))) ? String(card.glyph) : '✦';
+      artSvg = '<span style="font-size:24px;color:var(--snc-accent-bright);">' + escapeHtml(fallbackChar) + '</span>';
+    }
+    var rotStyle = reversed ? ' style="transform:rotate(180deg);"' : '';
+    return '<div class="snc-ritual-slot-art' + (isGlyphOnly ? ' is-glyph-only' : '') + '"' + rotStyle + ' aria-hidden="true">' + artSvg + '</div>';
+  }
+
   function buildSurfaceBodyHtml() {
     var slotDefs = SPREAD_SLOTS[state.spread] || SPREAD_SLOTS[1];
     var slotsHtml = '<section class="snc-ritual-slots" aria-label="已抽卡槽">';
@@ -862,8 +901,8 @@
         innerHtml =
           '<div class="snc-ritual-slot-card' + (pick.reversed ? ' is-reversed' : '') + '">' +
             '<span class="snc-ritual-slot-numeral">' + escapeHtml(pick.card.numeral) + '</span>' +
-            '<div class="snc-ritual-slot-emblem" aria-hidden="true">' + escapeHtml(pick.card.glyph) + '</div>' +
-            '<div>' +
+            renderTarotFaceArtHtml(pick.card, false) +
+            '<div class="snc-ritual-slot-meta">' +
               '<div class="snc-ritual-slot-name">' + escapeHtml(pick.card.name) + '</div>' +
               (pick.card.en ? '<div class="snc-ritual-slot-en">' + escapeHtml(pick.card.en) + '</div>' : '') +
             '</div>' +
@@ -1038,7 +1077,7 @@
         '<div class="snc-ritual-fly-face snc-ritual-fly-back">' + renderHostCardBackSvg(state.scheme, flyUid) + '</div>' +
         '<div class="snc-ritual-fly-face snc-ritual-fly-front">' +
           '<span class="snc-ritual-slot-numeral">' + escapeHtml(card.numeral) + '</span>' +
-          '<div class="snc-ritual-slot-emblem" style="' + (reversed ? 'transform:rotate(180deg);' : '') + '">' + escapeHtml(card.glyph) + '</div>' +
+          renderTarotFaceArtHtml(card, reversed) +
           '<div class="snc-ritual-slot-name">' + escapeHtml(card.name) + '</div>' +
           '<span class="snc-ritual-orient-badge' + (reversed ? ' is-reversed' : '') + '">' + (reversed ? '逆位' : '正位') + '</span>' +
         '</div>' +
@@ -1140,10 +1179,7 @@
     if (typeof state.onPick === 'function') {
       try { state.onPick(result); } catch (_) {}
     }
-
-    schedule(function () {
-      openHostModal(primary.card.id, { reversed: primary.reversed, spread: state.spread, picks: result.picks });
-    }, 760);
+    // 抽牌完成后停留在仪式界面，由用户点击「查看完整签文」或上方牌面再进入签文详情
   }
 
   // =========================================================================
@@ -1412,15 +1448,7 @@
     if (typeof state.onPick === 'function') {
       try { state.onPick(result); } catch (_) {}
     }
-
-    schedule(function () {
-      openHostModal(state.matchedHex || state.matchedBinKey, {
-        reversed: false,
-        binKey: state.matchedBinKey,
-        lines: result.lines,
-        movingIndices: movingIndices
-      });
-    }, 820);
+    // 六爻成卦后停留在起卦界面，由用户点击「查看完整卦辞」或「启封卦辞」再进入卦辞详情
   }
 
   // =========================================================================
@@ -1483,7 +1511,16 @@
         case 'open-primary-modal': {
           var first = state.picks[0];
           if (first) {
-            openHostModal(first.card.id, { reversed: first.reversed, spread: state.spread, keepOpen: false });
+            var picksPayload = state.picks.map(function (p) {
+              return {
+                slotIndex: p.slotIndex,
+                slotLabel: p.slotLabel,
+                cardId: p.card.id,
+                card: p.card.raw || p.card,
+                reversed: p.reversed
+              };
+            });
+            openHostModal(first.card.id, { reversed: first.reversed, spread: state.spread, picks: picksPayload, keepOpen: false });
           }
           break;
         }
@@ -1508,10 +1545,15 @@
           break;
         case 'open-hex-modal':
           if (state.innerComplete) {
+            var movingIdx = [];
+            for (var mi = 0; mi < state.lines.length; mi++) {
+              if (state.lines[mi].moving) movingIdx.push(mi);
+            }
             openHostModal(state.matchedHex || state.matchedBinKey, {
               reversed: false,
               binKey: state.matchedBinKey,
-              lines: state.lines.slice()
+              lines: state.lines.slice(),
+              movingIndices: movingIdx
             });
           }
           break;

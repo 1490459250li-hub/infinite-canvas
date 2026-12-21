@@ -168,17 +168,17 @@
     background: rgba(34, 24, 56, 0.92);
   }
 
-  /* ================= 设置抽屉（默认完全折叠隐藏，收拢全部按钮与滑杆） ================= */
+  /* ================= 设置抽屉（默认完全折叠隐藏，位于右上角按钮坞正下方留足间距） ================= */
   #tuning-panel {
     position: fixed;
-    top: 68px;
-    right: clamp(18px, 2.5vw, 32px);
+    top: 86px;
+    right: 24px;
     width: min(322px, 88vw);
-    max-height: calc(100vh - 96px);
+    max-height: calc(100vh - 106px);
     overflow-y: auto;
     scrollbar-width: none;
     -ms-overflow-style: none;
-    z-index: 28;
+    z-index: 41;
     border-radius: 16px;
     padding: 15px 17px 16px;
     background: rgba(250, 248, 255, 0.88);
@@ -1861,7 +1861,7 @@
   .g-card-wrap.is-lifted { z-index: 8 !important; }
   .g-sticker { z-index: 11 !important; }
 
-  /* 右上角控制坞：双旗舰胶囊 + 声钮 + 仪象设置（统一排列，绝不撞右上星历！） */
+  /* 右上角控制坞：双旗舰胶囊 + 声钮 + 仪象设置（统一排列，绝不撞右上星历与设置抽屉！） */
   .top-right-dock {
     position: fixed;
     top: 38px;
@@ -1870,6 +1870,20 @@
     display: flex;
     align-items: center;
     gap: 9px;
+  }
+  /* 桌面无边框毛玻璃顶栏穿透时，自动下移安全距，绝不被 38px 顶栏遮挡 */
+  body.has-shell-winbar .hud-top-left {
+    top: 52px;
+  }
+  body.has-shell-winbar .top-right-dock {
+    top: 52px;
+  }
+  body.has-shell-winbar #tuning-panel {
+    top: 98px;
+    max-height: calc(100vh - 116px);
+  }
+  body.has-shell-winbar .hud-top-right {
+    top: 100px !important;
   }
   .enter-canvas-btn {
     display: inline-flex;

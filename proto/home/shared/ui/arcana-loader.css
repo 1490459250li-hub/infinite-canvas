@@ -1,0 +1,351 @@
+/* ============================================================================
+   ARCANA · 星穹昼宵 / 天工浑天玄仪 · 共享双仪博物馆级星盘加载动效
+   100% 离线零外链 · 完整保留双仪配色、星盘游标、十二星芒、精确月相盈亏与日冕脉冲揭示
+   ============================================================================ */
+#loader.snc-arcana-loader,
+.snc-arcana-loader {
+  --al-font-serif: 'Didot', 'Bodoni MT', 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Georgia', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Times New Roman', serif;
+  --al-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --al-theme-dur: 0.7s;
+
+  /* Default: 'night' — 宵仪·深空曜石黑 */
+  --al-bg-edge: #0a0b11;
+  --al-bg-mid: #151722;
+  --al-bg-center: #1e202c;
+  --al-aura-warm: rgba(168, 128, 72, 0.14);
+  --al-nebula-1: rgba(54, 42, 32, 0.34);
+  --al-nebula-2: rgba(24, 34, 58, 0.42);
+  --al-grain-opacity: 0.055;
+
+  --al-brass-bright: #ebd6a7;
+  --al-brass-main: #d4b47c;
+  --al-brass-dim: #8b6f40;
+  --al-brass-faint: rgba(212, 180, 124, 0.22);
+  --al-brass-hair: rgba(212, 180, 124, 0.12);
+  --al-text-primary: rgba(236, 230, 217, 0.88);
+  --al-text-secondary: rgba(212, 180, 124, 0.62);
+  --al-text-muted: rgba(236, 230, 217, 0.42);
+
+  --al-moon-dark-a: #1a1b24;
+  --al-moon-dark-b: #0d0e15;
+  --al-moon-rim: rgba(235, 214, 167, 0.52);
+  --al-moon-lit-core: #f7eedb;
+  --al-moon-lit-mid: #e6cfa2;
+  --al-moon-lit-edge: #be9758;
+  --al-corona-color: rgba(235, 210, 158, 0.65);
+  --al-corona-outer: rgba(212, 174, 106, 0.25);
+
+  --al-star-off-stroke: rgba(212, 180, 124, 0.28);
+  --al-star-off-fill: rgba(212, 180, 124, 0.02);
+  --al-star-on-fill: #f4e5c3;
+  --al-star-on-stroke: #fff6e3;
+  --al-star-glow: rgba(235, 214, 167, 0.72);
+  --al-dust-color: rgba(235, 214, 167, 0.65);
+
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 99999 !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+  font-family: var(--al-font-serif);
+  color: var(--al-text-primary) !important;
+  background: radial-gradient(ellipse 68% 58% at 50% 48%, var(--al-bg-center) 0%, var(--al-bg-mid) 52%, var(--al-bg-edge) 100%) !important;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s var(--al-ease), visibility 0.6s var(--al-ease), background var(--al-theme-dur) var(--al-ease);
+}
+
+#loader.snc-arcana-loader[data-loader-theme="day"],
+.snc-arcana-loader[data-loader-theme="day"] {
+  --al-bg-edge: #d1c2a5;
+  --al-bg-mid: #e4dac5;
+  --al-bg-center: #f5efe2;
+  --al-aura-warm: rgba(196, 146, 68, 0.18);
+  --al-nebula-1: rgba(218, 194, 152, 0.45);
+  --al-nebula-2: rgba(196, 174, 138, 0.32);
+  --al-grain-opacity: 0.085;
+
+  --al-brass-bright: #ba8e43;
+  --al-brass-main: #6b502c;
+  --al-brass-dim: #8d6b38;
+  --al-brass-faint: rgba(107, 80, 44, 0.22);
+  --al-brass-hair: rgba(107, 80, 44, 0.12);
+  --al-text-primary: rgba(61, 45, 27, 0.9);
+  --al-text-secondary: rgba(107, 80, 44, 0.72);
+  --al-text-muted: rgba(61, 45, 27, 0.48);
+
+  --al-moon-dark-a: #d8ccb4;
+  --al-moon-dark-b: #bcae93;
+  --al-moon-rim: rgba(107, 80, 44, 0.55);
+  --al-moon-lit-core: #fffdf7;
+  --al-moon-lit-mid: #f0dfb9;
+  --al-moon-lit-edge: #c49b52;
+  --al-corona-color: rgba(186, 142, 67, 0.48);
+  --al-corona-outer: rgba(186, 142, 67, 0.16);
+
+  --al-star-off-stroke: rgba(107, 80, 44, 0.32);
+  --al-star-off-fill: rgba(107, 80, 44, 0.03);
+  --al-star-on-fill: #ba8e43;
+  --al-star-on-stroke: #5a4120;
+  --al-star-glow: rgba(186, 142, 67, 0.55);
+  --al-dust-color: rgba(141, 107, 56, 0.52);
+}
+
+.snc-arcana-loader.is-revealed,
+.snc-arcana-loader.hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.snc-arcana-loader .al-nebula {
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 28% 36%, var(--al-nebula-1) 0%, transparent 45%),
+    radial-gradient(circle at 74% 64%, var(--al-nebula-2) 0%, transparent 48%),
+    radial-gradient(circle at 50% 50%, var(--al-aura-warm) 0%, transparent 52%);
+  filter: blur(28px);
+  animation: sncAlNebulaDrift 26s ease-in-out infinite alternate;
+}
+
+@keyframes sncAlNebulaDrift {
+  0%   { transform: scale(1) translate(0, 0); }
+  100% { transform: scale(1.06) translate(-1.5%, 1.2%); }
+}
+
+.snc-arcana-loader .al-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: var(--al-grain-opacity);
+  mix-blend-mode: overlay;
+  z-index: 2;
+}
+
+.snc-arcana-loader .al-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.42;
+}
+
+.snc-arcana-loader .al-brand {
+  position: absolute;
+  top: clamp(46px, 7.5vh, 76px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 0.5s var(--al-ease), transform 0.6s var(--al-ease);
+}
+
+.snc-arcana-loader.is-revealing .al-brand,
+.snc-arcana-loader.is-revealing .al-readout {
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px);
+}
+
+.snc-arcana-loader .al-brand-en {
+  font-family: var(--al-font-serif);
+  font-weight: 300;
+  font-size: clamp(12px, 1.05vw, 15px);
+  letter-spacing: 0.58em;
+  text-indent: 0.58em;
+  color: var(--al-text-primary);
+  opacity: 0.78;
+}
+
+.snc-arcana-loader .al-brand-zh {
+  margin-top: 6px;
+  font-family: var(--al-font-serif);
+  font-weight: 300;
+  font-size: 10px;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  color: var(--al-text-secondary);
+  opacity: 0.68;
+}
+
+.snc-arcana-loader .al-astrolabe-wrap {
+  position: relative;
+  width: min(60vmin, 460px);
+  height: min(60vmin, 460px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(1);
+  opacity: 1;
+  transition: transform 0.6s var(--al-ease), opacity 0.6s var(--al-ease);
+}
+
+.snc-arcana-loader.is-revealing .al-astrolabe-wrap {
+  transform: scale(1.24);
+  opacity: 0;
+}
+
+.snc-arcana-loader .al-astrolabe-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.snc-arcana-loader .al-ring-cw {
+  transform-origin: 0px 0px;
+  animation: sncAlSpinCW 90s linear infinite;
+}
+
+.snc-arcana-loader .al-ring-ccw {
+  transform-origin: 0px 0px;
+  animation: sncAlSpinCCW 65s linear infinite;
+}
+
+@keyframes sncAlSpinCW {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes sncAlSpinCCW {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+
+.snc-arcana-loader .al-moon-aura-breath {
+  transform-origin: 0px 0px;
+  animation: sncAlAuraBreath 4.6s ease-in-out infinite;
+}
+
+@keyframes sncAlAuraBreath {
+  0%, 100% { transform: scale(0.96); opacity: 0.68; }
+  50%      { transform: scale(1.06); opacity: 1; }
+}
+
+.snc-arcana-loader .al-star-node {
+  transition: transform 0.55s var(--al-ease), opacity 0.45s var(--al-ease);
+}
+
+.snc-arcana-loader .al-star-shape {
+  fill: var(--al-star-off-fill);
+  stroke: var(--al-star-off-stroke);
+  stroke-width: 0.7;
+  transition: fill 0.55s var(--al-ease), stroke 0.55s var(--al-ease);
+}
+
+.snc-arcana-loader .al-star-flare {
+  opacity: 0;
+  stroke: var(--al-star-on-stroke);
+  stroke-width: 0.55;
+  transition: opacity 0.55s var(--al-ease);
+}
+
+.snc-arcana-loader .al-star-halo {
+  opacity: 0;
+  fill: var(--al-star-glow);
+  transition: opacity 0.55s var(--al-ease);
+}
+
+.snc-arcana-loader .al-star-node.is-lit .al-star-shape {
+  fill: var(--al-star-on-fill);
+  stroke: var(--al-star-on-stroke);
+}
+
+.snc-arcana-loader .al-star-node.is-lit .al-star-flare {
+  opacity: 0.85;
+}
+
+.snc-arcana-loader .al-star-node.is-lit .al-star-halo {
+  opacity: 0.52;
+}
+
+.snc-arcana-loader .al-dust-mote {
+  fill: var(--al-dust-color);
+  animation: sncAlMoteTwinkle var(--dur, 6s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes sncAlMoteTwinkle {
+  0%, 100% { opacity: var(--op-min, 0.12); transform: translateY(0px); }
+  50%      { opacity: var(--op-max, 0.72); transform: translateY(-6px); }
+}
+
+.snc-arcana-loader .al-pulse-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(46vmin, 340px);
+  height: min(46vmin, 340px);
+  margin: calc(min(46vmin, 340px) / -2) 0 0 calc(min(46vmin, 340px) / -2);
+  border-radius: 50%;
+  border: 1px solid var(--al-brass-bright);
+  opacity: 0;
+  transform: scale(0.82);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.snc-arcana-loader.is-revealing .al-pulse-ring {
+  animation: sncAlCoronaPulseOut 0.6s var(--al-ease) forwards;
+}
+
+@keyframes sncAlCoronaPulseOut {
+  0%   { opacity: 0.78; transform: scale(0.88); border-width: 1.4px; }
+  100% { opacity: 0;    transform: scale(1.92); border-width: 0.3px; }
+}
+
+.snc-arcana-loader .al-readout {
+  position: absolute;
+  bottom: clamp(42px, 9.5vh, 92px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 0.5s var(--al-ease), transform 0.6s var(--al-ease);
+}
+
+.snc-arcana-loader .al-percent {
+  font-family: var(--al-font-serif);
+  font-weight: 300;
+  font-size: clamp(22px, 2.15vw, 30px);
+  line-height: 1;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  font-variant-numeric: tabular-nums;
+  color: var(--al-text-primary);
+}
+
+.snc-arcana-loader .al-percent-sym {
+  font-size: 0.62em;
+  margin-left: 2px;
+  color: var(--al-text-secondary);
+}
+
+.snc-arcana-loader .al-status {
+  margin-top: 14px;
+  font-family: var(--al-font-serif);
+  font-weight: 300;
+  font-size: 11px;
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
+  color: var(--al-text-muted);
+  min-height: 16px;
+  transition: opacity 0.32s var(--al-ease);
+}
+
+.snc-arcana-loader .al-status.is-fading {
+  opacity: 0;
+}

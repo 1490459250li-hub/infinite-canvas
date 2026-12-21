@@ -629,7 +629,7 @@ function buildOrderedRingTexture(variant) {
       ctx.rotate(chAngCenter + Math.PI / 2);
       if (haloColor) {
         ctx.lineJoin = 'round';
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = 1.6;
         ctx.strokeStyle = haloColor;
         ctx.strokeText(chars[i], 0, 0);
       }
@@ -859,16 +859,16 @@ function buildOrderedRingTexture(variant) {
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(jx, jy, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-      // 境界度数刻度值（0°, 30°, ... 150°, 180°, ... 330°）严格置于断口净空处
+      // 境界度数刻度值（0°, 30°, ... 150°, 180°, ... 330°）严格置于断口净空处（使用原生 500 字重，避免 faux-bold 糊字）
       ctx.save();
       ctx.translate(cx + Math.cos(aBound) * rDegMid, cy + Math.sin(aBound) * rDegMid);
       ctx.rotate(aBound + Math.PI / 2);
-      ctx.font = '600 17px ' + S7_EN_SC;
+      ctx.font = '500 17px ' + S7_EN_SC;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 2.8;
-      ctx.strokeStyle = 'rgba(250, 247, 255, 0.76)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(250, 247, 255, 0.72)';
       ctx.strokeText((k * 30) + '°', 0, 0);
       ctx.fillStyle = 'rgba(42, 28, 78, 0.90)';
       ctx.fillText((k * 30) + '°', 0, 0);
@@ -881,10 +881,10 @@ function buildOrderedRingTexture(variant) {
         signName,
         rSignMid,
         aMid,
-        '600 22px ' + S7_EN_ENGRAVED,
+        '400 22px ' + S7_EN_ENGRAVED,
         'rgba(34, 22, 66, 0.92)',
         gapPx,
-        'rgba(250, 247, 255, 0.76)'
+        'rgba(250, 247, 255, 0.72)'
       );
     }
   }
@@ -2128,14 +2128,10 @@ function buildSanctuaryRingTexture(variant) {
         ctx.save();
         ctx.translate(cx + Math.cos(a) * (rOuterLine + 40), cy + Math.sin(a) * (rOuterLine + 40));
         ctx.rotate(a + Math.PI / 2);
-        ctx.font = '600 26px ' + S7_ZH_FONT;
+        ctx.font = '400 26px ' + S7_ZH_FONT;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 0.8;
-        ctx.strokeStyle = 'rgba(255, 250, 255, 0.95)';
-        ctx.strokeText(terms24[ti % 24], 0, 0);
-        ctx.fillStyle = 'rgba(255, 250, 255, 0.98)';
+        ctx.fillStyle = 'rgba(255, 250, 255, 0.94)';
         ctx.fillText(terms24[ti % 24], 0, 0);
         ctx.restore();
       } else {
@@ -2208,14 +2204,15 @@ function buildWhiteCloudPuffTexture() {
  * ============================================================================
  */
 async function initStage2v3() {
-  const statusEl = document.getElementById('loader-status');
-  if (statusEl) statusEl.textContent = '正在并行读取本地 4 套 C++17 真 .glb 模型与离线字库…';
+  const loaderApi = window.__SNC_ARCANA_LOADER_API || null;
+  if (loaderApi) loaderApi.setProgress(18);
   const [cardBuf, shardsBuf, plumeBuf, memBuf] = await Promise.all([
     fetch('assets/models/glass_card_frame.glb').then((r) => { if (!r.ok) throw new Error('glass_card_frame.glb ' + r.status); return r.arrayBuffer(); }),
     fetch('assets/models/sanctuary_shards.glb').then((r) => { if (!r.ok) throw new Error('sanctuary_shards.glb ' + r.status); return r.arrayBuffer(); }),
     fetch('assets/models/heart_plume_shards.glb').then((r) => { if (!r.ok) throw new Error('heart_plume_shards.glb ' + r.status); return r.arrayBuffer(); }),
     fetch('assets/models/rift_membrane.glb').then((r) => { if (!r.ok) throw new Error('rift_membrane.glb ' + r.status); return r.arrayBuffer(); })
   ]);
+  if (loaderApi) loaderApi.setProgress(62);
   const wrap = document.getElementById('canvas-wrap');
   const loader = document.getElementById('loader');
 
@@ -7652,14 +7649,17 @@ async function initStage2v3() {
 
     if (!firstFrame) {
       firstFrame = true;
-      loader.classList.add('hidden');
+      if (loaderApi) loaderApi.complete(false);
+      else if (loader) loader.classList.add('hidden');
     }
   }
 
   if (window.__SNC_WANT_PAUSED) {
     enginePaused = true;
-    loader.classList.add('hidden');
+    if (loaderApi) loaderApi.complete(true);
+    else if (loader) loader.classList.add('hidden');
   } else {
+    if (loaderApi) loaderApi.setProgress(88);
     ensureAnimLoop();
   }
 }

@@ -12,6 +12,11 @@ import {
   syncCrystalOpticsPreset,
 } from './tiangong-crystal-shader.js';
 import {
+  loadV4CrystalAsset,
+  createMineralCubeEnv,
+  createV4CrystalRig,
+} from './tiangong-v4-crystal.js';
+import {
   parseShardsGLBBytes,
   createFloatingShardsField,
 } from './tiangong-floating-shards.js';
@@ -2005,6 +2010,9 @@ class TiangongEngine {
     };
     this.sealPulse = 0;
     this.dualCrystalsData = null;
+    this.v4CrystalAssets = { fluorite: null, crimson: null };
+    this.v4CrystalEnvs = { fluorite: null, crimson: null };
+    this.v4BgRT = null;
     this.crystalEnvMaps = {};
     this.crystalRigs = [];
     this.selectiveBloomPass = null;
@@ -3184,14 +3192,44 @@ class TiangongEngine {
     ]);
     this._reportProgress(0.45, 'OPTICAL CORE · 凝晶');
     const base = this.options.assetBase || './';
-    const [framesG, cryAb] = await withTimeout(Promise.all([
+    const [framesG, cryAb, v4Fluorite, v4Crimson] = await withTimeout(Promise.all([
       loader.loadAsync(base + 'assets/models/deck_frames.glb'),
       fetch(base + 'assets/models/dual_crystals_v10.glb').then((r) => {
         if (!r.ok) throw new Error('dual_crystals_v10.glb HTTP ' + r.status);
         return r.arrayBuffer();
       }),
-    ]), 8000, '3D 离线模型资产');
+      loadV4CrystalAsset(THREE, base + 'assets/models/fluorite_v4_space.sncry', this.renderer).catch((err) => {
+        console.warn('[TiangongEngine] V4 Fluorite .sncry 加载回退:', err?.message || err);
+        return null;
+      }),
+      loadV4CrystalAsset(THREE, base + 'assets/models/crimson_v3_space.sncry', this.renderer).catch((err) => {
+        console.warn('[TiangongEngine] v3 Crimson .sncry 加载回退:', err?.message || err);
+        return null;
+      }),
+    ]), 16000, '3D 离线模型资产');
     this.dualCrystalsData = unpackDualCrystalsV10(new Uint8Array(cryAb));
+    if (v4Fluorite) {
+      this.v4CrystalAssets.fluorite = v4Fluorite;
+      this.v4CrystalEnvs.fluorite = createMineralCubeEnv(THREE, this.renderer, 'fluorite');
+    }
+    if (v4Crimson) {
+      this.v4CrystalAssets.crimson = v4Crimson;
+      this.v4CrystalEnvs.crimson = createMineralCubeEnv(THREE, this.renderer, 'crimson');
+    }
+    if (v4Fluorite || v4Crimson) {
+      const glCtx = this.renderer.getContext();
+      const hasHF = !!(glCtx.getExtension('EXT_color_buffer_float') || glCtx.getExtension('EXT_color_buffer_half_float'));
+      const bw = Math.max(64, this.renderer.domElement.width || window.innerWidth);
+      const bh = Math.max(64, this.renderer.domElement.height || window.innerHeight);
+      this.v4BgRT = new THREE.WebGLRenderTarget(bw, bh, {
+        type: hasHF ? THREE.HalfFloatType : THREE.UnsignedByteType,
+        format: THREE.RGBAFormat,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        depthBuffer: true,
+        stencilBuffer: false,
+      });
+    }
 
     this._reportProgress(0.78, 'ARMILLARY · 铸环');
     const dialScene = this._buildProceduralTiangongDial();
@@ -4255,6 +4293,11 @@ class TiangongEngine {
   }
 
   _applyCrystalMaterialProfile(rig) {
+    if (!rig) return;
+    if (rig.isV4Crystal) {
+      rig.applyToneAndTuning(this.crystalToneKey, this.studioTuning);
+      return;
+    }
     const profileKey = this._resolveCrystalProfileKey(rig.kind);
     const p = CRYSTAL_MATERIAL_PROFILES[profileKey] || CRYSTAL_MATERIAL_PROFILES.fluorite_native;
     const envTex = this.crystalEnvMaps[p.envKey] || this.envMaps[this.realm];
@@ -4325,6 +4368,26 @@ class TiangongEngine {
 
   _createDualCrystalRig(kind, realmSide, opts = {}) {
     const safeKind = kind === 'crimson' ? 'crimson' : 'fluorite';
+    const v4Asset = this.v4CrystalAssets?.[safeKind];
+    const v4Env = this.v4CrystalEnvs?.[safeKind];
+    if (v4Asset && v4Env && this.v4BgRT) {
+      const rw = Math.max(64, this.renderer?.domElement?.width || window.innerWidth);
+      const rh = Math.max(64, this.renderer?.domElement?.height || window.innerHeight);
+      const v4Rig = createV4CrystalRig(THREE, this.renderer, v4Asset, v4Env.envTex, this.v4BgRT, {
+        realmSide,
+        scale: opts.scale ?? 1.62,
+        width: rw,
+        height: rh,
+      });
+      v4Rig.root.scale.setScalar(opts.scale ?? 1.62);
+      if (this.scene && v4Rig.backlightHalo) {
+        this.scene.add(v4Rig.backlightHalo);
+      }
+      v4Rig.applyToneAndTuning(this.crystalToneKey, this.studioTuning);
+      this.crystalRigs.push(v4Rig);
+      return v4Rig;
+    }
+
     const data = this.dualCrystalsData[safeKind];
     const isCrimson = safeKind === 'crimson';
     const allowFracture = opts.allowFracture !== false;
@@ -4435,7 +4498,8 @@ class TiangongEngine {
   }
 
   _applyCrystalFracturePose(rig, frac, crackGlow, healFlash, dt, tension = 0.0) {
-    if (!rig.allowFracture) return;
+    if (!rig || !rig.allowFracture) return;
+    if (rig.isV4Crystal) return;
     rig.fracture = frac;
     // 蓄势裂隙期（tension > 0.02）提前切入分段流形，让内部裂纹先渗光并产生微毫米预松动，杜绝突然切帧感
     const isFrac = frac > 0.002 || tension > 0.02;
@@ -4491,6 +4555,8 @@ class TiangongEngine {
     const t = this.studioTuning;
     if (param === 'manualFracture') {
       this.manualFractureOverride = val <= 0.002 ? null : val;
+      const activeV4 = this.getActiveV4CrystalRig?.();
+      if (activeV4) activeV4.setManualSpread(val);
     }
     else if (param === 'crystalTransparency') {
       t.crystalTransparency = clamp(val, 0.0, 1.0);
@@ -4667,6 +4733,10 @@ class TiangongEngine {
       }
     }
     for (const rig of (entry.crystalRigs || [])) {
+      if (rig.isV4Crystal) {
+        try { rig.dispose?.(); } catch (_) {}
+        continue;
+      }
       rig.matBody?.dispose?.();
       rig.matPlume?.dispose?.();
       rig.matCore?.dispose?.();
@@ -4868,15 +4938,28 @@ class TiangongEngine {
 
     const mountSide = (stage, realmSide, kind) => {
       const wrap = new THREE.Group();
-      const baseSc = 1.48;
+      const hasV4 = Boolean(this.v4CrystalAssets?.[kind]);
+      const baseSc = hasV4 ? 1.62 : 1.48;
       const rig = this._createDualCrystalRig(kind, realmSide, { scale: baseSc * t.crystalScale, allowFracture: true });
       rig.baseScale = baseSc;
-      rig.root.position.y = 1.96;
+      rig.root.position.y = hasV4 ? 2.02 : 1.96;
       wrap.add(rig.root);
 
       const isCurrentActive = (this.realm === realmSide);
-      const initFrac = isCurrentActive ? (this.manualFractureOverride ?? 0.0) : 1.0;
-      this._applyCrystalFracturePose(rig, initFrac, 0.0, 0.0, 0.016);
+      if (rig.isV4Crystal) {
+        if (isCurrentActive) {
+          if (this.manualFractureOverride && this.manualFractureOverride > 0.002) {
+            rig.setManualSpread(this.manualFractureOverride);
+          } else {
+            rig.resetIntactImmediate();
+          }
+        } else {
+          rig.triggerShatter(true);
+        }
+      } else {
+        const initFrac = isCurrentActive ? (this.manualFractureOverride ?? 0.0) : 1.0;
+        this._applyCrystalFracturePose(rig, initFrac, 0.0, 0.0, 0.016);
+      }
 
 
       // 全频道已统一取消旧版平面双细金环，释放表盘与主体纯净视线
@@ -7113,6 +7196,12 @@ class TiangongEngine {
       this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.94);
       this._applyRealmLighting(nxt);
       this._syncHeroStageVisibility();
+      for (const rig of (this.crystalRigs || [])) {
+        if (rig.isV4Crystal) {
+          if (rig.realmSide === nxt) rig.resetIntactImmediate();
+          else rig.triggerShatter(true);
+        }
+      }
       this.options.onRealmChange?.(nxt);
       return;
     }
@@ -7129,6 +7218,11 @@ class TiangongEngine {
     this.flipState.startFrac = this.manualFractureOverride !== null ? this.manualFractureOverride : 0.0;
     this.manualFractureOverride = null;
     this.flipAudioTriggers = { shattered: false, reformed: false };
+    for (const rig of (this.crystalRigs || [])) {
+      if (rig.isV4Crystal && rig.realmSide === nxt) {
+        rig.triggerShatter(true);
+      }
+    }
     this.options.onFlipStart?.(nxt);
   }
 
@@ -7137,6 +7231,44 @@ class TiangongEngine {
     const nxt = cur === 'surface' ? 'inner' : 'surface';
     this.setRealm(nxt);
     return nxt;
+  }
+
+  getActiveV4CrystalRig() {
+    if (!this.crystalRigs?.length) return null;
+    return this.crystalRigs.find((r) => r.isV4Crystal && r.realmSide === this.realm)
+      || this.crystalRigs.find((r) => r.isV4Crystal)
+      || null;
+  }
+
+  triggerCrystalShatter() {
+    const rig = this.getActiveV4CrystalRig();
+    if (!rig) return false;
+    if (rig.simState === 'INTACT') {
+      rig.triggerShatter(false);
+      this._playAudio('shardShatter');
+      return true;
+    }
+    return false;
+  }
+
+  triggerCrystalRestore() {
+    const rig = this.getActiveV4CrystalRig();
+    if (!rig) return false;
+    if (rig.simState === 'FRACTURED') {
+      rig.triggerRestore();
+      this._playAudio('shardReform');
+      return true;
+    }
+    return false;
+  }
+
+  toggleCrystalFracture() {
+    const rig = this.getActiveV4CrystalRig();
+    if (!rig) return null;
+    const nextState = rig.toggleFracture();
+    if (nextState === 'FRACTURED') this._playAudio('shardShatter');
+    else if (nextState === 'REASSEMBLING') this._playAudio('shardReform');
+    return nextState;
   }
 
   /**
@@ -7153,7 +7285,12 @@ class TiangongEngine {
 
     if (ch.id === '01') {
       this.sealPulse = 1.0;
-      this._playAudio(this.realm === 'surface' ? 'sealDragon' : 'sealGhost');
+      const v4 = this.getActiveV4CrystalRig();
+      if (v4) {
+        this.toggleCrystalFracture();
+      } else {
+        this._playAudio(this.realm === 'surface' ? 'sealDragon' : 'sealGhost');
+      }
       const card = drawOracleCard('deck_bigua', seedText || (this.realm === 'surface' ? '阶梯紫萤' : '深红熔曜'), this.realm);
       const payload = { deckId: 'deck_bigua', realm: this.realm, slotIndex: card.index, raw: card };
       this.options.onCardSelect?.(payload);
@@ -7501,6 +7638,9 @@ class TiangongEngine {
       this.postRT &&
       this.selectiveBloomPass
     );
+    // V4 Fluorite & v3 Crimson 5-Pass Pre-Render (ONLY runs when a V4 crystal rig is visible!)
+    this._renderV4CrystalPasses(useSelectiveBloom);
+
     this.renderer.autoClear = false;
     if (useVaultHdrGlare) {
       this.renderer.setRenderTarget(this.postRT);
@@ -7578,6 +7718,57 @@ class TiangongEngine {
       }
       this.renderer.render(this.scene, this.camera);
       this._lastSceneDrawCalls = this.renderer.info.render.calls;
+    }
+  }
+
+  _renderV4CrystalPasses(useLinearOutput) {
+    if (!this.v4BgRT || !this.crystalRigs?.length) return;
+    const visRigs = [];
+    for (const rig of this.crystalRigs) {
+      if (!rig.isV4Crystal) continue;
+      const stage = rig.realmSide === 'surface' ? this.heroStageTop : this.heroStageBottom;
+      if (stage && stage.visible && rig.root.visible) visRigs.push(rig);
+    }
+    if (!visRigs.length) return;
+
+    const savedTM = this.renderer.toneMapping;
+    const savedAC = this.renderer.autoClear;
+    const savedRT = this.renderer.getRenderTarget();
+
+    // PASS 1A: Capture live Tiangong scene backdrop (armillary + starfield + hidden backlight snoot) into v4BgRT
+    const prevVis = visRigs.map((r) => r.specimenRoot.visible);
+    for (const r of visRigs) r.specimenRoot.visible = false;
+
+    const primaryRig = visRigs.find((r) => r.realmSide === this.realm) || visRigs[0];
+    if (primaryRig && primaryRig.backlightHalo) {
+      primaryRig.positionBacklightSnoot(this.camera);
+      primaryRig.backlightHalo.visible = true;
+    }
+
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.autoClear = false;
+    if (this.astralEnv) {
+      this.astralEnv.renderBackground(this.renderer, this.v4BgRT);
+    } else {
+      this.renderer.setRenderTarget(this.v4BgRT);
+      this.renderer.clear(true, true, true);
+    }
+    this.renderer.render(this.scene, this.camera);
+
+    if (primaryRig && primaryRig.backlightHalo) {
+      primaryRig.backlightHalo.visible = false;
+    }
+    for (let i = 0; i < visRigs.length; i++) {
+      visRigs[i].specimenRoot.visible = prevVis[i];
+    }
+
+    this.renderer.toneMapping = savedTM;
+    this.renderer.autoClear = savedAC;
+    this.renderer.setRenderTarget(savedRT);
+
+    // PASS 1B (Internal Cleavage + Micro-Inclusions) + PASS 2 (Thickness) + PASS 3 (Back-Face Normal)
+    for (const rig of visRigs) {
+      rig.renderPrePasses(this.camera, useLinearOutput);
     }
   }
 
@@ -8061,6 +8252,29 @@ class TiangongEngine {
     }
 
     for (const rig of this.crystalRigs) {
+      if (rig.isV4Crystal) {
+        rig.root.rotation.y += dt * (rig.kind === 'crimson' ? 0.16 : 0.14);
+        if (this.flipState.active) {
+          const p = this.flipState.progress;
+          const incomingRealm = this.flipState.targetRealm;
+          const isOutgoing = (rig.realmSide !== incomingRealm);
+          if (isOutgoing) {
+            if (!this.flipAudioTriggers.shattered && p >= 0.06) {
+              this.flipAudioTriggers.shattered = true;
+              if (rig.simState === 'INTACT') rig.triggerShatter(false);
+              this._playAudio('shardShatter');
+            }
+          } else {
+            if (!this.flipAudioTriggers.reformed && p >= 0.30) {
+              this.flipAudioTriggers.reformed = true;
+              if (rig.simState === 'FRACTURED') rig.triggerRestore();
+              this._playAudio('shardReform');
+            }
+          }
+        }
+        rig.update(dt, this.elapsed);
+        continue;
+      }
       rig.root.rotation.y += dt * (rig.kind === 'crimson' ? 0.24 : 0.18);
 
       let targetFrac = 0.0;
@@ -8461,13 +8675,19 @@ class TiangongEngine {
         syncCardGlassUniforms(cs.artMaterial, { width: rtW, height: rtH });
       }
     }
+    if (this.v4BgRT) {
+      this.v4BgRT.setSize(rtW, rtH);
+    }
+    for (const rig of (this.crystalRigs || [])) {
+      if (rig.isV4Crystal) rig.resize(rtW, rtH);
+    }
     if (this.postRT && this.postMat) {
       this.postRT.setSize(rtW, rtH);
       this.postMat.uniforms.uResolution.value.set(rtW, rtH);
       this.hdrGlarePass?.resize?.(rtW, rtH);
       this.selectiveBloomPass?.resize?.(rtW, rtH);
       for (const rig of this.crystalRigs) {
-        rig.opticsUniforms?.uResolution?.value?.set(rtW, rtH);
+        if (!rig.isV4Crystal) rig.opticsUniforms?.uResolution?.value?.set(rtW, rtH);
       }
     }
   }
@@ -8726,6 +8946,11 @@ class TiangongEngine {
     }
     if (pType === 'seal' || pType === 'crystal') {
       this.sealPulse = 1.0;
+      const v4 = this.getActiveV4CrystalRig();
+      if (v4 && this.channelId === '01') {
+        this.toggleCrystalFracture();
+        return;
+      }
       this._playAudio(picked.realmSide === 'inner' ? 'sealGhost' : 'sealDragon');
       if (this.viewMode === 'lobby') this.enterDetail();
       return;
@@ -8940,6 +9165,18 @@ class TiangongEngine {
 
   _handleKeyDown(ev) {
     if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+    if (this.channelId === '01' && this.getActiveV4CrystalRig()) {
+      if (ev.code === 'Space') {
+        ev.preventDefault();
+        this.toggleCrystalFracture();
+        return;
+      }
+      if (ev.code === 'KeyR' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        ev.preventDefault();
+        this.triggerCrystalRestore();
+        return;
+      }
+    }
     if (ev.key === 'Escape' && this.viewMode === 'detail' && !document.body.classList.contains('drawer-open')) this.exitDetail();
     else if (ev.key === 'Enter' && this.viewMode === 'lobby') this.enterDetail();
     else if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') { if (this.viewMode === 'lobby') this.stepChannel(1); }
@@ -8979,6 +9216,7 @@ class TiangongEngine {
 
   getStatus() {
     const deg = (((this.dialAzimuth * 180) / Math.PI) % 360 + 360) % 360;
+    const v4 = this.getActiveV4CrystalRig?.();
     return {
       backend: this.backend,
       realm: this.realm,
@@ -8987,6 +9225,15 @@ class TiangongEngine {
       paused: this.isPaused,
       dialAzimuthDeg: deg,
       knobFallback: { ...this.knobFallbackStatus },
+      v4Crystal: v4 ? {
+        active: true,
+        kind: v4.kind,
+        simState: v4.simState,
+        shardCount: v4.shardCount,
+        dustCount: v4.dustCount,
+        cleavageCount: v4.cleavageCount,
+        inclusionCount: v4.inclusionCount,
+      } : null,
     };
   }
 
@@ -9039,6 +9286,12 @@ class TiangongEngine {
     this.pmremGenerator?.dispose?.();
     this.postRT?.dispose?.();
     this.postMat?.dispose?.();
+    this.v4BgRT?.dispose?.();
+    this.v4BgRT = null;
+    this.v4CrystalEnvs?.fluorite?.dispose?.();
+    this.v4CrystalEnvs?.crimson?.dispose?.();
+    this.v4CrystalAssets?.fluorite?.dispose?.();
+    this.v4CrystalAssets?.crimson?.dispose?.();
     Object.values(this.materials).forEach((m) => m?.dispose?.());
     this.renderer?.dispose?.();
   }

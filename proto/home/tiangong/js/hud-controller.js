@@ -213,8 +213,8 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       document.body.dataset.channel = ch.id;
       $('vault-mood-bar')?.classList.remove('visible');
 
-      els.chNumCur.textContent = ch.id;
-      els.chFill.style.width = `${((idx + 1) / CHANNELS.length) * 100}%`;
+      if (els.chNumCur) els.chNumCur.textContent = ch.id;
+      if (els.chFill) els.chFill.style.width = `${((idx + 1) / CHANNELS.length) * 100}%`;
 
       els.heroBox.classList.add('switching');
       setTimeout(() => {
@@ -395,10 +395,14 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       audioEnabled: true,
       onProgress: (r, txt) => {
         const pct = Math.round(r * 100);
-        els.loaderFill.style.width = `${pct}%`;
-        const bn = $('boot-num');
-        if (bn) bn.textContent = String(pct).padStart(3, '0');
-        els.loaderStatus.textContent = txt;
+        if (window.__SNC_ARCANA_LOADER_API) {
+          window.__SNC_ARCANA_LOADER_API.setProgress(pct);
+        } else {
+          if (els.loaderFill) els.loaderFill.style.width = `${pct}%`;
+          const bn = $('boot-num');
+          if (bn) bn.textContent = String(pct).padStart(3, '0');
+          if (els.loaderStatus) els.loaderStatus.textContent = txt;
+        }
       },
       onReady: (st) => {
         if (els.knobHint) els.knobHint.textContent = `Tiangong · 机枢匣×考据罗盘×神光活画`;
@@ -415,8 +419,12 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         if (window.parent && window.parent !== window) {
           engine._finishZeroCutOpeningImmediate?.(true);
         }
-        // 3D 首帧即刻无缝揭开薄暗房缓冲，交由 3D 暗房逆光微距一镜到底接管！
-        requestAnimationFrame(() => els.loader.classList.add('hidden'));
+        // 3D 首帧就绪后触发星盘日冕脉冲淡出揭示
+        if (window.__SNC_ARCANA_LOADER_API) {
+          window.__SNC_ARCANA_LOADER_API.complete(false);
+        } else if (els.loader) {
+          requestAnimationFrame(() => els.loader.classList.add('hidden'));
+        }
       },
       onFlipStart: () => {
         const sf = $('sl-frac'), vf = $('val-frac');
@@ -481,7 +489,9 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
     engine.init().catch((err) => {
       console.error(err);
-      els.loaderStatus.textContent = `启动异常：${err.message}（请用 python -m http.server 8080 打开）`;
+      const msg = `启动异常：${err.message}（请用本地 HTTP 服务打开）`;
+      if (window.__SNC_ARCANA_LOADER_API) window.__SNC_ARCANA_LOADER_API.fail(msg);
+      else if (els.loaderStatus) els.loaderStatus.textContent = msg;
     });
 
     // 接通 G3 奢华雕花详情窗 + SNC_DRAW_RITUAL（昼仪 22 塔罗盲扇 / 宵仪 64 卦金钱课）
@@ -537,8 +547,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     els.btnRealm?.addEventListener('click', () => engine.toggleRealm());
     $('btn-tg-enter-canvas')?.addEventListener('click', () => engine.enterPortal());
     els.btnPrimaryNav?.addEventListener('click', () => {
-      if (engine.viewMode === 'lobby') engine.enterPortal();
-      else engine.exitDetail();
+      if (engine.viewMode === 'detail') engine.exitDetail();
     });
     els.btnAction?.addEventListener('click', () => {
       if (engine.channelId === '02' && window.SNC_DRAW_RITUAL) {
@@ -1239,9 +1248,12 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       },
       setLang(code) {
         window.SNC_HOME_I18N?.apply?.(code);
+        window.__SNC_ARCANA_LOADER_API?.setLang?.(code);
         almanacCtrl?.refresh?.();
-      }
+      },
+      getEngine() { return engine; }
     };
+    window.__TIANGONG_ENGINE = engine;
 
     if (window.SNC_BRIDGE_CORE && typeof window.SNC_BRIDGE_CORE.bindImageDropZone === 'function') {
       window.SNC_BRIDGE_CORE.bindImageDropZone({

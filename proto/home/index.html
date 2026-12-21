@@ -20,20 +20,27 @@
 <title>无限画布 · 双旗舰首页（昼宵双仪 × 星穹玄夜）</title>
 <link rel="stylesheet" href="css/fonts.css?v=20261218d" />
 <link rel="stylesheet" href="css/flagship.css?v=20261218d" />
+<link rel="stylesheet" href="shared/ui/arcana-loader.css?v=20261221a" />
+<script src="shared/ui/arcana-loader.js?v=20261221a"></script>
 </head>
 <body class="light-hud">
+<div id="loader" class="snc-arcana-loader"></div>
+<script>
+  if (window.SNC_ARCANA_LOADER) {
+    window.SNC_ARCANA_LOADER.mount({
+      containerId: 'loader',
+      brandEn: 'ARCANA',
+      brandZh: '星穹昼宵',
+      phases: ['星盘校轨', '唤醒画境', '万象就绪']
+    });
+  }
+</script>
 
 <div class="start on" id="viewStart" data-style="gallery">
   <div class="home-bg" id="homeBg"></div>
 
   <!-- ================= 方案 01：真 WebGL2 星穹·玄穹双界星图 ================= -->
   <div class="astral-flagship-root" id="astralFlagshipRoot">
-    <div id="loader">
-      <div class="loader-title">星穹 · 玄穹 · 表里双界</div>
-      <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
-      <div class="loader-sub" id="loader-status">正在载入本地 4 套 C++17 真 .glb 模型与离线朱雀仿宋星图…</div>
-    </div>
-
     <div id="canvas-wrap"></div>
 
     <!-- 左上角可点击穿界主铭（悬停预热水晶心 + 点击涟漪翻字触发 4 拍穿面转场） -->
@@ -88,8 +95,15 @@
           var ls = localStorage.getItem('snc.realm.v1');
           var r = (q === 'inner' || q === 'surface') ? q : ((ls === 'inner' || ls === 'surface') ? ls : 'surface');
           window.__SNC_INIT_REALM = r;
+          var hasShellBar = new URLSearchParams(window.location.search).get('shellbar') === '1';
+          if (!hasShellBar) {
+            try {
+              hasShellBar = !!(window.parent && window.parent !== window && window.parent.document && window.parent.document.documentElement.classList.contains('snc-shell'));
+            } catch (_se) {}
+          }
+          if (hasShellBar) document.body.classList.add('has-shell-winbar');
           if (r === 'inner') {
-            document.body.className = 'dark-hud inner-mode';
+            document.body.className = 'dark-hud inner-mode' + (hasShellBar ? ' has-shell-winbar' : '');
             var el;
             if ((el = document.getElementById('hud-title'))) el.textContent = '玄 穹';
             if ((el = document.getElementById('hud-realm-char'))) el.textContent = '宵';

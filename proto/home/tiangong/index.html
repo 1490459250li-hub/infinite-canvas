@@ -6,6 +6,8 @@
   <title>无限画布 · 天工浑天玄仪 v19</title>
   <link rel="stylesheet" href="../css/fonts.css?v=20261218v" />
   <link rel="stylesheet" href="./css/tiangong.css?v=20261220p3b" />
+  <link rel="stylesheet" href="../shared/ui/arcana-loader.css?v=20261221a" />
+  <script src="../shared/ui/arcana-loader.js?v=20261221a"></script>
   <script type="importmap">
   {
     "imports": {
@@ -16,6 +18,18 @@
   </script>
 </head>
 <body data-realm="surface" data-view="lobby" data-channel="01" data-opening="active">
+  <script>
+    (function () {
+      try {
+        var sp = new URLSearchParams(window.location.search);
+        var hasShell = sp.get('shellbar') === '1';
+        if (!hasShell && window.parent && window.parent !== window && window.parent.document) {
+          hasShell = window.parent.document.documentElement.classList.contains('snc-shell');
+        }
+        if (hasShell) document.body.classList.add('has-shell-winbar');
+      } catch (_e) {}
+    })();
+  </script>
 
   <!-- 1. 轻量化星穹联动光学波纹层（底景由 WebGL shared/astral-env-shader.js 1 Draw Call 渲染） -->
   <div id="backdrop-layer">
@@ -138,13 +152,8 @@
       <span class="st-accent" id="trs-right">IOR 1.43</span>
     </div>
 
-    <!-- 左侧中上部：频道超大主标题 + 96px 菱形标尺 + 三词短签 + 进入态无框交互区 -->
+    <!-- 左侧中上部：频道超大主标题 + 三词短签 + 进入态无框交互区 -->
     <section class="hud-left-hero" id="hud-left-hero">
-      <div class="ch-meter">
-        <span id="ch-num-cur">01</span>
-        <div class="ch-meter-line"><div class="ch-meter-fill" id="ch-meter-fill" style="width: 16.6%;"></div></div>
-        <span>06</span>
-      </div>
       <h1 class="ch-title" id="ch-title">天枢双晶</h1>
       <div class="ch-latin" id="ch-latin">Crystallum Armillare</div>
       <p class="ch-desc" id="ch-desc">紫萤 · 熔曜 · 碎愈</p>
@@ -274,21 +283,27 @@
       <input type="file" id="pm-file-input" accept="image/*" style="display:none" />
     </div>
 
-    <!-- 右下角：大厅态直入画布 / 详情态唯一「返回全景 Esc」 -->
+    <!-- 右下角：仅详情态显示唯一「返回全景 Esc」（大厅态已隐藏，避免与右上角「进入画布」重复） -->
     <div class="hud-bottom-right">
       <button class="hud-btn enter-line-btn" id="btn-primary-nav">
-        <span id="nav-zh">进入画布</span>
-        <span class="en" id="nav-en">Enter Canvas →</span>
+        <span id="nav-zh">返回全景</span>
+        <span class="en" id="nav-en">Esc</span>
       </button>
     </div>
   </div>
 
-  <!-- 极薄首帧暗房缓冲（3D 资产就绪后立即无缝溶入暗房微距一镜到底，无进度条违和感） -->
-  <div class="loader" id="loader">
-    <div class="boot-num" id="boot-num">000</div>
-    <div class="boot-slit"><div class="boot-slit-fill" id="loader-fill"></div></div>
-    <div class="boot-sub" id="loader-status">ARMILLARY CALIBRATION</div>
-  </div>
+  <!-- 共享博物馆级星盘日晷双仪加载过渡动效（替代黑色进度条） -->
+  <div id="loader" class="snc-arcana-loader"></div>
+  <script>
+    if (window.SNC_ARCANA_LOADER) {
+      window.SNC_ARCANA_LOADER.mount({
+        containerId: 'loader',
+        brandEn: 'TIANGONG',
+        brandZh: '天工浑天玄仪',
+        phases: ['铸环校准', '凝晶聚光', '万象启枢']
+      });
+    }
+  </script>
 
   <!-- 一镜到底暗房微距阶段极克制微铭 -->
   <div class="opening-whisper" id="opening-whisper">

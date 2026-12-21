@@ -433,6 +433,16 @@
       pointer-events: auto;
       transition: opacity 0.48s var(--ease-out-quint), transform 0.56s var(--ease-out-quint);
     }
+    /* 大厅态隐藏右下角重复的「进入画布」按钮，仅在详情态显示「返回全景 Esc」 */
+    body[data-view="lobby"] .hud-bottom-right {
+      display: none !important;
+      pointer-events: none !important;
+    }
+    /* 桌面无边框毛玻璃顶栏穿透时，自动下移安全距，绝不遮挡顶部徽标、按钮与调校抽屉 */
+    body.has-shell-winbar .hud-top-left { top: 52px; }
+    body.has-shell-winbar .tg-top-right-bar { top: 52px; }
+    body.has-shell-winbar .top-right-status { top: 98px; }
+    body.has-shell-winbar .studio-drawer { top: 98px; max-height: calc(100vh - 118px); }
     body[data-opening="active"] .tg-top-right-bar {
       opacity: 0 !important;
       transform: translateY(-8px);
@@ -1115,7 +1125,7 @@
        6. 右侧全收纳精密调校台抽屉（4px 硬角双框，收编全部形态/材质/音效/节能控制）
        ======================================================================== */
     .studio-drawer {
-      position: fixed; top: 62px; right: 36px; width: 278px; max-height: calc(100vh - 112px);
+      position: fixed; top: 74px; right: 36px; width: 278px; max-height: calc(100vh - 96px);
       overflow-y: auto; z-index: var(--z-drawer); padding: 14px 15px 12px;
       background: rgba(12, 16, 26, 0.90);
       border-radius: var(--radius-sharp);
@@ -1169,7 +1179,8 @@
       .hud-right-rail { right: 4px; transform: translateY(-50%) scale(0.86); transform-origin: right center; }
       .hud-bottom-right { right: 26px; }
       .studio-trigger { top: 22px; right: 24px; }
-      .studio-drawer { top: 56px; right: 24px; }
+      .studio-drawer { top: 72px; right: 24px; }
+      body.has-shell-winbar .studio-drawer { top: 96px; right: 24px; }
       .top-right-status { top: 24px; right: 92px; }
       .almanac-block { margin-top: 20px; }
     }

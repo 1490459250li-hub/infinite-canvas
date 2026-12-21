@@ -744,7 +744,7 @@ function drawMicroCinnabarSeal(ch, cx, cy, deg, r, boxSize, charText, u, emissiv
   cCtx.strokeRect(-half, -half, boxSize, boxSize);
   if (charText) {
     cCtx.fillStyle = PALETTE_SURFACE.cinnabar;
-    cCtx.font = `600 ${Math.round(boxSize * 0.66)}px ${FONTS.hanzi}`;
+    cCtx.font = `400 ${Math.round(boxSize * 0.66)}px ${FONTS.hanzi}`;
     cCtx.fillText(charText, 0, 0.6 * u);
   }
   cCtx.restore();
@@ -1063,7 +1063,7 @@ function buildCoreSurface(size) {
       item.deg,
       0.802 * R,
       item.branch,
-      `${isCardinal ? 600 : 500} ${Math.round((isCardinal ? 54 : 46) * u)}px ${FONTS.hanzi}`,
+      `400 ${Math.round((isCardinal ? 54 : 46) * u)}px ${FONTS.hanzi}`,
       P.ink,
       245
     );
@@ -1294,7 +1294,7 @@ function buildCoreInner(size) {
       deg,
       0.808 * R,
       keLabels[k],
-      `500 ${Math.round(28 * u)}px ${FONTS.hanzi}`,
+      `400 ${Math.round(28 * u)}px ${FONTS.hanzi}`,
       k === 0 ? P.silver : P.frost,
       205
     );
@@ -1410,7 +1410,7 @@ function buildCoreInner(size) {
       star.deg,
       labelR,
       star.name,
-      `500 ${Math.round(23 * u)}px ${FONTS.hanzi}`,
+      `400 ${Math.round(23 * u)}px ${FONTS.hanzi}`,
       P.frost,
       190
     );
@@ -1485,7 +1485,7 @@ function buildBaguaSurface(size) {
     // 4b. 卦名（0.822R）+ 朱砂微印 + 方位微字
     drawRadialText(
       ch, cx, cy, gua.deg, 0.822 * R,
-      gua.name, `600 ${Math.round(50 * u)}px ${FONTS.hanzi}`, P.ink, 245
+      gua.name, `400 ${Math.round(50 * u)}px ${FONTS.hanzi}`, P.ink, 245
     );
     drawMicroCinnabarSeal(ch, cx, cy, gua.deg + 8.2, 0.822 * R, 23 * u, gua.element, u, gua.deg % 90 === 0);
     drawRadialText(
@@ -1496,7 +1496,7 @@ function buildBaguaSurface(size) {
     // 4c. 奇门八门名（0.896R）
     drawRadialText(
       ch, cx, cy, gua.deg, 0.896 * R,
-      gua.gate, `600 ${Math.round(46 * u)}px ${FONTS.hanzi}`, P.ink, 240
+      gua.gate, `400 ${Math.round(46 * u)}px ${FONTS.hanzi}`, P.ink, 240
     );
     drawRadialTick(ch, cx, cy, gua.deg - 11.2, 0.888 * R, 0.904 * R, 1.3 * u, P.bronze, 145);
     drawRadialTick(ch, cx, cy, gua.deg + 11.2, 0.888 * R, 0.904 * R, 1.3 * u, P.bronze, 145);
@@ -1520,7 +1520,7 @@ function buildBaguaSurface(size) {
     drawRadialText(
       ch, cx, cy, centerDeg, 0.954 * R,
       SIXTY_FOUR_HEXAGRAMS_LATER[i],
-      `500 ${Math.round(19 * u)}px ${FONTS.hanzi}`, P.inkMuted, 180
+      `400 ${Math.round(19 * u)}px ${FONTS.hanzi}`, P.inkMuted, 180
     );
   }
 
@@ -1571,7 +1571,7 @@ function buildBaguaInner(size) {
 
     drawRadialText(
       ch, cx, cy, gua.deg, 0.822 * R,
-      gua.name, `600 ${Math.round(50 * u)}px ${FONTS.hanzi}`, P.silver, 245
+      gua.name, `400 ${Math.round(50 * u)}px ${FONTS.hanzi}`, P.silver, 245
     );
     const pLeft = polarToXY(cx, cy, 0.822 * R, gua.deg - 7.8);
     const pRight = polarToXY(cx, cy, 0.822 * R, gua.deg + 7.8);
@@ -1580,7 +1580,7 @@ function buildBaguaInner(size) {
 
     drawRadialText(
       ch, cx, cy, gua.deg, 0.896 * R,
-      gua.deity, `600 ${Math.round(46 * u)}px ${FONTS.hanzi}`, P.silver, 240
+      gua.deity, `400 ${Math.round(46 * u)}px ${FONTS.hanzi}`, P.silver, 240
     );
 
     if (gua.deg % 90 === 0) {
@@ -1606,7 +1606,7 @@ function buildBaguaInner(size) {
     drawRadialText(
       ch, cx, cy, centerDeg, 0.954 * R,
       SIXTY_FOUR_HEXAGRAMS_EARLIER[i],
-      `500 ${Math.round(19 * u)}px ${FONTS.hanzi}`, P.frost, 180
+      `400 ${Math.round(19 * u)}px ${FONTS.hanzi}`, P.frost, 180
     );
   }
 
@@ -1654,11 +1654,11 @@ function buildXingguanSurface(size) {
     const isCardinal = item.deg % 90 === 0;
     drawRadialText(
       ch, cx, cy, item.deg - 4.8, 0.808 * R,
-      item.branch, `600 ${Math.round(33 * u)}px ${FONTS.hanzi}`, P.ink, 235
+      item.branch, `400 ${Math.round(33 * u)}px ${FONTS.hanzi}`, P.ink, 235
     );
     drawRadialText(
       ch, cx, cy, item.deg + 4.8, 0.808 * R,
-      item.xingci, `500 ${Math.round(24 * u)}px ${FONTS.hanzi}`,
+      item.xingci, `400 ${Math.round(24 * u)}px ${FONTS.hanzi}`,
       isCardinal ? P.ink : P.darkBronze, 200
     );
     if (isCardinal) {
@@ -1686,7 +1686,7 @@ function buildXingguanSurface(size) {
       const isCenterMansion = idx === 3;
       drawRadialText(
         ch, cx, cy, centerDeg, 0.875 * R,
-        mansion.name, `600 ${Math.round((isCenterMansion ? 35 : 31) * u)}px ${FONTS.hanzi}`, P.ink, 240
+        mansion.name, `400 ${Math.round((isCenterMansion ? 35 : 31) * u)}px ${FONTS.hanzi}`, P.ink, 240
       );
       if (isCenterMansion) {
         const pPin = polarToXY(cx, cy, 0.875 * R, centerDeg + 4.1);
@@ -1784,7 +1784,7 @@ function buildXingguanInner(size) {
     drawRadialTick(ch, cx, cy, borderDeg, 0.778 * R, 0.815 * R, 1.6 * u, P.silver, 210);
     drawRadialText(
       ch, cx, cy, item.deg, 0.799 * R,
-      item.branch, `600 ${Math.round(27 * u)}px ${FONTS.hanzi}`,
+      item.branch, `400 ${Math.round(27 * u)}px ${FONTS.hanzi}`,
       item.deg % 90 === 0 ? P.silver : P.frost, 225
     );
   }
@@ -1801,7 +1801,7 @@ function buildXingguanInner(size) {
     );
     drawRadialText(
       ch, cx, cy, centerDeg, 0.830 * R,
-      SIXTY_JIAZI[i], `500 ${Math.round(16.5 * u)}px ${FONTS.hanzi}`,
+      SIXTY_JIAZI[i], `400 ${Math.round(16.5 * u)}px ${FONTS.hanzi}`,
       isTen ? P.silver : P.frost, isTen ? 205 : 160
     );
   }
@@ -1847,7 +1847,7 @@ function buildXingguanInner(size) {
 
     drawRadialText(
       ch, cx, cy, group.labelDeg, 0.870 * R,
-      group.name, `500 ${Math.round(23 * u)}px ${FONTS.hanzi}`, P.frost, 195
+      group.name, `400 ${Math.round(23 * u)}px ${FONTS.hanzi}`, P.frost, 195
     );
   }
 

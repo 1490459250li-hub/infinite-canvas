@@ -55,9 +55,18 @@ html[data-skin="nothing"] #snc .snc-stage {
 }
 
 html[data-skin="nothing"] .snc-winbar {
-  background: var(--nt-shell-solid);
-  border-bottom: 1px dashed var(--nt-line);
+  background: linear-gradient(180deg, rgba(22, 26, 40, 0.34) 0%, rgba(12, 16, 26, 0.22) 100%);
+  backdrop-filter: blur(22px) saturate(185%) brightness(1.08);
+  -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 28px rgba(0, 0, 0, 0.16);
   color: var(--nt-ink);
+}
+html[data-skin="nothing"] #sncWinFrame[data-theme="light"] .snc-winbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(246, 249, 255, 0.60) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 6px 22px rgba(18, 24, 42, 0.08);
+  color: #141824;
 }
 
 /* 2. 透明聚碳酸酯外壳浮岛（内部透出 6px 点阵穿孔底纹 + 虚线电路内框） */
@@ -233,7 +242,7 @@ html[data-skin="nothing"] #snc .snc-realm-toggle svg { display: none; }
 html[data-skin="nothing"] #snc .snc-ag-hd { border-bottom: 1px dashed var(--nt-dash); }
 html[data-skin="nothing"] #snc .snc-ag-mark { color: var(--nt-pip); }
 html[data-skin="nothing"] #snc .snc-ag-pill {
-  border-radius: 999px;
+  border-radius: 16px;
   border: 1px solid var(--nt-line);
   background: color-mix(in srgb, var(--nt-bg) 55%, transparent);
 }

@@ -622,23 +622,230 @@ def provider_spec(pid: str) -> dict:
     return PROVIDER_SPECS.get((pid or "").strip().lower()) or {}
 
 
-def model_entry(pid: str, want: str) -> dict:
-    """按 key / 完整 id / 别名找一个图片模型条目，找不到返回 {}。"""
+def _custom_models_path() -> str:
+    return os.path.join(data_dir(), "custom_models.json")
+
+
+def load_custom_models() -> dict:
+    """读取用户自定义 / 云端同步追加的模型列表（独立落盘，不改动 .env）。"""
+    path = _custom_models_path()
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+        return raw if isinstance(raw, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_custom_models(data: dict) -> None:
+    target = _custom_models_path()
+    folder = os.path.dirname(target)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data or {}, fh, ensure_ascii=False, indent=2)
+    os.replace(tmp, target)
+
+
+def _infer_custom_entry(pid: str, kind: str, model_id: str, label: str = "", badge: str = "") -> dict:
+    mid = str(model_id or "").strip()
+    lbl = str(label or "").strip() or mid
+    bdg = str(badge or "").strip() or "自定义"
+    low = mid.lower()
+    if kind == "text":
+        return {"id": mid, "label": lbl, "vision": True, "custom": True, "badge": bdg}
+    if kind == "video":
+        return {
+            "key": mid, "id": mid, "label": lbl, "badge": bdg, "custom": True,
+            "durations": [4, 5, 8, 10], "resolutions": ["720p", "1080p"],
+            "ratios": ["16:9", "9:16", "1:1"], "audio": True, "max_images": 3,
+            "note": "自定义 / 云端同步视频模型",
+        }
+    # image
+    base_ratios = ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]
+    row = {
+        "key": mid, "id": mid, "label": lbl, "badge": bdg, "custom": True,
+        "note": "自定义 / 云端同步图片模型",
+        "max_side": 4096 if pid in ("google", "seedream") else 2048,
+        "mask": pid in ("google", "openai") or ("edit" in low or "banana" in low),
+        "max_refs": 14 if pid == "google" else (10 if pid == "seedream" else 5),
+        "ratios": base_ratios,
+    }
+    if pid == "google":
+        row["think"] = True
+        row["think_levels"] = ["MINIMAL", "MEDIUM", "HIGH"]
+        if any(tok in low for tok in ("banana-3", "banana-4", "banana-pro", "image-3", "image-4")):
+            row["alpha"] = True
+            row["svg"] = True
+            row["layers"] = True
+            row["layers_max"] = 6
+            row["up"] = True
+            row["res8k"] = True
+    elif pid == "seedream":
+        row["rgba"] = True
+    return row
+
+
+def _merged_provider_list(pid: str, kind: str) -> list:
     spec = provider_spec(pid)
+    base_items = list(spec.get(kind) or [])
+    custom = (load_custom_models().get(pid) or {}).get(kind) or []
+    seen = set()
+    out = []
+    for it in base_items:
+        ident = str(it.get("id") or it.get("key") or "").strip().lower()
+        if ident:
+            seen.add(ident)
+        out.append(it)
+    for it in custom:
+        if not isinstance(it, dict):
+            continue
+        mid = str(it.get("id") or it.get("key") or "").strip()
+        if not mid or mid.lower() in seen:
+            continue
+        seen.add(mid.lower())
+        entry = _infer_custom_entry(pid, kind, mid, it.get("label") or mid, it.get("badge") or "新增")
+        for k, v in it.items():
+            if k not in ("custom",) and v is not None and v != "":
+                entry[k] = v
+        entry["custom"] = True
+        out.append(entry)
+    return out
+
+
+def add_custom_model(pid: str, kind: str, model_id: str, label: str = "", badge: str = "") -> dict:
+    if kind not in ("image", "text", "video"):
+        return {"ok": False, "error": "模型类型必须是 image / text / video"}
+    mid = str(model_id or "").strip()
+    if not mid or len(mid) > 120:
+        return {"ok": False, "error": "模型 ID 不能为空且不超过 120 字符"}
+    data = load_custom_models()
+    pbox = data.setdefault(pid, {})
+    arr = pbox.setdefault(kind, [])
+    entry = _infer_custom_entry(pid, kind, mid, label or mid, badge or "新增")
+    arr = [x for x in arr if str(x.get("id") or "").strip().lower() != mid.lower()]
+    arr.append(entry)
+    pbox[kind] = arr
+    save_custom_models(data)
+    return {"ok": True, "entry": entry}
+
+
+def del_custom_model(pid: str, kind: str, model_id: str) -> dict:
+    mid = str(model_id or "").strip().lower()
+    data = load_custom_models()
+    pbox = data.get(pid)
+    if not isinstance(pbox, dict):
+        return {"ok": True}
+    if kind in ("image", "text", "video") and isinstance(pbox.get(kind), list):
+        pbox[kind] = [x for x in pbox[kind] if str(x.get("id") or x.get("key") or "").strip().lower() != mid]
+    else:
+        for k in ("image", "text", "video"):
+            if isinstance(pbox.get(k), list):
+                pbox[k] = [x for x in pbox[k] if str(x.get("id") or x.get("key") or "").strip().lower() != mid]
+    save_custom_models(data)
+    return {"ok": True}
+
+
+def _classify_discovered_model(pid: str, mid: str, display_name: str = "") -> str:
+    low = (mid + " " + display_name).lower()
+    if any(tok in low for tok in ("embedding", "embed-", "aqa", "whisper", "tts", "audio-only", "transcribe", "moderation", "rerank")):
+        return ""
+    if any(tok in low for tok in ("veo", "sora", "seedance", "kling", "hailuo", "video", "omni-1", "omni-2", "wanx-v", "wan2")):
+        return "video"
+    if any(tok in low for tok in ("image", "imagen", "banana", "dall-e", "seedream", "flux", "ideogram", "kolors", "jimeng", "qwen-image")):
+        return "image"
+    return "text"
+
+
+def discover_provider_models(pid: str) -> dict:
+    """用当前供应商已配置的 Key 实时拉取云端最新模型列表，找出未内置的新模型。"""
+    spec = provider_spec(pid)
+    if not spec:
+        return {"ok": False, "error": "未知供应商"}
+    keys = load_keys(pid)
+    if not keys:
+        return {"ok": False, "error": "请先为 %s 配置 API Key" % spec["label"]}
+    key = keys[0]["key"]
+    base = str(spec.get("base") or "").rstrip("/")
+    raw_list = []
+    try:
+        if pid == "google":
+            r = requests.get(base + "/models?pageSize=200", headers={"x-goog-api-key": key}, timeout=(8, 20))
+            if r.status_code >= 400:
+                return {"ok": False, "error": "Google 拉取模型失败（HTTP %d）" % r.status_code}
+            for m in (r.json() or {}).get("models") or []:
+                mid = str(m.get("name") or "").replace("models/", "").strip()
+                if mid:
+                    raw_list.append({"id": mid, "label": str(m.get("displayName") or mid).strip()})
+        else:
+            urls = [base + "/models"]
+            if spec.get("base_alt"):
+                urls.append(str(spec["base_alt"]).rstrip("/") + "/models")
+            r = None
+            for u in urls:
+                r = requests.get(u, headers={"Authorization": "Bearer " + key}, timeout=(8, 20))
+                if r.status_code < 400:
+                    break
+            if r is None or r.status_code >= 400:
+                code = r.status_code if r is not None else 0
+                return {"ok": False, "error": "%s 暂不支持自动枚举 /models（HTTP %d），请使用下方「手动添加模型 ID」" % (spec["label"], code)}
+            payload = r.json() or {}
+            items = payload.get("data") or payload.get("models") or []
+            for m in items:
+                if isinstance(m, dict):
+                    mid = str(m.get("id") or m.get("model") or "").strip()
+                    if mid:
+                        raw_list.append({"id": mid, "label": str(m.get("name") or m.get("display_name") or mid).strip()})
+                elif isinstance(m, str) and m.strip():
+                    raw_list.append({"id": m.strip(), "label": m.strip()})
+    except requests.RequestException as exc:
+        return {"ok": False, "error": "网络拉取模型列表失败：%s" % exc}
+    except ValueError:
+        return {"ok": False, "error": "接口返回的模型列表不是合法 JSON"}
+
+    existing = set()
+    for k in ("image", "text", "video"):
+        for it in _merged_provider_list(pid, k):
+            existing.add(str(it.get("id") or "").strip().lower())
+            existing.add(str(it.get("key") or "").strip().lower())
+
+    discovered = []
+    seen = set()
+    for item in raw_list:
+        mid = item["id"]
+        low = mid.lower()
+        if low in seen:
+            continue
+        seen.add(low)
+        kind = _classify_discovered_model(pid, mid, item.get("label") or "")
+        if not kind:
+            continue
+        discovered.append({
+            "id": mid,
+            "label": item.get("label") or mid,
+            "kind": kind,
+            "exists": low in existing,
+        })
+    discovered.sort(key=lambda x: (x["exists"], 0 if x["kind"] == "image" else (1 if x["kind"] == "video" else 2), x["id"]))
+    new_only = [x for x in discovered if not x["exists"]]
+    return {"ok": True, "provider": pid, "total": len(discovered), "newCount": len(new_only), "models": discovered[:120]}
+
+
+def model_entry(pid: str, want: str) -> dict:
+    """按 key / 完整 id / 别名找一个图片模型条目（含自定义/同步模型），找不到返回 {}。"""
+    items = _merged_provider_list(pid, "image")
     name = str(want or "").strip()
-    for item in spec.get("image") or []:
-        if name and name in (item["key"], item["id"]):
+    for item in items:
+        if name and name in (item.get("key"), item.get("id")):
             return item
     if name:
-        # 老工程里存的旧名字要能指回新档位，别让升级后「模型不存在」
         alias = {
             "flash": "fast", "sensenova-u1-fast": "fast",
-            # 2026-11 OpenAI 换到 2.6：1 代已经不在新账号的可用列表里
             "gpt-image-1": "gpt-image-2.6-sunburst",
-            # 2026-10 Gemini 2.5 图像模型关停，指到 3.1 Flash（同为快档）
             "nano-banana": "nano-banana-2",
-            # 2026-10-10 百炼下线 v1 的 qwen-image / qwen-image-edit，
-            # 老存档里的这两个名字统一映射到 3.0 Pro（能力只多不少）
             "qwen-image": "qwen-image-3.0-pro",
             "qwen-image-edit": "qwen-image-3.0-pro",
             "qwen-image-2.1-pro": "qwen-image-3.0-pro",
@@ -646,20 +853,18 @@ def model_entry(pid: str, want: str) -> dict:
             "gemini-2.5-flash-image": "nano-banana-2",
         }
         if name in alias:
-            for item in spec.get("image") or []:
-                if item["key"] == alias[name]:
+            for item in items:
+                if item.get("key") == alias[name]:
                     return item
-    items = spec.get("image") or []
     return items[0] if items else {}
 
 
 def text_entry(pid: str, want: str) -> dict:
-    spec = provider_spec(pid)
+    items = _merged_provider_list(pid, "text")
     name = str(want or "").strip()
-    for item in spec.get("text") or []:
-        if name and name in (item["id"], item.get("label")):
+    for item in items:
+        if name and name in (item.get("id"), item.get("label")):
             return item
-    items = spec.get("text") or []
     return items[0] if items else {}
 
 
@@ -857,23 +1062,22 @@ def provider_state(pid: str, env=None) -> dict:
     env = env_map() if env is None else env
     keys = load_keys(pid, env)
     images = []
-    for item in spec.get("image") or []:
+    for item in _merged_provider_list(pid, "image"):
         row = dict(item)
         row["provider"] = pid
         row["value"] = "%s:%s" % (pid, item["key"])
         row["ready"] = bool(keys)
-        # v3.9.1 · 单价跟着模型下发（按档位），记录面板直接显示官方价
         row["price"] = GOOGLE_IMAGE_PRICE.get(item["id"]) or {}
         images.append(row)
     videos = []
-    for item in spec.get("video") or []:
+    for item in _merged_provider_list(pid, "video"):
         row = dict(item)
         row["provider"] = pid
         row["value"] = "%s:%s" % (pid, item["key"])
         row["ready"] = bool(keys)
         videos.append(row)
     text = [dict(item, provider=pid, value="%s:%s" % (pid, item["id"]))
-            for item in (spec.get("text") or [])]
+            for item in _merged_provider_list(pid, "text")]
     return {
         "id": pid,
         "label": spec["label"],
@@ -3205,12 +3409,12 @@ def pick_video_target(body, env=None):
     order = [want_pid] if want_pid else list(PROVIDER_ORDER)
     for pid in order:
         spec = provider_spec(pid)
-        if not spec or not spec.get("video"):
+        entries = _merged_provider_list(pid, "video")
+        if not spec or not entries:
             continue
         keys = load_keys(pid, env)
         if not keys:
             continue
-        entries = spec["video"]
         hit = None
         for e in entries:
             if want_model and (e["key"] == want_model or e["id"] == want_model):
@@ -3235,6 +3439,47 @@ def _google_image_size(res) -> str:
     if n >= 1800:
         return "2K"
     return "1K"
+
+
+def _extract_svg_markup(text: str) -> str:
+    """从纯文本 / Markdown 代码块中稳健提取完整 <svg ...>...</svg> 源码。"""
+    s = str(text or "").strip()
+    if not s:
+        return ""
+    m = re.search(r"<svg\b[\s\S]*?</svg>", s, re.I)
+    return m.group(0).strip() if m else ""
+
+
+def _maybe_decode_svg_b64(data_str: str) -> str:
+    """探测一段字符串/base64 是否实际是 SVG 源码（兼容带 charset 或上游错标为 image/png 的情况）。"""
+    s = str(data_str or "").strip()
+    if not s:
+        return ""
+    if "<svg" in s[:400].lower():
+        return _extract_svg_markup(s) or s
+    # base64 解码前段快速嗅探（<svg / <?xml / <!--）
+    try:
+        raw = base64.b64decode(s)
+        head = raw[:512].lstrip()
+        if head.startswith(b"<svg") or head.startswith(b"<?xml") or (b"<svg" in head.lower()):
+            txt = raw.decode("utf-8", "ignore")
+            return _extract_svg_markup(txt) or txt
+    except Exception:
+        pass
+    return ""
+
+
+def _fetch_google_uri_asset(uri: str, key: str):
+    """当 Google 返回 fileUri 而不是 inlineData 时，服务端带密钥拉取回字节。"""
+    if not uri or not str(uri).startswith("http"):
+        return b"", ""
+    try:
+        r = requests.get(uri, headers={"x-goog-api-key": key}, timeout=(10, 60))
+        if r.status_code < 400 and r.content:
+            return r.content, str(r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+    except Exception as exc:
+        log("fetch google fileUri failed: %s" % exc)
+    return b"", ""
 
 
 def _render_google_interaction(base, key, entry, req, imgs, want_svg, want_mask,
@@ -3321,36 +3566,37 @@ def _render_google_interaction(base, key, entry, req, imgs, want_svg, want_mask,
             cdata = c.get("data") or ""
             if ctype == "text" and c.get("text"):
                 txt = str(c["text"])
-                if not svg_text and "<svg" in txt.lower():
-                    svg_text = txt
+                extracted = _extract_svg_markup(txt)
+                if not svg_text and extracted:
+                    svg_text = extracted
                 else:
                     notes.append(txt)
                 continue
-            if cmime == "image/svg+xml" or ctype == "svg":
+            if ("svg" in cmime) or ctype == "svg":
                 if not svg_text and cdata:
-                    if "<svg" in str(cdata).lower():
-                        svg_text = str(cdata)
-                    else:
-                        try:
-                            svg_text = base64.b64decode(cdata).decode("utf-8", "ignore")
-                        except Exception:  # noqa: BLE001
-                            svg_text = ""
+                    svg_text = _maybe_decode_svg_b64(cdata)
                 continue
             if (ctype == "image" or cmime.startswith("image/")) and cdata:
+                as_svg = _maybe_decode_svg_b64(cdata)
+                if as_svg:
+                    if not svg_text:
+                        svg_text = as_svg
+                    continue
                 item = {"data": cdata, "mime": cmime or "image/png", "uri": ""}
                 collected_layers.append(item)
                 if preview is None:
                     preview = item
     if svg_text and not preview:
         preview = {"data": "", "mime": "image/svg+xml", "uri": ""}
-    if not preview:
-        return {"ok": False, "code": "server", "error": "Google Interactions 没有返回图片"}
+    if not preview and not svg_text:
+        return {"ok": False, "code": "server", "error": "Google Interactions 没有返回图片或 SVG"}
 
-    mime = preview.get("mime") or "image/png"
-    fmt = "png" if ("png" in mime or "svg" in mime) else ("webp" if "webp" in mime else "jpeg")
+    b64_out = (preview.get("data") or "") if preview else ""
+    mime = (preview.get("mime") or "image/png") if preview else "image/svg+xml"
+    fmt = sniff_image_b64(b64_out, "png") if b64_out else "png"
     out = {
         "ok": True,
-        "b64": preview.get("data") or "",
+        "b64": b64_out,
         "format": fmt,
         "model": entry["id"],
         "usage": data.get("usage") or {},
@@ -3534,24 +3780,41 @@ def render_google(key, entry, req):
     imgs = _google_images(data)
     svg_text, preview = "", None
     for it in imgs:
-        if it["mime"] == "image/svg+xml" and not svg_text and it["data"]:
-            try:
-                svg_text = base64.b64decode(it["data"]).decode("utf-8", "ignore")
-            except Exception:  # noqa: BLE001
-                svg_text = ""
+        it_mime = str(it.get("mime") or "").lower()
+        it_data = it.get("data") or ""
+        if not it_data and it.get("uri"):
+            raw_uri, uri_mime = _fetch_google_uri_asset(it["uri"], key)
+            if raw_uri:
+                it_data = base64.b64encode(raw_uri).decode("ascii")
+                it["data"] = it_data
+                if uri_mime:
+                    it_mime = uri_mime
+                    it["mime"] = uri_mime
+        # 兼容 image/svg+xml、带 charset、或上游错标为 image/png 实际是 SVG 字节的所有变体
+        if ("svg" in it_mime) or (it_data and _maybe_decode_svg_b64(it_data)):
+            decoded_svg = _maybe_decode_svg_b64(it_data)
+            if decoded_svg and not svg_text:
+                svg_text = decoded_svg
             continue
-        if it["mime"] != "image/svg+xml" and preview is None:
+        if it_data and preview is None:
             preview = it
-    inline = preview
     _, note = _google_parts(data)
+    # 若上游把分层 SVG 写在文本 part / markdown 代码块里，也要提取出来
+    if not svg_text and note:
+        extracted_note_svg = _extract_svg_markup(note)
+        if extracted_note_svg:
+            svg_text = extracted_note_svg
+            note = re.sub(r"```(?:svg|xml)?[\s\S]*?```", "", note, flags=re.I).strip()
+            note = re.sub(r"<svg\b[\s\S]*?</svg>", "", note, flags=re.I).strip()
+    inline = preview
     if svg_text and not inline:
-        # 只要拿到 SVG 也算成功：前端先用预览位图占位，源文件随后补上
+        # 只要拿到真 SVG 源码也算成功：b64 留空，前端自动用 rasterizeSvg 渲染清晰预览
         inline = {"data": "", "mime_type": "image/svg+xml"}
-    if not inline:
+    if not inline and not svg_text:
         block = ""
         for cand in data.get("candidates") or []:
             block = str(cand.get("finishReason") or "")
-        msg = "模型没有返回图片"
+        msg = "模型没有返回图片或 SVG"
         if block in ("SAFETY", "PROHIBITED_CONTENT"):
             msg = "被安全策略拦截（%s），换个说法或换张参考图再试" % block
         return {"ok": False, "code": "server", "error": msg}
@@ -3564,10 +3827,17 @@ def render_google(key, entry, req):
         note = (note + " · " if note else "") + "上游结束原因 " + fr + "（不是正常结束，画面可能不完整）"
 
     b64 = inline.get("data") or ""
+    # 最终二次校验：绝不把 SVG 字节或非法空头放进位图 b64
+    if b64:
+        misplaced_svg = _maybe_decode_svg_b64(b64)
+        if misplaced_svg:
+            if not svg_text:
+                svg_text = misplaced_svg
+            b64 = ""
+    if not b64 and not svg_text:
+        return {"ok": False, "code": "server", "error": "上游未返回有效图片或 SVG 内容"}
     mime = inline.get("mime_type") or inline.get("mimeType") or "image/png"
-    # 只有 SVG、没有扁平预览时，mime 是 image/svg+xml：既不是 png 也不是 webp，
-    # 老逻辑会落成 jpeg，前端拼出 "data:image/jpeg;base64,"（空负载）= 破图。
-    fmt = "png" if ("png" in mime or "svg" in mime) else ("webp" if "webp" in mime else "jpeg")
+    fmt = sniff_image_b64(b64, "png") if b64 else "png"
     usage = data.get("usageMetadata") or {}
     out = {"ok": True, "b64": b64, "format": fmt, "model": entry["id"],
            # sizeAsked 之前塞的是 ratio（"16:9"），下游当尺寸字段用会误会；
@@ -5062,12 +5332,13 @@ ART_CACHE = "public, max-age=604800"
 
 # v3.11 · 离线双旗舰首页（同源 iframe /home/：表里世界 3D + Gemini风格，100% 离线零外链）
 HOME_DIR = "home"
-HOME_EXT = {".html", ".css", ".js", ".glb", ".woff2", ".jpg", ".jpeg", ".png", ".webp", ".svg"}
+HOME_EXT = {".html", ".css", ".js", ".glb", ".sncry", ".woff2", ".jpg", ".jpeg", ".png", ".webp", ".svg"}
 HOME_MIME = {
     ".html": "text/html",
     ".css": "text/css",
     ".js": "application/javascript",
     ".glb": "model/gltf-binary",
+    ".sncry": "application/octet-stream",
     ".woff2": "font/woff2",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -5586,6 +5857,37 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/models/check":
             self._json(check_all_models())
+            return
+        if path == "/api/models/discover":
+            pid = self._provider_of(body)
+            if pid:
+                self._json(discover_provider_models(pid))
+            return
+        if path == "/api/models/custom/add":
+            pid = self._provider_of(body)
+            if pid:
+                res = add_custom_model(
+                    pid,
+                    str(body.get("kind") or "image").strip().lower(),
+                    str(body.get("id") or "").strip(),
+                    str(body.get("label") or "").strip(),
+                    str(body.get("badge") or "").strip(),
+                )
+                if res.get("ok"):
+                    res.update(providers_payload())
+                self._json(res)
+            return
+        if path == "/api/models/custom/del":
+            pid = self._provider_of(body)
+            if pid:
+                res = del_custom_model(
+                    pid,
+                    str(body.get("kind") or "").strip().lower(),
+                    str(body.get("id") or "").strip(),
+                )
+                if res.get("ok"):
+                    res.update(providers_payload())
+                self._json(res)
             return
         if path == "/api/generate":
             self._handle_generate(body)
@@ -6289,7 +6591,7 @@ class Handler(BaseHTTPRequestHandler):
 # 表现就是「按住标题栏完全不动」。现在按下后起一个 60fps 的线程读
 # GetCursorPos，把窗口左上角设成「按下时的位置 + 光标位移」，按键松开就退出 ——
 # 全程不依赖鼠标捕获，也不依赖消息循环，跨进程/跨线程都成立。
-_WIN = {"frame": None, "hwnd": 0, "frameless": False}
+_WIN = {"frame": None, "hwnd": 0, "frameless": False, "work_max": False, "restore_rect": None}
 
 _WM_NCLBUTTONDOWN = 0x00A1
 _HTCAPTION = 2
@@ -6343,10 +6645,11 @@ def _drag_thread(hwnd: int, zone: str, token: int, min_w: int, min_h: int):
         return r.left, r.top, r.right - r.left, r.bottom - r.top
 
     try:
-        # 最大化状态下拖标题栏 = 先还原，再从还原后的位置接着拖（跟系统一致）
-        if zone == "move" and user32.IsZoomed(int(hwnd)):
-            user32.ShowWindow(int(hwnd), 9)          # SW_RESTORE
-            time.sleep(0.06)
+        # 最大化状态下拖标题栏 = 先还原到鼠标光标正下方，再接着拖（跟系统一致，且支持工作区最大化）
+        if zone == "move" and _is_zoomed(int(hwnd)):
+            cx0, cy0 = cursor()
+            _work_restore(int(hwnd), anchor_cursor=(cx0, cy0))
+            time.sleep(0.03)
 
         base = rect()
         if not base:
@@ -6449,7 +6752,7 @@ def _apply_window_region(hwnd: int, radius_css: float = 12.0) -> bool:
         gdi32.CreateRoundRectRgn.argtypes = [ctypes.c_int] * 6
         gdi32.CreateRoundRectRgn.restype = wt.HRGN
 
-        zoomed = bool(user32.IsZoomed(int(hwnd)))
+        zoomed = _is_zoomed(int(hwnd))
         if _apply_dwm_frame(hwnd, zoomed=zoomed):
             # 确保没有残留的 GDI 硬裁剪区干扰 DWM 抗锯齿
             user32.SetWindowRgn(int(hwnd), None, True)
@@ -6490,11 +6793,13 @@ def _region_watcher(hwnd: int):
         try:
             if not ctypes.windll.user32.IsWindow(int(hwnd)):
                 return
+            # 无边框窗口若被 Win+↑ 等系统快捷键触发原生 IsZoomed（会遮挡任务栏），自动纠正为工作区最大化
+            if _WIN.get("frameless") and bool(ctypes.windll.user32.IsZoomed(int(hwnd))):
+                _work_maximize(int(hwnd))
             r = wt.RECT()
             ctypes.windll.user32.GetWindowRect(int(hwnd), ctypes.byref(r))
             # 只看尺寸和最大化状态：纯移动时窗口大小没变，重新裁一次会闪一下
-            key = (r.right - r.left, r.bottom - r.top,
-                   bool(ctypes.windll.user32.IsZoomed(int(hwnd))))
+            key = (r.right - r.left, r.bottom - r.top, _is_zoomed(int(hwnd)))
             if key != last:
                 _apply_window_region(hwnd)
                 last = key
@@ -6582,8 +6887,118 @@ def _begin_system_move(hwnd: int, zone: str = "move") -> bool:
         return False
 
 
+def _get_monitor_work_rect(hwnd: int):
+    """获取窗口所在显示器的工作区（rcWork，自动扣除 Windows 任务栏占用的区域）。"""
+    import ctypes
+    from ctypes import wintypes as wt
+
+    class _MONITORINFO(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wt.DWORD),
+            ("rcMonitor", wt.RECT),
+            ("rcWork", wt.RECT),
+            ("dwFlags", wt.DWORD),
+        ]
+
+    user32 = ctypes.windll.user32
+    user32.MonitorFromWindow.argtypes = [wt.HWND, wt.DWORD]
+    user32.MonitorFromWindow.restype = wt.HANDLE
+    user32.GetMonitorInfoW.argtypes = [wt.HANDLE, ctypes.POINTER(_MONITORINFO)]
+    user32.GetMonitorInfoW.restype = wt.BOOL
+
+    hmon = user32.MonitorFromWindow(int(hwnd), 2)  # MONITOR_DEFAULTTONEAREST
+    if not hmon:
+        return None
+    mi = _MONITORINFO()
+    mi.cbSize = ctypes.sizeof(_MONITORINFO)
+    if not user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+        return None
+    rc = mi.rcWork
+    return (int(rc.left), int(rc.top), int(rc.right - rc.left), int(rc.bottom - rc.top))
+
+
+def _work_maximize(hwnd: int) -> bool:
+    """无边框窗口工作区最大化：严格贴合显示器 rcWork，绝不遮挡底部/侧边任务栏。"""
+    if not hwnd:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes as wt
+
+        user32 = ctypes.windll.user32
+        _decl_drag(user32)
+        if not _WIN.get("work_max"):
+            # 若之前被系统快捷键原生最大化，先还原拿到正常矩形
+            if user32.IsZoomed(int(hwnd)):
+                user32.ShowWindow(int(hwnd), 9)  # SW_RESTORE
+                time.sleep(0.03)
+            r = wt.RECT()
+            if user32.GetWindowRect(int(hwnd), ctypes.byref(r)):
+                rw, rh = r.right - r.left, r.bottom - r.top
+                if rw >= 600 and rh >= 400:
+                    _WIN["restore_rect"] = (int(r.left), int(r.top), int(rw), int(rh))
+        elif user32.IsZoomed(int(hwnd)):
+            user32.ShowWindow(int(hwnd), 9)
+
+        work = _get_monitor_work_rect(hwnd)
+        if not work:
+            return False
+        wx, wy, ww, wh = work
+        _WIN["work_max"] = True
+        SWP_FRAMECHANGED = 0x0020
+        user32.SetWindowPos(int(hwnd), None, wx, wy, ww, wh,
+                            _SWP_NOZORDER | _SWP_NOACTIVATE | SWP_FRAMECHANGED)
+        _apply_window_region(hwnd)
+        return True
+    except Exception as exc:
+        log("work maximize failed: %s" % exc)
+        return False
+
+
+def _work_restore(hwnd: int, anchor_cursor=None) -> bool:
+    """从工作区最大化还原窗口；若传入 anchor_cursor，则将窗口顶部居中贴合光标以便无缝拖动。"""
+    if not hwnd:
+        return False
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        _decl_drag(user32)
+        if user32.IsZoomed(int(hwnd)):
+            user32.ShowWindow(int(hwnd), 9)  # SW_RESTORE
+        _WIN["work_max"] = False
+        rect = _WIN.get("restore_rect")
+        work = _get_monitor_work_rect(hwnd)
+        if rect and len(rect) == 4:
+            rx, ry, rw, rh = rect
+        elif work:
+            wx, wy, ww, wh = work
+            rw = min(1440, max(1024, ww - 80))
+            rh = min(920, max(680, wh - 80))
+            rx = wx + (ww - rw) // 2
+            ry = wy + (wh - rh) // 2
+        else:
+            rx, ry, rw, rh = 120, 80, 1440, 920
+
+        if anchor_cursor and len(anchor_cursor) == 2:
+            cx, cy = anchor_cursor
+            rx = int(cx - rw * 0.5)
+            ry = int(max(0, cy - 18))
+
+        SWP_FRAMECHANGED = 0x0020
+        user32.SetWindowPos(int(hwnd), None, int(rx), int(ry), int(rw), int(rh),
+                            _SWP_NOZORDER | _SWP_NOACTIVATE | SWP_FRAMECHANGED)
+        _apply_window_region(hwnd)
+        return True
+    except Exception as exc:
+        log("work restore failed: %s" % exc)
+        return False
+
+
 def _is_zoomed(hwnd: int) -> bool:
-    """是否最大化。查系统状态比信 pywebview 的缓存可靠（用户按 Win+↑ 也要能跟上）。"""
+    """是否最大化（兼容无边框工作区最大化与系统原生最大化）。"""
+    if _WIN.get("work_max"):
+        return True
     try:
         import ctypes
         return bool(ctypes.windll.user32.IsZoomed(hwnd or 0))
@@ -6653,7 +7068,7 @@ def _vtracer_available() -> bool:
 
 
 def run_vtracer(data_url: str, mode: str = "color"):
-    """离线免费位图转矢量 SVG（VTracer 1.0.0 Rust 引擎，零云端调用、零额度消耗）。"""
+    """离线免费位图转矢量 SVG（VTracer 1.0.0 Rust 引擎，带路径收敛与防卡死保护）。"""
     t0 = time.time()
     raw, mime = _bytes_of(data_url)
     if not raw:
@@ -6672,24 +7087,59 @@ def run_vtracer(data_url: str, mode: str = "color"):
                     clustering="binary",
                     hierarchical="stacked",
                     mode="spline",
-                    filter_speckle=4,
+                    filter_speckle=10,
                     corner_threshold=60,
-                    length_threshold=4.0,
+                    length_threshold=4.5,
                     splice_threshold=45,
+                    path_precision=2,
                 )
+                svg_text = vtracer.convert_bytes(raw, config=cfg)
+                path_count = svg_text.count("<path")
+                if path_count > 850 or len(svg_text) > 450000:
+                    cfg_lite = vtracer.Config(
+                        clustering="binary",
+                        hierarchical="stacked",
+                        mode="spline",
+                        filter_speckle=28,
+                        corner_threshold=65,
+                        length_threshold=7.0,
+                        splice_threshold=45,
+                        path_precision=2,
+                    )
+                    svg_text = vtracer.convert_bytes(raw, config=cfg_lite)
+                    path_count = svg_text.count("<path")
             else:
                 cfg = vtracer.Config(
                     clustering="color-cluster",
                     hierarchical="stacked",
                     mode="spline",
-                    filter_speckle=4,
-                    color_precision=6,
-                    layer_difference=16,
+                    filter_speckle=16,
+                    color_precision=5,
+                    layer_difference=36,
                     corner_threshold=60,
-                    length_threshold=4.0,
+                    length_threshold=5.0,
                     splice_threshold=45,
+                    path_precision=2,
+                    max_colors=24,
                 )
-            svg_text = vtracer.convert_bytes(raw, config=cfg)
+                svg_text = vtracer.convert_bytes(raw, config=cfg)
+                path_count = svg_text.count("<path")
+                if path_count > 550 or len(svg_text) > 420000:
+                    cfg_lite = vtracer.Config(
+                        clustering="color-cluster",
+                        hierarchical="stacked",
+                        mode="spline",
+                        filter_speckle=36,
+                        color_precision=4,
+                        layer_difference=56,
+                        corner_threshold=65,
+                        length_threshold=7.5,
+                        splice_threshold=45,
+                        path_precision=2,
+                        max_colors=14,
+                    )
+                    svg_text = vtracer.convert_bytes(raw, config=cfg_lite)
+                    path_count = svg_text.count("<path")
         if not svg_text or "<svg" not in svg_text:
             return {"ok": False, "error": "离线转 SVG 未生成有效矢量内容"}
         elapsed_ms = int((time.time() - t0) * 1000)
@@ -6697,6 +7147,7 @@ def run_vtracer(data_url: str, mode: str = "color"):
             "ok": True,
             "svg": svg_text,
             "mode": mode,
+            "pathCount": path_count,
             "bytes": len(svg_text.encode("utf-8")),
             "elapsedMs": elapsed_ms,
         }
@@ -7721,9 +8172,15 @@ class WindowApi:
             return {"ok": False, "error": str(exc)}
 
     def win_max(self):
-        """切换最大化 / 还原，返回切换后的状态。"""
+        """切换最大化 / 还原，返回切换后的状态。无边框模式走工作区最大化，绝不挡任务栏。"""
         try:
             hwnd = self._hwnd()
+            if _WIN.get("frameless") and hwnd and sys.platform.startswith("win"):
+                if _is_zoomed(hwnd):
+                    _work_restore(hwnd)
+                else:
+                    _work_maximize(hwnd)
+                return {"ok": True, "maximized": _is_zoomed(hwnd)}
             if _is_zoomed(hwnd):
                 self._window.restore()
             else:
