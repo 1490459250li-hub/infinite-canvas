@@ -48,8 +48,10 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          # Nuitka 编译后端 + pywebview/pythonnet 插件
-          python -m pip install "Nuitka==4.4.1" "pywebview==6.2.1" "pythonnet==3.2.1" "clr_loader==0.3.1" "requests==2.34.2"
+          # Nuitka 编译后端 + pywebview/pythonnet 插件 + 服务端动态导入的依赖
+          # v3.13.0 · vtracer 是 server.py 离线矢量化的运行时依赖，
+          # build_nuitka.py 有 --include-package=vtracer，缺它 Nuitka 分析阶段直接 FATAL
+          python -m pip install "Nuitka==4.4.1" "pywebview==6.2.1" "pythonnet==3.2.1" "clr_loader==0.3.1" "requests==2.34.2" "vtracer==1.0.0"
           # 安装器 stub 是 make_setup.py 内部用 PyInstaller 现打的
           python -m pip install pyinstaller
 
