@@ -1417,3 +1417,19 @@ html[data-skin="liquid"].is-canvas-moving .snc-toast {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   v3.14 · 生成记录面板（#snc .snc-hist）承接「太虚晶镜」皮肤：
+   已在重玻璃组（§10 / 移动端性能降级）内，这里统一描边与内高光。
+   ========================================================================== */
+html[data-skin="liquid"] #snc .snc-hist {
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-heavy);
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.15)) saturate(var(--glass-sat)) var(--snc-filter-modal, );
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.15)) saturate(var(--glass-sat)) var(--snc-filter-modal, );
+  box-shadow: 0 24px 60px -26px rgba(0, 0, 0, 0.74), inset 0 0 0 1px var(--glass-border);
+}
+
+/* v3.14 · 记录面板打开时缩放胶囊让位 */
+html[data-skin="liquid"] #snc.has-hist .snc-zoomer { right: calc(min(384px, 94vw) + 28px); }

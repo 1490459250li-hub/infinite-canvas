@@ -80,3 +80,6 @@ proto/_chk/
 开源与多语言-*.md
 落地清单-*.md
 打包说明-*.md
+
+# 本机 Nuitka 打包临时产物（138MB 重复副本，不入库）
+proto/dist_nuitka/

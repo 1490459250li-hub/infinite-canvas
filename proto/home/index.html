@@ -45,7 +45,7 @@
 
     <!-- 左上角可点击穿界主铭（悬停预热水晶心 + 点击涟漪翻字触发 4 拍穿面转场） -->
     <div class="hud-top-left" id="hud-top-left">
-      <button type="button" class="hud-realm-trigger" id="hud-realm-trigger" title="点击切换昼仪/宵仪（快捷键 Space）">
+      <button type="button" class="hud-realm-trigger" id="hud-realm-trigger" data-i18n-title="attr.astralRealmToggle">
         <div class="hud-title-row">
           <span class="hud-title" id="hud-title">星 穹</span>
           <span class="hud-realm-char" id="hud-realm-char">昼</span>
@@ -118,7 +118,7 @@
     </script>
 
     <!-- 左下角纯白雾海实时毫秒漏刻时钟（里世界专属） -->
-    <div id="hud-inner-clock" title="点击切换更漏清流 / 凝滞">
+    <div id="hud-inner-clock" data-i18n-title="attr.clockToggle">
       <div class="ic-status">
         <span id="ic-status-zh">▶ 更 漏 清 流</span>
         <span class="ic-status-en" id="ic-status-en">· TEMPS EN COURS</span>
@@ -134,12 +134,12 @@
       <div class="oracle-attach-strip" id="oracle-attach-strip"></div>
       <div class="oracle-main-row">
         <input type="file" id="oracle-file-input" accept="image/*" multiple class="hide" />
-        <button id="oracle-attach-btn" type="button" title="附参考图直达无限画布（支持整窗拖入图片）" aria-label="添加参考图">
+        <button id="oracle-attach-btn" type="button" data-i18n-title="attr.oracleAttach" data-i18n-aria="aria.oracleAttach">
           <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
         </button>
-        <input id="oracle-input" type="text" maxlength="400" placeholder="写下所问启占，或输入绘图词直达画布…" />
-        <button id="oracle-submit" type="submit" title="启牌演卦（塔罗 / 周易签文）">启 占</button>
-        <button id="oracle-to-canvas" type="button" title="发往无限画布新建绘图（Ctrl+Enter）">发往画布 ↗</button>
+        <input id="oracle-input" type="text" maxlength="400" data-i18n-ph="ph.oracleInput" />
+        <button id="oracle-submit" type="submit" data-i18n-title="attr.oracleSubmit">启 占</button>
+        <button id="oracle-to-canvas" type="button" data-i18n-title="attr.oracleToCanvas">发往画布 ↗</button>
       </div>
     </form>
 
@@ -153,10 +153,10 @@
     </div>
 
     <!-- 双界实时星历 / 历象总览浮窗 -->
-    <div id="ephemeris-popover" role="region" aria-label="实时双界天文历象">
+    <div id="ephemeris-popover" role="region" data-i18n-aria="aria.ephemeris">
       <div class="eph-head">
         <span class="eph-head-title" id="eph-head-title">实时双界天文星历 · 历象总览</span>
-        <button class="cdm-close" id="eph-close" type="button" title="关闭" aria-label="关闭"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
+        <button class="cdm-close" id="eph-close" type="button" data-i18n-title="attr.close" data-i18n-aria="aria.close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
       </div>
       <div class="eph-grid">
         <div class="eph-col">
@@ -183,7 +183,7 @@
   </div>
 
   <div class="section-label first" id="tp-lbl-home">首页世界主题</div>
-  <div class="seg-row cols-2" role="group" aria-label="首页世界主题">
+  <div class="seg-row cols-2" role="group" data-i18n-aria="aria.homeTheme">
     <button type="button" class="ctrl-btn on" data-home-theme="astral">星穹昼宵</button>
     <button type="button" class="ctrl-btn" data-home-theme="tiangong">天工浑天玄仪</button>
   </div>
@@ -195,36 +195,36 @@
   </div>
 
   <div class="section-label" id="tp-lbl-pal-ind">硬朗工业 · 中性五色</div>
-  <div class="theme-grid-5" role="group" aria-label="硬朗工业高级配色">
-    <button type="button" class="theme-chip on" data-palette="obsidian"><span class="theme-swatch" style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></span><span>曜石钛铁</span></button>
-    <button type="button" class="theme-chip" data-palette="bronze"><span class="theme-swatch" style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></span><span>浑仪青铜</span></button>
-    <button type="button" class="theme-chip" data-palette="cobalt"><span class="theme-swatch" style="background:linear-gradient(135deg,#edf1f7,#2b63e3,#060a14)"></span><span>寒渊深靛</span></button>
-    <button type="button" class="theme-chip" data-palette="basalt"><span class="theme-swatch" style="background:linear-gradient(135deg,#eeede9,#c73724,#0b0b0d)"></span><span>玄武赤铁</span></button>
-    <button type="button" class="theme-chip" data-palette="inkslate"><span class="theme-swatch" style="background:linear-gradient(135deg,#f2f2ef,#2a6654,#090a0b)"></span><span>松烟冷墨</span></button>
+  <div class="theme-grid-5" role="group" data-i18n-aria="aria.palInd">
+    <button type="button" class="theme-chip on" data-palette="obsidian"><span class="theme-swatch" style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></span><span data-i18n="pal.obsidian">曜石钛铁</span></button>
+    <button type="button" class="theme-chip" data-palette="bronze"><span class="theme-swatch" style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></span><span data-i18n="pal.bronze">浑仪青铜</span></button>
+    <button type="button" class="theme-chip" data-palette="cobalt"><span class="theme-swatch" style="background:linear-gradient(135deg,#edf1f7,#2b63e3,#060a14)"></span><span data-i18n="pal.cobalt">寒渊深靛</span></button>
+    <button type="button" class="theme-chip" data-palette="basalt"><span class="theme-swatch" style="background:linear-gradient(135deg,#eeede9,#c73724,#0b0b0d)"></span><span data-i18n="pal.basalt">玄武赤铁</span></button>
+    <button type="button" class="theme-chip" data-palette="inkslate"><span class="theme-swatch" style="background:linear-gradient(135deg,#f2f2ef,#2a6654,#090a0b)"></span><span data-i18n="pal.inkslate">松烟冷墨</span></button>
   </div>
 
   <div class="section-label" id="tp-lbl-pal-mus">典藏博物 · 原有五色</div>
-  <div class="theme-grid-5" role="group" aria-label="典藏博物配色主题">
-    <button type="button" class="theme-chip" data-palette="original"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f1fa,#d96ff8,#1a1130)"></span><span>原片紫微</span></button>
-    <button type="button" class="theme-chip" data-palette="celadon"><span class="theme-swatch" style="background:linear-gradient(135deg,#f3f1ea,#76a8b8,#0e2430)"></span><span>宋瓷天青</span></button>
-    <button type="button" class="theme-chip" data-palette="parchment"><span class="theme-swatch" style="background:linear-gradient(135deg,#f5efe4,#c89b6e,#18120e)"></span><span>炼金羊皮</span></button>
-    <button type="button" class="theme-chip" data-palette="dunhuang"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f0e8,#5e8fe0,#d45b4b)"></span><span>敦煌石青</span></button>
-    <button type="button" class="theme-chip" data-palette="jade"><span class="theme-swatch" style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></span><span>霜银玄玉</span></button>
+  <div class="theme-grid-5" role="group" data-i18n-aria="aria.palMus">
+    <button type="button" class="theme-chip" data-palette="original"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f1fa,#d96ff8,#1a1130)"></span><span data-i18n="pal.original">原片紫微</span></button>
+    <button type="button" class="theme-chip" data-palette="celadon"><span class="theme-swatch" style="background:linear-gradient(135deg,#f3f1ea,#76a8b8,#0e2430)"></span><span data-i18n="pal.celadon">宋瓷天青</span></button>
+    <button type="button" class="theme-chip" data-palette="parchment"><span class="theme-swatch" style="background:linear-gradient(135deg,#f5efe4,#c89b6e,#18120e)"></span><span data-i18n="pal.parchment">炼金羊皮</span></button>
+    <button type="button" class="theme-chip" data-palette="dunhuang"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f0e8,#5e8fe0,#d45b4b)"></span><span data-i18n="pal.dunhuang">敦煌石青</span></button>
+    <button type="button" class="theme-chip" data-palette="jade"><span class="theme-swatch" style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></span><span data-i18n="pal.jade">霜银玄玉</span></button>
   </div>
 
   <div class="section-label" id="tp-lbl-bgm">首页背景音景（纯离线）</div>
-  <div class="bgm-grid-2" role="group" aria-label="背景音景选择">
-    <button type="button" class="ctrl-btn on" data-bgm="1">1 · 星穹毛毡钢琴</button>
-    <button type="button" class="ctrl-btn" data-bgm="2">2 · 天工古玉编磬</button>
-    <button type="button" class="ctrl-btn" data-bgm="3">3 · 暖弦乐潮汐呼吸</button>
-    <button type="button" class="ctrl-btn" data-bgm="0">0 · 绝对静谧展厅</button>
+  <div class="bgm-grid-2" role="group" data-i18n-aria="aria.bgmPick">
+    <button type="button" class="ctrl-btn on" data-bgm="1" data-i18n="bgm.btn.1">1 · 星穹毛毡钢琴</button>
+    <button type="button" class="ctrl-btn" data-bgm="2" data-i18n="bgm.btn.2">2 · 天工古玉编磬</button>
+    <button type="button" class="ctrl-btn" data-bgm="3" data-i18n="bgm.btn.3">3 · 暖弦乐潮汐呼吸</button>
+    <button type="button" class="ctrl-btn" data-bgm="0" data-i18n="bgm.btn.0">0 · 绝对静谧展厅</button>
   </div>
 
   <div class="section-label" id="tp-lbl-card">典藏卡牌雕花与性能</div>
-  <div class="seg-row cols-3" role="group" aria-label="典藏卡牌雕花方案选择">
-    <button type="button" class="ctrl-btn" data-card-frame="c1">C1 · 巴洛克</button>
-    <button type="button" class="ctrl-btn" data-card-frame="c2">C2 · 哥特冷箔</button>
-    <button type="button" class="ctrl-btn on" data-card-frame="c3">C3 · 圣殿浑仪</button>
+  <div class="seg-row cols-3" role="group" data-i18n-aria="aria.cardFrame">
+    <button type="button" class="ctrl-btn" data-card-frame="c1" data-i18n="frame.astral.c1">C1 · 巴洛克</button>
+    <button type="button" class="ctrl-btn" data-card-frame="c2" data-i18n="frame.astral.c2">C2 · 哥特冷箔</button>
+    <button type="button" class="ctrl-btn on" data-card-frame="c3" data-i18n="frame.astral.c3">C3 · 圣殿浑仪</button>
   </div>
   <div class="seg-row cols-1" style="margin-top:6px;">
     <button type="button" class="ctrl-btn on" id="btn-toggle-reversed" aria-pressed="true">启占逆位概率（30% 已开启）</button>
@@ -240,7 +240,7 @@
 </aside>
 
     <!-- 底部 5 节点微凹弧形刻度轴 -->
-    <nav id="bottom-scale-nav" aria-label="星图底部分度导航">
+    <nav id="bottom-scale-nav" data-i18n-aria="aria.bottomNav">
       <svg class="scale-arc-svg" viewBox="0 0 960 80" preserveAspectRatio="none">
         <path d="M 40,26 Q 480,74 920,26" fill="none" stroke="rgba(96, 78, 140, 0.36)" stroke-width="1.15" />
         <g id="scale-arc-ticks"></g>
@@ -275,7 +275,7 @@
     </nav>
 
     <!-- 双界占卜毛玻璃卡片详情弹窗（方案 B · 多层视差星龛 × C1/C2/C3 典藏雕花） -->
-    <div id="card-detail-modal" class="inner-theme" data-fx="b" data-frame="c3" role="dialog" aria-modal="true" aria-label="双界星图签文详情">
+    <div id="card-detail-modal" class="inner-theme" data-fx="b" data-frame="c3" role="dialog" aria-modal="true" data-i18n-aria="aria.cardDetail">
       <div class="cdm-stage">
         <div class="cdm-question-bar" id="cdm-question-bar"></div>
         <div class="cdm-card" id="cdm-card">
@@ -286,14 +286,14 @@
           <div class="cdm-foil-layer" id="cdm-foil-layer" aria-hidden="true"></div>
           <div class="cdm-top-bar">
             <span class="cdm-realm-tag" id="cdm-realm-tag">宵 · 第2卦 · 坤宫</span>
-            <div class="cdm-realm-switch" role="group" aria-label="切换昼宵签文">
+            <div class="cdm-realm-switch" role="group" data-i18n-aria="aria.switchRealmReading">
               <button class="cdm-realm-btn" id="cdm-view-surf" type="button">昼 · 星占</button>
               <button class="cdm-realm-btn on" id="cdm-view-inner" type="button">宵 · 演卦</button>
             </div>
-            <button class="cdm-close" id="cdm-close" type="button" title="关闭 (Esc)" aria-label="关闭"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
+            <button class="cdm-close" id="cdm-close" type="button" data-i18n-title="attr.closeEsc" data-i18n-aria="aria.close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
           </div>
           <div class="cdm-numeral" id="cdm-numeral"><span id="cdm-numeral-text">坤为地</span><span class="cdm-rev-tag" id="cdm-rev-tag">逆位</span></div>
-          <div class="cdm-mandorla" id="cdm-mandorla" title="点击翻转昼/宵双面签文">
+          <div class="cdm-mandorla" id="cdm-mandorla" data-i18n-title="attr.flipCard">
             <div class="cdm-mandorla-rotator">
               <div class="cdm-mandorla-bg" aria-hidden="true"></div>
               <div class="cdm-starfield" id="cdm-starfield" aria-hidden="true"></div>
@@ -304,9 +304,9 @@
             <div class="cdm-title" id="cdm-title">坤为地 · 尾箕</div>
             <div class="cdm-sub" id="cdm-sub">析木 · 坤上坤下</div>
             <div class="cdm-tag-row">
-              <div class="cdm-kw" id="cdm-kw" title="点击或悬停可与星龛共振显影">纯阴 · 厚载</div>
-              <button class="cdm-mini-pill" id="cdm-ori-btn" type="button" title="切换正位 / 逆位牌意">正位</button>
-              <button class="cdm-mini-pill" id="cdm-yao-btn" type="button" title="展开本卦六爻爻辞">六爻</button>
+              <div class="cdm-kw" id="cdm-kw" data-i18n-title="attr.resonate">纯阴 · 厚载</div>
+              <button class="cdm-mini-pill" id="cdm-ori-btn" type="button" data-i18n-title="attr.toggleUpright">正位</button>
+              <button class="cdm-mini-pill" id="cdm-yao-btn" type="button" data-i18n-title="attr.showYao">六爻</button>
             </div>
             <div class="cdm-poem" id="cdm-poem"></div>
             <div class="cdm-oracle" id="cdm-oracle"></div>
@@ -330,16 +330,16 @@
   <!-- 右上角统一控制坞（进入画布 + 空间音效声钮 + 仪象调校） -->
 
   <div class="top-right-dock">
-    <button type="button" class="enter-canvas-btn" id="btn-enter-canvas" title="收起首页直接进入画布（快捷键 Esc）">
+    <button type="button" class="enter-canvas-btn" id="btn-enter-canvas" data-i18n-title="attr.enterCanvas">
       <span>进入画布</span>
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
     <div class="bgm-dock-wrap" id="bgm-dock-wrap">
-      <button type="button" class="bgm-pill-btn" id="btn-bgm-picker" aria-haspopup="true" aria-expanded="false" title="切换首页物理建模背景音景">
+      <button type="button" class="bgm-pill-btn" id="btn-bgm-picker" aria-haspopup="true" aria-expanded="false" data-i18n-title="attr.switchBgm">
         <span class="bgm-note" aria-hidden="true">♪</span>
         <span class="bgm-label" id="bgm-pill-label">星穹钢琴</span>
       </button>
-      <div class="bgm-popover" id="bgm-popover" role="menu" aria-label="背景音景切换">
+      <div class="bgm-popover" id="bgm-popover" role="menu" data-i18n-aria="aria.bgmSwitch">
         <div class="bgm-pop-head">物理建模音景 × 静谧展厅</div>
         <button type="button" class="bgm-opt on" role="menuitemradio" aria-checked="true" data-bgm="1">
           <span class="bgm-opt-title">1 · 星穹毛毡钢琴 × 水晶泛音</span>
@@ -360,14 +360,14 @@
       </div>
     </div>
     <div class="settings-trigger-wrap">
-      <button class="audio-toggle-btn" id="btn-toggle-audio" title="开启 / 静音空间音效" aria-label="音效开关">
+      <button class="audio-toggle-btn" id="btn-toggle-audio" data-i18n-title="attr.audio" data-i18n-aria="aria.audio">
         <svg id="audio-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
           <line x1="22" y1="9" x2="16" y2="15"></line>
           <line x1="16" y1="9" x2="22" y2="15"></line>
         </svg>
       </button>
-      <button class="panel-toggle-btn" id="btn-toggle-panel" title="仪象调校与主题配色" aria-label="仪象调校"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
+      <button class="panel-toggle-btn" id="btn-toggle-panel" data-i18n-title="attr.panel" data-i18n-aria="aria.panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
   </div>
 
@@ -388,17 +388,28 @@
 <script src="assets/vendor/three.min.js"></script>
 <script src="assets/vendor/lunar.min.js"></script>
 <script src="js/s8_assets_data.js?v=20261218h"></script>
-<script src="js/tarot-22-deck-data.js?v=20261218h"></script>
-<script src="js/yijing-64-data.js?v=20261218h"></script>
+<script src="js/tarot-22-deck-data.js?v=20261223a"></script>
+<script src="js/yijing-64-data.js?v=20261223a"></script>
+<script src="js/i18n/tarot-22-i18n.js?v=20261223a"></script>
+<script src="js/i18n/yijing-64-i18n.js?v=20261223a"></script>
+<script src="js/i18n/ritual-ui-i18n.js?v=20261223a"></script>
 <script src="js/tiangong-almanac-data.js?v=20261218h"></script>
 <script src="js/oracle-art-prompts.js?v=20261218h"></script>
 <script src="js/luxury-card-frames.js?v=20261218v"></script>
 <script src="js/bgm-soundscapes.js?v=20261218v"></script>
 <script src="shared/audio-v2.js?v=20261218v"></script>
 <script src="shared/home-bridge-core.js?v=20261218v"></script>
-<script src="shared/home-i18n.js?v=20261220a"></script>
+<script src="shared/ui/i18n/home.zh-CN.js?v=20261223a"></script>
+<script src="shared/ui/i18n/home.zh-TW.js?v=20261223a"></script>
+<script src="shared/ui/i18n/home.en-US.js?v=20261223a"></script>
+<script src="shared/ui/i18n/home.ja-JP.js?v=20261223a"></script>
+<script src="shared/ui/i18n/home.ko-KR.js?v=20261223a"></script>
+<script src="shared/ui/i18n/home.fr-FR.js?v=20261223a"></script>
+<script src="shared/ui/i18n/home.de-DE.js?v=20261223a"></script>
+<script src="shared/ui/i18n/home.es-ES.js?v=20261223a"></script>
+<script src="shared/home-i18n.js?v=20261223a"></script>
 <script src="js/astral_engine.js?v=20261218v"></script>
-<script src="js/draw-ritual-overlay.js?v=20261218v"></script>
+<script src="js/draw-ritual-overlay.js?v=20261223a"></script>
 <script src="js/home_bridge.js?v=20261218v"></script>
 </body>
 </html>

@@ -10,6 +10,12 @@ import { ORACLE_DECKS } from './oracle-decks.js';
 
 const DEG2RAD = Math.PI / 180;
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function tgH(key, fallback) {
+  try {
+    const v = window.SNC_HOME_I18N && window.SNC_HOME_I18N.h ? window.SNC_HOME_I18N.h(key) : '';
+    return v && v !== key ? v : fallback;
+  } catch (e) { return fallback; }
+}
 
     const $ = (id) => document.getElementById(id);
     const els = {
@@ -55,6 +61,21 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     };
 
     let activePrompt = '';
+
+    // === 调试暗门（v3.13.1）：正式界面不显示底部测试按键栏，?debug=1 或 Ctrl+Shift+D 才唤出 ===
+    (function initTgDebugMode() {
+      try {
+        if (new URLSearchParams(window.location.search).get('debug') === '1') {
+          document.body.classList.add('tg-debug');
+        }
+      } catch (_e) {}
+      window.addEventListener('keydown', (ev) => {
+        if (ev.ctrlKey && ev.shiftKey && (ev.key === 'D' || ev.key === 'd')) {
+          ev.preventDefault();
+          document.body.classList.toggle('tg-debug');
+        }
+      });
+    })();
 
     // === 右侧弧形表盘刻度索引几何与动效控制器（1:1 复刻意向图 1） ===
     const RAIL_CFG = {
@@ -481,8 +502,8 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
           return;
         }
         els.portalPromptBox.textContent = activePrompt
-          ? `当前携带化象入词：${activePrompt}`
-          : '当前携带化象入词：（自由起笔）';
+          ? tgH('tg.portalCarry', '当前携带化象入词：') + activePrompt
+          : tgH('tg.portalCarryNone', '当前携带化象入词：（自由起笔）');
         els.portalOverlay.classList.add('active');
       },
     });
@@ -513,26 +534,28 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
         onPick: (res) => {
           if (!res) return;
           const isInner = (res.realm || engine.realm) === 'inner';
+          const zhUi = !window.SNC_HOME_I18N || window.SNC_HOME_I18N.isZh();
           const item = res.hexagram || res.card || res.raw || {};
-          const title = item.fullName || item.name || item.title || '示象';
-          const sub = item.palace || item.en || (isInner ? '宵仪演卦' : '昼仪星占');
-          const omen = item.innerOracle || item.tuanSummary || item.judgmentCn || item.uprightOracle || (q ? `所问：${q}` : '星仪启象，以静观动。');
+          const title = item.fullName || item.name || item.title || (zhUi ? '示象' : 'Sign');
+          const sub = (!zhUi && item.palaceEn) ? item.palaceEn : (item.palace || item.en || (isInner ? (zhUi ? '宵仪演卦' : 'Night Reading') : (zhUi ? '昼仪星占' : 'Day Oracle')));
+          const omen = item.innerOracle || item.tuanSummary || item.judgmentCn || item.uprightOracle
+            || (q ? (zhUi ? `所问：${q}` : `Question: ${q}`) : (zhUi ? '星仪启象，以静观动。' : 'The instrument shows the image; watch the stillness.'));
           const promptTxt = isInner
-            ? `${title}（${sub}）· 宵仪周易气韵 · ${omen}`
-            : `${title}（${sub}）${res.reversed ? '· 逆位' : '· 正位'} · 昼仪星占灵感 · ${omen}`;
+            ? (zhUi ? `${title}（${sub}）· 宵仪周易气韵 · ${omen}` : `${title} (${sub}) · Night I Ching reading · ${omen}`)
+            : (zhUi ? `${title}（${sub}）${res.reversed ? '· 逆位' : '· 正位'} · 昼仪星占灵感 · ${omen}` : `${title} (${sub})${res.reversed ? ' · Reversed' : ' · Upright'} · Day tarot insight · ${omen}`);
           composerState.aura = { title, text: promptTxt };
           const ccAura = $('cc-aura');
           if (ccAura) {
-            ccAura.textContent = `① 气韵 · ${title}✓`;
+            ccAura.textContent = zhUi ? `① 气韵 · ${title}✓` : `① Aura · ${title}✓`;
             ccAura.classList.add('filled');
           }
           if (els.orTitle) els.orTitle.textContent = title;
-          if (els.orSub) els.orSub.textContent = `${sub} · ${isInner ? '宵仪' : '昼仪'}`;
+          if (els.orSub) els.orSub.textContent = zhUi ? `${sub} · ${isInner ? '宵仪' : '昼仪'}` : `${sub} · ${isInner ? 'Night' : 'Day'}`;
           if (els.orOmen) els.orOmen.textContent = omen;
           const parts = [promptTxt];
-          if (composerState.light) parts.push(`光影时段：${composerState.light.text}`);
-          if (composerState.layout) parts.push(`空间构图：${composerState.layout.text}`);
-          activePrompt = parts.join('；');
+          if (composerState.light) parts.push(zhUi ? `光影时段：${composerState.light.text}` : `Lighting: ${composerState.light.text}`);
+          if (composerState.layout) parts.push(zhUi ? `空间构图：${composerState.layout.text}` : `Layout: ${composerState.layout.text}`);
+          activePrompt = parts.join(zhUi ? '；' : '; ');
           if (els.orPrompt) els.orPrompt.textContent = activePrompt;
           els.oracleResult?.classList.add('visible');
         }
@@ -586,7 +609,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
       engine.audioEnabled = on;
       if (els.btnAudio) {
         els.btnAudio.classList.toggle('on', on);
-        els.btnAudio.textContent = on ? '金石音效 ON' : '金石音效 OFF';
+        els.btnAudio.textContent = on ? tgH('tg.audioOn', '金石音效 ON') : tgH('tg.audioOff', '金石音效 OFF');
       }
       const topSvg = $('tg-audio-icon-svg');
       if (topSvg) {
@@ -610,7 +633,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     els.btnPerf.addEventListener('click', () => {
       const on = !els.btnPerf.classList.contains('on');
       els.btnPerf.classList.toggle('on', on);
-      els.btnPerf.textContent = on ? '节能模式 ON' : '节能模式 OFF';
+      els.btnPerf.textContent = on ? tgH('tg.perfOn', '节能模式 ON') : tgH('tg.perfOff', '节能模式 OFF');
       engine.setPerformanceMode(on);
       if (window.__tgBackdrop) window.__tgBackdrop.setPerf(on);
     });
@@ -972,7 +995,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     bindSdToggle('tg-hrings', true,  on => engine.setStudioParam('showHeroRings', on));
     bindSdToggle('tg-dhalos', true,  on => engine.setStudioParam('showDialHalos', on));
     bindSdToggle('tg-orbit',  false, (on, el) => {
-      el.textContent = on ? '自由环视 ON' : '自由环视 OFF';
+      el.textContent = on ? tgH('tg.orbitOn', '自由环视 ON') : tgH('tg.orbitOff', '自由环视 OFF');
       engine.setStudioParam('freeOrbit', on);
     });
     $('btn-flip-now')?.addEventListener('click', () => engine.toggleRealm());

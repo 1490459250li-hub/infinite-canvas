@@ -17,16 +17,58 @@
   var VALID_SCHEMES = { c1: true, c2: true, c3: true };
   var REVERSED_PROBABILITY = 0.3;
 
+  /* v3.14 · P3 多语言：R(中文原文, 变量) 按当前语言取文案（中文=原文；其它语种先取英文词典，缺键回退中文） */
+  function ritualLang() {
+    try { return (global.SNC_HOME_I18N && global.SNC_HOME_I18N.getLang && global.SNC_HOME_I18N.getLang()) || 'zh-CN'; } catch (_) {}
+    return 'zh-CN';
+  }
+  function isZhUi() { return /^zh/i.test(String(ritualLang())); }
+  /* v3.15 · zh-TW 也走多语数据层（繁体词典），只有 zh-CN 直接用原创简体 */
+  function needsLocalData() { return !/^zh[-_]?cn$/i.test(String(ritualLang() || "zh-CN")); }
+  function substVars(s, vars) {
+    if (!vars) return s;
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return (vars[k] != null ? vars[k] : m); });
+  }
+  function ritualPackKey() {
+    var c = String(ritualLang() || '').toLowerCase();
+    if (c.indexOf('ja') === 0) return 'ja';
+    if (c.indexOf('ko') === 0) return 'ko';
+    if (c.indexOf('fr') === 0) return 'fr';
+    if (c.indexOf('de') === 0) return 'de';
+    if (c.indexOf('es') === 0) return 'es';
+    return 'en';
+  }
+  function R(text, vars) {
+    var out = text;
+    var all = global.SNC_RITUAL_I18N || {};
+    if (!isZhUi()) {
+      var pack = all[ritualPackKey()] || {};
+      var en = all.en || {};
+      if (Object.prototype.hasOwnProperty.call(pack, text)) out = pack[text];
+      else if (Object.prototype.hasOwnProperty.call(en, text)) out = en[text];
+    } else if (/hant|zh[-_]tw|zh[-_]hk|zh[-_]mo/i.test(String(ritualLang() || ""))) {
+      /* 繁體：有 tw 詞條就換繁體，缺鍵保留原文 */
+      var tw = all.tw || {};
+      if (Object.prototype.hasOwnProperty.call(tw, text)) out = tw[text];
+    }
+    return substVars(out, vars);
+  }
+
   var SPREAD_SLOTS = {
-    1: [{ key: 'single', label: '主旨 · 启示', shortLabel: '直占' }],
+    1: [{ key: 'single', labelKey: '主旨 · 启示', shortKey: '直占' }],
     3: [
-      { key: 'origin', label: '缘起 · 溯源', shortLabel: '缘起' },
-      { key: 'present', label: '此刻 · 当下', shortLabel: '此刻' },
-      { key: 'future', label: '趋向 · 显化', shortLabel: '趋向' }
+      { key: 'origin', labelKey: '缘起 · 溯源', shortKey: '缘起' },
+      { key: 'present', labelKey: '此刻 · 当下', shortKey: '此刻' },
+      { key: 'future', labelKey: '趋向 · 显化', shortKey: '趋向' }
     ]
   };
+  function spreadSlotDefs(spread) {
+    var raw = SPREAD_SLOTS[spread] || SPREAD_SLOTS[1];
+    return raw.map(function (it) { return { key: it.key, label: R(it.labelKey), shortLabel: R(it.shortKey) }; });
+  }
 
   var YAO_POSITIONS = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
+  function yaoPos(i) { return R(YAO_POSITIONS[i] || ''); }
   var COIN_INSCRIPTIONS = [
     { top: '甲', bottom: '子', left: '天', right: '元' },
     { top: '丙', bottom: '寅', left: '地', right: '灵' },
@@ -167,10 +209,6 @@
       '.snc-ritual-realm-tag{',
       '  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;letter-spacing:.14em;',
       '  color:var(--snc-accent-bright);background:var(--snc-accent-dim);border:1px solid var(--snc-accent-dim);white-space:nowrap;',
-      '}',
-      '.snc-ritual-scheme-pill{',
-      '  font-size:11px;letter-spacing:.08em;color:var(--snc-text-muted);padding:3px 8px;border-radius:999px;',
-      '  border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);white-space:nowrap;',
       '}',
       '.snc-ritual-tabs{',
       '  display:inline-flex;align-items:center;padding:3px;border-radius:999px;',
@@ -561,7 +599,7 @@
       try {
         var engineDeck = global.AstralCardSlots.getSurfaceDeck22();
         if (Array.isArray(engineDeck) && engineDeck.length >= 22) {
-          return engineDeck.slice(0, 22).map(function (item, idx) {
+          var engineMapped = engineDeck.slice(0, 22).map(function (item, idx) {
             return {
               raw: item,
               id: item.id != null ? item.id : idx,
@@ -571,6 +609,16 @@
               glyph: item.glyph || '✦'
             };
           });
+          /* 引擎牌堆也要本地化牌名：原来这里直接 return，非中文界面牌面仍是中文 */
+          if (needsLocalData()) {
+            var _nameMap = (global.SNC_TAROT_22_DATA && typeof global.SNC_TAROT_22_DATA.namesForLang === 'function')
+              ? global.SNC_TAROT_22_DATA.namesForLang(ritualLang()) : {};
+            engineMapped = engineMapped.map(function (c) {
+              if (_nameMap[c.id]) c.name = _nameMap[c.id];
+              return c;
+            });
+          }
+          return engineMapped;
         }
       } catch (_) {}
     }
@@ -611,12 +659,22 @@
         });
       }
     }
+    /* v3.15 · 非简体界面用本地化牌名（含 zh-TW 繁体） */
+    if (needsLocalData()) {
+      var nameMap = (global.SNC_TAROT_22_DATA && typeof global.SNC_TAROT_22_DATA.namesForLang === 'function')
+        ? global.SNC_TAROT_22_DATA.namesForLang(ritualLang()) : {};
+      normalized = normalized.map(function (c) {
+        if (nameMap[c.id]) c.name = nameMap[c.id];
+        return c;
+      });
+    }
     return normalized;
   }
 
   function lookupHostHexagram(binKey) {
     try {
-      var byKey = global.SNC_YIJING_64_DATA && global.SNC_YIJING_64_DATA.BY_KEY;
+      var yj = global.SNC_YIJING_64_DATA;
+      var byKey = (yj && needsLocalData() && typeof yj.byBinKeyForLang === 'function') ? yj.byBinKeyForLang(ritualLang()) : (yj && yj.BY_KEY);
       if (byKey && Object.prototype.hasOwnProperty.call(byKey, binKey)) {
         return byKey[binKey];
       }
@@ -774,7 +832,7 @@
     root.className = 'snc-ritual-root';
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-label', '玄穹仪式抽牌覆层');
+    root.setAttribute('aria-label', R('玄穹仪式抽牌覆层'));
 
     root.addEventListener('click', function (e) {
       if (e.target === root) close();
@@ -804,19 +862,19 @@
     var isSurface = state.realm === 'surface';
     var questionText = state.question
       ? state.question
-      : (isSurface ? '静心凝念，择取与你共振的命运牌面' : '诚心起念，掷铜钱六次以成周易本卦');
+      : (isSurface ? R('静心凝念，择取与你共振的命运牌面') : R('诚心起念，掷铜钱六次以成周易本卦'));
 
     var tabsHtml = isSurface
       ? (
-        '<div class="snc-ritual-tabs" role="tablist" aria-label="塔罗牌阵切换">' +
-          '<button type="button" class="snc-ritual-tab' + (state.spread === 1 ? ' is-active' : '') + '" data-action="spread" data-value="1">单牌直占</button>' +
-          '<button type="button" class="snc-ritual-tab' + (state.spread === 3 ? ' is-active' : '') + '" data-action="spread" data-value="3">圣三角三牌阵 · 缘起 / 此刻 / 趋向</button>' +
+        '<div class="snc-ritual-tabs" role="tablist" aria-label="' + escapeHtml(R('塔罗牌阵切换')) + '">' +
+          '<button type="button" class="snc-ritual-tab' + (state.spread === 1 ? ' is-active' : '') + '" data-action="spread" data-value="1">' + escapeHtml(R('单牌直占')) + '</button>' +
+          '<button type="button" class="snc-ritual-tab' + (state.spread === 3 ? ' is-active' : '') + '" data-action="spread" data-value="3">' + escapeHtml(R('圣三角三牌阵 · 缘起 / 此刻 / 趋向')) + '</button>' +
         '</div>'
       )
       : (
-        '<div class="snc-ritual-tabs" role="tablist" aria-label="周易起卦模式">' +
-          '<button type="button" class="snc-ritual-tab' + (state.innerMode === 'manual' ? ' is-active' : '') + '" data-action="inner-mode" data-value="manual">六掷铜钱</button>' +
-          '<button type="button" class="snc-ritual-tab' + (state.innerMode === 'auto' ? ' is-active' : '') + '" data-action="inner-mode" data-value="auto">一念起卦 · 自动六连掷</button>' +
+        '<div class="snc-ritual-tabs" role="tablist" aria-label="' + escapeHtml(R('周易起卦模式')) + '">' +
+          '<button type="button" class="snc-ritual-tab' + (state.innerMode === 'manual' ? ' is-active' : '') + '" data-action="inner-mode" data-value="manual">' + escapeHtml(R('六掷铜钱')) + '</button>' +
+          '<button type="button" class="snc-ritual-tab' + (state.innerMode === 'auto' ? ' is-active' : '') + '" data-action="inner-mode" data-value="auto">' + escapeHtml(R('一念起卦 · 自动六连掷')) + '</button>' +
         '</div>'
       );
 
@@ -827,12 +885,12 @@
         '<span class="snc-ritual-corner bl"></span><span class="snc-ritual-corner br"></span>' +
         '<header class="snc-ritual-header">' +
           '<div class="snc-ritual-brand">' +
-            '<span class="snc-ritual-realm-tag">' + (isSurface ? '✦ 昼仪 · 塔罗盲扇' : '☯ 宵仪 · 周易金钱课') + '</span>' +
-            '<span class="snc-ritual-scheme-pill">' + escapeHtml(palette.name) + ' · ' + state.scheme.toUpperCase() + '</span>' +
+            '<span class="snc-ritual-realm-tag">' + escapeHtml(isSurface ? R('✦ 昼仪 · 塔罗盲扇') : R('☯ 宵仪 · 周易金钱课')) + '</span>' +
+            
           '</div>' +
           tabsHtml +
           '<div class="snc-ritual-header-right">' +
-            '<button type="button" class="snc-ritual-close" data-action="close" aria-label="关闭抽牌覆层">×</button>' +
+            '<button type="button" class="snc-ritual-close" data-action="close" aria-label="' + escapeHtml(R('关闭抽牌覆层')) + '">×</button>' +
           '</div>' +
         '</header>' +
         '<div class="snc-ritual-question-bar">' +
@@ -890,8 +948,8 @@
   }
 
   function buildSurfaceBodyHtml() {
-    var slotDefs = SPREAD_SLOTS[state.spread] || SPREAD_SLOTS[1];
-    var slotsHtml = '<section class="snc-ritual-slots" aria-label="已抽卡槽">';
+    var slotDefs = spreadSlotDefs(state.spread);
+    var slotsHtml = '<section class="snc-ritual-slots" aria-label="' + escapeHtml(R('已抽卡槽')) + '">';
     for (var s = 0; s < slotDefs.length; s++) {
       var pick = state.picks[s];
       var isNext = !pick && s === state.picks.length && !state.surfaceComplete;
@@ -906,7 +964,7 @@
               '<div class="snc-ritual-slot-name">' + escapeHtml(pick.card.name) + '</div>' +
               (pick.card.en ? '<div class="snc-ritual-slot-en">' + escapeHtml(pick.card.en) + '</div>' : '') +
             '</div>' +
-            '<span class="snc-ritual-orient-badge' + (pick.reversed ? ' is-reversed' : '') + '">' + (pick.reversed ? '逆位' : '正位') + '</span>' +
+            '<span class="snc-ritual-orient-badge' + (pick.reversed ? ' is-reversed' : '') + '">' + escapeHtml(pick.reversed ? R('逆位') : R('正位')) + '</span>' +
           '</div>';
       } else {
         innerHtml =
@@ -925,7 +983,7 @@
     }
     slotsHtml += '</section>';
 
-    var fanHtml = '<section class="snc-ritual-fan-stage" aria-label="22 张大阿卡纳盲扇"><div class="snc-ritual-fan-arc">';
+    var fanHtml = '<section class="snc-ritual-fan-stage" aria-label="' + escapeHtml(R('22 张大阿卡纳盲扇')) + '"><div class="snc-ritual-fan-arc">';
     for (var i = 0; i < state.deck.length; i++) {
       var isPicked = !!state.pickedIndices[i];
       var locked = state.surfaceComplete || state.shuffling || state.animatingPick;
@@ -934,7 +992,7 @@
       var backSvg = renderHostCardBackSvg(state.scheme, uid);
       fanHtml +=
         '<button type="button" class="' + cardCls + '" data-action="pick-card" data-card-index="' + i + '" ' +
-          'style="z-index:' + (10 + i) + ';" aria-label="第 ' + (i + 1) + ' 张盲牌">' +
+          'style="z-index:' + (10 + i) + ';" aria-label="' + escapeHtml(R('第 {n} 张盲牌', { n: i + 1 })) + '">' +
           '<div class="snc-ritual-fan-card-inner">' + backSvg + '</div>' +
         '</button>';
     }
@@ -948,11 +1006,13 @@
     var count = state.picks.length;
     var statusText;
     if (state.shuffling) {
-      statusText = '正在以 Fisher-Yates 星轨洗牌重排 22 张大阿卡纳…';
+      statusText = R('正在以 Fisher-Yates 星轨洗牌重排 22 张大阿卡纳…');
     } else if (state.surfaceComplete) {
-      statusText = '牌阵已定 · 点击上方牌面可随时重阅签文';
+      statusText = R('牌阵已定 · 点击上方牌面可随时重阅签文');
     } else {
-      statusText = '已择 ' + count + ' / ' + total + ' 牌 · 逆位机制：' + (state.allowReversed ? '开启（约30%）' : '关闭');
+      statusText = R('已择 {c} / {t} 牌 · 逆位机制：{r}', {
+        c: count, t: total, r: state.allowReversed ? R('开启（约30%）') : R('关闭')
+      });
     }
 
     var actions = '';
@@ -960,11 +1020,11 @@
       actions +=
         '<button type="button" class="snc-ritual-btn" data-action="shuffle"' +
           (state.shuffling || state.animatingPick || count > 0 ? ' disabled' : '') +
-        '>↻ 洗牌重排</button>';
+        '>' + escapeHtml(R('↻ 洗牌重排')) + '</button>';
     } else {
       actions +=
-        '<button type="button" class="snc-ritual-btn" data-action="reset-surface">↻ 重新起占</button>' +
-        '<button type="button" class="snc-ritual-btn is-primary" data-action="open-primary-modal">✦ 查看完整签文</button>';
+        '<button type="button" class="snc-ritual-btn" data-action="reset-surface">' + escapeHtml(R('↻ 重新起占')) + '</button>' +
+        '<button type="button" class="snc-ritual-btn is-primary" data-action="open-primary-modal">' + escapeHtml(R('✦ 查看完整签文')) + '</button>';
     }
 
     return (
@@ -1041,7 +1101,7 @@
   function handlePickCard(cardIndex, btnEl) {
     if (state.shuffling || state.animatingPick || state.surfaceComplete) return;
     if (state.pickedIndices[cardIndex]) return;
-    var slotDefs = SPREAD_SLOTS[state.spread] || SPREAD_SLOTS[1];
+    var slotDefs = spreadSlotDefs(state.spread);
     var targetSlotIdx = state.picks.length;
     if (targetSlotIdx >= slotDefs.length) return;
 
@@ -1079,7 +1139,7 @@
           '<span class="snc-ritual-slot-numeral">' + escapeHtml(card.numeral) + '</span>' +
           renderTarotFaceArtHtml(card, reversed) +
           '<div class="snc-ritual-slot-name">' + escapeHtml(card.name) + '</div>' +
-          '<span class="snc-ritual-orient-badge' + (reversed ? ' is-reversed' : '') + '">' + (reversed ? '逆位' : '正位') + '</span>' +
+          '<span class="snc-ritual-orient-badge' + (reversed ? ' is-reversed' : '') + '">' + escapeHtml(reversed ? R('逆位') : R('正位')) + '</span>' +
         '</div>' +
       '</div>';
 
@@ -1203,21 +1263,23 @@
     if (latest) {
       readoutHtml =
         latest.coins.map(function (v) {
-          return '<span class="snc-ritual-coin-chip' + (v === 3 ? ' is-yang' : '') + '">' + (v === 3 ? '阳面 · 3' : '阴面 · 2') + '</span>';
+          return '<span class="snc-ritual-coin-chip' + (v === 3 ? ' is-yang' : '') + '">' + escapeHtml(v === 3 ? R('阳面 · 3') : R('阴面 · 2')) + '</span>';
         }).join('') +
-        '<span class="snc-ritual-coin-chip is-yang">合 ' + latest.sum + ' · ' + latest.name + (latest.moving ? '（动爻）' : '') + '</span>';
+        '<span class="snc-ritual-coin-chip is-yang">' + escapeHtml(R('合 {sum} · {name}{mv}', {
+          sum: latest.sum, name: R(latest.name), mv: latest.moving ? R('（动爻）') : ''
+        })) + '</span>';
     } else {
-      readoutHtml = '<span>古铜钱三枚已备（字面=阳3，背面=阴2），自初爻至上爻次第成卦</span>';
+      readoutHtml = '<span>' + escapeHtml(R('古铜钱三枚已备（字面=阳3，背面=阴2），自初爻至上爻次第成卦')) + '</span>';
     }
 
-    var nextPos = YAO_POSITIONS[state.lines.length] || '成卦';
+    var nextPos = state.lines.length < 6 ? yaoPos(state.lines.length) : R('成卦');
     var ctaLabel;
     if (state.innerComplete) {
-      ctaLabel = '☯ 六爻已成 · 启封卦辞';
+      ctaLabel = R('☯ 六爻已成 · 启封卦辞');
     } else if (state.innerMode === 'auto') {
-      ctaLabel = state.autoRunning ? '星铜连掷中…' : '☯ 一念起卦 · 自动六连掷';
+      ctaLabel = state.autoRunning ? R('星铜连掷中…') : R('☯ 一念起卦 · 自动六连掷');
     } else {
-      ctaLabel = state.casting ? '铜钱落盘中…' : ('☯ 掷 ' + nextPos + '（' + (state.lines.length + 1) + ' / 6）');
+      ctaLabel = state.casting ? R('铜钱落盘中…') : R('☯ 掷 {pos}（{n} / 6）', { pos: nextPos, n: state.lines.length + 1 });
     }
 
     var ctaAction = state.innerComplete ? 'open-hex-modal' : (state.innerMode === 'auto' ? 'cast-auto' : 'cast-once');
@@ -1236,11 +1298,11 @@
       var barInner = (!isLit || line.bit === 1)
         ? '<span class="snc-ritual-diamond"></span>'
         : '<span class="snc-ritual-diamond"></span><span class="snc-ritual-diamond"></span>';
-      var metaText = isLit ? (line.name + ' · ' + line.sum) : '待显';
+      var metaText = isLit ? (R(line.name) + ' · ' + line.sum) : R('待显');
 
       yaoRowsHtml +=
         '<div class="' + rowCls + '" data-yao-index="' + y + '">' +
-          '<span class="snc-ritual-yao-pos">' + YAO_POSITIONS[y] + '</span>' +
+          '<span class="snc-ritual-yao-pos">' + escapeHtml(yaoPos(y)) + '</span>' +
           '<div class="snc-ritual-yao-bar" data-moving-mark="' + movingMark + '">' + barInner + '</div>' +
           '<span class="snc-ritual-yao-meta">' + metaText + '</span>' +
         '</div>';
@@ -1255,16 +1317,16 @@
 
     return (
       '<div class="snc-ritual-inner-grid">' +
-        '<section class="snc-ritual-altar" aria-label="古铜钱掷卦盘">' +
+        '<section class="snc-ritual-altar" aria-label="' + escapeHtml(R('古铜钱掷卦盘')) + '">' +
           '<div class="snc-ritual-plate">' + coinsHtml + '</div>' +
           '<div class="snc-ritual-cast-readout">' + readoutHtml + '</div>' +
           '<button type="button" class="snc-ritual-btn is-primary snc-ritual-cast-cta" data-action="' + ctaAction + '"' + ctaDisabled + '>' +
             escapeHtml(ctaLabel) +
           '</button>' +
         '</section>' +
-        '<section class="snc-ritual-hex-panel" aria-label="六爻菱形条带">' +
+        '<section class="snc-ritual-hex-panel" aria-label="' + escapeHtml(R('六爻菱形条带')) + '">' +
           '<div class="snc-ritual-hex-head">' +
-            '<span class="snc-ritual-hex-title">六爻星带（初爻 → 上爻）</span>' +
+            '<span class="snc-ritual-hex-title">' + escapeHtml(R('六爻星带（初爻 → 上爻）')) + '</span>' +
             '<span class="snc-ritual-hex-code">KEY: ' + binPreview + '</span>' +
           '</div>' +
           '<div class="snc-ritual-yao-stack">' + yaoRowsHtml + '</div>' +
@@ -1279,25 +1341,25 @@
       return (
         '<span class="snc-ritual-hex-symbol">䷀</span>' +
         '<div class="snc-ritual-hex-summary">' +
-          '<strong>等待六爻具足</strong>' +
-          '<span>老阳(9)·少阳(7) 为阳爻(—) · 老阴(6)·少阴(8) 为阴爻(--)</span>' +
+          '<strong>' + escapeHtml(R('等待六爻具足')) + '</strong>' +
+          '<span>' + escapeHtml(R('老阳(9)·少阳(7) 为阳爻(—) · 老阴(6)·少阴(8) 为阴爻(--)')) + '</span>' +
         '</div>'
       );
     }
     var hex = state.matchedHex;
     var symbol = (hex && (hex.unicode || hex.symbol || hex.char || hex.glyph)) || '☯';
-    var title = (hex && (hex.fullName || hex.name || hex.title || hex.zh)) || ('卦象 ' + state.matchedBinKey);
+    var title = (hex && (hex.fullName || hex.name || hex.title || hex.zh)) || R('卦象 {k}', { k: state.matchedBinKey });
     var movingNames = [];
     for (var i = 0; i < state.lines.length; i++) {
-      if (state.lines[i].moving) movingNames.push(YAO_POSITIONS[i] + state.lines[i].name);
+      if (state.lines[i].moving) movingNames.push(yaoPos(i) + ' ' + R(state.lines[i].name));
     }
     var sub = (hex && (hex.trigrams || hex.nature || hex.summary || hex.judgment)) ||
-      (movingNames.length ? ('动爻：' + movingNames.join('、')) : '六爻皆静 · 宜守本卦');
+      (movingNames.length ? R('动爻：{list}', { list: movingNames.join(isZhUi() ? '、' : ', ') }) : R('六爻皆静 · 宜守本卦'));
 
     return (
       '<span class="snc-ritual-hex-symbol">' + escapeHtml(symbol) + '</span>' +
       '<div class="snc-ritual-hex-summary">' +
-        '<strong>' + escapeHtml(title) + '（' + escapeHtml(state.matchedBinKey) + '）</strong>' +
+        '<strong>' + escapeHtml(R('{title}（{key}）', { title: title, key: state.matchedBinKey })) + '</strong>' +
         '<span>' + escapeHtml(sub) + '</span>' +
       '</div>'
     );
@@ -1306,17 +1368,17 @@
   function buildInnerFooterHtml() {
     var statusText;
     if (state.innerComplete) {
-      statusText = '六爻成卦（' + state.matchedBinKey + '）· 已精确命中周易六十四卦库';
+      statusText = R('六爻成卦（{k}）· 已精确命中周易六十四卦库', { k: state.matchedBinKey });
     } else if (state.autoRunning) {
-      statusText = '一念起卦进行中：第 ' + Math.min(6, state.lines.length + 1) + ' / 6 掷…';
+      statusText = R('一念起卦进行中：第 {n} / 6 掷…', { n: Math.min(6, state.lines.length + 1) });
     } else {
-      statusText = '已得 ' + state.lines.length + ' / 6 爻 · 自下而上点亮六爻菱形条带';
+      statusText = R('已得 {n} / 6 爻 · 自下而上点亮六爻菱形条带', { n: state.lines.length });
     }
 
     var actions = '<button type="button" class="snc-ritual-btn" data-action="reset-inner"' +
-      (state.casting || state.autoRunning ? ' disabled' : '') + '>↻ 重新起卦</button>';
+      (state.casting || state.autoRunning ? ' disabled' : '') + '>' + escapeHtml(R('↻ 重新起卦')) + '</button>';
     if (state.innerComplete) {
-      actions += '<button type="button" class="snc-ritual-btn is-primary" data-action="open-hex-modal">☯ 查看完整卦辞</button>';
+      actions += '<button type="button" class="snc-ritual-btn is-primary" data-action="open-hex-modal">' + escapeHtml(R('☯ 查看完整卦辞')) + '</button>';
     }
 
     return (

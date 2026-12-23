@@ -390,3 +390,33 @@ html[data-skin="industrial"] #snc .snc-toast {
   box-shadow: var(--ind-chassis-shadow);
   font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
 }
+
+/* ==========================================================================
+   v3.14 · 生成记录面板（#snc .snc-hist）承接「德系工业画台」皮肤：
+   阳极氧化机身 + 实体键帽质感，小圆角、倒角高光、硬阴影。
+   ========================================================================== */
+html[data-skin="industrial"] #snc .snc-hist {
+  background: var(--ind-chassis);
+  border: 1px solid var(--ind-border);
+  border-radius: 6px;
+  box-shadow: var(--ind-chassis-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-skin="industrial"] #snc .snc-hist-hd {
+  border-bottom: 1px solid var(--ind-border);
+}
+html[data-skin="industrial"] #snc .snc-hist-item {
+  background: var(--ind-key);
+  border: 1px solid var(--ind-border);
+  border-radius: 4px;
+  box-shadow: var(--ind-key-shadow);
+}
+html[data-skin="industrial"] #snc .snc-hist-p {
+  background: var(--ind-well);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 2px var(--ind-bevel-lo);
+}
+
+/* v3.14 · 记录面板打开时缩放胶囊让位 */
+html[data-skin="industrial"] #snc.has-hist .snc-zoomer { right: calc(min(384px, 94vw) + 28px); }

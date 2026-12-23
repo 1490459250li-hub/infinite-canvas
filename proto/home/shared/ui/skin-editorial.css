@@ -360,3 +360,34 @@ html[data-skin="editorial"] #snc .snc-toast {
   font-family: var(--font-display);
   letter-spacing: 0.1em;
 }
+
+/* ==========================================================================
+   v3.14 · 生成记录面板（#snc .snc-hist）承接「瑞士建筑刊物」皮肤：
+   直角、硬描边、墨色偏移投影，禁用玻璃模糊。
+   ========================================================================== */
+html[data-skin="editorial"] #snc .snc-hist {
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-rule-strong);
+  border-radius: 0;
+  box-shadow: var(--ed-offset);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-skin="editorial"] #snc .snc-hist-hd {
+  border-bottom: 1px solid var(--ed-rule-strong);
+}
+html[data-skin="editorial"] #snc .snc-hist-item {
+  background: var(--ed-bg);
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid var(--ed-rule);
+}
+html[data-skin="editorial"] #snc .snc-hist-p {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid var(--ed-rule);
+}
+
+/* v3.14 · 记录面板打开时缩放胶囊让位 */
+html[data-skin="editorial"] #snc.has-hist .snc-zoomer { right: calc(min(384px, 94vw) + 28px); }

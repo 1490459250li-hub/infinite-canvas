@@ -1876,6 +1876,16 @@ class TiangongEngine {
       hoverLeaveTimer: 0,
       frameStages: [2, 2, 2],
       frameStageBlends: [2, 2, 2],
+      /* v3.13.1 · 随机单幅「提灯照画」：不再三幅一起变，也不用按底部测试键
+         lureIndex = 当前被随机唤醒的那一幅（-1 表示无）；lureLeft 无互动倒计时；
+         lureTimer 下一次唤醒倒计时；lureHold 悬停离开后的余温保持。 */
+      lureIndex: -1,
+      lurePrev: -1,
+      lureTimer: 5.0,
+      lureLeft: 0,
+      lureHold: 0,
+      manualStageFrame: -1,
+      manualStageUntil: 0,
       _lastHudSyncTs: 0,
     };
 
@@ -6802,9 +6812,12 @@ class TiangongEngine {
       this._playAudio('dialTick', { speed: 1.2 });
       this.sealPulse = 1.0;
     } else if (this.portalMode === 'torch') {
-      const next = (pi.torchStage + 1) % 3;
+      /* v3.13.1 · 只切换中幅这一张（不再 [next,next,next] 三幅齐变），并标记手动覆盖 */
+      const next = (pi.frameStages[1] + 1) % 3;
+      pi.frameStages[1] = next;
       pi.torchStage = next;
-      pi.frameStages = [next, next, next];
+      pi.manualStageFrame = 1;
+      pi.manualStageUntil = this.elapsed + 20;
       this._playAudio('oracleDraw', { realm: this.realm });
     }
     return {
@@ -8144,6 +8157,45 @@ class TiangongEngine {
       pi.torchStageBlend = lerp(pi.torchStageBlend, pi.frameStages[1], 1 - Math.exp(-5.0 * dt));
       pi.frameStageBlends[0] = lerp(pi.frameStageBlends[0], pi.frameStages[0], 1 - Math.exp(-5.0 * dt));
       pi.frameStageBlends[2] = lerp(pi.frameStageBlends[2], pi.frameStages[2], 1 - Math.exp(-5.0 * dt));
+
+      /* ===== v3.13.1 · 随机单幅「提灯照画」调度 =====
+         进入 06 后静默运行：每次只随机挑 1 幅（避开上次那幅）降为羊皮纸手稿态作为微光提示；
+         用户把光标移到这幅画上（悬停）时，Shader 的 uHover/uMouse 把光标变成一盏提灯，
+         所照之处显影成神光全彩；离开 2.5s 后余温散尽，约 15s 无互动则自动熄灭，8–12s 后再换一幅。
+         其余两幅始终保持全彩活画，不再三幅一起变。 */
+      if (this.channelId === '06' && this.portalMode === 'torch') {
+        if (pi.lureIndex < 0) {
+          pi.lureTimer -= dt;
+          if (pi.lureTimer <= 0 && !pi.dragging) {
+            let pick = Math.floor(Math.random() * 3);
+            if (pick === pi.lurePrev) pick = (pick + 1 + Math.floor(Math.random() * 2)) % 3;
+            pi.lurePrev = pick;
+            pi.lureIndex = pick;
+            pi.lureLeft = 15.0;
+            pi.lureHold = 0;
+          }
+        } else {
+          const luredHovered = (pi.hoveredFrameIndex === pi.lureIndex) && !pi.dragging;
+          if (luredHovered) {
+            pi.lureHold = 2.5;
+          } else if (pi.lureHold > 0) {
+            pi.lureHold = Math.max(0, pi.lureHold - dt);
+          } else {
+            pi.lureLeft -= dt;
+          }
+          if (pi.lureLeft <= 0) {
+            pi.lureIndex = -1;
+            pi.lureTimer = 8 + Math.random() * 4;
+            pi.manualStageFrame = -1;
+          }
+        }
+        const manualLive = pi.manualStageFrame >= 0 && this.elapsed < pi.manualStageUntil;
+        for (let i = 0; i < 3; i++) {
+          if (manualLive && pi.manualStageFrame === i) continue;
+          pi.frameStages[i] = (pi.lureIndex === i) ? 0 : 2;
+        }
+        pi.torchStage = pi.frameStages[1];
+      }
       const t = this.elapsed;
       const lp = SHICHEN_LIGHTING[ah.shichenIndex] || SHICHEN_LIGHTING[9];
 
@@ -9108,6 +9160,9 @@ class TiangongEngine {
         clearTimeout(this._portalClickTimer);
         this._portalClickTimer = setTimeout(() => {
           pi.frameStages[fi] = (pi.frameStages[fi] + 1) % 3;
+          /* 手动点击的那一幅保留用户选择 20 秒，不被随机调度立刻覆盖 */
+          pi.manualStageFrame = fi;
+          pi.manualStageUntil = this.elapsed + 20;
           if (fi === 1) pi.torchStage = pi.frameStages[1];
           this._playAudio('click');
           this.options.onPortalModeState?.({

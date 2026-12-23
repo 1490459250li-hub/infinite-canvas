@@ -349,3 +349,6 @@
 .snc-arcana-loader .al-status.is-fading {
   opacity: 0;
 }
+
+/* v3.13.1 · 淡出阶段立刻放行点击：以前 is-revealing 的 600ms 里遮罩层仍拦截所有点击 */
+.snc-arcana-loader.is-revealing { pointer-events: none !important; }

@@ -699,6 +699,56 @@
     ARCANA_22_ORACLES: ARCANA_22_ORACLES
   };
 
+  /* v3.14 · P3 多语言：按语言返回逐字段合并的签文（缺字段回退 en → 中文原文）。
+     zh / zh-TW 直接用原创原文；其它语种 = en 全量词典 + 该语种部分词典覆盖
+     （ja/ko/fr/de/es 先覆盖牌名与正逆位关键词，长签诗/神谕暂用英文兜底）。 */
+  function tarotLangKey(lang) {
+    var c = String(lang || '').toLowerCase();
+    if (c.indexOf('zh-tw') === 0 || c.indexOf('zh-hant') === 0 || c.indexOf('zh_hant') === 0) return 'tw';
+    if (!c || c.indexOf('zh') === 0) return '';
+    if (c.indexOf('ja') === 0) return 'ja';
+    if (c.indexOf('ko') === 0) return 'ko';
+    if (c.indexOf('fr') === 0) return 'fr';
+    if (c.indexOf('de') === 0) return 'de';
+    if (c.indexOf('es') === 0) return 'es';
+    return 'en';
+  }
+  function tarotEnDict(lang) {
+    var key = tarotLangKey(lang);
+    if (!key) return null;
+    var pack = root.SNC_TAROT_I18N || (typeof window !== 'undefined' && window.SNC_TAROT_I18N) || {};
+    var en = pack.en || {};
+    if (key === 'tw') return pack.tw || en;
+    var sec = (key !== 'en' && pack[key]) || null;
+    if (!sec) return en;
+    var out = {};
+    Object.keys(en).concat(Object.keys(sec)).forEach(function (id) {
+      out[id] = Object.assign({}, en[id] || {}, sec[id] || {});
+    });
+    return out;
+  }
+  payload.forLang = function (lang) {
+    var dict = tarotEnDict(lang);
+    if (!dict) return ARCANA_22_ORACLES;
+    var out = {};
+    Object.keys(ARCANA_22_ORACLES).forEach(function (id) {
+      var zh = ARCANA_22_ORACLES[id], d = dict[id] || {};
+      var r = { id: id };
+      ['name', 'uprightKeywords', 'uprightVerse', 'uprightOracle', 'reversedKeywords', 'reversedVerse', 'reversedOracle'].forEach(function (f) {
+        r[f] = (d[f] != null && d[f] !== '') ? d[f] : (zh[f] || '');
+      });
+      out[id] = r;
+    });
+    return out;
+  };
+  payload.namesForLang = function (lang) {
+    var dict = tarotEnDict(lang) || {};
+    var out = {};
+    NEW_ARCANA_SPECS.forEach(function (s) { if (dict[s.id] && dict[s.id].name) out[s.id] = dict[s.id].name; });
+    Object.keys(dict).forEach(function (id) { if (dict[id] && dict[id].name) out[id] = dict[id].name; });
+    return out;
+  };
+
   if (typeof window !== "undefined") {
     window.SNC_TAROT_22_DATA = payload;
   } else if (root) {

@@ -285,3 +285,35 @@ html[data-skin="nothing"] #snc .snc-toast {
   border-radius: 999px;
   font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
 }
+
+/* ==========================================================================
+   v3.14 · 生成记录面板（#snc .snc-hist）承接「透明点阵赛博星仪」皮肤：
+   半透明壳 + 点阵底 + 虚线描边，大圆角胶囊感。
+   ========================================================================== */
+html[data-skin="nothing"] #snc .snc-hist {
+  background-color: var(--nt-shell-solid);
+  background-image: var(--nt-dot-bg);
+  background-size: 12px 12px;
+  border: 1px solid var(--nt-line);
+  border-radius: 22px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-skin="nothing"] #snc .snc-hist-hd {
+  border-bottom: 1px dashed var(--nt-dash);
+}
+html[data-skin="nothing"] #snc .snc-hist-item {
+  background: var(--nt-bg);
+  border: 1px dashed var(--nt-dash);
+  border-radius: 16px;
+  box-shadow: none;
+}
+html[data-skin="nothing"] #snc .snc-hist-p {
+  background: transparent;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--nt-dash);
+}
+
+/* v3.14 · 记录面板打开时缩放胶囊让位 */
+html[data-skin="nothing"] #snc.has-hist .snc-zoomer { right: calc(min(384px, 94vw) + 28px); }

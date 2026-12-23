@@ -112,7 +112,7 @@
         esotericIcon: s.esotericIcon || 'planet-sun'
       };
     });
-    return ARCANA_ORDER_22.map(function (id) {
+    var deck = ARCANA_ORDER_22.map(function (id) {
       var sp = map[id];
       if (!sp) return null;
       var oracle = (t22.ARCANA_22_ORACLES && t22.ARCANA_22_ORACLES[id]) || {};
@@ -135,6 +135,34 @@
         reversedOracle: oracle.reversedOracle || ''
       };
     }).filter(Boolean);
+    /* v3.14 · P3 多语言：非中文界面用英文牌名与签文（forLang，缺字段回退中文） */
+    try {
+      var zhUi = !global.SNC_HOME_I18N || global.SNC_HOME_I18N.isZh();
+      var lang = (global.SNC_HOME_I18N && global.SNC_HOME_I18N.getLang && global.SNC_HOME_I18N.getLang()) || 'zh-CN';
+      if (lang !== 'zh-CN' && typeof t22.forLang === 'function') {
+        var loc = t22.forLang(lang);
+        var names = typeof t22.namesForLang === 'function' ? t22.namesForLang(lang) : {};
+        deck.forEach(function (c) {
+          var d = loc[c.id] || {};
+          var nm = names[c.id] || d.name;
+          if (nm) { c.name = nm; c.title = nm; }
+          ['uprightKeywords', 'uprightVerse', 'uprightOracle', 'reversedKeywords', 'reversedVerse', 'reversedOracle'].forEach(function (f) {
+            if (d[f]) c[f] = d[f];
+          });
+        });
+      }
+    } catch (_) {}
+    return deck;
+  }
+
+  function getYjDeck64() {
+    var yj = global.SNC_YIJING_64_DATA || {};
+    try {
+      var zhUi = !global.SNC_HOME_I18N || global.SNC_HOME_I18N.isZh();
+      var lang = (global.SNC_HOME_I18N && global.SNC_HOME_I18N.getLang && global.SNC_HOME_I18N.getLang()) || 'zh-CN';
+      if (lang !== 'zh-CN' && typeof yj.forLang === 'function') return yj.forLang(lang);
+    } catch (_) {}
+    return Array.isArray(yj.BY_NUM) ? yj.BY_NUM : [];
   }
 
   function injectStyles() {
@@ -411,14 +439,16 @@
     if (!dom || !state.cards.length) return;
     var c = state.cards[state.index] || state.cards[0];
     var isInner = state.realm === 'inner';
+    var zhUi = !global.SNC_HOME_I18N || global.SNC_HOME_I18N.isZh();
     dom.root.setAttribute('data-realm', isInner ? 'inner' : 'surface');
     applyPalette(state.paletteId);
     renderFrame();
     applyFitScale();
 
     if (state.deckType === 'tarot22') {
-      dom.realmTag.textContent = (isInner ? '宵仪' : '昼仪') + ' · 大阿卡纳';
+      dom.realmTag.textContent = (isInner ? (zhUi ? '宵仪' : 'NIGHT') : (zhUi ? '昼仪' : 'DAY')) + ' · ' + (zhUi ? '大阿卡纳' : 'Major Arcana');
       dom.numeralText.textContent = c.numeral || c.id || '';
+      dom.revPill.textContent = zhUi ? '逆位' : 'Reversed';
       dom.revPill.classList.toggle('show', !!state.reversed);
       dom.emblem.innerHTML = c.svg || BASE_12_EMBLEM_SVGS.XVII;
       dom.emblem.style.setProperty('--erot', state.reversed ? '180deg' : '0deg');
@@ -426,27 +456,29 @@
       dom.sub.textContent = [c.frenchTarot, c.frenchSub].filter(Boolean).join(' · ');
       dom.kw.textContent = state.reversed ? c.reversedKeywords : c.uprightKeywords;
       dom.oriBtn.style.display = 'inline-block';
-      dom.oriBtn.textContent = state.reversed ? '逆位' : '正位';
+      dom.oriBtn.textContent = state.reversed ? (zhUi ? '逆位' : 'Reversed') : (zhUi ? '正位' : 'Upright');
       dom.yaoBtn.style.display = 'none';
       dom.yaoBox.classList.remove('open');
       dom.verse.textContent = state.reversed ? c.reversedVerse : c.uprightVerse;
-      dom.oracle.textContent = (state.reversed ? '逆位启示：' : '星谕：') + (state.reversed ? c.reversedOracle : c.uprightOracle);
+      dom.oracle.textContent = (state.reversed ? (zhUi ? '逆位启示：' : 'Reversed guidance: ') : (zhUi ? '星谕：' : 'Oracle: ')) + (state.reversed ? c.reversedOracle : c.uprightOracle);
     } else if (state.deckType === 'yijing64') {
-      dom.realmTag.textContent = '宵仪 · 第' + (c.num || (state.index + 1)) + '卦';
-      dom.numeralText.textContent = c.palace || '周易六十四卦';
+      dom.realmTag.textContent = zhUi ? ('宵仪 · 第' + (c.num || (state.index + 1)) + '卦') : ('NIGHT · Hexagram ' + (c.num || (state.index + 1)));
+      dom.numeralText.textContent = zhUi ? (c.palace || '周易六十四卦') : (c.palaceEn || c.palace || 'I Ching');
       dom.revPill.classList.remove('show');
       dom.emblem.innerHTML = buildHexagramSvg(c.bits, '#f5ebd6');
       dom.emblem.style.setProperty('--erot', '0deg');
       dom.title.textContent = c.fullName || c.name || '';
-      dom.sub.textContent = [c.cnStation && ('星次 ' + c.cnStation), c.cnXiu && ('值宿 ' + c.cnXiu), c.upperTrigram && (c.upperTrigram + '上' + c.lowerTrigram + '下')].filter(Boolean).join(' · ');
-      dom.kw.textContent = c.innerKeywords || '观象 · 演卦';
+      dom.sub.textContent = zhUi
+        ? [c.cnStation && ('星次 ' + c.cnStation), c.cnXiu && ('值宿 ' + c.cnXiu), c.upperTrigram && (c.upperTrigram + '上' + c.lowerTrigram + '下')].filter(Boolean).join(' · ')
+        : [(c.cnStationEn || c.cnStation), (c.upperTrigramEn || c.upperTrigram) + ' above · ' + (c.lowerTrigramEn || c.lowerTrigram) + ' below'].filter(Boolean).join(' · ');
+      dom.kw.textContent = c.innerKeywords || (zhUi ? '观象 · 演卦' : 'Image · Reading');
       dom.oriBtn.style.display = 'none';
       var hasYao = Array.isArray(c.yaoLines) && c.yaoLines.length > 0;
       dom.yaoBtn.style.display = hasYao ? 'inline-block' : 'none';
       dom.yaoBox.innerHTML = hasYao ? c.yaoLines.map(function (l) { return '<div>' + escapeHtml(l) + '</div>'; }).join('') : '';
       dom.yaoBox.classList.toggle('open', state.yaoOpen && hasYao);
       dom.verse.textContent = c.innerVerse || c.judgmentCn || '';
-      dom.oracle.textContent = '卦断：' + (c.innerOracle || c.tuanSummary || c.judgmentCn || '');
+      dom.oracle.textContent = (zhUi ? '卦断：' : 'Reading: ') + (c.innerOracle || c.tuanSummary || c.judgmentCn || '');
     } else {
       // bigua12
       var m = c.meta || {};
@@ -498,15 +530,13 @@
       state.cards = getCompleteTarotDeck22();
     } else if (o.deckType === 'yijing64') {
       state.deckType = 'yijing64';
-      state.cards = (global.SNC_YIJING_64_DATA && Array.isArray(global.SNC_YIJING_64_DATA.BY_NUM)) ? global.SNC_YIJING_64_DATA.BY_NUM : [];
+      state.cards = getYjDeck64();
     } else if (Array.isArray(o.cards) && o.cards.length) {
       state.deckType = o.deckType || 'bigua12';
       state.cards = o.cards;
     } else {
       state.deckType = state.realm === 'inner' ? 'yijing64' : 'tarot22';
-      state.cards = state.deckType === 'yijing64'
-        ? ((global.SNC_YIJING_64_DATA && global.SNC_YIJING_64_DATA.BY_NUM) || [])
-        : getCompleteTarotDeck22();
+      state.cards = state.deckType === 'yijing64' ? getYjDeck64() : getCompleteTarotDeck22();
     }
 
     state.index = Math.max(0, Math.min(state.cards.length - 1, Number(o.index) || 0));

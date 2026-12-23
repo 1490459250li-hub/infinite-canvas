@@ -1185,6 +1185,79 @@
     root.SNC_YIJING_64_DATA = EXPORT_DATA;
   }
 
+  /* v3.14 · P3 多语言：按语言返回逐字段合并的 64 卦 / 卦字典 / 八卦元信息（缺字段回退 en → 原文） */
+  var STATION_EN = { "实沈": "Shishen", "大火": "Dahuo", "析木": "Ximu", "星纪": "Xingji", "鹑尾": "Chunwei", "鹑首": "Chunshou", "寿星": "Shouxing", "玄枵": "Xuanxiao", "娵訾": "Juzi", "降娄": "Jianglou", "大梁": "Daliang", "鹑火": "Chunhuo" };
+  function _yjLangKey(code) {
+    var c = String(code || "").toLowerCase();
+    if (c.indexOf("zh-tw") === 0 || c.indexOf("zh-hant") === 0 || c.indexOf("zh_hant") === 0) return "tw";
+    if (!c || c.indexOf("zh") === 0) return "";
+    if (c.indexOf("ja") === 0) return "ja";
+    if (c.indexOf("ko") === 0) return "ko";
+    if (c.indexOf("fr") === 0) return "fr";
+    if (c.indexOf("de") === 0) return "de";
+    if (c.indexOf("es") === 0) return "es";
+    return "en";
+  }
+  function _yjEn(lang) {
+    var key = _yjLangKey(lang);
+    if (!key) return null;
+    var pack = root.SNC_YIJING_I18N || (typeof window !== "undefined" && window.SNC_YIJING_I18N) || {};
+    var en = pack.en || null;
+    if (key === "tw") return pack.tw || en;
+    if (!en) return null;
+    var sec = (key !== "en" && pack[key]) || null;
+    if (!sec) return en;
+    /* 逐卦/逐卦元信息合并：该语种部分词典覆盖 en（ja/ko/fr/de/es 覆盖卦名与关键词） */
+    var hex = {};
+    Object.keys(en.hex || {}).concat(Object.keys(sec.hex || {})).forEach(function (k) {
+      hex[k] = Object.assign({}, (en.hex || {})[k] || {}, (sec.hex || {})[k] || {});
+    });
+    var trigrams = {};
+    Object.keys(en.trigrams || {}).concat(Object.keys(sec.trigrams || {})).forEach(function (k) {
+      trigrams[k] = Object.assign({}, (en.trigrams || {})[k] || {}, (sec.trigrams || {})[k] || {});
+    });
+    return { hex: hex, trigrams: trigrams };
+  }
+  function _yjMerge(h, en) {
+    if (!en) return h;
+    var d = (en.hex || {})[String(h.num)] || {};
+    var tri = en.trigrams || {};
+    var upT = tri[h.upperTrigram] ? tri[h.upperTrigram].name : h.upperTrigram;
+    var loT = tri[h.lowerTrigram] ? tri[h.lowerTrigram].name : h.lowerTrigram;
+    var palBase = String(h.palace || "").replace("宫", "");
+    var palEn = tri[palBase] ? (tri[palBase].name + " Palace") : h.palace;
+    return Object.assign({}, h, {
+      name: d.name || h.name,
+      fullName: d.fullName || h.fullName,
+      judgmentCn: d.judgment || h.judgmentCn,
+      tuanSummary: d.tuan || h.tuanSummary,
+      yaoLines: (d.yao && d.yao.length === 6) ? d.yao.slice() : h.yaoLines,
+      innerKeywords: d.keywords || h.innerKeywords,
+      innerVerse: d.verse || h.innerVerse,
+      innerOracle: d.oracle || h.innerOracle,
+      upperTrigramEn: upT, lowerTrigramEn: loT,
+      palaceEn: palEn,
+      cnStationEn: STATION_EN[h.cnStation] || h.cnStation
+    });
+  }
+  EXPORT_DATA.forLang = function (lang) {
+    var en = _yjEn(lang);
+    return BY_NUM.map(function (h) { return _yjMerge(h, en); });
+  };
+  EXPORT_DATA.byBinKeyForLang = function (lang) {
+    var en = _yjEn(lang), out = Object.create(null);
+    BY_NUM.forEach(function (h) { out[h.binKey] = _yjMerge(h, en); });
+    return out;
+  };
+  EXPORT_DATA.trigramsForLang = function (lang) {
+    var en = _yjEn(lang), out = {};
+    Object.keys(TRIGRAMS_META).forEach(function (k) {
+      var t = TRIGRAMS_META[k], d = en && en.trigrams ? (en.trigrams[k] || {}) : {};
+      out[k] = Object.assign({}, t, { name: d.name || t.name, nature: d.nature || t.nature, element: d.element || t.element, xiantianDir: d.dir || t.xiantianDir });
+    });
+    return out;
+  };
+
   // 完整性与上下爻序自检断言
   (function selfVerify() {
     const assert = function (cond, msg) {

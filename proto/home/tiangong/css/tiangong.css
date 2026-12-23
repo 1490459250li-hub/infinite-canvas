@@ -1963,3 +1963,54 @@ body[data-realm="surface"] .pm-hint {
   height: 14px;
   margin: 0 1px;
 }
+
+/* ==========================================================================
+   v3.13.1 · 多语言排版适配（天工页）
+   中文基准切到英文 / 日韩 / 欧洲语系后：拉丁衬线字体、收敛宽字距、长频道名不再挤出右侧弧轨。
+   ========================================================================== */
+html:not([data-lang^="zh"]) {
+  --font-serif: "Cormorant Garamond", "Cinzel", "Noto Serif", Georgia, "Times New Roman", serif;
+}
+html:not([data-lang^="zh"]) body { letter-spacing: 0.01em; }
+html:not([data-lang^="zh"]) .brand-name { letter-spacing: 0.06em; }
+html:not([data-lang^="zh"]) .ch-title { letter-spacing: 0.02em; font-size: clamp(28px, 3vw, 42px); line-height: 1.08; overflow-wrap: anywhere; }
+html:not([data-lang^="zh"]) .ch-desc { letter-spacing: 0.04em; }
+html:not([data-lang^="zh"]) .ch-latin { letter-spacing: 0.04em; }
+html:not([data-lang^="zh"]) .rail-item { letter-spacing: 0.02em; font-size: 11.5px; gap: 7px; }
+html:not([data-lang^="zh"]) .rail-item.active { letter-spacing: 0.02em; font-size: 13px; }
+html:not([data-lang^="zh"]) .rail-arc-inscription { letter-spacing: 0.12em; }
+html:not([data-lang^="zh"]) .detail-action-btn { letter-spacing: 0.05em; }
+html:not([data-lang^="zh"]) .top-right-status { letter-spacing: 0.06em; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:not([data-lang^="zh"]) .portal-mode-bar { max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+html:not([data-lang^="zh"]) .portal-mode-bar .pm-btn,
+html:not([data-lang^="zh"]) .portal-mode-bar .pm-form-btn,
+html:not([data-lang^="zh"]) .portal-mode-bar .pm-cycle-btn,
+html:not([data-lang^="zh"]) .portal-mode-bar .pm-sub-act { letter-spacing: 0.02em; }
+html:not([data-lang^="zh"]) .pm-hint { max-width: calc(100vw - 32px); white-space: normal; text-align: center; line-height: 1.6; }
+html:not([data-lang^="zh"]) .eph-node { letter-spacing: 0.03em; }
+html:not([data-lang^="zh"]) .alm-yiji-row { letter-spacing: 0.02em; }
+html:not([data-lang^="zh"]) .tg-enter-canvas-pill { letter-spacing: 0.02em; padding: 0 14px; white-space: nowrap; }
+html:not([data-lang^="zh"]) .enter-line-btn { letter-spacing: 0.03em; }
+html:not([data-lang^="zh"]) .sd-mini,
+html:not([data-lang^="zh"]) .tg-pal-chip span { letter-spacing: 0; }
+
+/* ==========================================================================
+   v3.13.1 · 右侧 01–06 导航可点击修复
+   根因：.hud-btn 统一 pointer-events:auto，会覆盖父级 .ephemeris-arc（透明/不可见）
+   的 pointer-events:none —— 结果 4 个不可见的节气按钮浮在 01–06 之上拦截点击。
+   ========================================================================== */
+.ephemeris-arc .eph-node { pointer-events: none !important; }
+body[data-view="detail"][data-channel="05"] .ephemeris-arc .eph-node { pointer-events: auto !important; }
+body[data-opening="active"] .hud-right-rail .rail-item,
+body[data-view="detail"] .hud-right-rail .rail-item { pointer-events: none !important; }
+.rail-items-layer { z-index: 3; }
+.hud-right-rail { z-index: 4; }
+
+/* ==========================================================================
+   v3.13.1 · 正式界面隐藏底部测试/调试按键栏（03 烛光活画 / ① 沙龙… / 轮巡 / 提灯 / 本地换画）
+   仅 ?debug=1 或 Ctrl+Shift+D 打开 body.tg-debug 时才显示，方便自己维护又不干扰正式体验。
+   ========================================================================== */
+.portal-mode-bar,
+.pm-hint { display: none !important; }
+body.tg-debug .portal-mode-bar { display: flex !important; }
+body.tg-debug .pm-hint { display: block !important; }

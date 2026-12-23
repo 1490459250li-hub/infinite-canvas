@@ -44,17 +44,17 @@
 
     <!-- 右上角统一功能胶囊栏（与星穹主题 1 完全一致：进入画布 + 音效 + 设置齿轮） -->
     <div class="tg-top-right-bar" id="tg-top-right-bar">
-      <button type="button" class="hud-btn tg-enter-canvas-pill" id="btn-tg-enter-canvas" title="进入无限画布">
+      <button type="button" class="hud-btn tg-enter-canvas-pill" id="btn-tg-enter-canvas" data-i18n-title="attr.tgEnter">
         <span id="tg-enter-canvas-lbl">进入画布 →</span>
       </button>
-      <button type="button" class="hud-btn tg-icon-btn" id="btn-tg-audio-top" title="开启 / 静音空间音效" aria-label="音效开关">
+      <button type="button" class="hud-btn tg-icon-btn" id="btn-tg-audio-top" data-i18n-title="attr.audio" data-i18n-aria="aria.audio">
         <svg id="tg-audio-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
         </svg>
       </button>
-      <button type="button" class="hud-btn tg-icon-btn studio-trigger" id="btn-open-studio" title="外观与调校（快捷键 T）" aria-label="外观与调校">
+      <button type="button" class="hud-btn tg-icon-btn studio-trigger" id="btn-open-studio" data-i18n-title="attr.tgStudio" data-i18n-aria="aria.tgStudio">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3.2"/>
           <path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/>
@@ -80,44 +80,44 @@
       </div>
 
       <div class="sd-sec-title"><span id="tg-sd-pal-lbl">双仪十套色盘</span></div>
-      <div class="tg-pal-grid" role="group" aria-label="双仪十套色盘">
-        <button type="button" class="tg-pal-chip active" data-palette="obsidian"><i style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></i><span>曜石钛铁</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="bronze"><i style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></i><span>浑仪青铜</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="cobalt"><i style="background:linear-gradient(135deg,#edf1f7,#2b63e3,#060a14)"></i><span>寒渊深靛</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="basalt"><i style="background:linear-gradient(135deg,#eeede9,#c73724,#0b0b0d)"></i><span>玄武赤铁</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="inkslate"><i style="background:linear-gradient(135deg,#f2f2ef,#2a6654,#090a0b)"></i><span>松烟冷墨</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="original"><i style="background:linear-gradient(135deg,#f4f1fa,#d96ff8,#1a1130)"></i><span>原片紫微</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="celadon"><i style="background:linear-gradient(135deg,#f3f1ea,#76a8b8,#0e2430)"></i><span>宋瓷天青</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="parchment"><i style="background:linear-gradient(135deg,#f5efe4,#c89b6e,#18120e)"></i><span>炼金羊皮</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="dunhuang"><i style="background:linear-gradient(135deg,#f4f0e8,#5e8fe0,#d45b4b)"></i><span>敦煌石青</span></button>
-        <button type="button" class="tg-pal-chip" data-palette="jade"><i style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></i><span>霜银玄玉</span></button>
+      <div class="tg-pal-grid" role="group" data-i18n-aria="aria.tgPalettes">
+        <button type="button" class="tg-pal-chip active" data-palette="obsidian"><i style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></i><span data-i18n="pal.obsidian">曜石钛铁</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="bronze"><i style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></i><span data-i18n="pal.bronze">浑仪青铜</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="cobalt"><i style="background:linear-gradient(135deg,#edf1f7,#2b63e3,#060a14)"></i><span data-i18n="pal.cobalt">寒渊深靛</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="basalt"><i style="background:linear-gradient(135deg,#eeede9,#c73724,#0b0b0d)"></i><span data-i18n="pal.basalt">玄武赤铁</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="inkslate"><i style="background:linear-gradient(135deg,#f2f2ef,#2a6654,#090a0b)"></i><span data-i18n="pal.inkslate">松烟冷墨</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="original"><i style="background:linear-gradient(135deg,#f4f1fa,#d96ff8,#1a1130)"></i><span data-i18n="pal.original">原片紫微</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="celadon"><i style="background:linear-gradient(135deg,#f3f1ea,#76a8b8,#0e2430)"></i><span data-i18n="pal.celadon">宋瓷天青</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="parchment"><i style="background:linear-gradient(135deg,#f5efe4,#c89b6e,#18120e)"></i><span data-i18n="pal.parchment">炼金羊皮</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="dunhuang"><i style="background:linear-gradient(135deg,#f4f0e8,#5e8fe0,#d45b4b)"></i><span data-i18n="pal.dunhuang">敦煌石青</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="jade"><i style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></i><span data-i18n="pal.jade">霜银玄玉</span></button>
       </div>
 
       <div class="sd-sec-title"><span id="tg-sd-mat-lbl">双晶材质（天工专属）</span></div>
       <div class="sd-btn-grid">
-        <button class="sd-mini shape-pill active" data-pair="dual">昼萤·宵曜</button>
-        <button class="sd-mini shape-pill" data-pair="fluorite">紫萤</button>
-        <button class="sd-mini shape-pill" data-pair="crimson">红曜</button>
+        <button class="sd-mini shape-pill active" data-pair="dual" data-i18n="tg.shape.dual">昼萤·宵曜</button>
+        <button class="sd-mini shape-pill" data-pair="fluorite" data-i18n="tg.shape.fluorite">紫萤</button>
+        <button class="sd-mini shape-pill" data-pair="crimson" data-i18n="tg.shape.crimson">红曜</button>
       </div>
       <div class="sd-btn-grid">
-        <button class="sd-mini mat-pill active" data-mat="native"><span class="dot" style="background:linear-gradient(135deg,#765dd6 0%,#c81610 100%);"></span>原生</button>
-        <button class="sd-mini mat-pill" data-mat="obsidian"><span class="dot" style="background:radial-gradient(circle at 30% 30%,#6e829e,#050609);"></span>黑曜</button>
-        <button class="sd-mini mat-pill" data-mat="crystal"><span class="dot" style="background:radial-gradient(circle at 30% 30%,#ffffff,#c9d8ec);"></span>水晶</button>
+        <button class="sd-mini mat-pill active" data-mat="native"><span class="dot" style="background:linear-gradient(135deg,#765dd6 0%,#c81610 100%);"></span><span data-i18n="tg.mat.native">原生</span></button>
+        <button class="sd-mini mat-pill" data-mat="obsidian"><span class="dot" style="background:radial-gradient(circle at 30% 30%,#6e829e,#050609);"></span><span data-i18n="tg.mat.obsidian">黑曜</span></button>
+        <button class="sd-mini mat-pill" data-mat="crystal"><span class="dot" style="background:radial-gradient(circle at 30% 30%,#ffffff,#c9d8ec);"></span><span data-i18n="tg.mat.crystal">水晶</span></button>
       </div>
       <div class="sd-alpha-presets" id="crystal-alpha-bar">
         <div class="sd-btn-grid four">
-          <button class="sd-mini alpha-chip" data-alpha="0.92">极透</button>
-          <button class="sd-mini alpha-chip active" data-alpha="0.78">清透</button>
-          <button class="sd-mini alpha-chip" data-alpha="0.55">半透</button>
-          <button class="sd-mini alpha-chip" data-alpha="0.25">凝晶</button>
+          <button class="sd-mini alpha-chip" data-alpha="0.92" data-i18n="tg.alpha.092">极透</button>
+          <button class="sd-mini alpha-chip active" data-alpha="0.78" data-i18n="tg.alpha.078">清透</button>
+          <button class="sd-mini alpha-chip" data-alpha="0.55" data-i18n="tg.alpha.055">半透</button>
+          <button class="sd-mini alpha-chip" data-alpha="0.25" data-i18n="tg.alpha.025">凝晶</button>
         </div>
       </div>
 
       <div class="sd-sec-title"><span id="tg-sd-card-lbl">卡牌雕花与运行</span></div>
       <div class="sd-btn-grid">
-        <button class="sd-mini" data-card-frame="c1">C1 · 巴洛克</button>
-        <button class="sd-mini" data-card-frame="c2">C2 · 冷箔</button>
-        <button class="sd-mini active" data-card-frame="c3">C3 · 浑仪</button>
+        <button class="sd-mini" data-card-frame="c1" data-i18n="frame.tg.c1">C1 · 巴洛克</button>
+        <button class="sd-mini" data-card-frame="c2" data-i18n="frame.tg.c2">C2 · 冷箔</button>
+        <button class="sd-mini active" data-card-frame="c3" data-i18n="frame.tg.c3">C3 · 浑仪</button>
       </div>
       <div class="sd-btn-grid two">
         <button class="sd-mini on" id="btn-audio">金石音效 ON</button>
@@ -132,7 +132,7 @@
 
     <!-- 左上角：与星穹主题 1 统一徽标格式「天工 | 宵 ✦」/「天工 | 昼 ✦」（点击侧立 180° 翻转） -->
     <header class="hud-top-left">
-      <button class="hud-btn realm-toggle tg-emblem-btn" id="btn-realm-toggle" title="点击侧立 180° 翻转昼/宵双仪">
+      <button class="hud-btn realm-toggle tg-emblem-btn" id="btn-realm-toggle" data-i18n-title="attr.tgRealmFlip">
         <div class="brand-row">
           <span class="brand-name" id="tg-brand-name">天 工</span>
           <span class="tg-emblem-sep">|</span>
@@ -267,19 +267,19 @@
         <button class="hud-btn pm-form-btn" data-pform="3">④ 巡礼</button>
         <button class="hud-btn pm-form-btn" data-pform="4">⑤ 阶梯</button>
       </div>
-      <button class="hud-btn pm-cycle-btn" id="btn-pm-cycle" title="手动锁定/恢复编排轮巡">▶ 轮巡</button>
-      <button class="hud-btn pm-sub-act" id="btn-pm-action" title="切换三幅名画提灯阶段（手稿提灯 / 淡彩显影 / 神光活画）">提灯：神光活画</button>
+      <button class="hud-btn pm-cycle-btn" id="btn-pm-cycle" data-i18n-title="attr.pmCycle">▶ 轮巡</button>
+      <button class="hud-btn pm-sub-act" id="btn-pm-action" data-i18n-title="attr.pmAction">提灯：神光活画</button>
       <span class="pm-divider"></span>
       <div class="pm-gallery-nav" id="pm-gallery-nav">
-        <button class="hud-btn pm-art-arrow" id="btn-art-prev" title="上一幅中幅名画">‹</button>
+        <button class="hud-btn pm-art-arrow" id="btn-art-prev" data-i18n-title="attr.artPrev">‹</button>
         <span class="pm-art-pill" id="pm-art-pill">
           <span class="pm-art-num" id="pm-art-num">01/03</span>
           <span id="pm-art-title">最后的晚餐 · 达芬奇</span>
           <span class="pm-art-status" id="pm-art-src">策展</span>
         </span>
-        <button class="hud-btn pm-art-arrow" id="btn-art-next" title="下一幅中幅名画">›</button>
+        <button class="hud-btn pm-art-arrow" id="btn-art-next" data-i18n-title="attr.artNext">›</button>
       </div>
-      <button class="hud-btn pm-sub-act" id="btn-pm-upload" title="本地替换中幅名画 JPG">本地换画</button>
+      <button class="hud-btn pm-sub-act" id="btn-pm-upload" data-i18n-title="attr.artUpload">本地换画</button>
       <input type="file" id="pm-file-input" accept="image/*" style="display:none" />
     </div>
 
@@ -314,17 +314,13 @@
   <!-- 进入无限画布 0% GPU 休眠验证层 -->
   <div class="portal-overlay" id="portal-overlay">
     <div class="portal-card">
-      <div class="portal-pill">3D 天工引擎已休眠 · RAF = 0 · GPU = 0%</div>
-      <h2 style="font-size:19px;font-weight:500;letter-spacing:0.16em;">无限画布主工作区（穿膜接入演示）</h2>
-      <p style="font-size:13px;line-height:1.8;color:#8F9DB2;">
-        已完成 720ms 镜头穿膜并自动调用 <code>engine.pause()</code> 彻底释放渲染循环，确保绘图与本地超分 100% 独占显卡算力。
-      </p>
-      <div id="portal-prompt-box" style="padding:10px 12px;border:1px solid rgba(220,227,238,0.14);font-size:12px;line-height:1.6;color:#C8D3E3;">
-        当前携带化象入词：（自由起笔）
-      </div>
+      <div class="portal-pill" data-i18n="tg.portalPill">3D 天工引擎已休眠 · RAF = 0 · GPU = 0%</div>
+      <h2 style="font-size:19px;font-weight:500;letter-spacing:0.16em;" data-i18n="tg.portalTitle">无限画布主工作区（穿膜接入演示）</h2>
+      <p style="font-size:13px;line-height:1.8;color:#8F9DB2;" data-i18n="tg.portalDesc">已完成 720ms 镜头穿膜并自动调用 engine.pause() 彻底释放渲染循环，确保绘图与本地超分 100% 独占显卡算力。</p>
+      <div id="portal-prompt-box" style="padding:10px 12px;border:1px solid rgba(220,227,238,0.14);font-size:12px;line-height:1.6;color:#C8D3E3;" data-i18n="tg.portalCarryNone">当前携带化象入词：（自由起笔）</div>
       <div style="display:flex;justify-content:flex-end;">
         <button class="hud-btn enter-line-btn" id="btn-return-home" style="color:#E8EEF6;">
-          <span>返回玄仪</span><span class="en">Retour</span>
+          <span data-i18n="tg.portalReturn">返回玄仪</span><span class="en">Retour</span>
         </button>
       </div>
     </div>
@@ -345,11 +341,22 @@
   <script src="../shared/audio-v2.js?v=20261218v"></script>
   <script src="../shared/snc-metallophone-pack.js?v=20261218v"></script>
   <script src="../shared/home-bridge-core.js?v=20261218v"></script>
-  <script src="../shared/home-i18n.js?v=20261220p3b"></script>
-  <script src="../js/tarot-22-deck-data.js?v=20261218v"></script>
-  <script src="../js/yijing-64-data.js?v=20261218v"></script>
+  <script src="../shared/ui/i18n/home.zh-CN.js?v=20261223a"></script>
+<script src="../shared/ui/i18n/home.zh-TW.js?v=20261223a"></script>
+<script src="../shared/ui/i18n/home.en-US.js?v=20261223a"></script>
+<script src="../shared/ui/i18n/home.ja-JP.js?v=20261223a"></script>
+<script src="../shared/ui/i18n/home.ko-KR.js?v=20261223a"></script>
+<script src="../shared/ui/i18n/home.fr-FR.js?v=20261223a"></script>
+<script src="../shared/ui/i18n/home.de-DE.js?v=20261223a"></script>
+<script src="../shared/ui/i18n/home.es-ES.js?v=20261223a"></script>
+<script src="../shared/home-i18n.js?v=20261223a"></script>
+  <script src="../js/tarot-22-deck-data.js?v=20261223a"></script>
+  <script src="../js/yijing-64-data.js?v=20261223a"></script>
+  <script src="../js/i18n/tarot-22-i18n.js?v=20261223a"></script>
+  <script src="../js/i18n/yijing-64-i18n.js?v=20261223a"></script>
+  <script src="../js/i18n/ritual-ui-i18n.js?v=20261223a"></script>
   <script src="../js/luxury-card-frames.js?v=20261218v"></script>
-  <script src="../js/draw-ritual-overlay.js?v=20261218v"></script>
+  <script src="../js/draw-ritual-overlay.js?v=20261223a"></script>
   <script src="./js/tiangong-luxury-card-modal.js?v=20261218v"></script>
   <script type="module" src="./js/hud-controller.js?v=20261220p3b"></script>
 </body>

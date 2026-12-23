@@ -1,1 +1,690 @@
-{"zh-CN":{"bi-night":{"name":"夜景转换","desc":"日景改夜景，保留结构与机位，暖光点亮"},"bi-blue":{"name":"蓝调时刻","desc":"日落后 20 分钟，冷天光配暖灯光"},"bi-time":{"name":"时间迁移","desc":"换时段，光色与投影跟着走"},"bi-season":{"name":"季节迁移","desc":"春夏秋冬互换，植被与光色同步"},"bi-style":{"name":"画风迁移","desc":"照片转手绘插画，结构与构图不动"},"bi-story":{"name":"场景分镜","desc":"一张图拆成宫格分镜，多景别多角度"},"bi-mat":{"name":"材质替换","desc":"只换指定区域铺装，保留透视与接缝"},"bi-view":{"name":"视角切换","desc":"改鸟瞰 / 人视 / 轴测，要素位置不变"},"bi-hand":{"name":"手绘转效果图","desc":"线稿、草图转照片级渲染"},"bi-plan":{"name":"平面转彩图","desc":"平面图转彩色分析图，可直接进汇报"},"bi-plant":{"name":"植物增补","desc":"补乔木灌木地被层次，不遮挡主体"},"bi-light":{"name":"光影增强","desc":"只强化明暗与质感，不增删物体"},"bi-people":{"name":"人物氛围","desc":"加入自然活动人群，比例正确"},"bi-sky":{"name":"天空替换","desc":"只换天空，光色随之协调"},"bi-persp":{"name":"透视校正","desc":"拉直竖线与水平线，修镜头畸变"},"bi-water":{"name":"水景氛围","desc":"水面反射、涟漪与薄雾"},"bi-channel":{"name":"AI 通道图","desc":"纯色分区，给后期做选区与蒙版"},"r-bldg":{"name":"建筑渲染","desc":"选建筑类型 + 时间 + 天气，出一版照片级建筑表现"},"r-aerial":{"name":"鸟瞰渲染","desc":"固定鸟瞰俯视，道路水体逐段原位保留"},"r-land":{"name":"景观渲染","desc":"选景观类型 + 时间 + 天气，植物与铺装层次到位"},"r-hand":{"name":"手绘渲染","desc":"12 种手绘 / 插画表现语言，结构与构图不动"}},"zh-TW":{"bi-night":{"name":"夜景轉換","desc":"日景改夜景，保留結構與機位，暖光點亮"},"bi-blue":{"name":"藍調時刻","desc":"日落後 20 分鐘，冷天光配暖燈光"},"bi-time":{"name":"時間遷移","desc":"換時段，光色與投影跟著走"},"bi-season":{"name":"季節遷移","desc":"春夏秋冬互換，植被與光色同步"},"bi-style":{"name":"畫風遷移","desc":"照片轉手繪插畫，結構與構圖不動"},"bi-story":{"name":"場景分鏡","desc":"一張圖拆成宮格分鏡，多景別多角度"},"bi-mat":{"name":"材質替換","desc":"只換指定區域鋪裝，保留透視與接縫"},"bi-view":{"name":"視角切換","desc":"改鳥瞰 / 人視 / 軸測，要素位置不變"},"bi-hand":{"name":"手繪轉效果圖","desc":"線稿、草圖轉照片級渲染"},"bi-plan":{"name":"平面轉彩圖","desc":"平面圖轉彩色分析圖，可直接進彙報"},"bi-plant":{"name":"植物增補","desc":"補喬木灌木地被層次，不遮擋主體"},"bi-light":{"name":"光影增強","desc":"只強化明暗與質感，不增刪物體"},"bi-people":{"name":"人物氛圍","desc":"加入自然活動人群，比例正確"},"bi-sky":{"name":"天空替換","desc":"只換天空，光色隨之協調"},"bi-persp":{"name":"透視校正","desc":"拉直豎線與水平線，修鏡頭畸變"},"bi-water":{"name":"水景氛圍","desc":"水面反射、漣漪與薄霧"},"bi-channel":{"name":"AI 通道圖","desc":"純色分區，給後期做選區與蒙版"},"r-bldg":{"name":"建築渲染","desc":"選建築類型 + 時間 + 天氣，出一版照片級建築表現"},"r-aerial":{"name":"鳥瞰渲染","desc":"固定鳥瞰俯視，道路水體逐段原位保留"},"r-land":{"name":"景觀渲染","desc":"選景觀類型 + 時間 + 天氣，植物與鋪裝層次到位"},"r-hand":{"name":"手繪渲染","desc":"12 種手繪 / 插畫表現語言，結構與構圖不動"}},"en-US":{"bi-night":{"name":"Night Conversion","desc":"Day to night; keeps structure and camera, warm lights on"},"bi-blue":{"name":"Blue Hour","desc":"20 minutes after sunset: cool skylight with warm lamps"},"bi-time":{"name":"Time Shift","desc":"Change the time of day; light color and shadows follow"},"bi-season":{"name":"Season Shift","desc":"Swap the season; planting and light color follow"},"bi-style":{"name":"Style Shift","desc":"Photo to hand-drawn illustration; structure and composition stay"},"bi-story":{"name":"Storyboard","desc":"Split one image into a grid of shots, multiple framings and angles"},"bi-mat":{"name":"Material Swap","desc":"Replace paving in the chosen area only; perspective and joints stay"},"bi-view":{"name":"View Switch","desc":"Switch to aerial / eye-level / axonometric; element positions stay"},"bi-hand":{"name":"Sketch to Render","desc":"Line art and sketches to photorealistic rendering"},"bi-plan":{"name":"Plan to Color","desc":"Floor plan to colored analysis diagram, ready for presentation"},"bi-plant":{"name":"Planting Add-on","desc":"Add tree, shrub and groundcover layers without hiding the subject"},"bi-light":{"name":"Light Boost","desc":"Strengthen contrast and texture only; nothing added or removed"},"bi-people":{"name":"People & Mood","desc":"Add naturally active people at the correct scale"},"bi-sky":{"name":"Sky Replacement","desc":"Replace only the sky; light color follows"},"bi-persp":{"name":"Perspective Fix","desc":"Straighten verticals and horizontals, correct lens distortion"},"bi-water":{"name":"Water Mood","desc":"Reflections, ripples and thin mist on the water"},"bi-channel":{"name":"AI Channel Map","desc":"Flat color zones for selections and masks in post"},"r-bldg":{"name":"Building Render","desc":"Pick building type + time + weather for a photoreal architectural render"},"r-aerial":{"name":"Aerial Render","desc":"Fixed bird's-eye view; roads and water kept in place segment by segment"},"r-land":{"name":"Landscape Render","desc":"Pick landscape type + time + weather; planting and paving layers in place"},"r-hand":{"name":"Hand-drawn Render","desc":"12 hand-drawn / illustration styles; structure and composition stay"}},"ja-JP":{"bi-night":{"name":"夜景変換","desc":"昼景を夜景に。構造とカメラ位置を保ち、暖色の灯りを点灯"},"bi-blue":{"name":"ブルーアワー","desc":"日没後20分。冷たい天空光に暖色の灯り"},"bi-time":{"name":"時間帯変更","desc":"時刻を変更。光の色と影も連動"},"bi-season":{"name":"季節変更","desc":"四季を入れ替え。植栽と光の色も連動"},"bi-style":{"name":"画風変更","desc":"写真を手描きイラストに。構造と構図はそのまま"},"bi-story":{"name":"絵コンテ","desc":"1枚をグリッドのコマ割りに。多様なショットと角度"},"bi-mat":{"name":"素材置換","desc":"指定範囲の舗装だけ変更。遠近と目地は保持"},"bi-view":{"name":"視点切替","desc":"鳥瞰・人視・軸測に変更。要素の位置はそのまま"},"bi-hand":{"name":"手描き→完成図","desc":"線画・スケッチを写真レベルのレンダリングに"},"bi-plan":{"name":"平面図→カラー図","desc":"平面図をカラー分析図に。プレゼンにそのまま使える"},"bi-plant":{"name":"植栽追加","desc":"高木・低木・地被の階層を補い、主題は隠さない"},"bi-light":{"name":"光と質感の強化","desc":"明暗と質感だけ強化。物体の増減なし"},"bi-people":{"name":"人物の雰囲気","desc":"自然な活動をする人を正しい比率で追加"},"bi-sky":{"name":"空の置換","desc":"空だけ差し替え。光の色も合わせる"},"bi-persp":{"name":"遠近補正","desc":"垂直線と水平線をまっすぐにし、レンズ歪みを修正"},"bi-water":{"name":"水景の雰囲気","desc":"水面の反射、さざ波、薄霧"},"bi-channel":{"name":"AI チャンネル図","desc":"ベタ塗りの色分け。後期で選択範囲とマスクを作成"},"r-bldg":{"name":"建築レンダリング","desc":"建物タイプ＋時間＋天気を選び、写真レベルの建築表現を出力"},"r-aerial":{"name":"鳥瞰レンダリング","desc":"固定の俯瞰視点。道路と水域は区間ごとに原位置を保持"},"r-land":{"name":"ランドスケープレンダリング","desc":"景観タイプ＋時間＋天気を選択。植栽と舗装の階層を再現"},"r-hand":{"name":"手描きレンダリング","desc":"12種の手描き・イラスト表現。構造と構図はそのまま"}},"ko-KR":{"bi-night":{"name":"야경 변환","desc":"주간 장면을 야간으로. 구조와 카메라 위치 유지, 따뜻한 조명 점등"},"bi-blue":{"name":"블루 아워","desc":"일몰 후 20분. 차가운 하늘빛과 따뜻한 조명"},"bi-time":{"name":"시간대 변경","desc":"시간대 변경. 빛의 색과 그림자가 함께 따라옴"},"bi-season":{"name":"계절 변경","desc":"계절 교체. 식재와 빛의 색이 함께 따라옴"},"bi-style":{"name":"화풍 변경","desc":"사진을 손그림 일러스트로. 구조와 구도는 그대로"},"bi-story":{"name":"스토리보드","desc":"한 장을 격자 컷으로 분할. 다양한 숏과 각도"},"bi-mat":{"name":"재질 교체","desc":"지정 영역의 포장만 교체. 원근과 줄눈은 유지"},"bi-view":{"name":"시점 전환","desc":"조감·눈높이·축측으로 변경. 요소 위치는 그대로"},"bi-hand":{"name":"손그림→렌더링","desc":"선화·스케치를 사진급 렌더링으로"},"bi-plan":{"name":"평면도→컬러 도면","desc":"평면도를 컬러 분석도로. 보고서에 바로 사용"},"bi-plant":{"name":"식재 보완","desc":"교목·관목·지피 층위를 보완하고 주제는 가리지 않음"},"bi-light":{"name":"광影 강화","desc":"명암과 질감만 강화. 물체 증감 없음"},"bi-people":{"name":"인물 분위기","desc":"자연스러운 활동 인물을 올바른 비율로 추가"},"bi-sky":{"name":"하늘 교체","desc":"하늘만 교체. 빛의 색도 함께 맞춤"},"bi-persp":{"name":"원근 보정","desc":"수직선과 수평선을 바로잡고 렌즈 왜곡 수정"},"bi-water":{"name":"수경 분위기","desc":"수면 반사, 잔물결, 옅은 안개"},"bi-channel":{"name":"AI 채널 맵","desc":"단색 구획. 후반 작업에서 선택 영역과 마스크 제작"},"r-bldg":{"name":"건축 렌더링","desc":"건물 유형 + 시간 + 날씨를 골라 사진급 건축 표현 생성"},"r-aerial":{"name":"조감 렌더링","desc":"고정 조감 시점. 도로와 수역은 구간별 원위치 유지"},"r-land":{"name":"조경 렌더링","desc":"조경 유형 + 시간 + 날씨 선택. 식재와 포장 층위 구현"},"r-hand":{"name":"손그림 렌더링","desc":"12가지 손그림·일러스트 표현. 구조와 구도는 그대로"}},"fr-FR":{"bi-night":{"name":"Conversion nocturne","desc":"Du jour à la nuit ; structure et cadrage conservés, lumières chaudes allumées"},"bi-blue":{"name":"Heure bleue","desc":"20 minutes après le coucher du soleil : ciel froid et lumières chaudes"},"bi-time":{"name":"Changement d'heure","desc":"Changez l'heure ; la teinte de la lumière et les ombres suivent"},"bi-season":{"name":"Changement de saison","desc":"Changez de saison ; végétation et teinte de lumière suivent"},"bi-style":{"name":"Changement de style","desc":"Photo en illustration dessinée ; structure et composition conservées"},"bi-story":{"name":"Storyboard","desc":"Une image en grille de cases : plans et angles multiples"},"bi-mat":{"name":"Remplacement de matériau","desc":"Ne changez que le revêtement de la zone choisie ; perspective et joints conservés"},"bi-view":{"name":"Changement de point de vue","desc":"Vue aérienne / à hauteur d'œil / axonométrique ; les éléments ne bougent pas"},"bi-hand":{"name":"Croquis en rendu","desc":"Traits et esquisses en rendu photoréaliste"},"bi-plan":{"name":"Plan en couleur","desc":"Plan en diagramme d'analyse coloré, prêt pour la présentation"},"bi-plant":{"name":"Ajout de végétation","desc":"Complétez les strates arbres, arbustes et couvre-sol sans masquer le sujet"},"bi-light":{"name":"Renforcement lumière","desc":"Ne renforcez que le contraste et la matière ; rien n'est ajouté ni retiré"},"bi-people":{"name":"Personnages et ambiance","desc":"Ajoutez des personnes actives et naturelles à la bonne échelle"},"bi-sky":{"name":"Remplacement du ciel","desc":"Ne changez que le ciel ; la teinte de la lumière suit"},"bi-persp":{"name":"Correction de perspective","desc":"Redressez verticales et horizontales, corrigez la distorsion"},"bi-water":{"name":"Ambiance aquatique","desc":"Reflets, ondulations et brume légère sur l'eau"},"bi-channel":{"name":"Carte de canaux IA","desc":"Zones de couleur unie pour sélections et masques en post-traitement"},"r-bldg":{"name":"Rendu architectural","desc":"Choisissez type de bâtiment + heure + météo pour un rendu photoréaliste"},"r-aerial":{"name":"Rendu aérien","desc":"Vue plongeante fixe ; routes et plans d'eau conservés segment par segment"},"r-land":{"name":"Rendu paysager","desc":"Choisissez type de paysage + heure + météo ; strates végétales et revêtements en place"},"r-hand":{"name":"Rendu dessiné","desc":"12 styles de rendu dessiné / illustration ; structure et composition conservées"}},"de-DE":{"bi-night":{"name":"Nachtumwandlung","desc":"Tag zu Nacht; Struktur und Kamera bleiben, warmes Licht an"},"bi-blue":{"name":"Blaue Stunde","desc":"20 Minuten nach Sonnenuntergang: kühles Himmelslicht, warme Lampen"},"bi-time":{"name":"Zeitwechsel","desc":"Tageszeit ändern; Lichtfarbe und Schatten folgen"},"bi-season":{"name":"Jahreszeitenwechsel","desc":"Jahreszeit tauschen; Bepflanzung und Lichtfarbe folgen"},"bi-style":{"name":"Stilwechsel","desc":"Foto zu Handzeichnung; Struktur und Komposition bleiben"},"bi-story":{"name":"Storyboard","desc":"Ein Bild in ein Raster aus Einstellungen, mehrere Ausschnitte und Winkel"},"bi-mat":{"name":"Materialtausch","desc":"Nur den Belag im gewählten Bereich tauschen; Perspektive und Fugen bleiben"},"bi-view":{"name":"Perspektivwechsel","desc":"Zu Vogelperspektive / Augenhöhe / Axonometrie; Elementpositionen bleiben"},"bi-hand":{"name":"Skizze zu Rendering","desc":"Strichzeichnungen und Skizzen zu fotorealistischem Rendering"},"bi-plan":{"name":"Grundriss zu Farbplan","desc":"Grundriss in farbiges Analysediagramm, direkt für die Präsentation"},"bi-plant":{"name":"Bepflanzung ergänzen","desc":"Baum-, Strauch- und Staudenschichten ergänzen, ohne das Motiv zu verdecken"},"bi-light":{"name":"Licht verstärken","desc":"Nur Kontrast und Materialwirkung stärken; nichts hinzufügen oder entfernen"},"bi-people":{"name":"Personen und Atmosphäre","desc":"Natürlich aktive Personen im richtigen Maßstab ergänzen"},"bi-sky":{"name":"Himmel ersetzen","desc":"Nur den Himmel tauschen; die Lichtfarbe folgt"},"bi-persp":{"name":"Perspektivkorrektur","desc":"Lotrechte und Waagerechte begradigen, Linsenverzerrung beheben"},"bi-water":{"name":"Wasserstimmung","desc":"Spiegelungen, Wellen und dünner Nebel auf dem Wasser"},"bi-channel":{"name":"KI-Kanalbild","desc":"Einfarbige Zonen für Auswahlen und Masken in der Nachbearbeitung"},"r-bldg":{"name":"Gebäuderendering","desc":"Gebäudetyp + Zeit + Wetter wählen für ein fotorealistisches Rendering"},"r-aerial":{"name":"Vogelperspektiv-Rendering","desc":"Feste Aufsicht; Straßen und Gewässer abschnittsweise am Platz"},"r-land":{"name":"Landschaftsrendering","desc":"Landschaftstyp + Zeit + Wetter wählen; Bepflanzungs- und Belagsschichten stimmen"},"r-hand":{"name":"Handzeichnungs-Rendering","desc":"12 Handzeichnungs- und Illustrationsstile; Struktur und Komposition bleiben"}},"es-ES":{"bi-night":{"name":"Conversión nocturna","desc":"De día a noche; se conservan estructura y encuadre, luces cálidas encendidas"},"bi-blue":{"name":"Hora azul","desc":"20 minutos tras la puesta de sol: cielo frío con luces cálidas"},"bi-time":{"name":"Cambio de hora","desc":"Cambia la hora; el color de la luz y las sombras la siguen"},"bi-season":{"name":"Cambio de estación","desc":"Cambia la estación; la vegetación y el color de luz la siguen"},"bi-style":{"name":"Cambio de estilo","desc":"Foto a ilustración dibujada; se conservan estructura y composición"},"bi-story":{"name":"Storyboard","desc":"Una imagen en cuadrícula de planos, con encuadres y ángulos múltiples"},"bi-mat":{"name":"Cambio de material","desc":"Solo cambia el pavimento de la zona elegida; se conservan perspectiva y juntas"},"bi-view":{"name":"Cambio de vista","desc":"A vista aérea / a nivel de ojo / axonométrica; los elementos no se mueven"},"bi-hand":{"name":"Boceto a render","desc":"Líneas y bocetos a render fotorrealista"},"bi-plan":{"name":"Plano a color","desc":"Plano a diagrama de análisis en color, listo para presentar"},"bi-plant":{"name":"Añadir vegetación","desc":"Completa estratos de árboles, arbustos y tapizante sin tapar el sujeto"},"bi-light":{"name":"Realce de luz","desc":"Solo refuerza contraste y textura; no se añade ni se quita nada"},"bi-people":{"name":"Personas y ambiente","desc":"Añade personas activas y naturales a escala correcta"},"bi-sky":{"name":"Cambio de cielo","desc":"Solo cambia el cielo; el color de la luz lo acompaña"},"bi-persp":{"name":"Corrección de perspectiva","desc":"Endereza verticales y horizontales, corrige la distorsión"},"bi-water":{"name":"Ambiente acuático","desc":"Reflejos, ondas y bruma fina sobre el agua"},"bi-channel":{"name":"Mapa de canales IA","desc":"Zonas de color plano para selecciones y máscaras en posproducción"},"r-bldg":{"name":"Render arquitectónico","desc":"Elige tipo de edificio + hora + clima para un render fotorrealista"},"r-aerial":{"name":"Render aéreo","desc":"Vista cenital fija; vías y agua se conservan tramo por tramo"},"r-land":{"name":"Render paisajístico","desc":"Elige tipo de paisaje + hora + clima; estratos vegetales y pavimentos en su sitio"},"r-hand":{"name":"Render dibujado","desc":"12 estilos de dibujo e ilustración; se conservan estructura y composición"}}}
+{
+  "zh-CN": {
+    "bi-night": {
+      "name": "夜景转换",
+      "desc": "日景改夜景，保留结构与机位，暖光点亮"
+    },
+    "bi-blue": {
+      "name": "蓝调时刻",
+      "desc": "日落后 20 分钟，冷天光配暖灯光"
+    },
+    "bi-time": {
+      "name": "时间迁移",
+      "desc": "换时段，光色与投影跟着走"
+    },
+    "bi-season": {
+      "name": "季节迁移",
+      "desc": "春夏秋冬互换，植被与光色同步"
+    },
+    "bi-style": {
+      "name": "画风迁移",
+      "desc": "照片转手绘插画，结构与构图不动"
+    },
+    "bi-story": {
+      "name": "场景分镜",
+      "desc": "一张图拆成宫格分镜，多景别多角度"
+    },
+    "bi-mat": {
+      "name": "材质替换",
+      "desc": "只换指定区域铺装，保留透视与接缝"
+    },
+    "bi-view": {
+      "name": "视角切换",
+      "desc": "改鸟瞰 / 人视 / 轴测，要素位置不变"
+    },
+    "bi-hand": {
+      "name": "手绘转效果图",
+      "desc": "线稿、草图转照片级渲染"
+    },
+    "bi-plan": {
+      "name": "平面转彩图",
+      "desc": "平面图转彩色分析图，可直接进汇报"
+    },
+    "bi-plant": {
+      "name": "植物增补",
+      "desc": "补乔木灌木地被层次，不遮挡主体"
+    },
+    "bi-light": {
+      "name": "光影增强",
+      "desc": "只强化明暗与质感，不增删物体"
+    },
+    "bi-people": {
+      "name": "人物氛围",
+      "desc": "加入自然活动人群，比例正确"
+    },
+    "bi-sky": {
+      "name": "天空替换",
+      "desc": "只换天空，光色随之协调"
+    },
+    "bi-persp": {
+      "name": "透视校正",
+      "desc": "拉直竖线与水平线，修镜头畸变"
+    },
+    "bi-water": {
+      "name": "水景氛围",
+      "desc": "水面反射、涟漪与薄雾"
+    },
+    "bi-channel": {
+      "name": "AI 通道图",
+      "desc": "纯色分区，给后期做选区与蒙版"
+    },
+    "r-bldg": {
+      "name": "建筑渲染",
+      "desc": "选建筑类型 + 时间 + 天气，出一版照片级建筑表现"
+    },
+    "r-aerial": {
+      "name": "鸟瞰渲染",
+      "desc": "固定鸟瞰俯视，道路水体逐段原位保留"
+    },
+    "r-land": {
+      "name": "景观渲染",
+      "desc": "选景观类型 + 时间 + 天气，植物与铺装层次到位"
+    },
+    "r-hand": {
+      "name": "手绘渲染",
+      "desc": "12 种手绘 / 插画表现语言，结构与构图不动"
+    }
+  },
+  "zh-TW": {
+    "bi-night": {
+      "name": "夜景轉換",
+      "desc": "日景改夜景，保留結構與機位，暖光點亮"
+    },
+    "bi-blue": {
+      "name": "藍調時刻",
+      "desc": "日落後 20 分鐘，冷天光配暖燈光"
+    },
+    "bi-time": {
+      "name": "時間遷移",
+      "desc": "換時段，光色與投影跟著走"
+    },
+    "bi-season": {
+      "name": "季節遷移",
+      "desc": "春夏秋冬互換，植被與光色同步"
+    },
+    "bi-style": {
+      "name": "畫風遷移",
+      "desc": "照片轉手繪插畫，結構與構圖不動"
+    },
+    "bi-story": {
+      "name": "場景分鏡",
+      "desc": "一張圖拆成宮格分鏡，多景別多角度"
+    },
+    "bi-mat": {
+      "name": "材質替換",
+      "desc": "只換指定區域鋪裝，保留透視與接縫"
+    },
+    "bi-view": {
+      "name": "視角切換",
+      "desc": "改鳥瞰 / 人視 / 軸測，要素位置不變"
+    },
+    "bi-hand": {
+      "name": "手繪轉效果圖",
+      "desc": "線稿、草圖轉照片級渲染"
+    },
+    "bi-plan": {
+      "name": "平面轉彩圖",
+      "desc": "平面圖轉彩色分析圖，可直接進彙報"
+    },
+    "bi-plant": {
+      "name": "植物增補",
+      "desc": "補喬木灌木地被層次，不遮擋主體"
+    },
+    "bi-light": {
+      "name": "光影增強",
+      "desc": "只強化明暗與質感，不增刪物體"
+    },
+    "bi-people": {
+      "name": "人物氛圍",
+      "desc": "加入自然活動人群，比例正確"
+    },
+    "bi-sky": {
+      "name": "天空替換",
+      "desc": "只換天空，光色隨之協調"
+    },
+    "bi-persp": {
+      "name": "透視校正",
+      "desc": "拉直豎線與水平線，修鏡頭畸變"
+    },
+    "bi-water": {
+      "name": "水景氛圍",
+      "desc": "水面反射、漣漪與薄霧"
+    },
+    "bi-channel": {
+      "name": "AI 通道圖",
+      "desc": "純色分區，給後期做選區與蒙版"
+    },
+    "r-bldg": {
+      "name": "建築渲染",
+      "desc": "選建築類型 + 時間 + 天氣，出一版照片級建築表現"
+    },
+    "r-aerial": {
+      "name": "鳥瞰渲染",
+      "desc": "固定鳥瞰俯視，道路水體逐段原位保留"
+    },
+    "r-land": {
+      "name": "景觀渲染",
+      "desc": "選景觀類型 + 時間 + 天氣，植物與鋪裝層次到位"
+    },
+    "r-hand": {
+      "name": "手繪渲染",
+      "desc": "12 種手繪 / 插畫表現語言，結構與構圖不動"
+    }
+  },
+  "en-US": {
+    "bi-night": {
+      "name": "Night Conversion",
+      "desc": "Day to night; keeps structure and camera, warm lights on"
+    },
+    "bi-blue": {
+      "name": "Blue Hour",
+      "desc": "20 minutes after sunset: cool skylight with warm lamps"
+    },
+    "bi-time": {
+      "name": "Time Shift",
+      "desc": "Change the time of day; light color and shadows follow"
+    },
+    "bi-season": {
+      "name": "Season Shift",
+      "desc": "Swap the season; planting and light color follow"
+    },
+    "bi-style": {
+      "name": "Style Shift",
+      "desc": "Photo to hand-drawn illustration; structure and composition stay"
+    },
+    "bi-story": {
+      "name": "Storyboard",
+      "desc": "Split one image into a grid of shots, multiple framings and angles"
+    },
+    "bi-mat": {
+      "name": "Material Swap",
+      "desc": "Replace paving in the chosen area only; perspective and joints stay"
+    },
+    "bi-view": {
+      "name": "View Switch",
+      "desc": "Switch to aerial / eye-level / axonometric; element positions stay"
+    },
+    "bi-hand": {
+      "name": "Sketch to Render",
+      "desc": "Line art and sketches to photorealistic rendering"
+    },
+    "bi-plan": {
+      "name": "Plan to Color",
+      "desc": "Floor plan to colored analysis diagram, ready for presentation"
+    },
+    "bi-plant": {
+      "name": "Planting Add-on",
+      "desc": "Add tree, shrub and groundcover layers without hiding the subject"
+    },
+    "bi-light": {
+      "name": "Light Boost",
+      "desc": "Strengthen contrast and texture only; nothing added or removed"
+    },
+    "bi-people": {
+      "name": "People & Mood",
+      "desc": "Add naturally active people at the correct scale"
+    },
+    "bi-sky": {
+      "name": "Sky Replacement",
+      "desc": "Replace only the sky; light color follows"
+    },
+    "bi-persp": {
+      "name": "Perspective Fix",
+      "desc": "Straighten verticals and horizontals, correct lens distortion"
+    },
+    "bi-water": {
+      "name": "Water Mood",
+      "desc": "Reflections, ripples and thin mist on the water"
+    },
+    "bi-channel": {
+      "name": "AI Channel Map",
+      "desc": "Flat color zones for selections and masks in post"
+    },
+    "r-bldg": {
+      "name": "Building Render",
+      "desc": "Pick building type + time + weather for a photoreal architectural render"
+    },
+    "r-aerial": {
+      "name": "Aerial Render",
+      "desc": "Fixed bird's-eye view; roads and water kept in place segment by segment"
+    },
+    "r-land": {
+      "name": "Landscape Render",
+      "desc": "Pick landscape type + time + weather; planting and paving layers in place"
+    },
+    "r-hand": {
+      "name": "Hand-drawn Render",
+      "desc": "12 hand-drawn / illustration styles; structure and composition stay"
+    }
+  },
+  "ja-JP": {
+    "bi-night": {
+      "name": "夜景変換",
+      "desc": "昼景を夜景に。構造とカメラ位置を保ち、暖色の灯りを点灯"
+    },
+    "bi-blue": {
+      "name": "ブルーアワー",
+      "desc": "日没後20分。冷たい天空光に暖色の灯り"
+    },
+    "bi-time": {
+      "name": "時間帯変更",
+      "desc": "時刻を変更。光の色と影も連動"
+    },
+    "bi-season": {
+      "name": "季節変更",
+      "desc": "四季を入れ替え。植栽と光の色も連動"
+    },
+    "bi-style": {
+      "name": "画風変更",
+      "desc": "写真を手描きイラストに。構造と構図はそのまま"
+    },
+    "bi-story": {
+      "name": "絵コンテ",
+      "desc": "1枚をグリッドのコマ割りに。多様なショットと角度"
+    },
+    "bi-mat": {
+      "name": "素材置換",
+      "desc": "指定範囲の舗装だけ変更。遠近と目地は保持"
+    },
+    "bi-view": {
+      "name": "視点切替",
+      "desc": "鳥瞰・人視・軸測に変更。要素の位置はそのまま"
+    },
+    "bi-hand": {
+      "name": "手描き→完成図",
+      "desc": "線画・スケッチを写真レベルのレンダリングに"
+    },
+    "bi-plan": {
+      "name": "平面図→カラー図",
+      "desc": "平面図をカラー分析図に。プレゼンにそのまま使える"
+    },
+    "bi-plant": {
+      "name": "植栽追加",
+      "desc": "高木・低木・地被の階層を補い、主題は隠さない"
+    },
+    "bi-light": {
+      "name": "光と質感の強化",
+      "desc": "明暗と質感だけ強化。物体の増減なし"
+    },
+    "bi-people": {
+      "name": "人物の雰囲気",
+      "desc": "自然な活動をする人を正しい比率で追加"
+    },
+    "bi-sky": {
+      "name": "空の置換",
+      "desc": "空だけ差し替え。光の色も合わせる"
+    },
+    "bi-persp": {
+      "name": "遠近補正",
+      "desc": "垂直線と水平線をまっすぐにし、レンズ歪みを修正"
+    },
+    "bi-water": {
+      "name": "水景の雰囲気",
+      "desc": "水面の反射、さざ波、薄霧"
+    },
+    "bi-channel": {
+      "name": "AI チャンネル図",
+      "desc": "ベタ塗りの色分け。後期で選択範囲とマスクを作成"
+    },
+    "r-bldg": {
+      "name": "建築レンダリング",
+      "desc": "建物タイプ＋時間＋天気を選び、写真レベルの建築表現を出力"
+    },
+    "r-aerial": {
+      "name": "鳥瞰レンダリング",
+      "desc": "固定の俯瞰視点。道路と水域は区間ごとに原位置を保持"
+    },
+    "r-land": {
+      "name": "ランドスケープレンダリング",
+      "desc": "景観タイプ＋時間＋天気を選択。植栽と舗装の階層を再現"
+    },
+    "r-hand": {
+      "name": "手描きレンダリング",
+      "desc": "12種の手描き・イラスト表現。構造と構図はそのまま"
+    }
+  },
+  "ko-KR": {
+    "bi-night": {
+      "name": "야경 변환",
+      "desc": "주간 장면을 야간으로. 구조와 카메라 위치 유지, 따뜻한 조명 점등"
+    },
+    "bi-blue": {
+      "name": "블루 아워",
+      "desc": "일몰 후 20분. 차가운 하늘빛과 따뜻한 조명"
+    },
+    "bi-time": {
+      "name": "시간대 변경",
+      "desc": "시간대 변경. 빛의 색과 그림자가 함께 따라옴"
+    },
+    "bi-season": {
+      "name": "계절 변경",
+      "desc": "계절 교체. 식재와 빛의 색이 함께 따라옴"
+    },
+    "bi-style": {
+      "name": "화풍 변경",
+      "desc": "사진을 손그림 일러스트로. 구조와 구도는 그대로"
+    },
+    "bi-story": {
+      "name": "스토리보드",
+      "desc": "한 장을 격자 컷으로 분할. 다양한 숏과 각도"
+    },
+    "bi-mat": {
+      "name": "재질 교체",
+      "desc": "지정 영역의 포장만 교체. 원근과 줄눈은 유지"
+    },
+    "bi-view": {
+      "name": "시점 전환",
+      "desc": "조감·눈높이·축측으로 변경. 요소 위치는 그대로"
+    },
+    "bi-hand": {
+      "name": "손그림→렌더링",
+      "desc": "선화·스케치를 사진급 렌더링으로"
+    },
+    "bi-plan": {
+      "name": "평면도→컬러 도면",
+      "desc": "평면도를 컬러 분석도로. 보고서에 바로 사용"
+    },
+    "bi-plant": {
+      "name": "식재 보완",
+      "desc": "교목·관목·지피 층위를 보완하고 주제는 가리지 않음"
+    },
+    "bi-light": {
+      "name": "빛과 그림자 강화",
+      "desc": "명암과 질감만 강화. 물체 증감 없음"
+    },
+    "bi-people": {
+      "name": "인물 분위기",
+      "desc": "자연스러운 활동 인물을 올바른 비율로 추가"
+    },
+    "bi-sky": {
+      "name": "하늘 교체",
+      "desc": "하늘만 교체. 빛의 색도 함께 맞춤"
+    },
+    "bi-persp": {
+      "name": "원근 보정",
+      "desc": "수직선과 수평선을 바로잡고 렌즈 왜곡 수정"
+    },
+    "bi-water": {
+      "name": "수경 분위기",
+      "desc": "수면 반사, 잔물결, 옅은 안개"
+    },
+    "bi-channel": {
+      "name": "AI 채널 맵",
+      "desc": "단색 구획. 후반 작업에서 선택 영역과 마스크 제작"
+    },
+    "r-bldg": {
+      "name": "건축 렌더링",
+      "desc": "건물 유형 + 시간 + 날씨를 골라 사진급 건축 표현 생성"
+    },
+    "r-aerial": {
+      "name": "조감 렌더링",
+      "desc": "고정 조감 시점. 도로와 수역은 구간별 원위치 유지"
+    },
+    "r-land": {
+      "name": "조경 렌더링",
+      "desc": "조경 유형 + 시간 + 날씨 선택. 식재와 포장 층위 구현"
+    },
+    "r-hand": {
+      "name": "손그림 렌더링",
+      "desc": "12가지 손그림·일러스트 표현. 구조와 구도는 그대로"
+    }
+  },
+  "fr-FR": {
+    "bi-night": {
+      "name": "Conversion nocturne",
+      "desc": "Du jour à la nuit ; structure et cadrage conservés, lumières chaudes allumées"
+    },
+    "bi-blue": {
+      "name": "Heure bleue",
+      "desc": "20 minutes après le coucher du soleil : ciel froid et lumières chaudes"
+    },
+    "bi-time": {
+      "name": "Changement d'heure",
+      "desc": "Changez l'heure ; la teinte de la lumière et les ombres suivent"
+    },
+    "bi-season": {
+      "name": "Changement de saison",
+      "desc": "Changez de saison ; végétation et teinte de lumière suivent"
+    },
+    "bi-style": {
+      "name": "Changement de style",
+      "desc": "Photo en illustration dessinée ; structure et composition conservées"
+    },
+    "bi-story": {
+      "name": "Storyboard",
+      "desc": "Une image en grille de cases : plans et angles multiples"
+    },
+    "bi-mat": {
+      "name": "Remplacement de matériau",
+      "desc": "Ne changez que le revêtement de la zone choisie ; perspective et joints conservés"
+    },
+    "bi-view": {
+      "name": "Changement de point de vue",
+      "desc": "Vue aérienne / à hauteur d'œil / axonométrique ; les éléments ne bougent pas"
+    },
+    "bi-hand": {
+      "name": "Croquis en rendu",
+      "desc": "Traits et esquisses en rendu photoréaliste"
+    },
+    "bi-plan": {
+      "name": "Plan en couleur",
+      "desc": "Plan en diagramme d'analyse coloré, prêt pour la présentation"
+    },
+    "bi-plant": {
+      "name": "Ajout de végétation",
+      "desc": "Complétez les strates arbres, arbustes et couvre-sol sans masquer le sujet"
+    },
+    "bi-light": {
+      "name": "Renforcement lumière",
+      "desc": "Ne renforcez que le contraste et la matière ; rien n'est ajouté ni retiré"
+    },
+    "bi-people": {
+      "name": "Personnages et ambiance",
+      "desc": "Ajoutez des personnes actives et naturelles à la bonne échelle"
+    },
+    "bi-sky": {
+      "name": "Remplacement du ciel",
+      "desc": "Ne changez que le ciel ; la teinte de la lumière suit"
+    },
+    "bi-persp": {
+      "name": "Correction de perspective",
+      "desc": "Redressez verticales et horizontales, corrigez la distorsion"
+    },
+    "bi-water": {
+      "name": "Ambiance aquatique",
+      "desc": "Reflets, ondulations et brume légère sur l'eau"
+    },
+    "bi-channel": {
+      "name": "Carte de canaux IA",
+      "desc": "Zones de couleur unie pour sélections et masques en post-traitement"
+    },
+    "r-bldg": {
+      "name": "Rendu architectural",
+      "desc": "Choisissez type de bâtiment + heure + météo pour un rendu photoréaliste"
+    },
+    "r-aerial": {
+      "name": "Rendu aérien",
+      "desc": "Vue plongeante fixe ; routes et plans d'eau conservés segment par segment"
+    },
+    "r-land": {
+      "name": "Rendu paysager",
+      "desc": "Choisissez type de paysage + heure + météo ; strates végétales et revêtements en place"
+    },
+    "r-hand": {
+      "name": "Rendu dessiné",
+      "desc": "12 styles de rendu dessiné / illustration ; structure et composition conservées"
+    }
+  },
+  "de-DE": {
+    "bi-night": {
+      "name": "Nachtumwandlung",
+      "desc": "Tag zu Nacht; Struktur und Kamera bleiben, warmes Licht an"
+    },
+    "bi-blue": {
+      "name": "Blaue Stunde",
+      "desc": "20 Minuten nach Sonnenuntergang: kühles Himmelslicht, warme Lampen"
+    },
+    "bi-time": {
+      "name": "Zeitwechsel",
+      "desc": "Tageszeit ändern; Lichtfarbe und Schatten folgen"
+    },
+    "bi-season": {
+      "name": "Jahreszeitenwechsel",
+      "desc": "Jahreszeit tauschen; Bepflanzung und Lichtfarbe folgen"
+    },
+    "bi-style": {
+      "name": "Stilwechsel",
+      "desc": "Foto zu Handzeichnung; Struktur und Komposition bleiben"
+    },
+    "bi-story": {
+      "name": "Storyboard",
+      "desc": "Ein Bild in ein Raster aus Einstellungen, mehrere Ausschnitte und Winkel"
+    },
+    "bi-mat": {
+      "name": "Materialtausch",
+      "desc": "Nur den Belag im gewählten Bereich tauschen; Perspektive und Fugen bleiben"
+    },
+    "bi-view": {
+      "name": "Perspektivwechsel",
+      "desc": "Zu Vogelperspektive / Augenhöhe / Axonometrie; Elementpositionen bleiben"
+    },
+    "bi-hand": {
+      "name": "Skizze zu Rendering",
+      "desc": "Strichzeichnungen und Skizzen zu fotorealistischem Rendering"
+    },
+    "bi-plan": {
+      "name": "Grundriss zu Farbplan",
+      "desc": "Grundriss in farbiges Analysediagramm, direkt für die Präsentation"
+    },
+    "bi-plant": {
+      "name": "Bepflanzung ergänzen",
+      "desc": "Baum-, Strauch- und Staudenschichten ergänzen, ohne das Motiv zu verdecken"
+    },
+    "bi-light": {
+      "name": "Licht verstärken",
+      "desc": "Nur Kontrast und Materialwirkung stärken; nichts hinzufügen oder entfernen"
+    },
+    "bi-people": {
+      "name": "Personen und Atmosphäre",
+      "desc": "Natürlich aktive Personen im richtigen Maßstab ergänzen"
+    },
+    "bi-sky": {
+      "name": "Himmel ersetzen",
+      "desc": "Nur den Himmel tauschen; die Lichtfarbe folgt"
+    },
+    "bi-persp": {
+      "name": "Perspektivkorrektur",
+      "desc": "Lotrechte und Waagerechte begradigen, Linsenverzerrung beheben"
+    },
+    "bi-water": {
+      "name": "Wasserstimmung",
+      "desc": "Spiegelungen, Wellen und dünner Nebel auf dem Wasser"
+    },
+    "bi-channel": {
+      "name": "KI-Kanalbild",
+      "desc": "Einfarbige Zonen für Auswahlen und Masken in der Nachbearbeitung"
+    },
+    "r-bldg": {
+      "name": "Gebäuderendering",
+      "desc": "Gebäudetyp + Zeit + Wetter wählen für ein fotorealistisches Rendering"
+    },
+    "r-aerial": {
+      "name": "Vogelperspektiv-Rendering",
+      "desc": "Feste Aufsicht; Straßen und Gewässer abschnittsweise am Platz"
+    },
+    "r-land": {
+      "name": "Landschaftsrendering",
+      "desc": "Landschaftstyp + Zeit + Wetter wählen; Bepflanzungs- und Belagsschichten stimmen"
+    },
+    "r-hand": {
+      "name": "Handzeichnungs-Rendering",
+      "desc": "12 Handzeichnungs- und Illustrationsstile; Struktur und Komposition bleiben"
+    }
+  },
+  "es-ES": {
+    "bi-night": {
+      "name": "Conversión nocturna",
+      "desc": "De día a noche; se conservan estructura y encuadre, luces cálidas encendidas"
+    },
+    "bi-blue": {
+      "name": "Hora azul",
+      "desc": "20 minutos tras la puesta de sol: cielo frío con luces cálidas"
+    },
+    "bi-time": {
+      "name": "Cambio de hora",
+      "desc": "Cambia la hora; el color de la luz y las sombras la siguen"
+    },
+    "bi-season": {
+      "name": "Cambio de estación",
+      "desc": "Cambia la estación; la vegetación y el color de luz la siguen"
+    },
+    "bi-style": {
+      "name": "Cambio de estilo",
+      "desc": "Foto a ilustración dibujada; se conservan estructura y composición"
+    },
+    "bi-story": {
+      "name": "Storyboard",
+      "desc": "Una imagen en cuadrícula de planos, con encuadres y ángulos múltiples"
+    },
+    "bi-mat": {
+      "name": "Cambio de material",
+      "desc": "Solo cambia el pavimento de la zona elegida; se conservan perspectiva y juntas"
+    },
+    "bi-view": {
+      "name": "Cambio de vista",
+      "desc": "A vista aérea / a nivel de ojo / axonométrica; los elementos no se mueven"
+    },
+    "bi-hand": {
+      "name": "Boceto a render",
+      "desc": "Líneas y bocetos a render fotorrealista"
+    },
+    "bi-plan": {
+      "name": "Plano a color",
+      "desc": "Plano a diagrama de análisis en color, listo para presentar"
+    },
+    "bi-plant": {
+      "name": "Añadir vegetación",
+      "desc": "Completa estratos de árboles, arbustos y tapizante sin tapar el sujeto"
+    },
+    "bi-light": {
+      "name": "Realce de luz",
+      "desc": "Solo refuerza contraste y textura; no se añade ni se quita nada"
+    },
+    "bi-people": {
+      "name": "Personas y ambiente",
+      "desc": "Añade personas activas y naturales a escala correcta"
+    },
+    "bi-sky": {
+      "name": "Cambio de cielo",
+      "desc": "Solo cambia el cielo; el color de la luz lo acompaña"
+    },
+    "bi-persp": {
+      "name": "Corrección de perspectiva",
+      "desc": "Endereza verticales y horizontales, corrige la distorsión"
+    },
+    "bi-water": {
+      "name": "Ambiente acuático",
+      "desc": "Reflejos, ondas y bruma fina sobre el agua"
+    },
+    "bi-channel": {
+      "name": "Mapa de canales IA",
+      "desc": "Zonas de color plano para selecciones y máscaras en posproducción"
+    },
+    "r-bldg": {
+      "name": "Render arquitectónico",
+      "desc": "Elige tipo de edificio + hora + clima para un render fotorrealista"
+    },
+    "r-aerial": {
+      "name": "Render aéreo",
+      "desc": "Vista cenital fija; vías y agua se conservan tramo por tramo"
+    },
+    "r-land": {
+      "name": "Render paisajístico",
+      "desc": "Elige tipo de paisaje + hora + clima; estratos vegetales y pavimentos en su sitio"
+    },
+    "r-hand": {
+      "name": "Render dibujado",
+      "desc": "12 estilos de dibujo e ilustración; se conservan estructura y composición"
+    }
+  }
+}

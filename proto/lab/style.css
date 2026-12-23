@@ -254,3 +254,19 @@ button.boardname .cv{font-size:9px; opacity:.7; flex:none}
 .wires path.is-flow{stroke-dasharray:6 5;animation:astralWireFlow 1.1s linear infinite;}
 .gen{transition:transform var(--dur-micro) var(--ease-astral), filter var(--dur-micro), background var(--dur-ui);}
 .gen:active{transform:scale(0.97);}
+
+/* ==========================================================================
+   v3.13.1 · 多语言排版适配（实验区）
+   德语 / 法语等长文案下顶栏不再互相挤压：可收缩 + 单行省略。
+   ========================================================================== */
+html:not([data-lang^="zh"]) .lab-top{gap:7px}
+html:not([data-lang^="zh"]) .lab-brand{min-width:0;flex:0 1 auto}
+html:not([data-lang^="zh"]) .lab-brand b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:not([data-lang^="zh"]) .back,
+html:not([data-lang^="zh"]) .tbtn{letter-spacing:0;white-space:nowrap;flex:none}
+html:not([data-lang^="zh"]) .tag{letter-spacing:0}
+html:not([data-lang^="zh"]) .boardname{min-width:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:not([data-lang^="zh"]) .stat{white-space:nowrap}
+@media (max-width: 1080px){
+  html:not([data-lang^="zh"]) .stat{display:none}
+}

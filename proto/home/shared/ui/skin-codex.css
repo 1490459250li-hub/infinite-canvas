@@ -316,3 +316,33 @@ html[data-skin="codex"] #snc .snc-toast {
   font-family: var(--font-display);
   color: var(--cdx-ink);
 }
+
+/* ==========================================================================
+   v3.14 · 生成记录面板（#snc .snc-hist）承接「宋代古籍手稿」皮肤：
+   宣纸卷面 + 描金双线边框 + 方角，不用模糊玻璃与默认圆角。
+   ========================================================================== */
+html[data-skin="codex"] #snc .snc-hist {
+  background: var(--cdx-folio);
+  border: 1px solid var(--cdx-rule-outer);
+  border-radius: 4px;
+  box-shadow: var(--cdx-shadow), inset 0 0 0 1px var(--cdx-rule-inner);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-family: var(--font-display);
+}
+html[data-skin="codex"] #snc .snc-hist-hd {
+  border-bottom: 1px solid var(--cdx-rule-outer);
+}
+html[data-skin="codex"] #snc .snc-hist-item {
+  background: var(--cdx-bg);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--cdx-rule-inner);
+}
+html[data-skin="codex"] #snc .snc-hist-p {
+  background: transparent;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--cdx-rule-inner);
+}
+
+/* v3.14 · 记录面板打开时缩放胶囊让位 */
+html[data-skin="codex"] #snc.has-hist .snc-zoomer { right: calc(min(384px, 94vw) + 28px); }

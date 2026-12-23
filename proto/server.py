@@ -2333,6 +2333,14 @@ def classify(status: int, body: str):
             return "model", "该模型未对当前账号开通，请在控制台开通后重试"
         return "forbidden", "没有权限调用该接口（403）"
     if status == 429:
+        combo = low + " " + detail.lower()
+        # Google AI Studio 的月度消费上限（spending cap）也会回 429 / RESOURCE_EXHAUSTED，
+        # 但和「并发 / 分钟限流」不是一回事：等一会儿不会好，要去控制台调额度或换模型。
+        if ("spending cap" in combo or "spend cap" in combo
+                or ("billing" in combo and "quota" in combo)):
+            return "quota", ("Google AI Studio 项目已达本月消费上限（spending cap）："
+                             "请到 https://aistudio.google.com/spend 调高或关闭上限，"
+                             "或换用 SenseNova / Seedream 等其他模型再试")
         return "quota", "积分窗口已满或并发超限，请稍后重试或降低并发"
     if status in (400, 404, 422):
         # Google 的密钥错误走 400（API_KEY_INVALID），不是 401。
@@ -2777,12 +2785,13 @@ def render_sensenova(key, entry, req):
     if resp.status_code >= 400:
         code, message = classify(resp.status_code, resp.text)
         return {"ok": False, "code": code, "error": message, "status": resp.status_code,
-                "raw": resp.text[:400]}
+                "raw": resp.text[:4000]}
 
     try:
         data = resp.json()
     except ValueError:
-        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON",
+                "raw": resp.text[:4000]}
 
     item = (data.get("data") or [{}])
     item = item[0] if item else {}
@@ -2856,11 +2865,12 @@ def render_openai(key, entry, req):
         if code == "unknown" or code == "bad_request":
             message = "OpenAI 拒绝请求：" + message
         return {"ok": False, "code": code, "error": message, "status": resp.status_code,
-                "raw": resp.text[:400]}
+                "raw": resp.text[:4000]}
     try:
         data = resp.json()
     except ValueError:
-        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON",
+                "raw": resp.text[:4000]}
     item = (data.get("data") or [{}])
     item = item[0] if item else {}
     b64 = (item or {}).get("b64_json") or ""
@@ -3013,11 +3023,12 @@ def _ark_video_task(key, base, entry, req):
     if r.status_code >= 400:
         code, msg = classify(r.status_code, r.text)
         return {"ok": False, "code": code,
-                "error": "火山拒绝创建视频任务：%s" % msg, "raw": r.text[:400]}
+                "error": "火山拒绝创建视频任务：%s" % msg, "raw": r.text[:4000]}
     try:
         tid = (r.json() or {}).get("id", "")
     except ValueError:
-        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON"}
+        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON",
+                "raw": r.text[:4000]}
     if not tid:
         return {"ok": False, "code": "server", "error": "创建任务没拿到 id"}
 
@@ -3044,7 +3055,7 @@ def _ark_video_task(key, base, entry, req):
                     or ((d.get("data") or {}).get("video_url")) or "")
             if not vurl:
                 return {"ok": False, "code": "server",
-                        "error": "任务成功但没返回视频地址", "raw": json.dumps(d)[:300]}
+                        "error": "任务成功但没返回视频地址", "raw": json.dumps(d)[:4000]}
             try:
                 v = requests.get(vurl, timeout=(10, 180))
             except requests.RequestException as exc:
@@ -3106,11 +3117,12 @@ def _google_video_interaction(key, base, entry, req):
     if r.status_code >= 400:
         code, msg = classify(r.status_code, r.text)
         return {"ok": False, "code": code, "error": "Google 拒绝视频生成：%s" % msg,
-                "status": r.status_code, "raw": r.text[:400]}
+                "status": r.status_code, "raw": r.text[:4000]}
     try:
         d = r.json() or {}
     except ValueError:
-        return {"ok": False, "code": "server", "error": "返回不是 JSON"}
+        return {"ok": False, "code": "server", "error": "返回不是 JSON",
+                "raw": r.text[:4000]}
 
     # 视频在 steps[type=model_output].content[type=video].data
     b64, mime = "", ""
@@ -3127,7 +3139,7 @@ def _google_video_interaction(key, base, entry, req):
     if not b64:
         return {"ok": False, "code": "server",
                 "error": "没有拿到视频数据（状态 %s）" % (d.get("status") or "未知"),
-                "raw": json.dumps({k: v for k, v in d.items() if k != "steps"})[:300]}
+                "raw": json.dumps({k: v for k, v in d.items() if k != "steps"})[:4000]}
     return {"ok": True, "b64": b64, "format": "mp4" if "mp4" in mime else "mp4",
             "model": model, "usage": d.get("usage") or {},
             "note": "Gemini Omni · interaction %s" % (d.get("id") or ""),
@@ -3177,7 +3189,8 @@ def _dashscope_video_task(key, entry, req, ws=""):
     try:
         j = r.json()
     except Exception:  # noqa: BLE001
-        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON"}
+        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON",
+                "raw": r.text[:4000]}
     tid = ((j.get("output") or {}).get("task_id")) or ""
     if not tid:
         return {"ok": False, "code": "server", "error": "创建任务没拿到 task_id"}
@@ -3243,7 +3256,8 @@ def _minimax_video_task(key, base, entry, req):
     try:
         j = r.json()
     except Exception:  # noqa: BLE001
-        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON"}
+        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON",
+                "raw": r.text[:4000]}
     task = j.get("task") or {}
     tid = task.get("id") or task.get("task_id") or j.get("task_id") or ""
     if not tid:
@@ -3322,7 +3336,8 @@ def _kling_video_task(key, base, entry, req):
     try:
         j = r.json()
     except Exception:  # noqa: BLE001
-        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON（HTTP %s）" % r.status_code}
+        return {"ok": False, "code": "server", "error": "创建任务的返回不是 JSON（HTTP %s）" % r.status_code,
+                "raw": r.text[:4000]}
     code = j.get("code")
     if code not in (0, "0", None):
         return {"ok": False, "code": "provider",
@@ -3550,11 +3565,12 @@ def _render_google_interaction(base, key, entry, req, imgs, want_svg, want_mask,
     if r.status_code >= 400:
         code, message = classify(r.status_code, r.text)
         return {"ok": False, "code": code, "error": "Google Interactions 拒绝请求：" + message,
-                "status": r.status_code, "raw": r.text[:400]}
+                "status": r.status_code, "raw": r.text[:4000]}
     try:
         data = r.json() or {}
     except ValueError:
-        return {"ok": False, "code": "server", "error": "Google Interactions 返回的不是 JSON"}
+        return {"ok": False, "code": "server", "error": "Google Interactions 返回的不是 JSON",
+                "raw": r.text[:4000]}
 
     svg_text, preview, collected_layers, notes = "", None, [], []
     for step in data.get("steps") or []:
@@ -3771,11 +3787,12 @@ def render_google(key, entry, req):
         if code in ("unknown", "bad_request"):
             message = "Google 拒绝请求：" + message
         return {"ok": False, "code": code, "error": message, "status": resp.status_code,
-                "raw": resp.text[:400]}
+                "raw": resp.text[:4000]}
     try:
         data = resp.json()
     except ValueError:
-        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON",
+                "raw": resp.text[:4000]}
 
     imgs = _google_images(data)
     svg_text, preview = "", None
@@ -3846,7 +3863,9 @@ def render_google(key, entry, req):
            "alpha": want_alpha and entry.get("alpha") is True}
     if svg_text:
         out["svg"] = svg_text                 # 分层 SVG 原文，前端另存一份
-    if len(imgs) > 1:
+    # 只有普通多图响应才附带 layers；SVG 分层模式下的额外内联图是预览/拆层，
+    # 不能伪装成「图层拆分结果」（否则上层会丢掉 svg 与 b64）。
+    if len(imgs) > 1 and not want_svg:
         out["layers"] = [{"data": it["data"], "mime": it["mime"], "uri": it["uri"]}
                          for it in imgs if it["mime"] != "image/svg+xml"]
     if note8k:
@@ -4080,11 +4099,12 @@ def split_google_layers(key, entry, req):
         code, message = classify(resp.status_code, resp.text)
         return {"ok": False, "code": code,
                 "error": "Google 拒绝图层拆分：%s" % message,
-                "status": resp.status_code, "raw": resp.text[:400]}
+                "status": resp.status_code, "raw": resp.text[:4000]}
     try:
         data = resp.json()
     except ValueError:
-        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON",
+                "raw": resp.text[:4000]}
 
     imgs = [it for it in _google_images(data) if it["mime"] != "image/svg+xml"]
     if len(imgs) < 2:
@@ -4168,7 +4188,7 @@ def split_seedream_layers(key, entry, req):
         if resp.status_code >= 400:
             code, message = classify(resp.status_code, resp.text)
             last = {"ok": False, "code": code, "error": message,
-                    "status": resp.status_code, "raw": resp.text[:400]}
+                    "status": resp.status_code, "raw": resp.text[:4000]}
             if resp.status_code == 401 or _seedream_retryable(resp.status_code, resp.text):
                 log("layer split channel %s / %s not accepted (%s), trying next"
                     % (base, model, resp.status_code))
@@ -4177,7 +4197,8 @@ def split_seedream_layers(key, entry, req):
         try:
             data = resp.json()
         except ValueError:
-            return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+            return {"ok": False, "code": "server", "error": "接口返回的不是 JSON",
+                "raw": resp.text[:4000]}
         layers = []
         for i, it in enumerate(data.get("data") or []):
             if not isinstance(it, dict):
@@ -4279,7 +4300,7 @@ def render_seedream(key, entry, req):
             if code in ("unknown", "bad_request"):
                 message = "Seedream 拒绝请求：" + message
             last = {"ok": False, "code": code, "error": message,
-                    "status": resp.status_code, "raw": resp.text[:400]}
+                    "status": resp.status_code, "raw": resp.text[:4000]}
             if resp.status_code == 401 and idx + 1 < len(attempts):
                 # 401 是「这条入口不认这把 key」，同一入口换个模型名也没用，
                 # 整条跳过，直接去另一条入口，省掉一次白跑。
@@ -4295,7 +4316,8 @@ def render_seedream(key, entry, req):
         try:
             data = resp.json()
         except ValueError:
-            return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+            return {"ok": False, "code": "server", "error": "接口返回的不是 JSON",
+                "raw": resp.text[:4000]}
 
         item = (data.get("data") or [{}])
         item = item[0] if item else {}
@@ -4375,11 +4397,12 @@ def render_qwen(key, entry, req):
         if code in ("unknown", "bad_request"):
             message = "Qwen 拒绝请求：" + message
         return {"ok": False, "code": code, "error": message, "status": resp.status_code,
-                "raw": resp.text[:400]}
+                "raw": resp.text[:4000]}
     try:
         data = resp.json()
     except ValueError:
-        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON",
+                "raw": resp.text[:4000]}
 
     b64, remote = "", ""
     item = (data.get("data") or [{}])
@@ -4495,11 +4518,12 @@ def render_minimax(key, entry, req):
     if resp.status_code >= 400:
         code, message = classify(resp.status_code, resp.text)
         return {"ok": False, "code": code, "error": "MiniMax 拒绝请求：" + message,
-                "status": resp.status_code, "raw": resp.text[:400]}
+                "status": resp.status_code, "raw": resp.text[:4000]}
     try:
         data = resp.json()
     except ValueError:
-        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON"}
+        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON",
+                "raw": resp.text[:4000]}
 
     b64, remote, first_err = "", "", ""
     for item in (data.get("data") or []):
@@ -4522,7 +4546,7 @@ def render_minimax(key, entry, req):
     if not b64:
         msg = first_err or "接口没有返回图片数据"
         return {"ok": False, "code": ("content" if first_err else "server"),
-                "error": "MiniMax：" + msg, "raw": resp.text[:400]}
+                "error": "MiniMax：" + msg, "raw": resp.text[:4000]}
     if b64.startswith("data:") and "," in b64:
         b64 = b64.split(",", 1)[1]
     return {"ok": True, "b64": b64, "format": sniff_image_b64(b64, "png"),
@@ -6336,7 +6360,11 @@ class Handler(BaseHTTPRequestHandler):
         mode = str((body or {}).get("mode") or "color").strip().lower()
         if mode not in ("color", "binary"):
             mode = "color"
-        res = run_vtracer(image, mode)
+        # v3.15 · P4 · 档位：默认「原版精细」(original)；也允许调用方显式指定 fine/balanced/lite。
+        tier = str((body or {}).get("tier") or "original").strip().lower()
+        if tier not in ("original", "fine", "balanced", "lite"):
+            tier = "original"
+        res = run_vtracer(image, mode, tier)
         self._json(res, 200 if res.get("ok") else 400)
 
     # ---- 生成 ----
@@ -6509,14 +6537,24 @@ class Handler(BaseHTTPRequestHandler):
 
         if not result.get("ok"):
             status = result.get("status")
+            # v3.14 · 失败必须把上游原始返回原样带给前端（「复制原因」要复制真原文），
+            # 以前这里只留 error/status/code，raw 在 render_* 里拿了又被丢掉。
+            raw_text = str(result.get("raw") or "")
+            if len(raw_text) > 4000:
+                raw_text = raw_text[:4000] + "…[truncated %d]" % (len(raw_text) - 4000)
             self._json({"ok": False, "code": result.get("code") or "server",
                         "error": result.get("error") or "生成失败",
-                        "provider": pid, "status": status},
+                        "raw": raw_text,
+                        "provider": pid, "status": status,
+                        "model": entry["id"], "at": int(time.time() * 1000)},
                        200 if status else 502)
             return
 
-        # 图层拆分响应没有单张 b64，直接把整组图层回给前端打包 ZIP
-        if isinstance(result.get("layers"), list):
+        # 图层拆分响应没有单张 b64，直接把整组图层回给前端打包 ZIP。
+        # v3.13.1 · 必须同时满足 want_layers：SVG_LAYERING 的分层结果里也可能带
+        # layers（扁平 PNG 预览 / 多份内联图），以前这里只判断 isinstance(layers, list)，
+        # 结果把 SVG 请求的 b64 与 svg 全部丢掉，前端就报「模型未返回有效图像或 SVG 数据」。
+        if want_layers and isinstance(result.get("layers"), list):
             self._json({
                 "ok": True,
                 "layers": result["layers"],
@@ -6527,7 +6565,7 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
 
-        b64 = result["b64"]
+        b64 = result.get("b64") or ""
         out_fmt = result.get("format") or fmt
         size = result.get("sizeAsked") or ""
 
@@ -6549,7 +6587,7 @@ class Handler(BaseHTTPRequestHandler):
             pid, entry["id"], real_size, req["ratio"], latency, out_fmt, used.get("slot")))
         summary = usage_summary(pid, entry, result.get("usage") or {}, "image",
                                 max(out_w, out_h) or req.get("res"), 1)
-        self._json({
+        _resp = {
             "ok": True,
             "b64": b64,
             # v3.9.7 · 分层 SVG 的源文件必须带出去：前端拿它做「可改字的卡」，
@@ -6572,7 +6610,15 @@ class Handler(BaseHTTPRequestHandler):
             "latencyMs": latency,
             "usage": result.get("usage") or {},
             "usageSummary": summary,
-        })
+            # v3.14 · 上游说明（如 8K 退 4K）和「没拿到图时的原始返回」一起带出去，
+            # 前端失败复制/提示才有原文可看。
+            "note": result.get("note") or "",
+        }
+        if not b64:
+            _raw = str(result.get("raw") or "")
+            if _raw:
+                _resp["raw"] = _raw[:4000]
+        self._json(_resp)
 
 # --------------------------------------------------------------------------
 # 窗口
@@ -7067,8 +7113,22 @@ def _vtracer_available() -> bool:
         return False
 
 
-def run_vtracer(data_url: str, mode: str = "color"):
-    """离线免费位图转矢量 SVG（VTracer 1.0.0 Rust 引擎，带路径收敛与防卡死保护）。"""
+def run_vtracer(data_url: str, mode: str = "color", tier: str = "original"):
+    """离线免费位图转矢量 SVG（VTracer Rust 引擎）。
+
+    v3.13.1 · 画质与性能兼得：
+      · 不再要求前端把原图缩到 768px；按原图（长边上限由前端控到 2048）直接矢量化；
+      · filter_speckle / length_threshold 随分辨率自适应，先过滤 1–2px 压缩噪点再拟合曲线；
+      · 三道质量阶梯（fine → balanced → lite），路径数 / 体积超预算自动降档，
+        保证产出的 SVG 在画布与编辑器里始终轻量，不牺牲运行流畅度。
+    v3.15 · P4 · 在档位链最前新增「原版精细」(original)：贴近 vtracer 上游默认参数
+      （filter_speckle=4、layer_difference=16、不压色数 max_colors=None、默认曲线与精度）。
+      作为默认档先跑；超出原版预算（3000 路径 / 2MB，与编辑器极速预览阈值一致）时
+      自动降档到 fine → balanced → lite，并在返回里标明 requestedQuality / quality / downgraded。
+      v3.15.1 · 显式传入 simplify / optimize / max_iterations（取 vtracer 1.0.0 上游默认
+      None / 1 / 10，避免库升级后默认漂移）；已实测 binary 模式的 Python clustering="binary"
+      与 CLI 的 "bw" 等价，输出完全一致，保留 Python 官方枚举名。
+    """
     t0 = time.time()
     raw, mime = _bytes_of(data_url)
     if not raw:
@@ -7080,66 +7140,78 @@ def run_vtracer(data_url: str, mode: str = "color"):
 
     if mode not in ("color", "binary"):
         mode = "color"
+
+    # 按输入分辨率自适应：以 1024px 为基准，噪点过滤阈值按面积比例放大
+    try:
+        dims = image_dimensions(raw)
+    except Exception:
+        dims = None
+    long_side = max(dims) if dims else 1024
+    scale = max(1.0, min(2.4, long_side / 1024.0))
+    speckle = int(round(14 * scale))          # 1024px: 14 / 1536px: 21 / 2048px: 28
+
+    # v3.15 · P4 · 每一档自带 (name, cfg, max_paths, max_bytes)。
+    # original = 上游默认（specal 4 / 色阶与层差默认 / 不压色数）；预算放宽到编辑器极速预览阈值。
+    # 其余三档沿用 v3.13.1 的窄预算，作为原版超预算后的降档阶梯。
+    if mode == "binary":
+        tiers = [
+            # original：上游默认（clustering="binary" 与 CLI "bw" 等价）
+            ("original", dict(clustering="binary", hierarchical="stacked", mode="spline",
+                              filter_speckle=4, corner_threshold=60, length_threshold=4.0,
+                              splice_threshold=45, path_precision=2,
+                              simplify=None, optimize=1, max_iterations=10), 3000, 2000000),
+            ("fine", dict(clustering="binary", hierarchical="stacked", mode="spline",
+                          filter_speckle=max(8, int(speckle * 0.75)), corner_threshold=60,
+                          length_threshold=4.5, splice_threshold=45, path_precision=2), 850, 450000),
+            ("balanced", dict(clustering="binary", hierarchical="stacked", mode="spline",
+                              filter_speckle=max(16, speckle * 2), corner_threshold=65,
+                              length_threshold=7.0, splice_threshold=45, path_precision=2), 850, 450000),
+            ("lite", dict(clustering="binary", hierarchical="stacked", mode="spline",
+                          filter_speckle=max(24, speckle * 3), corner_threshold=70,
+                          length_threshold=9.5, splice_threshold=45, path_precision=1), 850, 450000),
+        ]
+    else:
+        tiers = [
+            # original：原版精细 —— 贴近 vtracer 上游默认（filter_speckle=4、layer_difference=16、
+            # color_precision=6、不设 max_colors、simplify=None / optimize=1 / max_iterations=10）
+            ("original", dict(clustering="color-cluster", hierarchical="stacked", mode="spline",
+                              filter_speckle=4, color_precision=6, layer_difference=16,
+                              corner_threshold=60, length_threshold=4.0, splice_threshold=45,
+                              path_precision=2, max_colors=None,
+                              simplify=None, optimize=1, max_iterations=10), 3000, 2000000),
+            # fine：更细的色阶与更低的层差 → 保留原图色彩过渡
+            ("fine", dict(clustering="color-cluster", hierarchical="stacked", mode="spline",
+                          filter_speckle=speckle, color_precision=6, layer_difference=28,
+                          corner_threshold=60, length_threshold=4.5, splice_threshold=45,
+                          path_precision=2, max_colors=32), 550, 420000),
+            # balanced：复杂照片的常用档
+            ("balanced", dict(clustering="color-cluster", hierarchical="stacked", mode="spline",
+                              filter_speckle=max(20, int(speckle * 1.4)), color_precision=5,
+                              layer_difference=40, corner_threshold=62, length_threshold=5.5,
+                              splice_threshold=45, path_precision=2, max_colors=24), 550, 420000),
+            # lite：复杂照片兜底，优先保证画布流畅
+            ("lite", dict(clustering="color-cluster", hierarchical="stacked", mode="spline",
+                          filter_speckle=max(28, speckle * 2), color_precision=4,
+                          layer_difference=56, corner_threshold=65, length_threshold=7.5,
+                          splice_threshold=45, path_precision=1, max_colors=14), 550, 420000),
+        ]
+
+    req_tier = str(tier or "original").strip().lower()
+    names = [t[0] for t in tiers]
+    if req_tier not in names:
+        req_tier = "original"
+    start_idx = names.index(req_tier)
+    tier_name = req_tier
     try:
         with _VTRACER_LOCK:
-            if mode == "binary":
-                cfg = vtracer.Config(
-                    clustering="binary",
-                    hierarchical="stacked",
-                    mode="spline",
-                    filter_speckle=10,
-                    corner_threshold=60,
-                    length_threshold=4.5,
-                    splice_threshold=45,
-                    path_precision=2,
-                )
-                svg_text = vtracer.convert_bytes(raw, config=cfg)
+            svg_text, path_count = "", 0
+            for name, cfg, budget_paths, budget_bytes in tiers[start_idx:]:
+                tier_name = name
+                svg_text = vtracer.convert_bytes(raw, config=vtracer.Config(**cfg))
                 path_count = svg_text.count("<path")
-                if path_count > 850 or len(svg_text) > 450000:
-                    cfg_lite = vtracer.Config(
-                        clustering="binary",
-                        hierarchical="stacked",
-                        mode="spline",
-                        filter_speckle=28,
-                        corner_threshold=65,
-                        length_threshold=7.0,
-                        splice_threshold=45,
-                        path_precision=2,
-                    )
-                    svg_text = vtracer.convert_bytes(raw, config=cfg_lite)
-                    path_count = svg_text.count("<path")
-            else:
-                cfg = vtracer.Config(
-                    clustering="color-cluster",
-                    hierarchical="stacked",
-                    mode="spline",
-                    filter_speckle=16,
-                    color_precision=5,
-                    layer_difference=36,
-                    corner_threshold=60,
-                    length_threshold=5.0,
-                    splice_threshold=45,
-                    path_precision=2,
-                    max_colors=24,
-                )
-                svg_text = vtracer.convert_bytes(raw, config=cfg)
-                path_count = svg_text.count("<path")
-                if path_count > 550 or len(svg_text) > 420000:
-                    cfg_lite = vtracer.Config(
-                        clustering="color-cluster",
-                        hierarchical="stacked",
-                        mode="spline",
-                        filter_speckle=36,
-                        color_precision=4,
-                        layer_difference=56,
-                        corner_threshold=65,
-                        length_threshold=7.5,
-                        splice_threshold=45,
-                        path_precision=2,
-                        max_colors=14,
-                    )
-                    svg_text = vtracer.convert_bytes(raw, config=cfg_lite)
-                    path_count = svg_text.count("<path")
+                nbytes = len(svg_text.encode("utf-8"))
+                if path_count <= budget_paths and nbytes <= budget_bytes:
+                    break
         if not svg_text or "<svg" not in svg_text:
             return {"ok": False, "error": "离线转 SVG 未生成有效矢量内容"}
         elapsed_ms = int((time.time() - t0) * 1000)
@@ -7147,8 +7219,13 @@ def run_vtracer(data_url: str, mode: str = "color"):
             "ok": True,
             "svg": svg_text,
             "mode": mode,
+            "requestedQuality": req_tier,
+            "quality": tier_name,
+            "downgraded": tier_name != req_tier,
             "pathCount": path_count,
             "bytes": len(svg_text.encode("utf-8")),
+            "width": dims[0] if dims else 0,
+            "height": dims[1] if dims else 0,
             "elapsedMs": elapsed_ms,
         }
     except Exception as exc:
@@ -8098,10 +8175,10 @@ class TrayIcon:
         elif cmd == self.ID_SAVE and self._on_save:
             self._fire(self._on_save)
         elif cmd == self.ID_SAVE_EXIT and self._on_save_exit:
-            self._remove_icon()
+            # v3.14 · 图标留到窗口真正关闭后由 stop() 统一收掉：先删图标再回调，
+            # 一旦取消/失败，用户就既看不到窗口也没了托盘入口。
             self._fire(self._on_save_exit)
         elif cmd == self.ID_EXIT:
-            self._remove_icon()
             self._fire(self._on_exit)
 
     def _fire(self, fn):
@@ -8220,9 +8297,24 @@ class WindowApi:
         """真正退出：关窗口，main 里 webview.start() 返回后收掉服务与托盘。"""
         try:
             self._window.destroy()
-            return {"ok": True}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            log("win_quit destroy failed: %r" % exc)
+            try:
+                import ctypes
+                hwnd = self._hwnd()
+                if hwnd and sys.platform.startswith("win"):
+                    # 跨线程 destroy 偶发卡住：退回给窗口线程投 WM_CLOSE，走系统正常关闭
+                    ctypes.windll.user32.PostMessageW(hwnd, 0x0010, 0, 0)
+                else:
+                    return {"ok": False, "error": str(exc)}
+            except Exception:
+                return {"ok": False, "error": str(exc)}
+        # v3.14 · 兜底「点了退出没反应」：destroy 若真的卡死，2.5s 后强制收尾。
+        # 走到这里时保存已完成（或用户选了直接退出），强杀不会丢已保存的数据。
+        t = threading.Timer(2.5, lambda: os._exit(0))
+        t.daemon = True
+        t.start()
+        return {"ok": True}
 
     def tray_saved(self, ok=True):
         """页面写盘完成后回报一句，窗口藏在托盘里时用它弹系统气泡。
@@ -8315,8 +8407,18 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
             log("show from tray failed: %s" % exc)
         _bring_to_front(_WIN["hwnd"])
 
+    def _present_window():
+        """托盘菜单点退出前先把窗口恢复出来 —— 确认框在隐藏窗口里用户根本看不见。"""
+        try:
+            window.show()
+            window.restore()
+            _bring_to_front(_WIN["hwnd"])
+        except Exception as exc:
+            log("present window failed: %s" % exc)
+
     def on_tray_exit():
         log("quit requested from tray")
+        _present_window()
         # 先交给前端：有未落盘的改动就弹保存确认，保存完成再调 api.app_quit()。
         # 页面还没加载好（钩子不存在）或桥断了才直接 destroy，避免点了没反应。
         try:
@@ -8350,6 +8452,7 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
         await 完 IndexedDB 之后调 api.app_quit()。
         """
         log("save-and-quit requested from tray")
+        _present_window()
         try:
             if window.evaluate_js("!!window.__sncTraySaveQuit"):
                 window.evaluate_js("window.__sncTraySaveQuit()")

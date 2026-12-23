@@ -275,3 +275,33 @@ html[data-skin="orbital"] #snc .snc-toast {
   border-radius: 0;
   font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
 }
+
+/* ==========================================================================
+   v3.14 · 生成记录面板（#snc .snc-hist）承接「深空测控星图司令台」皮肤：
+   实色仪表盘 + 星图强调描边 + 微弱星辉外发光。
+   ========================================================================== */
+html[data-skin="orbital"] #snc .snc-hist {
+  background: var(--orb-panel-solid);
+  border: 1px solid var(--orb-line);
+  border-radius: 14px;
+  box-shadow: 0 0 34px -12px var(--orb-glow), inset 0 0 0 1px var(--orb-line);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-skin="orbital"] #snc .snc-hist-hd {
+  border-bottom: 1px solid var(--orb-line);
+}
+html[data-skin="orbital"] #snc .snc-hist-item {
+  background: var(--orb-panel);
+  border: 1px solid var(--orb-line);
+  border-radius: 10px;
+  box-shadow: none;
+}
+html[data-skin="orbital"] #snc .snc-hist-p {
+  background: transparent;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--orb-line);
+}
+
+/* v3.14 · 记录面板打开时缩放胶囊让位 */
+html[data-skin="orbital"] #snc.has-hist .snc-zoomer { right: calc(min(384px, 94vw) + 28px); }

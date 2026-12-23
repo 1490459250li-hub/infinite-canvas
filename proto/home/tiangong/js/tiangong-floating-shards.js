@@ -268,6 +268,22 @@ export function parseShardsGLBBytes(arrayBuffer, ThreeLib = THREE) {
 // 2. 浮空晶碎场（InstancedMesh + 折射色散 + 表界/裏界混合）
 // ============================================================================
 
+// v3.13.1 · 表盘 / 画框物理禁区
+// 实测浑天表盘（含浑天斜环）外接半径约 6.4、顶面 y≈1.06；三联名画画框在 |x|≤2.6、y∈[-0.4,1.6]、z∈[-1,1]。
+// 规则：在表盘上下安全余量之内（y∈[-2.8, 3.8]），碎片与 Y 轴的水平距离必须 ≥ 7.9，
+// 且不允许停留在镜头与表盘之间的前半球（z>-1.2）——前半球碎片一律让到侧翼/表盘后侧，
+// 这样碎片只分布在「外环星带 / 深景层 / 表盘上方高空」，任何视角都不会穿透表盘或画框。
+const DIAL_KEEPOUT = { r: 7.9, yMin: -2.8, yMax: 3.8, frontZ: -1.2 };
+function keepOutOfDial(p) {
+  if (p.y > DIAL_KEEPOUT.yMax || p.y < DIAL_KEEPOUT.yMin) return;
+  const r = Math.hypot(p.x, p.z);
+  if (r >= DIAL_KEEPOUT.r) return;
+  const z = Math.min(p.z, DIAL_KEEPOUT.frontZ);
+  const needX = Math.sqrt(Math.max(0.25, DIAL_KEEPOUT.r * DIAL_KEEPOUT.r - z * z));
+  p.x = (p.x >= 0 ? 1 : -1) * needX;
+  p.z = z;
+}
+
 function createMulberry32(seed) {
   let a = seed >>> 0;
   return function rand() {
@@ -604,7 +620,7 @@ export function createFloatingShardsField(ThreeLib, shardGeos, options = {}) {
     const radius = radiusMin + Math.pow(rand(), 0.75) * (radiusMax - radiusMin);
     let baseX = Math.cos(angle) * radius * 1.28;
     let baseY = Math.sin(angle) * radius * 0.76 + (rand() - 0.5) * 1.4 + 0.85;
-    const baseZ = zMin + rand() * (zMax - zMin);
+    let baseZ = zMin + rand() * (zMax - zMin);
     if (Math.abs(baseX) < 5.2 && Math.abs(baseY - 0.85) < 3.4 && baseZ > -1.2) {
       const dx = baseX;
       const dy = baseY - 0.85;
@@ -629,6 +645,12 @@ export function createFloatingShardsField(ThreeLib, shardGeos, options = {}) {
     // 避让右上角 IOR 读数与控制坞区域
     if (baseX > 2.0 && baseY > 2.2) {
       baseY = Math.min(baseY - 2.6, 1.8);
+    }
+    // v3.13.1 · 表盘 / 画框禁区：放到外环星带、表盘后方深景或表盘上方高空
+    {
+      const probe = { x: baseX, y: baseY, z: baseZ };
+      keepOutOfDial(probe);
+      baseX = probe.x; baseY = probe.y; baseZ = probe.z;
     }
 
     const baseScale = scaleMin + rand() * (scaleMax - scaleMin);
@@ -761,6 +783,8 @@ export function createFloatingShardsField(ThreeLib, shardGeos, options = {}) {
           it.baseY + bobY + smoothPy * 1.05 * it.parallaxGain,
           oz + bobZ
         );
+        // 逐帧约束：公转 / 视差摆动后仍不得进入表盘与画框禁区
+        keepOutOfDial(tempPos);
 
         // 动态避让左上品牌标题与右下 NOCTURNUM · 宵仪角标区域（零额外 Draw Call）
         let hudFade = 1.0;

@@ -1957,7 +1957,7 @@
 
   /* ================= 左上角「星穹 · 表 / 玄穹 · 裏」点击穿界仪式交互 ================= */
   .hud-top-left {
-    pointer-events: auto !important;
+    pointer-events: none !important;
   }
   .hud-realm-trigger {
     position: relative;
@@ -1971,7 +1971,8 @@
     padding: 8px 14px 10px 10px;
     margin: -8px 0 0 -10px;
     color: inherit;
-    cursor: pointer;
+    cursor: default;
+    pointer-events: none;
     overflow: visible;
     transition: background 280ms var(--ease-out), border-color 280ms var(--ease-out), box-shadow 320ms var(--ease-out), transform 220ms var(--ease-out);
   }
@@ -2263,3 +2264,37 @@
     .g-card, .g-sticker { animation: none !important; }
     .g-card-wrap { opacity: 1 !important; transform: none !important; transition: none !important; }
   }
+
+/* ==========================================================================
+   v3.13.1 · 多语言排版适配（星穹首页）
+   中文基准切到英文 / 日韩 / 欧洲语系后：改用拉丁衬线字体、收敛宽字距、长词条单行省略。
+   ========================================================================== */
+html:not([data-lang^="zh"]) {
+  --serif-zh: "Cormorant Garamond", "Cinzel", Georgia, "Times New Roman", serif;
+}
+html:not([data-lang^="zh"]) .hud-title { letter-spacing: .16em; }
+html:not([data-lang^="zh"]) .hud-realm-char { letter-spacing: .04em; font-size: 11px; }
+html:not([data-lang^="zh"]) .hud-sub { letter-spacing: .14em; }
+html:not([data-lang^="zh"]) .hud-switch-whisper { letter-spacing: .06em; font-size: 11px; white-space: normal; }
+html:not([data-lang^="zh"]) .hud-tr-line1,
+html:not([data-lang^="zh"]) .hud-tr-meta { letter-spacing: .08em; }
+html:not([data-lang^="zh"]) .hud-tr-inner-top,
+html:not([data-lang^="zh"]) .hud-tr-inner-bot { letter-spacing: .1em; }
+html:not([data-lang^="zh"]) .hud-left-rail { letter-spacing: .2em; }
+html:not([data-lang^="zh"]) .ic-status { letter-spacing: .12em; }
+html:not([data-lang^="zh"]) .scale-nav-zh { letter-spacing: .04em; font-size: 12px; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:not([data-lang^="zh"]) .scale-nav-fr { letter-spacing: .06em; }
+html:not([data-lang^="zh"]) #oracle-submit,
+html:not([data-lang^="zh"]) #oracle-to-canvas { letter-spacing: .03em; padding: 0 12px; white-space: nowrap; }
+html:not([data-lang^="zh"]) .enter-canvas-btn { letter-spacing: .03em; }
+html:not([data-lang^="zh"]) .eph-row { letter-spacing: .02em; }
+html:not([data-lang^="zh"]) .eph-head-title { letter-spacing: .1em; }
+html:not([data-lang^="zh"]) .eph-col-tag { letter-spacing: .1em; }
+html:not([data-lang^="zh"]) .section-label { letter-spacing: .08em; }
+html:not([data-lang^="zh"]) .cdm-title { letter-spacing: .04em; }
+html:not([data-lang^="zh"]) .cdm-numeral { letter-spacing: .06em; }
+html:not([data-lang^="zh"]) .cdm-kw { letter-spacing: .05em; }
+html:not([data-lang^="zh"]) .bgm-label { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) {
+  html:not([data-lang^="zh"]) .hud-switch-whisper { display: none; }
+}

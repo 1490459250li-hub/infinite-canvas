@@ -261,8 +261,20 @@
   };
   for(var _l in TOAST){ var _d = I18N[_l] || (I18N[_l] = {}); for(var _k in TOAST[_l]) _d[_k] = TOAST[_l][_k]; }
 
+  function normLang(code){
+    var c = String(code || "").trim().replace(/_/g, "-").toLowerCase();
+    if(c === "zh" || c === "zh-cn" || c === "zh-hans") return "zh-CN";
+    if(c === "zh-tw" || c === "zh-hk" || c === "zh-hant") return "zh-TW";
+    if(c.indexOf("en") === 0) return "en-US";
+    if(c.indexOf("ja") === 0) return "ja-JP";
+    if(c.indexOf("ko") === 0) return "ko-KR";
+    if(c.indexOf("fr") === 0) return "fr-FR";
+    if(c.indexOf("de") === 0) return "de-DE";
+    if(c.indexOf("es") === 0) return "es-ES";
+    return c || "en-US";
+  }
   var LANG = "en-US";
-  try{ var _v = localStorage.getItem("snc.lang"); if(_v) LANG = _v; }catch(e){}
+  try{ var _v = localStorage.getItem("snc.lang"); if(_v) LANG = normLang(_v); }catch(e){}
   if(LANG !== "zh-CN" && !I18N[LANG]) LANG = "en-US";
   function T(key, fb){
     var d = I18N[LANG] || {};
@@ -284,6 +296,14 @@
       if(hv != null) hs[j].innerHTML = hv;
     }
     document.documentElement.setAttribute("lang", LANG);
+    document.documentElement.setAttribute("data-lang", LANG);
+  };
+  /* 宿主画布在设置里切语言时实时下发（以前只发 message，但这里根本没定义这个函数） */
+  window.SNC_LAB_SET_LANG = function(code){
+    var next = normLang(code);
+    if(next !== "zh-CN" && !I18N[next]) next = "en-US";
+    LANG = next;
+    window.LAB_APPLY();
   };
   if(document.readyState === "loading"){
     document.addEventListener("DOMContentLoaded", window.LAB_APPLY);

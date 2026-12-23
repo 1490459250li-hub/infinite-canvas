@@ -3563,6 +3563,8 @@ async function initStage2v3() {
 
           // 2) 杏仁窗内部：公转全程实时表↔里反相透视（下弧暗卡自动渐入深紫星空态）
           float darkPortal = mix(overPaper, 1.0, uDimFactor * 0.88);
+          /* 里世界（玄穹）统一霜白杏仁窗：下方亮雾区不再把个别卡片反相成深紫星空，避免同排颜色不一致 */
+          darkPortal = mix(darkPortal, 0.0, clamp(uCardRealm, 0.0, 1.0) * 0.96);
 
           vec2 cp = (vUv - vec2(0.5, 0.535)) * vec2(3.6, 5.2);
           float neb1 = fbm2(cp + vec2(uTime * 0.04, -uTime * 0.025));
@@ -4623,10 +4625,15 @@ async function initStage2v3() {
 
     syncModalPaletteVars(palState.currentId, isInner);
     renderModalFrameLayer(isInner);
+    const _zhUi = !window.SNC_HOME_I18N || window.SNC_HOME_I18N.isZh();
+    const _lang = (window.SNC_HOME_I18N && window.SNC_HOME_I18N.getLang && window.SNC_HOME_I18N.getLang()) || 'zh-CN';
+    /* 牌面「逆位」角标：原来默认文本写死中文，英文界面翻到逆位会露中文 */
+    const _cdmRevTag = document.getElementById('cdm-rev-tag');
+    if (_cdmRevTag) _cdmRevTag.textContent = _zhUi ? '逆位' : 'Reversed';
 
     if (modalQBarEl) {
       if (activeOracleQuestion) {
-        modalQBarEl.textContent = (isInner ? '所问 · ' : 'QUÆSTIO · ') + '「' + activeOracleQuestion + '」';
+        modalQBarEl.textContent = (isInner ? (_zhUi ? '所问 · ' : 'QUESTION · ') : 'QUÆSTIO · ') + (_zhUi ? '「' + activeOracleQuestion + '」' : '"' + activeOracleQuestion + '"');
         modalQBarEl.classList.add('show');
       } else {
         modalQBarEl.classList.remove('show');
@@ -4634,36 +4641,47 @@ async function initStage2v3() {
     }
 
     if (isInner && HEXAGRAM_DECK_64.length) {
-      const hex = HEXAGRAM_DECK_64[activeHexIdx] || HEXAGRAM_DECK_64[0];
-      modalRealmTag.textContent = '宵 · 第' + hex.num + '卦 · ' + hex.palace;
+      const _hexBase = HEXAGRAM_DECK_64[activeHexIdx] || HEXAGRAM_DECK_64[0];
+      let hex = _hexBase;
+      if (_lang !== 'zh-CN' && typeof YIJING_64_DATA.forLang === 'function') {
+        const _locHex = YIJING_64_DATA.forLang(_lang);
+        hex = _locHex[_hexBase.num - 1] || _hexBase;
+      }
+      modalRealmTag.textContent = _zhUi ? ('宵 · 第' + hex.num + '卦 · ' + hex.palace)
+        : ('NIGHT · Hexagram ' + hex.num + ' · ' + (hex.palaceEn || hex.palace));
       modalNumEl.textContent = hex.fullName;
-      modalTitleEl.textContent = hex.fullName + ' · ' + hex.cnXiu;
-      modalSubEl.textContent = hex.cnStation + ' · ' + hex.upperTrigram + '上' + hex.lowerTrigram + '下（' + (activeHexIdx + 1) + '/64）';
-      modalKwEl.textContent = hex.innerKeywords || '周易演卦';
+      modalTitleEl.textContent = _zhUi ? (hex.fullName + ' · ' + hex.cnXiu) : hex.fullName;
+      modalSubEl.textContent = _zhUi
+        ? (hex.cnStation + ' · ' + hex.upperTrigram + '上' + hex.lowerTrigram + '下（' + (activeHexIdx + 1) + '/64）')
+        : ((hex.cnStationEn || hex.cnStation) + ' · ' + (hex.upperTrigramEn || hex.upperTrigram) + ' above · ' + (hex.lowerTrigramEn || hex.lowerTrigram) + ' below (' + (activeHexIdx + 1) + '/64)');
+      modalKwEl.textContent = hex.innerKeywords || (_zhUi ? '周易演卦' : 'I Ching Reading');
       modalPoemEl.textContent = hex.innerVerse || hex.judgmentCn || '';
-      if (modalOracleEl) modalOracleEl.textContent = '占断：' + (hex.innerOracle || hex.tuanSummary || '');
+      if (modalOracleEl) modalOracleEl.textContent = (_zhUi ? '占断：' : 'Reading: ') + (hex.innerOracle || hex.tuanSummary || '');
       if (btnCdmOri) btnCdmOri.hidden = true;
       if (btnCdmYao) {
         btnCdmYao.hidden = false;
         btnCdmYao.classList.remove('on');
       }
-      if (cdmYaoTitle) cdmYaoTitle.textContent = hex.fullName + ' · 六爻爻辞（自下而上）';
+      if (cdmYaoTitle) cdmYaoTitle.textContent = hex.fullName + (_zhUi ? ' · 六爻爻辞（自下而上）' : ' · Six Lines (bottom to top)');
       if (cdmYaoList) {
         cdmYaoList.innerHTML = (hex.yaoLines || []).map((line) => '<div class="cdm-yao-item">' + line + '</div>').join('');
       }
-      if (btnCdmPrev) btnCdmPrev.textContent = '‹ 上一卦';
-      if (btnCdmNext) btnCdmNext.textContent = '下一卦 ›';
-      modalSvgWrap.innerHTML = buildModalEmblemSvg(hex, true, null);
+      if (btnCdmPrev) btnCdmPrev.textContent = _zhUi ? '‹ 上一卦' : '‹ Prev';
+      if (btnCdmNext) btnCdmNext.textContent = _zhUi ? '下一卦 ›' : 'Next ›';
+      /* 本地化卦象（forLang）只带译文，cnHexBits / cnStarKey 仍取基础数据，否则非中文界面点卡片会抛错 */
+      modalSvgWrap.innerHTML = buildModalEmblemSvg(Object.assign({}, _hexBase, hex), true, null);
     } else {
       const sp = SURFACE_DECK_22[activeTarotIdx] || SURFACE_DECK_22[0] || allCardRecords[0].spec;
-      const o22 = (TAROT_22_DATA.ARCANA_22_ORACLES && TAROT_22_DATA.ARCANA_22_ORACLES[sp.id]) || {};
+      const _o22All = (_lang !== 'zh-CN' && typeof TAROT_22_DATA.forLang === 'function') ? TAROT_22_DATA.forLang(_lang) : (TAROT_22_DATA.ARCANA_22_ORACLES || {});
+      const _names22 = (_lang !== 'zh-CN' && typeof TAROT_22_DATA.namesForLang === 'function') ? TAROT_22_DATA.namesForLang(_lang) : {};
+      const o22 = _o22All[sp.id] || {};
       const o12 = DEFAULT_CARD_LORE[sp.id] || {};
       const ringRec = cardSlotMap.get(sp.id);
       const customSvg = (ringRec && ringRec.emblemHandle && ringRec.emblemHandle.isCustomSvg) ? ringRec.emblemHandle.lastSvgStr : null;
 
-      modalRealmTag.textContent = '昼 · ARCANA ' + sp.numeral + ' (' + (activeTarotIdx + 1) + '/22)';
+      modalRealmTag.textContent = (_zhUi ? '昼' : 'DAY') + ' · ARCANA ' + sp.numeral + ' (' + (activeTarotIdx + 1) + '/22)';
       modalNumEl.textContent = sp.numeral;
-      modalTitleEl.textContent = sp.title;
+      modalTitleEl.textContent = _names22[sp.id] || sp.title;
       modalSubEl.textContent = sp.frenchTarot + ' · ' + sp.frenchSub;
       modalKwEl.textContent = isRev
         ? (o22.reversedKeywords || o12.surfaceKeywords || sp.frenchTarot)
@@ -4672,18 +4690,18 @@ async function initStage2v3() {
         ? (o22.reversedVerse || o12.surfaceVerse || '')
         : (o22.uprightVerse || o12.surfaceVerse || '');
       if (modalOracleEl) {
-        modalOracleEl.textContent = '星谕：' + (isRev
+        modalOracleEl.textContent = (_zhUi ? '星谕：' : 'Oracle: ') + (isRev
           ? (o22.reversedOracle || o12.surfaceOracle || '')
           : (o22.uprightOracle || o12.surfaceOracle || ''));
       }
       if (btnCdmOri) {
         btnCdmOri.hidden = false;
-        btnCdmOri.textContent = isRev ? '切回正位' : '切换逆位';
+        btnCdmOri.textContent = isRev ? (_zhUi ? '切回正位' : 'Switch to Upright') : (_zhUi ? '切换逆位' : 'Switch to Reversed');
         btnCdmOri.classList.toggle('on', isRev);
       }
       if (btnCdmYao) btnCdmYao.hidden = true;
-      if (btnCdmPrev) btnCdmPrev.textContent = '‹ 上一牌';
-      if (btnCdmNext) btnCdmNext.textContent = '下一牌 ›';
+      if (btnCdmPrev) btnCdmPrev.textContent = _zhUi ? '‹ 上一牌' : '‹ Prev';
+      if (btnCdmNext) btnCdmNext.textContent = _zhUi ? '下一牌 ›' : 'Next ›';
       modalSvgWrap.innerHTML = buildModalEmblemSvg(sp, false, customSvg);
     }
 
@@ -6451,16 +6469,7 @@ async function initStage2v3() {
   if (realmTriggerBtn) {
     realmTriggerBtn.addEventListener('mouseenter', () => { realmHoverTarget = 1.0; });
     realmTriggerBtn.addEventListener('mouseleave', () => { realmHoverTarget = 0.0; });
-    realmTriggerBtn.addEventListener('click', () => {
-      // 点击扩散 1px 银紫涟漪圈 + 标题垂直翻字动效 + 4 拍电影级穿面转场
-      const rip = document.createElement('span');
-      rip.className = 'hud-click-ripple';
-      realmTriggerBtn.appendChild(rip);
-      setTimeout(() => rip.remove(), 720);
-      realmTriggerBtn.classList.add('is-flipping');
-      setTimeout(() => realmTriggerBtn.classList.remove('is-flipping'), 320);
-      applyMode(state.mode === 'surface' ? 'inner' : 'surface', true);
-    });
+    /* 左上角题标不再承担切换世界（点击穿透给画布卡片；切换世界只保留底部星盘入口） */
   }
 
   function setCardFrameScheme(scheme, fromHost) {
@@ -7519,7 +7528,8 @@ async function initStage2v3() {
 
       rec.group.scale.setScalar(baseSc * (1.0 + f * 0.145 + rec.pulse * 0.035));
 
-      const lowerSurfAlpha = state.showGhosts ? Math.min(0.92, (0.46 + 0.06 * Math.sin(t * 0.85 + i)) * state.ghostBoost) : 0.0;
+      /* 下弧两张卡曾按 ghost 透明度压到 0.33，看起来底色发暗、与其余卡不一致；统一到 0.9+ 只留轻微呼吸 */
+      const lowerSurfAlpha = state.showGhosts ? Math.min(0.97, 0.92 + 0.04 * Math.sin(t * 0.85 + i)) : 0.0;
       const surfOp = THREE.MathUtils.lerp(1.0, lowerSurfAlpha, surfDim);
       const innerOp = rec.innerTier === 'fg' ? 0.98 : (rec.innerTier === 'mid' ? 0.88 : 0.85);
       const effOpacity = Math.max(THREE.MathUtils.lerp(surfOp, innerOp, Math.max(cardMorph, envModeT * 0.7)), flyFocusBoost);
