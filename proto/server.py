@@ -1233,7 +1233,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.15.0"
+APP_VERSION = "3.15.3"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -7220,6 +7220,10 @@ def run_vtracer(data_url: str, mode: str = "color", tier: str = "original"):
       v3.15.1 · 显式传入 simplify / optimize / max_iterations（取 vtracer 1.0.0 上游默认
       None / 1 / 10，避免库升级后默认漂移）；已实测 binary 模式的 Python clustering="binary"
       与 CLI 的 "bw" 等价，输出完全一致，保留 Python 官方枚举名。
+      v3.15.1 · 降档台阶放平：fine / balanced 改为只升 filter_speckle（8×scale / 16×scale）
+      不再压色数，全部档位预算统一 3000 路径 / 2MB，避免「原版超一点就掉成大色块」。
+      v3.15.2 · 档位由用户决定：只执行前端所选档位（original/fine/balanced/lite），
+      不再自动降档；结果超阈值时只在返回里标 overBudget，由界面提示。
     """
     t0 = time.time()
     raw, mime = _bytes_of(data_url)
@@ -7242,9 +7246,15 @@ def run_vtracer(data_url: str, mode: str = "color", tier: str = "original"):
     scale = max(1.0, min(2.4, long_side / 1024.0))
     speckle = int(round(14 * scale))          # 1024px: 14 / 1536px: 21 / 2048px: 28
 
-    # v3.15 · P4 · 每一档自带 (name, cfg, max_paths, max_bytes)。
-    # original = 上游默认（specal 4 / 色阶与层差默认 / 不压色数）；预算放宽到编辑器极速预览阈值。
-    # 其余三档沿用 v3.13.1 的窄预算，作为原版超预算后的降档阶梯。
+    # v3.15.1 · 画质修复：原来的降档台阶太陡 —— original 超 3000 路径后直接掉到
+    # max_colors=32/24/14 的粗档（且细档预算只有 550 路径 / 420KB），一张细节丰富的插画
+    # 会被压成几十条路径的大色块（实测火球插画 original 4586 路径 1.9MB → 一路掉到
+    # balanced 只剩 87 路径）。
+    # 现在改成「只去噪、不压色」的渐进阶梯：
+    #   original → fine（filter_speckle 提到 8×scale，色阶/层差保持上游默认）
+    #   → balanced（16×scale，layer_difference 24，仍不压色数）→ lite（旧兜底）
+    # 每档预算（3000 路径 / 2MB，编辑器极速预览阈值）只用于标记 overBudget，
+    # v3.15.2 起不再触发自动降档 —— 用户选哪档就跑哪档。
     if mode == "binary":
         tiers = [
             # original：上游默认（clustering="binary" 与 CLI "bw" 等价）
@@ -7254,13 +7264,13 @@ def run_vtracer(data_url: str, mode: str = "color", tier: str = "original"):
                               simplify=None, optimize=1, max_iterations=10), 3000, 2000000),
             ("fine", dict(clustering="binary", hierarchical="stacked", mode="spline",
                           filter_speckle=max(8, int(speckle * 0.75)), corner_threshold=60,
-                          length_threshold=4.5, splice_threshold=45, path_precision=2), 850, 450000),
+                          length_threshold=4.5, splice_threshold=45, path_precision=2), 3000, 2000000),
             ("balanced", dict(clustering="binary", hierarchical="stacked", mode="spline",
                               filter_speckle=max(16, speckle * 2), corner_threshold=65,
-                              length_threshold=7.0, splice_threshold=45, path_precision=2), 850, 450000),
+                              length_threshold=7.0, splice_threshold=45, path_precision=2), 3000, 2000000),
             ("lite", dict(clustering="binary", hierarchical="stacked", mode="spline",
                           filter_speckle=max(24, speckle * 3), corner_threshold=70,
-                          length_threshold=9.5, splice_threshold=45, path_precision=1), 850, 450000),
+                          length_threshold=9.5, splice_threshold=45, path_precision=1), 3000, 2000000),
         ]
     else:
         tiers = [
@@ -7271,39 +7281,36 @@ def run_vtracer(data_url: str, mode: str = "color", tier: str = "original"):
                               corner_threshold=60, length_threshold=4.0, splice_threshold=45,
                               path_precision=2, max_colors=None,
                               simplify=None, optimize=1, max_iterations=10), 3000, 2000000),
-            # fine：更细的色阶与更低的层差 → 保留原图色彩过渡
+            # fine：只把 filter_speckle 提到 8×scale（1024→8 / 2048→16）去掉细碎噪点，
+            # 色阶、层差、不压色数全部保持原版 —— 画质几乎无损（实测 1651 路径 / 1.3MB）
             ("fine", dict(clustering="color-cluster", hierarchical="stacked", mode="spline",
-                          filter_speckle=speckle, color_precision=6, layer_difference=28,
-                          corner_threshold=60, length_threshold=4.5, splice_threshold=45,
-                          path_precision=2, max_colors=32), 550, 420000),
-            # balanced：复杂照片的常用档
+                          filter_speckle=max(8, int(round(8 * scale))), color_precision=6,
+                          layer_difference=16, corner_threshold=60, length_threshold=4.0,
+                          splice_threshold=45, path_precision=2, max_colors=None,
+                          simplify=None, optimize=1, max_iterations=10), 3000, 2000000),
+            # balanced：去噪再强一档（16×scale）、层差 24，仍不压色数（实测 433 路径 / 751KB）
             ("balanced", dict(clustering="color-cluster", hierarchical="stacked", mode="spline",
-                              filter_speckle=max(20, int(speckle * 1.4)), color_precision=5,
-                              layer_difference=40, corner_threshold=62, length_threshold=5.5,
-                              splice_threshold=45, path_precision=2, max_colors=24), 550, 420000),
-            # lite：复杂照片兜底，优先保证画布流畅
+                              filter_speckle=max(16, int(round(16 * scale))), color_precision=6,
+                              layer_difference=24, corner_threshold=60, length_threshold=4.5,
+                              splice_threshold=45, path_precision=2, max_colors=None,
+                              simplify=None, optimize=1, max_iterations=10), 3000, 2000000),
+            # lite：最后的兜底（极端复杂照片），优先保证轻量
             ("lite", dict(clustering="color-cluster", hierarchical="stacked", mode="spline",
                           filter_speckle=max(28, speckle * 2), color_precision=4,
                           layer_difference=56, corner_threshold=65, length_threshold=7.5,
-                          splice_threshold=45, path_precision=1, max_colors=14), 550, 420000),
+                          splice_threshold=45, path_precision=1, max_colors=14), 3000, 2000000),
         ]
 
     req_tier = str(tier or "original").strip().lower()
     names = [t[0] for t in tiers]
     if req_tier not in names:
         req_tier = "original"
-    start_idx = names.index(req_tier)
-    tier_name = req_tier
+    _, cfg, budget_paths, budget_bytes = [t for t in tiers if t[0] == req_tier][0]
     try:
         with _VTRACER_LOCK:
-            svg_text, path_count = "", 0
-            for name, cfg, budget_paths, budget_bytes in tiers[start_idx:]:
-                tier_name = name
-                svg_text = vtracer.convert_bytes(raw, config=vtracer.Config(**cfg))
-                path_count = svg_text.count("<path")
-                nbytes = len(svg_text.encode("utf-8"))
-                if path_count <= budget_paths and nbytes <= budget_bytes:
-                    break
+            svg_text = vtracer.convert_bytes(raw, config=vtracer.Config(**cfg))
+            path_count = svg_text.count("<path")
+            nbytes = len(svg_text.encode("utf-8"))
         if not svg_text or "<svg" not in svg_text:
             return {"ok": False, "error": "离线转 SVG 未生成有效矢量内容"}
         elapsed_ms = int((time.time() - t0) * 1000)
@@ -7312,10 +7319,13 @@ def run_vtracer(data_url: str, mode: str = "color", tier: str = "original"):
             "svg": svg_text,
             "mode": mode,
             "requestedQuality": req_tier,
-            "quality": tier_name,
-            "downgraded": tier_name != req_tier,
+            "quality": req_tier,
+            "downgraded": False,
+            "overBudget": bool(path_count > budget_paths or nbytes > budget_bytes),
+            "budgetPaths": budget_paths,
+            "budgetBytes": budget_bytes,
             "pathCount": path_count,
-            "bytes": len(svg_text.encode("utf-8")),
+            "bytes": nbytes,
             "width": dims[0] if dims else 0,
             "height": dims[1] if dims else 0,
             "elapsedMs": elapsed_ms,

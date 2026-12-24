@@ -1888,6 +1888,17 @@ html[data-boot="light"] #snc .snc-prog-pct{
   color:var(--ink2); font:inherit; font-size:11px; cursor:pointer;
 }
 #snc .snc-upmenu-h2{margin-top:4px; padding-top:8px; border-top:1px solid var(--line2);}
+/* v3.15.2 · 离线转 SVG 档位选择 */
+#snc .snc-vt-trow{display:flex; align-items:center; gap:6px; padding:0 4px 4px;}
+#snc .snc-vt-tlab{flex:none; font-size:10.5px; color:var(--faint);}
+#snc .snc-vt-tier{flex:1 1 auto; display:flex; gap:3px; min-width:0;}
+#snc .snc-upmenu .snc-vt-tier button{flex:1 1 0; min-width:0; width:auto; display:block;
+  text-align:center; padding:5px 2px; border-radius:7px; font-size:11px; line-height:1.2;
+  color:var(--ink3); background:var(--raise); border:1px solid transparent; white-space:nowrap;}
+#snc .snc-upmenu .snc-vt-tier button:hover{background:var(--hover); color:var(--ink);}
+#snc .snc-upmenu .snc-vt-tier button.on{background:var(--accent-soft); color:var(--accent);
+  border-color:var(--accent-line); font-weight:600;}
+#snc .snc-vt-tdesc{padding:0 7px 6px; min-height:15px; font-size:10.5px; line-height:1.5; color:var(--faint);}
 
 /* v3.7：技能子选项菜单已经并进技能工作台的下拉，这段样式随之移除 */
 
@@ -5114,6 +5125,17 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
   <div class="snc-upmenu" id="sncSvgMenu" hidden role="menu" data-i18n-aria="dlg.svgm.svg_options">
     <div class="snc-upmenu-h"><span data-i18n="svg.offHd"></span><em class="is-free" data-i18n="svg.freeTag"></em></div>
+    <!-- v3.15.2 · 离线矢量档位：用户自己选（原版精细 / 精细 / 均衡 / 轻量），后端按所选档执行，不再自动降档 -->
+    <div class="snc-vt-trow">
+      <span class="snc-vt-tlab" data-i18n="svg.tierLabel"></span>
+      <div class="snc-vt-tier" id="sncVtTier" role="radiogroup" data-i18n-aria="svg.tierLabel">
+        <button type="button" role="radio" aria-checked="false" data-vtier="original" data-i18n="svg.tier.original"></button>
+        <button type="button" role="radio" aria-checked="false" data-vtier="fine" data-i18n="svg.tier.fine"></button>
+        <button type="button" role="radio" aria-checked="false" data-vtier="balanced" data-i18n="svg.tier.balanced"></button>
+        <button type="button" role="radio" aria-checked="false" data-vtier="lite" data-i18n="svg.tier.lite"></button>
+      </div>
+    </div>
+    <div class="snc-vt-tdesc" id="sncVtTierDesc"></div>
     <button type="button" role="menuitem" data-vtrace="color"><b data-i18n="svg.colorTitle"></b><span data-i18n="svg.colorSub"></span></button>
     <button type="button" role="menuitem" data-vtrace="binary"><b data-i18n="svg.binTitle"></b><span data-i18n="svg.binSub"></span></button>
     <div class="snc-upmenu-h snc-upmenu-h2"><span data-i18n="svg.cloudHd"></span><em class="is-cloud">Nano Banana 3</em></div>
@@ -6082,6 +6104,8 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           <button type="button" data-svged-tf="reset" data-i18n="svged.resetTf" data-i18n-title="svged.resetTfTip" title=""></button>
         </div>
         <span class="snc-svged-grow"></span>
+        <button type="button" class="snc-svged-btn" id="sncSvgEdUndo" data-i18n="svged.undo" data-i18n-title="svged.undoTip" title="" disabled></button>
+        <button type="button" class="snc-svged-btn" id="sncSvgEdRedo" data-i18n="svged.redo" data-i18n-title="svged.redoTip" title="" disabled></button>
         <button type="button" class="snc-svged-btn" id="sncSvgEdReset" data-i18n="svged.reset" data-i18n-title="svged.resetTip" title=""></button>
         <button type="button" class="snc-svged-btn" id="sncSvgEdSave" data-i18n="svged.export" data-i18n-title="svged.exportTip" title=""></button>
         <button type="button" class="snc-svged-btn is-primary" id="sncSvgEdCard" data-i18n="svged.saveCard" data-i18n-title="svged.saveCardTip" title=""></button>
@@ -11319,12 +11343,41 @@ var root = document.getElementById("snc");
   var svgMenu = document.getElementById("sncSvgMenu");
   var svgTargetNode = null;
 
+  /* v3.15.2 · 离线矢量档位：用户选定、记住（localStorage），后端只跑所选档位不自动降档 */
+  var VT_TIER_LS = "snc.vt.tier.v1";
+  var VT_TIERS = ["original", "fine", "balanced", "lite"];
+  var vtTier = "original";
+  try{
+    var _vtSaved = localStorage.getItem(VT_TIER_LS);
+    if(_vtSaved && VT_TIERS.indexOf(_vtSaved) >= 0) vtTier = _vtSaved;
+  }catch(e){}
+  function vtSyncTierUI(){
+    var box = document.getElementById("sncVtTier");
+    if(box){
+      Array.prototype.forEach.call(box.querySelectorAll("button[data-vtier]"), function(b){
+        var on = b.dataset.vtier === vtTier;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    }
+    var d = document.getElementById("sncVtTierDesc");
+    if(d) d.textContent = T("svg.tierHint." + vtTier);
+  }
+  function vtSetTier(v){
+    if(VT_TIERS.indexOf(v) < 0) return;
+    vtTier = v;
+    try{ localStorage.setItem(VT_TIER_LS, v); }catch(e){}
+    vtSyncTierUI();
+  }
+  vtSyncTierUI();
+
   function toggleSvgMenu(n, btn){
     if(!svgMenu) return;
     if(n.status !== "done"){ toast(T("toast.wait_until_image_finishes")); return; }
     if(!svgMenu.hidden && svgTargetNode === n){ closeSvgMenu(); return; }
     closeUpMenu();
     svgTargetNode = n;
+    vtSyncTierUI();
     var svgModel = "";
     try{ svgModel = (typeof window.SNC_SVG_MODEL === "function") ? window.SNC_SVG_MODEL(n.modelOpt) : ""; }catch(e){}
     var cloudBtn = document.getElementById("sncSvgCloudBtn");
@@ -11401,7 +11454,7 @@ var root = document.getElementById("snc");
         method: "POST",
         headers: {"Content-Type": "application/json"},
         /* v3.15 · P4 · 默认请求「原版精细」档 (tier: original)；超预算后端自动降档并在响应里告知 */
-        body: JSON.stringify({ image: payload, mode: isBin ? "binary" : "color", tier: "original" })
+        body: JSON.stringify({ image: payload, mode: isBin ? "binary" : "color", tier: vtTier })
       }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok && j.ok, data: j }; }); });
     }).then(function(resp){
       if(!resp.ok || !resp.data || !resp.data.svg){
@@ -11440,7 +11493,9 @@ var root = document.getElementById("snc");
         var _paths = resp.data.pathCount || 0;
         var _qtier = resp.data.quality || "original";
         var _tierLabel = T("svg.tier." + _qtier, _qtier);
-        if (resp.data.downgraded) {
+        if (resp.data.overBudget) {
+          toast(T("toast.vtDoneOver", { kb: _kb, paths: _paths, tier: _tierLabel }));
+        } else if (resp.data.downgraded) {
           toast(T("toast.vtDoneDowngraded", { kb: _kb, paths: _paths, tier: _tierLabel }));
         } else {
           toast(T("toast.vtDone", { kb: _kb, paths: _paths, tier: _tierLabel }));
@@ -11455,6 +11510,8 @@ var root = document.getElementById("snc");
 
   if(svgMenu){
     svgMenu.addEventListener("click", function(e){
+      var tb = e.target.closest("button[data-vtier]");
+      if(tb && !tb.disabled){ vtSetTier(tb.dataset.vtier); return; }
       var vb = e.target.closest("button[data-vtrace]");
       if(vb && !vb.disabled){
         var n = svgTargetNode;
@@ -18528,6 +18585,12 @@ var root = document.getElementById("snc");
     var typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
     if(typing) return;
 
+    // v3.15.3 · SVG 编辑器打开时，画布快捷键全部让位（Esc 关编辑器；撤销/重做由编辑器捕获监听处理）
+    if(typeof svgEdOpenNow === "function" && svgEdOpenNow()){
+      if(e.key === "Escape"){ e.preventDefault(); svgEdClose(); }
+      return;
+    }
+
     // Esc 先关最上面一层，再清选区
     if(e.key === "Escape"){
       if(keysEl && !keysEl.hidden){ closeKeys(); return; }
@@ -20929,6 +20992,80 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
   var svgEdLayerList = [];
   var svgEdLayerMeta = [];       /* v3.14 · 每层的缩进深度 / 类型（与 svgEdLayerList 一一对应） */
   var svgEdForceFull = false;    /* v3.14 · 极速预览里点「仍要编辑」后置真，跳过保护阈值 */
+  /* v3.15.3 · 编辑撤销/重做：把当前 DOM 序列化成快照压栈（保留 data-snc-* 变换态、去掉选中标记）。
+     拖动 / 滚轮缩放 / 缩放按钮 / 改字 / 图层显隐都记一步；最多 40 步。 */
+  var SVGED_HIST_MAX = 40;
+  var svgEdUndoStack = [];
+  var svgEdRedoStack = [];
+  var svgEdSrcOverride = "";      /* 撤销/还原后的临时源（空 = 用节点原 svg） */
+  var svgEdWheelSnap = "", svgEdWheelT = null;
+  var svgEdTextSnap = "", svgEdTextT = null;
+  function svgEdSnap(){
+    var el = svgEdLive();
+    if(!el) return "";
+    try{
+      var clone = el.cloneNode(true);
+      var sels = clone.querySelectorAll("[data-snc-sel]");
+      for(var i = 0; i < sels.length; i++) sels[i].removeAttribute("data-snc-sel");
+      return new XMLSerializer().serializeToString(clone);
+    }catch(e){ return ""; }
+  }
+  function svgEdSyncHistUI(){
+    var u = document.getElementById("sncSvgEdUndo");
+    var r = document.getElementById("sncSvgEdRedo");
+    if(u) u.disabled = !svgEdUndoStack.length;
+    if(r) r.disabled = !svgEdRedoStack.length;
+  }
+  function svgEdPushUndoSnap(snap){
+    if(!snap) return false;
+    if(svgEdUndoStack[svgEdUndoStack.length - 1] === snap) return false;
+    svgEdUndoStack.push(snap);
+    if(svgEdUndoStack.length > SVGED_HIST_MAX) svgEdUndoStack.shift();
+    svgEdRedoStack.length = 0;
+    svgEdSyncHistUI();
+    return true;
+  }
+  function svgEdPushUndo(){ return svgEdPushUndoSnap(svgEdSnap()); }
+  function svgEdFlushPending(){
+    if(svgEdWheelT){ clearTimeout(svgEdWheelT); svgEdWheelT = null; }
+    if(svgEdWheelSnap){
+      var w = svgEdWheelSnap; svgEdWheelSnap = "";
+      if(svgEdSnap() !== w) svgEdPushUndoSnap(w);
+    }
+    if(svgEdTextT){ clearTimeout(svgEdTextT); svgEdTextT = null; }
+    if(svgEdTextSnap){
+      var t = svgEdTextSnap; svgEdTextSnap = "";
+      if(svgEdSnap() !== t) svgEdPushUndoSnap(t);
+    }
+  }
+  function svgEdClearHist(){
+    if(svgEdWheelT){ clearTimeout(svgEdWheelT); svgEdWheelT = null; }
+    if(svgEdTextT){ clearTimeout(svgEdTextT); svgEdTextT = null; }
+    svgEdWheelSnap = ""; svgEdTextSnap = "";
+    svgEdUndoStack.length = 0;
+    svgEdRedoStack.length = 0;
+    svgEdSyncHistUI();
+  }
+  function svgEdUndoStep(){
+    if(!svgEdEl || svgEdEl.hidden) return;
+    svgEdFlushPending();
+    if(!svgEdUndoStack.length){ toast(T("toast.nothing_undo")); return; }
+    var cur = svgEdSnap();
+    if(cur) svgEdRedoStack.push(cur);
+    svgEdSrcOverride = svgEdUndoStack.pop();
+    svgEdRender();
+    svgEdSyncHistUI();
+  }
+  function svgEdRedoStep(){
+    if(!svgEdEl || svgEdEl.hidden) return;
+    svgEdFlushPending();
+    if(!svgEdRedoStack.length){ toast(T("toast.nothing_redo")); return; }
+    var cur = svgEdSnap();
+    if(cur) svgEdUndoStack.push(cur);
+    svgEdSrcOverride = svgEdRedoStack.pop();
+    svgEdRender();
+    svgEdSyncHistUI();
+  }
   var svgEdTfBar = document.getElementById("sncSvgEdTf");
   var svgEdSelNm = document.getElementById("sncSvgEdSelNm");
   var svgEdScVal = document.getElementById("sncSvgEdScVal");
@@ -21095,7 +21232,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     if(!svgEdStage) return;
     svgEdRevokeBlob();
     var nodeObj = svgEdNodeOf();
-    var rawSvg = nodeObj ? (nodeObj.svg || "") : "";
+    var rawSvg = svgEdSrcOverride || (nodeObj ? (nodeObj.svg || "") : "");
     var clean = sanitizeSvg(rawSvg);
     if(!clean){
       svgEdStage.innerHTML = '<div class="snc-svged-cap">' + escHtml(T("svged.errRead")) + '</div>';
@@ -21174,6 +21311,8 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       cb.checked = (el.style.display !== "none");
       cb.addEventListener("click", function(ev){ ev.stopPropagation(); });
       cb.addEventListener("change", function(){
+        svgEdFlushPending();
+        svgEdPushUndo();
         el.style.display = cb.checked ? "" : "none";
       });
       var nm = document.createElement("span");
@@ -21220,6 +21359,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
           }
           return { x: cx, y: cy };
         };
+        svgEdFlushPending();
         var p0 = toSvg(e.clientX, e.clientY);
         drag = {
           el: hit,
@@ -21227,6 +21367,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
           tx0: parseFloat(hit.getAttribute("data-snc-tx") || "0") || 0,
           ty0: parseFloat(hit.getAttribute("data-snc-ty") || "0") || 0,
           sc0: parseFloat(hit.getAttribute("data-snc-sc") || "1") || 1,
+          snap0: svgEdSnap(),
           toSvg: toSvg
         };
         root.classList.add("is-dragging");
@@ -21239,15 +21380,26 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       });
       var endDrag = function(e){
         if(!drag) return;
+        var d = drag;
+        drag = null;
         root.classList.remove("is-dragging");
         try{ root.releasePointerCapture(e.pointerId); }catch(ex){}
-        drag = null;
+        if(d.snap0 && svgEdSnap() !== d.snap0) svgEdPushUndoSnap(d.snap0);
       };
       root.addEventListener("pointerup", endDrag);
       root.addEventListener("pointercancel", endDrag);
       root.addEventListener("wheel", function(e){
         if(!svgEdSelEl) return;
         e.preventDefault();
+        if(!svgEdWheelSnap) svgEdWheelSnap = svgEdSnap();
+        if(svgEdWheelT) clearTimeout(svgEdWheelT);
+        svgEdWheelT = setTimeout(function(){
+          svgEdWheelT = null;
+          if(svgEdWheelSnap){
+            var before = svgEdWheelSnap; svgEdWheelSnap = "";
+            if(svgEdSnap() !== before) svgEdPushUndoSnap(before);
+          }
+        }, 450);
         var tx = parseFloat(svgEdSelEl.getAttribute("data-snc-tx") || "0") || 0;
         var ty = parseFloat(svgEdSelEl.getAttribute("data-snc-ty") || "0") || 0;
         var sc = parseFloat(svgEdSelEl.getAttribute("data-snc-sc") || "1") || 1;
@@ -21275,12 +21427,28 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       inp.value = raw;
       inp.title = T("svged.textTitle");
       inp.addEventListener("input", function(){
+        if(!svgEdTextSnap) svgEdTextSnap = svgEdSnap();
+        if(svgEdTextT) clearTimeout(svgEdTextT);
+        svgEdTextT = setTimeout(function(){
+          svgEdTextT = null;
+          if(svgEdTextSnap){
+            var before = svgEdTextSnap; svgEdTextSnap = "";
+            if(svgEdSnap() !== before) svgEdPushUndoSnap(before);
+          }
+        }, 500);
         var v2 = inp.value;
         if(t.children.length === 0) t.textContent = v2;
         else if(t.children.length === 1 && (t.children[0].nodeName || "").toLowerCase() === "tspan"){
           t.children[0].textContent = v2;
         }else{
           t.textContent = v2;
+        }
+      });
+      inp.addEventListener("blur", function(){
+        if(svgEdTextT){ clearTimeout(svgEdTextT); svgEdTextT = null; }
+        if(svgEdTextSnap){
+          var before = svgEdTextSnap; svgEdTextSnap = "";
+          if(svgEdSnap() !== before) svgEdPushUndoSnap(before);
         }
       });
       box.appendChild(inp);
@@ -21292,6 +21460,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       svgEdNote.textContent = T("svged.note")
         + (texts.length ? T("svged.noteCount").replace("{n}", texts.length) : "");
     }
+    svgEdSyncHistUI();
   }
 
   function svgEdOpen(id){
@@ -21303,6 +21472,8 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     svgEdNodeId = id;
     svgEdEl.hidden = false;
     svgEdForceFull = false;
+    svgEdSrcOverride = "";
+    svgEdClearHist();
     svgEdRender();
     try{ document.getElementById("sncSvgEdClose").focus({preventScroll:true}); }catch(e){}
     return true;
@@ -21314,6 +21485,8 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     svgEdStage.innerHTML = "";       // 把内联 SVG 摘掉，别让它继续挂在 DOM 里
     svgEdLayers.innerHTML = ""; svgEdTexts.innerHTML = "";
     svgEdNodeId = "";
+    svgEdSrcOverride = "";
+    svgEdClearHist();
   }
   function svgEdOpenNow(){ return !!svgEdEl && !svgEdEl.hidden; }
   try{ window.SNC_SVGED_OPEN = svgEdOpenNow; }catch(e){}
@@ -21409,14 +21582,23 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
         var tx = parseFloat(svgEdSelEl.getAttribute("data-snc-tx") || "0") || 0;
         var ty = parseFloat(svgEdSelEl.getAttribute("data-snc-ty") || "0") || 0;
         var sc = parseFloat(svgEdSelEl.getAttribute("data-snc-sc") || "1") || 1;
-        if(act === "sc-") svgEdApplyTf(svgEdSelEl, tx, ty, sc - 0.1);
-        else if(act === "sc+") svgEdApplyTf(svgEdSelEl, tx, ty, sc + 0.1);
-        else if(act === "reset") svgEdApplyTf(svgEdSelEl, 0, 0, 1);
+        svgEdFlushPending();
+        if(act === "sc-"){ svgEdPushUndo(); svgEdApplyTf(svgEdSelEl, tx, ty, sc - 0.1); }
+        else if(act === "sc+"){ svgEdPushUndo(); svgEdApplyTf(svgEdSelEl, tx, ty, sc + 0.1); }
+        else if(act === "reset"){ svgEdPushUndo(); svgEdApplyTf(svgEdSelEl, 0, 0, 1); }
       });
     }
     document.getElementById("sncSvgEdClose").addEventListener("click", svgEdClose);
+    var svgEdUndoBtn = document.getElementById("sncSvgEdUndo");
+    if(svgEdUndoBtn) svgEdUndoBtn.addEventListener("click", svgEdUndoStep);
+    var svgEdRedoBtn = document.getElementById("sncSvgEdRedo");
+    if(svgEdRedoBtn) svgEdRedoBtn.addEventListener("click", svgEdRedoStep);
     document.getElementById("sncSvgEdReset").addEventListener("click", function(){
-      svgEdForceFull = false; svgEdRender(); toast(T("svged.reverted"));
+      svgEdForceFull = false;
+      svgEdSrcOverride = "";
+      svgEdClearHist();
+      svgEdRender();
+      toast(T("svged.reverted"));
     });
     document.getElementById("sncSvgEdSave").addEventListener("click", function(){
       var n = svgEdNodeOf();
@@ -21464,6 +21646,21 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     /* Esc 关掉编辑器（捕获阶段，别让它同时把画布的选择也清了） */
     svgEdEl.addEventListener("keydown", function(e){
       if(e.key === "Escape"){ e.stopPropagation(); svgEdClose(); }
+    }, true);
+    /* v3.15.3 · Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y：编辑器自己的撤销重做。
+       捕获阶段拦下，别再让画布的全局撤销接走（否则会撤掉画布操作而不是编辑器编辑）。 */
+    document.addEventListener("keydown", function(e){
+      if(!svgEdEl || svgEdEl.hidden) return;
+      if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      var t = e.target, tag = t && t.tagName ? t.tagName.toUpperCase() : "";
+      if(tag === "INPUT" || tag === "TEXTAREA" || (t && t.isContentEditable)) return;
+      var k = String(e.key || "").toLowerCase();
+      if(k !== "z" && k !== "y") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+      if(k === "z" && !e.shiftKey) svgEdUndoStep();
+      else svgEdRedoStep();
     }, true);
   }
 
