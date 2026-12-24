@@ -26,7 +26,7 @@ An infinite-canvas desktop app for AI image editing & generation (Windows).
 
 ```bash
 # 安装版：直接运行安装包
-无限画布-Setup-3.13.0.exe        # 静默安装：/S
+无限画布-Setup-3.15.0.exe        # 静默安装：/S
 
 # 源码运行（Python 3.12）
 python proto/server.py            # 默认打开原生窗口
@@ -72,7 +72,7 @@ SenseNova Canvas is an infinite workspace for AI image creation: manage multiple
 
 ```bash
 # Installer: just run the setup
-无限画布-Setup-3.13.0.exe        # Silent install: /S
+无限画布-Setup-3.15.0.exe        # Silent install: /S
 
 # Run from source (Python 3.12)
 python proto/server.py            # Native window (default)

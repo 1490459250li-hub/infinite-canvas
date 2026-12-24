@@ -909,6 +909,17 @@ html[data-skin="liquid"] #snc .snc-ag-pop {
   overflow: hidden;
 }
 
+/* 可滚弹层例外：上面的玻璃规则 overflow:hidden（圆角裁剪）会以更高特异性
+   盖掉基础规则 #snc .snc-ag-models 的 overflow-y:auto，导致执行模型清单
+   （scrollHeight 2200+）被截断、滚轮失效。这里同特异性放行纵向滚动；
+   圆角裁剪改由 overflow-x:hidden + border-radius 自然完成。 */
+html[data-skin="liquid"] #snc .snc-agent .snc-ag-pop.snc-ag-models,
+html[data-skin="liquid"] #snc .snc-ag-pop.snc-ag-models {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
 html[data-skin="liquid"] #snc .snc-ag-pop button,
 html[data-skin="liquid"] #snc .snc-ag-pop [role="menuitem"] {
   border-radius: 12px;

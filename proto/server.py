@@ -1233,7 +1233,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.13.0"
+APP_VERSION = "3.15.0"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -2357,6 +2357,12 @@ def classify(status: int, body: str):
         # 百炼下线模型时回的是「model qwen-image not found」，
         # 里面带 image，落到下面那条就成了「参考图不可用」——用户拿着图去查格式，
         # 实际问题却是模型没了。这条在模型换代期间最容易骗人。
+        # 商汤资源池未绑定（ResourcePoolNoMatchingBinding）：不是参数写错，是这把 key
+        # 所属账号没给这个模型开资源池。必须说清「换一个模型」这个动作，否则用户
+        # 只看到一句英文被拒绝，还以为软件坏了。
+        if "resourcepoolnomatchingbinding" in low or "resource pool" in low:
+            return "unbound", ("该模型没有绑定到你账号的资源池（未开通或已下线）：换一个模型，或切到「自动」再试"
+                               + ("　｜　上游原文：" + detail[:220] if detail else ""))
         if "model" in low and any(k in low for k in (
                 "not found", "not_found", "does not exist", "not exist",
                 "invalid model", "unknown model", "no such model")):
@@ -5236,7 +5242,8 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
                                               "Content-Type": "application/json"},
                                      data=json.dumps(payload), timeout=(10, 90))
             except requests.RequestException as exc:
-                return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc}
+                return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc,
+                        "raw": str(exc)[:300]}
             if resp.status_code >= 400 and used_imgs and polish_image_rejected(resp):
                 log("agent(google): model rejected images, retrying text-only")
                 used_imgs = []
@@ -5245,18 +5252,21 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
         if resp.status_code >= 400:
             code, message = classify(resp.status_code, resp.text)
             return {"ok": False, "code": code, "message": message,
-                    "status": resp.status_code}
+                    "status": resp.status_code,
+                    "raw": (resp.text or "")[:600]}
         try:
             data = resp.json()
         except ValueError:
-            return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+            return {"ok": False, "code": "server", "message": "接口返回的不是 JSON",
+                    "raw": (resp.text or "")[:300]}
         out = ""
         for cand in data.get("candidates") or []:
             for part in ((cand.get("content") or {}).get("parts") or []):
                 if part.get("text"):
                     out += str(part["text"])
         if not out.strip():
-            return {"ok": False, "code": "empty", "message": "模型没有返回内容"}
+            return {"ok": False, "code": "empty", "message": "模型没有返回内容",
+                    "raw": (resp.text or "")[:300]}
         return {"ok": True, "text": out.strip(), "model": model,
                 "imagesUsed": len(used_imgs),
                 "latencyMs": int((time.time() - started) * 1000),
@@ -5290,7 +5300,8 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
                                      data=json.dumps(payload),
                                      timeout=(10, 90) if pid in ("google", "openai") else 90)
             except requests.RequestException as exc:
-                return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc}
+                return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc,
+                        "raw": str(exc)[:300]}
             if resp.status_code < 400:
                 hit = base
                 break
@@ -5309,16 +5320,19 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
         code, message = classify(resp.status_code, resp.text) if resp is not None \
             else ("network", "没有可用的文本通道")
         return {"ok": False, "code": code, "message": message,
-                "status": getattr(resp, "status_code", 0)}
+                "status": getattr(resp, "status_code", 0),
+                "raw": ((resp.text or "")[:600] if resp is not None else "")}
 
     try:
         data = resp.json()
     except ValueError:
-        return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+        return {"ok": False, "code": "server", "message": "接口返回的不是 JSON",
+                "raw": (resp.text or "")[:300]}
     choice = (data.get("choices") or [{}])[0]
     out = _message_text((choice.get("message") or {}).get("content")).strip()
     if not out:
-        return {"ok": False, "code": "empty", "message": "模型没有返回内容"}
+        return {"ok": False, "code": "empty", "message": "模型没有返回内容",
+                "raw": (resp.text or "")[:300]}
     return {"ok": True, "text": out, "model": data.get("model") or model,
             "imagesUsed": len(used_imgs),
             "latencyMs": int((time.time() - started) * 1000),
@@ -5927,6 +5941,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/agent/plan":
             self._handle_agent_plan(body)
             return
+        # v3.15 · 助手语音输入：录音（WAV base64）→ 文字
+        if path == "/api/voice/transcribe":
+            self._handle_voice_transcribe(body)
+            return
         # v3.11 · 反推提示词：一张图 → 一段可复现它的提示词
         if path == "/api/reverse":
             self._handle_reverse(body)
@@ -6315,7 +6333,8 @@ class Handler(BaseHTTPRequestHandler):
                 (pid, result.get("code"), result.get("message")))
             self._json({"ok": False, "code": result.get("code", "unknown"),
                         "provider": pid,
-                        "error": result.get("message") or "规划失败"}, 200)
+                        "error": result.get("message") or "规划失败",
+                        "raw": result.get("raw") or ""}, 200)
             return
 
         action = parse_agent_action(result.get("text"))
@@ -6337,6 +6356,79 @@ class Handler(BaseHTTPRequestHandler):
             "usageSummary": usage_summary(pid, {"id": result.get("model")},
                                           result.get("usage") or {}, "text"),
         })
+
+    # ---- 语音输入：录音 → 文字（v3.15）----
+    def _handle_voice_transcribe(self, body):
+        """助手语音输入：浏览器录的 WAV（base64）交给 Gemini 多模态转写成文字。
+
+        走已配置的 Google 密钥（Gemini 原生支持音频输入），不新增依赖。
+        没配 Google 密钥时明确说清要配哪家，而不是含糊说“失败”。
+        """
+        audio = str((body or {}).get("audio") or "").strip()
+        if not audio:
+            self._json({"ok": False, "code": "bad_request", "error": "没有收到录音数据"}, 400)
+            return
+        mime = str((body or {}).get("mime") or "audio/wav").strip().lower()
+        if audio.startswith("data:"):
+            head, _, rest = audio.partition(",")
+            if head.startswith("data:") and "base64" in head:
+                mime = (head[5:].split(";")[0] or mime).strip().lower()
+            audio = rest
+        if len(audio) > 16 * 1024 * 1024:
+            self._json({"ok": False, "code": "too_large",
+                        "error": "录音太长了（超过 60 秒），请分段说"}, 413)
+            return
+        env = env_map()
+        keys = load_keys("google", env)
+        if not keys:
+            self._json({"ok": False, "code": "missing",
+                        "error": "语音转文字需要 Google Gemini 密钥：设置 → 大模型调用 里添加后再试"}, 400)
+            return
+        spec = provider_spec("google")
+        base = spec["base"]
+        model = ((spec.get("text") or [{}])[0].get("id") or "gemini-4-hydrogen")
+        payload = {
+            "contents": [{"role": "user", "parts": [
+                {"inline_data": {"mime_type": mime, "data": audio}},
+                {"text": "请把这段录音转写成文字：只输出听到的内容，不要解释、不要加引号或前缀。"
+                         "如果听不清或没有语音，输出空字符串。"},
+            ]}],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 1024},
+        }
+        try:
+            resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                 headers={"x-goog-api-key": keys[0]["key"],
+                                          "Content-Type": "application/json"},
+                                 data=json.dumps(payload), timeout=(10, 90))
+        except requests.RequestException as exc:
+            self._json({"ok": False, "code": "network",
+                        "error": "语音转写失败：%s" % str(exc)[:160]}, 502)
+            return
+        if resp.status_code >= 400:
+            code, message = classify(resp.status_code, resp.text)
+            if code == "quota":
+                # 通用 classify 会让用户「换模型」，但语音通道只有 Gemini 这一条，得说准
+                message = ("语音转写用的 Google Gemini 额度已用尽（项目本月消费上限）："
+                           "到 https://aistudio.google.com/spend 调高或关闭上限后重试")
+            self._json({"ok": False, "code": code, "error": message},
+                       502 if resp.status_code >= 500 else 400)
+            return
+        try:
+            data = resp.json()
+        except ValueError:
+            self._json({"ok": False, "code": "server", "error": "语音转写返回的不是 JSON"}, 502)
+            return
+        out = ""
+        for cand in data.get("candidates") or []:
+            for part in ((cand.get("content") or {}).get("parts") or []):
+                if part.get("text"):
+                    out += str(part["text"])
+        out = " ".join(out.split()).strip().strip('"“”').strip()
+        if not out:
+            self._json({"ok": False, "code": "empty", "error": "没听清内容，请再说一次"}, 200)
+            return
+        log("voice transcribe ok: %d chars (%d b64 chars)" % (len(out), len(audio)))
+        self._json({"ok": True, "text": out, "model": model})
 
     # ---- 本地超分（v3.8.32 · Real-ESRGAN）----
     def _handle_esrgan(self, body):
@@ -8354,6 +8446,53 @@ class WindowApi:
         return {"ok": bool(ok), "zone": zone}
 
 
+_SNC_MIC_HOOK = {"handler": None, "patched": False}
+
+
+def _patch_webview_mic_permission():
+    """WebView2 麦克风放行（语音输入用）。
+
+    pywebview 不处理 CoreWebView2.PermissionRequested，默认每次都会弹「是否允许
+    使用麦克风」。这里包一层 EdgeChrome.on_webview_ready：它本来就是 WebView2 初始化
+    完成事件（UI 线程）—— 之前试过在 loaded 事件 / 后台线程里碰 CoreWebView2，
+    会跨线程卡死整个进程，所以必须挂在这个事件里。只放行 Microphone，其余权限不动。
+    """
+    if _SNC_MIC_HOOK["patched"]:
+        return
+    try:
+        from webview.platforms import edgechromium as _ec
+        orig = _ec.EdgeChrome.on_webview_ready
+
+        def _patched_ready(self, sender, args):
+            orig(self, sender, args)
+            try:
+                core = getattr(sender, "CoreWebView2", None)
+                if core is None or _SNC_MIC_HOOK["handler"] is not None:
+                    return
+                from Microsoft.Web.WebView2.Core import (CoreWebView2PermissionKind,
+                                                         CoreWebView2PermissionState)
+
+                def _on_perm(s, e):
+                    try:
+                        if e.PermissionKind == CoreWebView2PermissionKind.Microphone:
+                            e.State = CoreWebView2PermissionState.Allow
+                            e.Handled = True
+                    except Exception:
+                        pass
+
+                core.PermissionRequested += _on_perm
+                _SNC_MIC_HOOK["handler"] = _on_perm   # 持有委托引用，防 GC
+                log("webview2 mic permission hook attached")
+            except Exception as exc:
+                log("webview2 mic permission hook failed: %s" % exc)
+
+        _ec.EdgeChrome.on_webview_ready = _patched_ready
+        _SNC_MIC_HOOK["patched"] = True
+        log("webview2 mic permission patch installed")
+    except Exception as exc:
+        log("webview2 mic hook patch import failed: %s" % exc)
+
+
 def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
                frameless: bool = True) -> bool:
     """内嵌 WebView2 窗口。返回 False 表示这个模式没起来（调用方继续退让）。"""
@@ -8362,6 +8501,9 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
     except Exception as exc:
         log("pywebview unavailable: %s" % exc)
         return False
+
+    # v3.15 · 语音输入：给 EdgeChrome 打麦克风放行补丁（须在 create_window 前）
+    _patch_webview_mic_permission()
 
     store = os.path.join(data_dir(), "webview")
     try:
