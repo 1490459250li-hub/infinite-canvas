@@ -1,0 +1,249 @@
+/* ==========================================================================
+   《无限画布》轻量「分层波形光」微交互引擎 (Layered Wave Glow)
+   File : wave-glow.css (Pure CSS + CSS Custom Properties · Zero WebGL)
+   Dims : --wg-intensity | --wg-hue-width | --wg-dot-reach | --wg-flow | --wg-text-guard
+   Presets: auto | lagoon | aurora | halo | spark | frost | citrus | off
+   ========================================================================== */
+
+:root {
+  --wg-intensity: 0.75;
+  --wg-hue-width: 60px;
+  --wg-dot-reach: 150px;
+  --wg-flow: 1;
+  --wg-text-guard: 0.55;
+
+  /* 默认色带（自动跟随当前色盘 Token，无需写死） */
+  --wg-c1: var(--accent-bright, #7cc4fa);
+  --wg-c2: var(--accent, #3b82d6);
+  --wg-c3: var(--accent-oracle, #84d0ff);
+  --wg-dot-color: rgba(180, 224, 255, 0.62);
+  --wg-blend: screen;
+}
+
+/* 浅色昼仪：切为柔和折射混合，防止白底泛白看不见 */
+html[data-realm="surface"] {
+  --wg-dot-color: rgba(50, 108, 168, 0.34);
+  --wg-blend: multiply;
+}
+
+/* ── 6 套经典视觉预设（与 @kubai087 演示一一对应） ─────────────────────── */
+/* 1) Lagoon：青蓝 × 珊瑚，交叉光格（深海夜蓝默认绝配） */
+html[data-waveglow="lagoon"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="frost"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="cobalt"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="celadon"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="jade"] {
+  --wg-c1: #38bdf8;
+  --wg-c2: #fb7185;
+  --wg-c3: #7cc4fa;
+  --wg-dot-color: rgba(124, 196, 250, 0.66);
+  --wg-blend: screen;
+}
+
+/* 2) Aurora：深蓝 × 粉紫 × 桃光，环浪扩散 */
+html[data-waveglow="aurora"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="original"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="dunhuang"] {
+  --wg-c1: #60a5fa;
+  --wg-c2: #f472b6;
+  --wg-c3: #fdba74;
+  --wg-dot-color: rgba(196, 181, 253, 0.62);
+  --wg-blend: screen;
+}
+
+/* 3) Halo：暖橙 × 玫红 × 金光，光臂环转 */
+html[data-waveglow="halo"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="obsidian"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="basalt"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="bronze"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="parchment"],
+html[data-waveglow="auto"][data-realm="inner"][data-palette="inkslate"] {
+  --wg-c1: #fb923c;
+  --wg-c2: #ec4899;
+  --wg-c3: #fbbf24;
+  --wg-dot-color: rgba(251, 191, 36, 0.56);
+  --wg-blend: screen;
+}
+
+/* 4) Frost：薄荷 × 冰川蓝 × 淡青（冰雾玻璃浅色默认绝配） */
+html[data-waveglow="frost"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="frost"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="cobalt"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="celadon"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="jade"] {
+  --wg-c1: #2dd4bf;
+  --wg-c2: #3b82f6;
+  --wg-c3: #84cc16;
+  --wg-dot-color: rgba(50, 108, 168, 0.36);
+  --wg-blend: normal;
+}
+
+/* 5) Spark：紫罗兰 × 暖金（浅色高雅） */
+html[data-waveglow="spark"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="original"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="dunhuang"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="obsidian"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="basalt"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="parchment"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="bronze"],
+html[data-waveglow="auto"][data-realm="surface"][data-palette="inkslate"] {
+  --wg-c1: #8b5cf6;
+  --wg-c2: #f59e0b;
+  --wg-c3: #c084fc;
+  --wg-dot-color: rgba(124, 58, 237, 0.30);
+  --wg-blend: normal;
+}
+
+/* 6) Citrus：紫罗兰 × 柠青（浅色清新） */
+html[data-waveglow="citrus"] {
+  --wg-c1: #8b5cf6;
+  --wg-c2: #84cc16;
+  --wg-c3: #22d3ee;
+  --wg-dot-color: rgba(101, 163, 13, 0.34);
+  --wg-blend: normal;
+}
+
+/* ── 分层波形光核心载体样式（仅作用于挂载 data-wg-host 或 .snc-wg 的容器） ── */
+.snc-wg,
+.snc-wg-rel {
+  position: relative;
+}
+.snc-wg,
+[data-wg-host="1"] {
+  isolation: isolate;
+}
+
+.snc-wg > .snc-wg-fx,
+[data-wg-host="1"] > .snc-wg-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+  opacity: calc(var(--wg-active, 0) * var(--wg-intensity, 0.75) * var(--wg-guard-mult, 1));
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 层 1：分层波形柔光带（双色带 + 色散延展） */
+.snc-wg > .snc-wg-fx::before,
+[data-wg-host="1"] > .snc-wg-fx::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      calc(var(--wg-dot-reach, 150px) * 1.15 + var(--wg-hue-width, 60px)) circle at var(--wg-x, 50%) var(--wg-y, 50%),
+      color-mix(in srgb, var(--wg-c1) 46%, transparent) 0%,
+      color-mix(in srgb, var(--wg-c2) 26%, transparent) 38%,
+      color-mix(in srgb, var(--wg-c3) 14%, transparent) 64%,
+      transparent 78%
+    ),
+    radial-gradient(
+      calc(var(--wg-dot-reach, 150px) * 0.72 + var(--wg-hue-width, 60px)) circle at calc(var(--wg-x, 50%) + 36px) calc(var(--wg-y, 50%) - 24px),
+      color-mix(in srgb, var(--wg-c2) 34%, transparent) 0%,
+      color-mix(in srgb, var(--wg-c3) 18%, transparent) 46%,
+      transparent 74%
+    );
+  mix-blend-mode: var(--wg-blend);
+  opacity: 0.56;
+  animation: sncWgFlowDrift calc(7s / max(0.25, var(--wg-flow, 1))) ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+/* 层 2：点阵衰减光场（只点亮鼠标周围 Dot Reach 半径内的微光矩阵） */
+.snc-wg > .snc-wg-fx::after,
+[data-wg-host="1"] > .snc-wg-fx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(circle, var(--wg-dot-color) 1.15px, transparent 1.35px),
+    radial-gradient(
+      calc(var(--wg-dot-reach, 150px) * 0.95) circle at var(--wg-x, 50%) var(--wg-y, 50%),
+      color-mix(in srgb, var(--wg-c1) 24%, transparent) 0%,
+      color-mix(in srgb, var(--wg-c2) 14%, transparent) 55%,
+      transparent 82%
+    );
+  background-size: 12px 12px, 100% 100%;
+  -webkit-mask-image: radial-gradient(
+    calc(var(--wg-dot-reach, 150px) + var(--wg-hue-width, 60px) * 0.65) circle at var(--wg-x, 50%) var(--wg-y, 50%),
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.42) 52%,
+    transparent 84%
+  );
+  mask-image: radial-gradient(
+    calc(var(--wg-dot-reach, 150px) + var(--wg-hue-width, 60px) * 0.65) circle at var(--wg-x, 50%) var(--wg-y, 50%),
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.42) 52%,
+    transparent 84%
+  );
+  opacity: 0.78;
+}
+
+/* 层 3：精确边缘流光环（1.25px 仅沿边框折射，中间全透明镂空，不挡点击） */
+.snc-wg > .snc-wg-rim,
+[data-wg-host="1"] > .snc-wg-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(
+    calc(var(--wg-dot-reach, 150px) * 1.1 + var(--wg-hue-width, 60px)) circle at var(--wg-x, 50%) var(--wg-y, 50%),
+    var(--wg-c1) 0%,
+    var(--wg-c2) 42%,
+    var(--wg-c3) 68%,
+    transparent 82%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: calc(var(--wg-active, 0) * var(--wg-intensity, 0.75) * 0.92);
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 只有鼠标真正悬停且 flow > 0 时才驱动轻量背景呼吸，离开自动暂停 */
+.snc-wg.is-wg-hot > .snc-wg-fx::before,
+[data-wg-host="1"].is-wg-hot > .snc-wg-fx::before {
+  animation-play-state: running;
+}
+
+/* 浅色模式下降低内部洗色不透明度，保持冰雾通透干净 */
+html[data-realm="surface"] .snc-wg > .snc-wg-fx::before,
+html[data-realm="surface"] [data-wg-host="1"] > .snc-wg-fx::before {
+  opacity: 0.36;
+}
+html[data-realm="surface"] .snc-wg > .snc-wg-fx::after,
+html[data-realm="surface"] [data-wg-host="1"] > .snc-wg-fx::after {
+  opacity: 0.58;
+}
+
+/* z-index:-1 在 isolation 内天然位于背景之上、所有子元素之下，不改动任何子元素定位 */
+
+@keyframes sncWgFlowDrift {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(6px, -4px, 0) scale(1.03); }
+  100% { transform: translate3d(-5px, 5px, 0) scale(1.015); }
+}
+
+/* ── 关闭 / 拖拽画布 / 减弱动效自动静默 ───────────────────────────────── */
+html[data-waveglow="off"] .snc-wg-fx,
+html[data-waveglow="off"] .snc-wg-rim,
+html.is-canvas-moving .snc-wg-fx,
+html.is-canvas-moving .snc-wg-rim,
+html[data-motion="reduced"] .snc-wg-fx,
+html[data-motion="reduced"] .snc-wg-rim {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snc-wg > .snc-wg-fx::before,
+  [data-wg-host="1"] > .snc-wg-fx::before {
+    animation: none !important;
+  }
+}

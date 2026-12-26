@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh-CN" data-skin="nothing" data-realm="inner" data-palette="obsidian" data-waveglow="auto">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>《无限画布》阶段 4 完整页面预览 · DITHER/UI 点阵星仪机械交互体系</title>
+<link rel="stylesheet" href="../proto/home/shared/ui/tokens-v2.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-liquid.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-frost.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-industrial.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-editorial.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-nothing.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-codex.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-orbital.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/wave-glow.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/layout-system.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/celestial-astro.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/dither-ui.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 13px;
+  }
+  #snc {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    --agw: 372px;
+    --rail: 248px;
+    --side: 372px;
+  }
+  #snc .snc-stage {
+    position: absolute !important;
+    inset: 0 !important;
+    background:
+      var(--paper-grad),
+      radial-gradient(circle at 1px 1px, var(--dot) 1.1px, transparent 0),
+      linear-gradient(to right, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+      var(--paper) !important;
+    background-size: 100% 100%, 24px 24px, 96px 96px, 96px 96px, 100% 100% !important;
+  }
+
+  /* 1:1 真实工作区结构 */
+  #snc .snc-doc {
+    position: absolute;
+    left: 12px; top: 12px; bottom: 12px; width: 232px;
+    z-index: 30;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #snc .snc-doc-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+  #snc .snc-doc-ws { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--inkStrong); font-size: 13px; min-width: 0; }
+  #snc .snc-doc-logo {
+    width: 22px; height: 22px; border-radius: 6px; flex: none;
+    background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+  #snc .snc-doc-collapse-btn, #snc .snc-gear {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    cursor: pointer; display: grid; place-items: center; flex: none;
+  }
+  #snc .snc-doc-collapse-btn:hover, #snc .snc-gear:hover { background: var(--hover); color: var(--inkStrong); border-color: var(--line2); }
+  #snc .snc-doc-new {
+    height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; font-size: 12.5px; width: 100%; border: 1px solid transparent;
+  }
+  #snc .snc-doc-new svg, #snc .snc-doc-nav svg, #snc .snc-doc-search svg, #snc .snc-doc-search-btn svg, #snc .snc-gear svg {
+    width: 15px; height: 15px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  #snc .snc-doc-search {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line2); background: color-mix(in srgb, var(--paper) 70%, transparent);
+    color: var(--muted); font-size: 12px;
+  }
+  #snc .snc-doc-search span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #snc .snc-doc-search kbd {
+    font-size: 10px; padding: 1px 5px; border-radius: 4px; flex: none;
+    border: 1px solid var(--line2); color: var(--muted); font-family: ui-monospace, monospace;
+  }
+  #snc .snc-doc-search-btn { display: none; border: 1px solid var(--line2); background: transparent; color: var(--muted); border-radius: 10px; cursor: pointer; }
+  #snc .snc-doc-h { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 4px 6px 2px; font-weight: 600; }
+  #snc .snc-doc-nav, #snc .snc-doc-list { display: flex; flex-direction: column; gap: 4px; }
+  #snc .snc-doc-nav button, #snc .snc-doc-item {
+    height: 34px; padding: 0 10px; display: flex; align-items: center; gap: 8px;
+    background: transparent; color: var(--ink2); font-size: 12.5px; cursor: pointer;
+    border: 1px solid transparent; text-align: left; width: 100%;
+  }
+  #snc .snc-doc-nav button > span, #snc .snc-doc-item > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #snc .snc-doc-nav b { font-size: 11px; color: var(--muted); font-weight: 500; flex: none; }
+  #snc .snc-doc-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .pv-skin-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .pv-skin-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .pv-skin-strip button {
+    height: 28px; border-radius: 8px; border: 1px solid var(--line2);
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    color: var(--ink2); font-size: 11px; cursor: pointer; white-space: nowrap; padding: 0 6px;
+  }
+  .pv-skin-strip button.is-on { background: var(--raise); border-color: var(--accent-line); color: var(--inkStrong); font-weight: 600; }
+  html.snc-doc-collapsed .pv-skin-head .snc-doc-h { display: none !important; }
+  html.snc-doc-collapsed .pv-skin-head { justify-content: center; width: 100%; }
+
+  #snc .snc-top {
+    position: absolute; z-index: 35;
+    top: 12px; left: 256px; right: 12px; height: 48px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px;
+  }
+  #snc.has-agent .snc-top { right: calc(var(--agw) + 24px); }
+  #snc .snc-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+  #snc .snc-title { font-size: 13.5px; font-weight: 600; color: var(--inkStrong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #snc .snc-top-r { display: flex; align-items: center; gap: 6px; flex: none; }
+  #snc .snc-realm-toggle, #snc .snc-toolbtn, #snc .snc-share {
+    display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    background: transparent; color: var(--inkStrong); border: 1px solid transparent;
+  }
+  #snc .snc-top svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  #snc .snc-rail { position: absolute; z-index: 30; left: 256px; top: 72px; display: flex; flex-direction: column; align-items: center; }
+  #snc .snc-rail-btn { width: 34px; height: 34px; border: 1px solid transparent; background: transparent; color: var(--ink2); display: grid; place-items: center; cursor: pointer; }
+  #snc .snc-rail-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 中央画布舞台：直接呈现 DITHER/UI 四大机械点阵交互演示 */
+  .pv-stage-cards {
+    position: absolute;
+    left: 316px; top: 82px; right: 24px; bottom: 64px;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(260px, 336px));
+    gap: 18px;
+    align-content: center;
+    justify-content: center;
+    transition: left 200ms ease, right 200ms ease;
+  }
+  #snc.has-agent .pv-stage-cards { right: calc(var(--agw) + 28px); }
+  html.snc-doc-collapsed .pv-stage-cards { left: 132px; }
+  @media (max-width: 1180px) {
+    .pv-stage-cards { grid-template-columns: minmax(260px, 360px); }
+  }
+  .dt-card {
+    border-radius: 18px;
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line2);
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: var(--glass-shadow);
+  }
+  html[data-skin="nothing"] .dt-card {
+    border-style: dashed;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--nt-ink) 7%, transparent) 0.85px, transparent 0.85px);
+    background-size: 6px 6px;
+  }
+  /* 方案 2A：独立等宽眉栏 + 右侧单行不折行胶囊，下方主标题独享整行 */
+  .dt-card-eyebrow {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .dt-card-idx {
+    font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+    font-size: 10.5px; letter-spacing: 0.12em; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dt-tag {
+    font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
+    font-size: 10px; height: 22px; padding: 0 9px; border-radius: 999px;
+    border: 1px solid var(--line2); color: var(--ink2);
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap; flex: none;
+  }
+  .dt-card-title {
+    margin: 0; font-size: 14px; font-weight: 600; color: var(--inkStrong); letter-spacing: 0.02em; line-height: 1.35;
+  }
+  .dt-card p { margin: 0; font-size: 11.5px; line-height: 1.55; color: var(--ink2); }
+  .dt-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dt-btn {
+    height: 32px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line2); background: color-mix(in srgb, var(--card) 82%, transparent);
+    color: var(--inkStrong); font-size: 11.5px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .dt-btn:hover { border-color: var(--accent-line); background: var(--raise); }
+  .dt-btn.is-danger { border-color: color-mix(in srgb, var(--accent) 65%, var(--line2)); color: var(--accent-strong, var(--accent)); }
+  .dt-globe-box {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel) 65%, transparent);
+  }
+  .dt-globe-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .dt-globe-meta-top { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--inkStrong); font-variant-numeric: tabular-nums; }
+  .dt-globe-meta-top em { font-style: normal; font-family: ui-monospace, monospace; color: var(--accent-strong, var(--accent)); }
+
+  /* 底部缩放胶囊 & Toast（与真实 canvas.src.html 1:1 类名） */
+  #snc .snc-zoomer { position: absolute; z-index: 30; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  #snc.has-agent .snc-zoomer { right: calc(var(--agw) + 24px); }
+  #snc .snc-zoomer button { border: 0; background: transparent; color: var(--ink2); cursor: pointer; font-size: 12px; }
+  #snc .snc-zoomer button:hover { background: var(--hover); color: var(--inkStrong); }
+  #snc .snc-zoom-val { font-size: 11.5px; color: var(--inkStrong); padding: 0 4px; }
+
+  #snc .snc-toast {
+    position: absolute; left: 50%; bottom: 60px; transform: translate(-50%, 8px); z-index: 95;
+    padding: 7px 15px; border-radius: 999px; font-size: 12px;
+    background: var(--glass-heavy); color: var(--inkStrong); opacity: 0; pointer-events: none;
+    border: 1px solid var(--line2); box-shadow: var(--float-shadow);
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+  #snc .snc-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 真实删除确认弹窗 + 退出丢弃弹窗（1:1 对齐 canvas.src.html DOM ID） */
+  #snc .snc-scrim {
+    position: fixed; inset: 0; z-index: 80;
+    background: var(--scrim); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #snc .snc-scrim[hidden], #snc .snc-dlg[hidden], #snc .snc-quit[hidden] { display: none !important; }
+  #snc .snc-dlg {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 82;
+    width: min(440px, calc(100vw - 32px)); border-radius: 18px;
+    background: var(--glass-heavy); border: 1px solid var(--line2); box-shadow: var(--float-shadow);
+    overflow: hidden;
+  }
+  #snc .snc-dlg-h { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+  #snc .snc-dlg-h h2 { margin: 0; color: var(--inkStrong); font-weight: 600; }
+  #snc .snc-dlg-x { border: 0; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+  #snc .snc-dlg-b { padding: 16px; }
+  #snc .snc-confirm-t { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink2); }
+  #snc .snc-dlg-f { display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid var(--line); }
+  #snc .snc-btn {
+    height: 32px; padding: 0 14px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--line2); background: transparent; color: var(--inkStrong);
+  }
+  #snc .snc-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #snc .snc-quit {
+    position: fixed; inset: 0; z-index: 84; display: flex; align-items: center; justify-content: center;
+    background: var(--scrim); backdrop-filter: blur(8px);
+  }
+  #snc .snc-quit-card {
+    width: min(440px, calc(100vw - 32px)); padding: 18px 20px; border-radius: 18px;
+    background: var(--glass-heavy); border: 1px solid var(--line2); box-shadow: var(--float-shadow);
+  }
+  #snc .snc-quit-card h3 { margin: 0 0 8px; font-size: 15px; color: var(--inkStrong); }
+  #snc .snc-quit-card p { margin: 0 0 16px; font-size: 12.5px; line-height: 1.6; color: var(--ink2); }
+  #snc .snc-quit-acts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  #snc .snc-quit-b {
+    height: 32px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--line2);
+    background: transparent; color: var(--inkStrong); font-size: 12px; cursor: pointer;
+  }
+  #snc .snc-quit-b.is-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+  /* 右侧 AI 助手浮岛 */
+  #snc .snc-agent { position: absolute; z-index: 40; top: 12px; right: 12px; bottom: 12px; width: var(--agw); display: flex; flex-direction: column; }
+  #snc .snc-ag-hd { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); flex: none; }
+  #snc .snc-ag-hd-l { display: flex; align-items: center; gap: 8px; }
+  #snc .snc-ag-mark { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); font-size: 13px; }
+  #snc .snc-ag-hd b { font-size: 13.5px; color: var(--inkStrong); }
+  #snc .snc-ag-sub { font-size: 11px; color: var(--muted); }
+  #snc .snc-ag-x { border: 0; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; font-size: 16px; }
+  #snc .snc-ag-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  #snc .snc-ag-msg { display: flex; gap: 8px; align-items: flex-start; }
+  #snc .snc-ag-msg.me { justify-content: flex-end; }
+  #snc .snc-ag-av { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line2); color: var(--accent-strong); font-size: 11px; margin-top: 2px; }
+  #snc .snc-ag-msg.me .snc-ag-av { order: 2; }
+  #snc .snc-ag-bub { max-width: calc(100% - 34px); background: color-mix(in srgb, var(--card) 82%, transparent); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.6; color: var(--ink2); word-break: break-word; }
+  #snc .snc-ag-typing { display: inline-flex; align-items: center; gap: 4px; }
+  #snc .snc-ag-typing i { width: 4px; height: 4px; border-radius: 50%; background: var(--muted); animation: dtDot 1.1s infinite; }
+  #snc .snc-ag-typing i:nth-of-type(2) { animation-delay: 150ms; }
+  #snc .snc-ag-typing i:nth-of-type(3) { animation-delay: 300ms; }
+  @keyframes dtDot { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+  #snc .snc-ag-foot { padding: 12px; border-top: 1px solid var(--line); flex: none; }
+  #snc .snc-ag-pill { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  #snc .snc-ag-input { width: 100%; height: 38px; resize: none; border: 0; outline: none; background: transparent; color: var(--inkStrong); font-family: var(--font-ui); font-size: 12.5px; line-height: 1.55; }
+  #snc .snc-ag-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #snc .snc-ag-chips { display: flex; gap: 6px; font-size: 11px; color: var(--muted); }
+  #snc .snc-ag-chips span { height: 24px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line2); display: inline-flex; align-items: center; }
+  #snc .snc-ag-send { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; cursor: pointer; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<div id="snc" class="has-agent" data-skin="nothing" data-realm="inner" data-palette="obsidian">
+  <div class="snc-stage" aria-hidden="true"></div>
+
+  <!-- 左侧栏 -->
+  <aside class="snc-doc">
+    <div class="snc-doc-head">
+      <div class="snc-doc-ws">
+        <span class="snc-doc-logo">∞</span>
+        <span>无限画布</span>
+      </div>
+      <button type="button" class="snc-doc-collapse-btn" id="sncDocCollapseBtn" title="折叠/展开侧栏" aria-expanded="true">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      </button>
+    </div>
+
+    <button type="button" class="snc-doc-new" title="新建画布">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span>新建画布</span>
+    </button>
+
+    <div class="snc-doc-search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+      <span>搜索画布…</span>
+      <kbd>Ctrl K</kbd>
+    </div>
+    <button type="button" class="snc-doc-search-btn" title="搜索画布"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg></button>
+
+    <div class="snc-doc-h">DITHER/UI 试玩入口</div>
+    <nav class="snc-doc-nav">
+      <button type="button" id="navOpenConfirm" class="is-on" title="高危删除确认（长按充能）">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        <span>删除确认弹窗</span><b>HOLD</b>
+      </button>
+      <button type="button" id="navOpenQuit" title="不保存直接退出确认">
+        <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M19 4v16"/></svg>
+        <span>退出丢弃确认</span><b>HOLD</b>
+      </button>
+      <button type="button" id="navFireToast" title="触发点阵倒计时 Toast">
+        <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 15h10"/></svg>
+        <span>Toast 倒计时条</span><b>2.4s</b>
+      </button>
+      <button type="button" id="navOpenAstro" title="月相与极简星盘">
+        <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a7 7 0 1010.5 10.5z"/></svg>
+        <span>实时月相弹窗</span><b>LIVE</b>
+      </button>
+    </nav>
+
+    <div class="snc-doc-foot">
+      <div class="pv-skin-head">
+        <div class="snc-doc-h" style="padding:0;">对比皮肤隔离</div>
+        <button type="button" class="snc-gear" id="btnCycleSkin" title="循环切换皮肤">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>
+        </button>
+      </div>
+      <div class="pv-skin-strip">
+        <button type="button" class="is-on" data-pv-skin="nothing" data-pv-pal="obsidian">点阵 · 墨曜</button>
+        <button type="button" data-pv-skin="nothing" data-pv-pal="frost">点阵 · 深海</button>
+        <button type="button" data-pv-skin="frost" data-pv-pal="frost">冰雾深海(隔离)</button>
+        <button type="button" data-pv-skin="liquid" data-pv-pal="original">太虚晶镜(隔离)</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 顶栏 -->
+  <header class="snc-top">
+    <div class="snc-brand">
+      <span class="snc-title">DITHER/UI · 点阵星仪交互专场</span>
+    </div>
+    <div class="snc-top-r">
+      <button type="button" class="snc-moon-btn" id="sncMoonBtn" aria-haspopup="dialog" aria-expanded="false">
+        <span class="snc-moon-ico" aria-hidden="true"></span>
+        <span class="snc-moon-lbl"></span>
+      </button>
+      <button type="button" class="snc-realm-toggle" id="sncRealmToggle" title="切换表/里昼夜">
+        <svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
+        <span id="sncRealmLabel">宵 · 暗夜</span>
+      </button>
+      <button type="button" class="snc-share" id="btnNormalSave">
+        <svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        <span>普通保存(单击)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 左工具轨 -->
+  <div class="snc-rail" role="toolbar">
+    <button type="button" class="snc-rail-btn is-on" id="sncAgentBtn" title="助手"><svg viewBox="0 0 24 24"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg></button>
+    <button type="button" class="snc-rail-btn" title="选择"><svg viewBox="0 0 24 24"><path d="M5 4l6.5 16 2.5-6 6-2.5z"/></svg></button>
+    <button type="button" class="snc-rail-btn" title="抓手"><svg viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 013 0v5m0-6a1.5 1.5 0 013 0v6m0-4a1.5 1.5 0 013 0v6a5 5 0 01-5 5h-1a5 5 0 01-5-5v-3a1.5 1.5 0 013 0"/></svg></button>
+    <button type="button" class="snc-rail-btn" id="railOpenConfirm" title="点阵删除确认"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+  </div>
+
+  <!-- 中央画布舞台：方案 2A 眉栏编号 + 单行胶囊排印 -->
+  <main class="pv-stage-cards">
+    <section class="dt-card">
+      <div class="dt-card-eyebrow">
+        <span class="dt-card-idx">01 / HOLD-TO-CONFIRM</span>
+        <span class="dt-tag">680ms</span>
+      </div>
+      <h3 class="dt-card-title">点阵波纹遮罩 + 长按充能确认</h3>
+      <p>仅作用于「删除画布 / 不保存退出」等不可逆高危操作：同弹窗按钮统一全胶囊圆角且单行对齐；切到冰雾/晶镜自动退回普通单击。</p>
+      <div class="dt-row">
+        <button type="button" class="dt-btn is-danger" id="btnCardDel">触发「删除画布」弹窗</button>
+        <button type="button" class="dt-btn" id="btnCardQuit">触发「丢弃退出」弹窗</button>
+      </div>
+    </section>
+
+    <section class="dt-card">
+      <div class="dt-card-eyebrow">
+        <span class="dt-card-idx">02 / BAYER 4×4 ENGINE</span>
+        <span class="dt-tag">20fps · 0 WebGL</span>
+      </div>
+      <h3 class="dt-card-title">轻量点阵状态星仪球 + 进度条</h3>
+      <div class="dt-globe-box">
+        <div id="demoBigGlobe"></div>
+        <div class="dt-globe-meta">
+          <div class="dt-globe-meta-top">
+            <span>图像渲染队列 · 2K</span>
+            <em id="demoPctTxt">64%</em>
+          </div>
+          <div class="snc-dt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64">
+            <div class="snc-dt-bar-fill" id="demoProgFill" style="--dt-val:0.64"></div>
+          </div>
+        </div>
+      </div>
+      <div class="dt-row">
+        <button type="button" class="dt-btn" id="btnToggleProg">暂停 / 继续推演</button>
+        <button type="button" class="dt-btn" id="btnCardToast">触发 Toast 点阵倒计时</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部缩放与 Toast -->
+  <div class="snc-zoomer">
+    <button type="button">−</button>
+    <span class="snc-zoom-val">100%</span>
+    <button type="button">＋</button>
+    <button type="button">适应</button>
+  </div>
+  <div class="snc-toast" id="sncToast" role="status" aria-live="polite"></div>
+
+  <!-- 1:1 真实删除确认弹窗 (#sncConfirm) -->
+  <div class="snc-scrim" id="sncConfirmScrim" hidden></div>
+  <div class="snc-dlg snc-dlg-sm" id="sncConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="sncConfirmTitle">
+    <div class="snc-dlg-h">
+      <h2 id="sncConfirmTitle">删除画布 · 不可逆操作</h2>
+      <button type="button" class="snc-dlg-x" id="sncConfirmX" aria-label="关闭">×</button>
+    </div>
+    <div class="snc-dlg-b">
+      <p class="snc-confirm-t" id="sncConfirmTxt">确定彻底删除「点阵星仪概念板」（含 6 张参考节点）吗？在「点阵星仪」皮肤下，请<b>长按右侧确认钮 0.7 秒</b>完成充能执行。</p>
+    </div>
+    <div class="snc-dlg-f">
+      <button type="button" class="snc-btn ghost" id="sncConfirmNo">取消</button>
+      <button type="button" class="snc-btn primary" id="sncConfirmYes" data-dither-hold="1">删除画布</button>
+    </div>
+  </div>
+
+  <!-- 1:1 真实退出丢弃弹窗 (#sncQuit) -->
+  <div class="snc-quit" id="sncQuit" hidden role="dialog" aria-modal="true" aria-labelledby="sncQuitTitle">
+    <div class="snc-quit-card">
+      <h3 id="sncQuitTitle">画布还有未保存的改动</h3>
+      <p>「保存并退出」保持顺手单击；仅高危「不保存直接退出」启用长按点阵充能防误触。</p>
+      <div class="snc-quit-acts">
+        <button type="button" class="snc-quit-b" data-act="cancel" id="quitCancel">取消</button>
+        <button type="button" class="snc-quit-b" data-act="discard" data-dither-hold="1" id="quitDiscard">不保存退出</button>
+        <button type="button" class="snc-quit-b is-primary" data-act="save" id="quitSave">保存并退出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧 AI 助手浮岛（展示思考态嵌入式 18px 点阵星仪球） -->
+  <aside class="snc-agent">
+    <div class="snc-ag-hd">
+      <div class="snc-ag-hd-l">
+        <span class="snc-ag-mark">✦</span>
+        <b>助手</b>
+        <span class="snc-ag-sub">点阵星仪态</span>
+      </div>
+      <button type="button" class="snc-ag-x" id="btnHideAgent" title="收起助手">×</button>
+    </div>
+    <div class="snc-ag-thread" id="agThread">
+      <div class="snc-ag-msg">
+        <span class="snc-ag-av">✦</span>
+        <div class="snc-ag-bub">
+          当前已处于 <b>点阵星仪（Nothing OS）</b> 皮肤：左侧点开「删除确认弹窗」试试<b>轻点防误触 + 长按充能</b>；左下角切到「冰雾深海」可现场验证零污染隔离。
+        </div>
+      </div>
+      <div class="snc-ag-msg">
+        <span class="snc-ag-av">✦</span>
+        <div class="snc-ag-bub">
+          <span class="snc-ag-typing"><i></i><i></i><i></i><span style="font-size:11.5px;color:var(--muted);margin-left:4px;">正在推演多图方案…</span></span>
+        </div>
+      </div>
+    </div>
+    <div class="snc-ag-foot">
+      <div class="snc-ag-pill snc-wg">
+        <textarea id="sncAgInput" class="snc-ag-input" rows="1" placeholder="输入消息回车测试（无滑条自动增高）…"></textarea>
+        <div class="snc-ag-bar">
+          <div class="snc-ag-chips">
+            <span>🎙️ OpenAI 语音</span>
+            <span>DITHER/UI</span>
+          </div>
+          <button type="button" class="snc-ag-send" id="btnDemoSend" title="发送">↑</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script src="../proto/home/shared/ui/wave-glow.js"></script>
+<script src="../proto/home/shared/ui/celestial-astro.js"></script>
+<script src="../proto/home/shared/ui/celestial-astro-ui.js"></script>
+<script src="../proto/home/shared/ui/dither-ui.js"></script>
+<script>
+(function(){
+  var toastEl = document.getElementById('sncToast');
+  var toastT = null;
+  function showToast(msg, ms){
+    var dur = ms || 2400;
+    toastEl.textContent = msg;
+    toastEl.style.setProperty('--dt-toast-ms', dur + 'ms');
+    toastEl.classList.remove('is-on');
+    void toastEl.offsetWidth;
+    toastEl.classList.add('is-on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ toastEl.classList.remove('is-on'); }, dur);
+  }
+  window.SNC_ASTRO_TOAST = showToast;
+
+  // 输入框无滑条自适应增高
+  var agInput = document.getElementById('sncAgInput');
+  function agGrow(){
+    agInput.style.height = 'auto';
+    agInput.style.height = Math.max(36, Math.min(180, agInput.scrollHeight)) + 'px';
+  }
+  agInput.addEventListener('input', agGrow);
+
+  // 挂载卡片上的 44px Bayer 点阵状态星仪球 + 动态推进条
+  var progVal = 0.64, progRunning = true;
+  var progFill = document.getElementById('demoProgFill');
+  var pctTxt = document.getElementById('demoPctTxt');
+  setInterval(function(){
+    if (!progRunning) return;
+    progVal += 0.03;
+    if (progVal > 1.02) progVal = 0.08;
+    var p = Math.min(1, progVal);
+    progFill.style.setProperty('--dt-val', p.toFixed(3));
+    pctTxt.textContent = Math.round(p * 100) + '%';
+  }, 420);
+  document.getElementById('btnToggleProg').addEventListener('click', function(){
+    progRunning = !progRunning;
+    showToast(progRunning ? '已恢复点阵任务推演' : '已暂停推演', 1800);
+  });
+
+  // 弹窗开关
+  var cfScrim = document.getElementById('sncConfirmScrim');
+  var cfDlg = document.getElementById('sncConfirm');
+  function openConfirm(){ cfScrim.hidden = false; cfDlg.hidden = false; }
+  function closeConfirm(){ cfScrim.hidden = true; cfDlg.hidden = true; }
+  document.getElementById('navOpenConfirm').addEventListener('click', openConfirm);
+  document.getElementById('btnCardDel').addEventListener('click', openConfirm);
+  document.getElementById('railOpenConfirm').addEventListener('click', openConfirm);
+  document.getElementById('sncConfirmNo').addEventListener('click', closeConfirm);
+  document.getElementById('sncConfirmX').addEventListener('click', closeConfirm);
+  cfScrim.addEventListener('click', closeConfirm);
+  document.getElementById('sncConfirmYes').addEventListener('click', function(){
+    closeConfirm();
+    showToast('✓ 高危操作已通过长按点阵充能确认执行', 2600);
+  });
+
+  var quitBox = document.getElementById('sncQuit');
+  function openQuit(){ quitBox.hidden = false; }
+  function closeQuit(){ quitBox.hidden = true; }
+  document.getElementById('navOpenQuit').addEventListener('click', openQuit);
+  document.getElementById('btnCardQuit').addEventListener('click', openQuit);
+  document.getElementById('quitCancel').addEventListener('click', closeQuit);
+  document.getElementById('quitSave').addEventListener('click', function(){
+    closeQuit();
+    showToast('✓ 已保存并退出（普通操作单击即生效）', 2200);
+  });
+  document.getElementById('quitDiscard').addEventListener('click', function(){
+    closeQuit();
+    showToast('✓ 已通过长按充能确认不保存退出', 2600);
+  });
+
+  document.getElementById('navFireToast').addEventListener('click', function(){
+    showToast('● 点阵星仪 Toast 倒计时条（2.4s 自动收起）', 2400);
+  });
+  document.getElementById('btnCardToast').addEventListener('click', function(){
+    showToast('● Bayer 点阵倒计时条演示 · 同步剩余时长', 2400);
+  });
+  document.getElementById('btnNormalSave').addEventListener('click', function(){
+    showToast('✓ 已保存当前画布（高频常规操作保持单击）', 2000);
+  });
+  document.getElementById('navOpenAstro').addEventListener('click', function(){
+    if (window.SNC_ASTRO_UI) window.SNC_ASTRO_UI.open('calendar');
+  });
+
+  // 皮肤/色盘/昼夜/折叠切换
+  document.querySelectorAll('[data-pv-skin]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var sk = btn.getAttribute('data-pv-skin');
+      var pal = btn.getAttribute('data-pv-pal');
+      [document.documentElement, document.getElementById('snc')].forEach(function(el){
+        el.setAttribute('data-skin', sk);
+        if (pal) el.setAttribute('data-palette', pal);
+      });
+      document.querySelectorAll('[data-pv-skin]').forEach(function(b){ b.classList.toggle('is-on', b === btn); });
+      showToast('已切换皮肤：' + btn.textContent, 2000);
+    });
+  });
+  document.getElementById('sncRealmToggle').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-realm');
+    var nxt = cur === 'inner' ? 'surface' : 'inner';
+    [document.documentElement, document.getElementById('snc')].forEach(function(el){ el.setAttribute('data-realm', nxt); });
+    document.getElementById('sncRealmLabel').textContent = nxt === 'surface' ? '昼 · 浅色' : '宵 · 暗夜';
+    if (window.SNC_ASTRO_UI) window.SNC_ASTRO_UI.refresh();
+  });
+  document.getElementById('sncDocCollapseBtn').addEventListener('click', function(){
+    var on = document.documentElement.classList.toggle('snc-doc-collapsed');
+    this.setAttribute('aria-expanded', String(!on));
+  });
+  var sncEl = document.getElementById('snc');
+  document.getElementById('sncAgentBtn').addEventListener('click', function(){
+    var on = sncEl.classList.toggle('has-agent');
+    document.querySelector('.snc-agent').style.display = on ? 'flex' : 'none';
+  });
+  document.getElementById('btnHideAgent').addEventListener('click', function(){
+    sncEl.classList.remove('has-agent');
+    document.querySelector('.snc-agent').style.display = 'none';
+  });
+  document.getElementById('btnDemoSend').addEventListener('click', function(){
+    var v = (agInput.value || '').trim();
+    if (!v) return;
+    var row = document.createElement('div');
+    row.className = 'snc-ag-msg me';
+    row.innerHTML = '<span class="snc-ag-av">我</span><div class="snc-ag-bub"></div>';
+    row.querySelector('.snc-ag-bub').textContent = v;
+    document.getElementById('agThread').appendChild(row);
+    agInput.value = '';
+    agGrow();
+  });
+
+  // 初始化 44px 星仪球 + 首屏打开删除确认弹窗方便第一时间验货
+  window.addEventListener('DOMContentLoaded', function(){
+    if (window.SNC_DITHER_UI) {
+      window.SNC_DITHER_UI.mountGlobe(document.getElementById('demoBigGlobe'), { size: 44, force: false });
+      window.SNC_DITHER_UI.scan();
+    }
+    setTimeout(function(){
+      showToast('✦ 点阵星仪 DITHER/UI 已激活：试试长按确认钮', 2800);
+    }, 200);
+  });
+})();
+</script>
+</body>
+</html>

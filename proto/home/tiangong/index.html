@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>无限画布 · 天工浑天玄仪 v19</title>
   <link rel="stylesheet" href="../css/fonts.css?v=20261218v" />
-  <link rel="stylesheet" href="./css/tiangong.css?v=20261220p3b" />
+  <link rel="stylesheet" href="./css/tiangong.css?v=20261226e" />
   <link rel="stylesheet" href="../shared/ui/arcana-loader.css?v=20261221a" />
+  <link rel="stylesheet" href="../shared/oracle-closure.css?v=20261226e" />
   <script src="../shared/ui/arcana-loader.js?v=20261221a"></script>
   <script type="importmap">
   {
@@ -42,11 +43,37 @@
   <!-- 3. 极简无框杂志排版 HUD -->
   <div class="hud">
 
-    <!-- 右上角统一功能胶囊栏（与星穹主题 1 完全一致：进入画布 + 音效 + 设置齿轮） -->
+    <!-- 右上角统一功能胶囊栏（与星穹主题 1 完全一致：进入画布 + 音景音乐 + 音效 + 设置齿轮） -->
     <div class="tg-top-right-bar" id="tg-top-right-bar">
       <button type="button" class="hud-btn tg-enter-canvas-pill" id="btn-tg-enter-canvas" data-i18n-title="attr.tgEnter">
-        <span id="tg-enter-canvas-lbl">进入画布 →</span>
+        <span id="tg-enter-canvas-lbl" data-i18n="tg.navEnter">进入画布</span>
+        <svg class="tg-enter-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </button>
+      <div class="tg-bgm-wrap" id="bgm-dock-wrap">
+        <button type="button" class="hud-btn tg-bgm-pill" id="btn-bgm-picker" aria-haspopup="true" aria-expanded="false" data-i18n-title="attr.switchBgm">
+          <span class="tg-bgm-note" aria-hidden="true">♪</span>
+          <span class="tg-bgm-label" id="bgm-pill-label">天工编磬</span>
+        </button>
+        <div class="tg-bgm-popover" id="bgm-popover" role="menu" data-i18n-aria="aria.bgmSwitch">
+          <div class="bgm-pop-head">物理建模音景 × 静谧展厅</div>
+          <button type="button" class="bgm-opt" role="menuitemradio" aria-checked="false" data-bgm="1">
+            <span class="bgm-opt-title">1 · 星穹毛毡钢琴 × 水晶泛音</span>
+            <span class="bgm-opt-sub">D Lydian / 五声暖呢毛毡伴奏</span>
+          </button>
+          <button type="button" class="bgm-opt on" role="menuitemradio" aria-checked="true" data-bgm="2">
+            <span class="bgm-opt-title">2 · 天工浑仪 · 古玉编磬 × 擒纵</span>
+            <span class="bgm-opt-sub">非谐波石磬共鸣 × 1Hz 黄铜微针</span>
+          </button>
+          <button type="button" class="bgm-opt" role="menuitemradio" aria-checked="false" data-bgm="3">
+            <span class="bgm-opt-title">3 · 电影级暖模拟弦乐 · 潮汐呼吸</span>
+            <span class="bgm-opt-sub">16 秒大调休止呼吸 × 24dB 温润低通</span>
+          </button>
+          <button type="button" class="bgm-opt" role="menuitemradio" aria-checked="false" data-bgm="0">
+            <span class="bgm-opt-title">0 · 绝对静谧展厅</span>
+            <span class="bgm-opt-sub">零常驻 BGM，专精水晶/古玉物理微声景</span>
+          </button>
+        </div>
+      </div>
       <button type="button" class="hud-btn tg-icon-btn" id="btn-tg-audio-top" data-i18n-title="attr.audio" data-i18n-aria="aria.audio">
         <svg id="tg-audio-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -79,7 +106,7 @@
         <button class="sd-mini" id="btn-tg-inner">宵仪 · 暗色</button>
       </div>
 
-      <div class="sd-sec-title"><span id="tg-sd-pal-lbl">双仪十套色盘</span></div>
+      <div class="sd-sec-title"><span id="tg-sd-pal-lbl">双仪色盘</span></div>
       <div class="tg-pal-grid" role="group" data-i18n-aria="aria.tgPalettes">
         <button type="button" class="tg-pal-chip active" data-palette="obsidian"><i style="background:linear-gradient(135deg,#eceef2,#d66220,#0b0d10)"></i><span data-i18n="pal.obsidian">曜石钛铁</span></button>
         <button type="button" class="tg-pal-chip" data-palette="bronze"><i style="background:linear-gradient(135deg,#efece4,#247b73,#cca052)"></i><span data-i18n="pal.bronze">浑仪青铜</span></button>
@@ -91,6 +118,16 @@
         <button type="button" class="tg-pal-chip" data-palette="parchment"><i style="background:linear-gradient(135deg,#f5efe4,#c89b6e,#18120e)"></i><span data-i18n="pal.parchment">炼金羊皮</span></button>
         <button type="button" class="tg-pal-chip" data-palette="dunhuang"><i style="background:linear-gradient(135deg,#f4f0e8,#5e8fe0,#d45b4b)"></i><span data-i18n="pal.dunhuang">敦煌石青</span></button>
         <button type="button" class="tg-pal-chip" data-palette="jade"><i style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></i><span data-i18n="pal.jade">霜银玄玉</span></button>
+        <button type="button" class="tg-pal-chip" data-palette="frost"><i style="background:linear-gradient(135deg,#f4f7fb,#4a78a8,#030b26)"></i><span data-i18n="pal.frost">冰雾深海</span></button>
+        <button type="button" class="tg-pal-chip tg-pal-reset" id="tg-pal-reset" data-palette-reset="1"><span class="tg-pal-reset-ico" aria-hidden="true">↺</span><span data-i18n="tg.sdReset">恢复默认</span></button>
+      </div>
+
+      <div class="sd-sec-title"><span id="tg-sd-bgm-lbl" data-i18n="astral.tpBgm">首页背景音景（纯离线）</span></div>
+      <div class="sd-btn-grid two tg-sd-bgm-grid" id="tg-sd-bgm-grid" role="group" data-i18n-aria="aria.bgmPick">
+        <button type="button" class="sd-mini" data-bgm-quick="1" data-i18n="bgm.btn.1">1 · 星穹毛毡钢琴</button>
+        <button type="button" class="sd-mini active" data-bgm-quick="2" data-i18n="bgm.btn.2">2 · 天工古玉编磬</button>
+        <button type="button" class="sd-mini" data-bgm-quick="3" data-i18n="bgm.btn.3">3 · 暖弦乐潮汐呼吸</button>
+        <button type="button" class="sd-mini" data-bgm-quick="0" data-i18n="bgm.btn.0">0 · 绝对静谧展厅</button>
       </div>
 
       <div class="sd-sec-title"><span id="tg-sd-mat-lbl">双晶材质（天工专属）</span></div>
@@ -169,6 +206,7 @@
           <span id="act-label">启晶示象</span>
           <span class="sub-it" id="act-sub">Resonare</span>
         </button>
+        <button type="button" class="hud-btn tg-detail-astro-btn" id="btn-tg-open-wheel" data-i18n="tg.openSkyWheel">打开极简星盘 ↗</button>
       </div>
     </section>
 
@@ -226,13 +264,18 @@
       <button class="hud-btn eph-node" data-deg="90" data-ecl="180"><span class="deg">180°</span><span>秋分 · 酉正</span></button>
     </aside>
 
-    <!-- 左下角：常驻实时时钟 · 十二时辰 · 农历干支节气 · 营造创作黄历（与星穹主题 1 对齐） -->
+    <!-- 左下角：常驻实时时钟 · 十二时辰 · 农历干支节气 · 营造创作黄历 + 可点击实时月相微标 -->
     <div class="hud-bottom-left">
       <div class="almanac-block" id="almanac-block">
         <div class="alm-full">
           <div class="alm-eyebrow">
             <span class="alm-dash"></span>
-            <span>EPHEMERIS · 岁次黄历</span>
+            <span class="alm-eyebrow-lbl">EPHEMERIS · 岁次黄历</span>
+            <button type="button" class="hud-btn tg-moon-chip" id="tgMoonBtn" data-i18n-title="tg.moonOpenTitle" hidden>
+              <span class="tg-moon-svg" id="tgMoonSvg" aria-hidden="true"></span>
+              <span class="tg-moon-txt" id="tgMoonTxt"></span>
+              <span class="tg-moon-arr" aria-hidden="true">↗</span>
+            </button>
           </div>
           <div class="alm-hero-row">
             <span class="alm-time" id="alm-time"><span id="alm-hh">09</span><span class="alm-colon">:</span><span id="alm-mm">52</span></span>
@@ -283,6 +326,22 @@
       <input type="file" id="pm-file-input" accept="image/*" style="display:none" />
     </div>
 
+    <!-- 底部居中：天工灵感直达画布胶囊（仅大厅态显示，零遮挡 3D 浑天仪） -->
+    <form class="tg-inspire-capsule" id="tg-inspire-capsule" autocomplete="off">
+      <div class="tg-inspire-attach-strip" id="tg-inspire-attach-strip" aria-live="polite"></div>
+      <div class="tg-inspire-row">
+        <input type="file" id="tg-inspire-file" accept="image/*" multiple hidden />
+        <button type="button" class="hud-btn tg-inspire-attach" id="tg-inspire-attach" data-i18n-title="tg.inspireAttach" data-i18n-aria="tg.inspireAttach">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <input type="text" class="tg-inspire-input" id="tg-inspire-input" maxlength="400" data-i18n-ph="tg.inspirePh" />
+        <button type="submit" class="hud-btn tg-inspire-send" id="tg-inspire-send">
+          <span id="tg-inspire-send-lbl" data-i18n="tg.inspireSend">入画布</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </form>
+
     <!-- 右下角：仅详情态显示唯一「返回全景 Esc」（大厅态已隐藏，避免与右上角「进入画布」重复） -->
     <div class="hud-bottom-right">
       <button class="hud-btn enter-line-btn" id="btn-primary-nav">
@@ -317,7 +376,6 @@
       <div class="portal-pill" data-i18n="tg.portalPill">3D 天工引擎已休眠 · RAF = 0 · GPU = 0%</div>
       <h2 style="font-size:19px;font-weight:500;letter-spacing:0.16em;" data-i18n="tg.portalTitle">无限画布主工作区（穿膜接入演示）</h2>
       <p style="font-size:13px;line-height:1.8;color:#8F9DB2;" data-i18n="tg.portalDesc">已完成 720ms 镜头穿膜并自动调用 engine.pause() 彻底释放渲染循环，确保绘图与本地超分 100% 独占显卡算力。</p>
-      <div id="portal-prompt-box" style="padding:10px 12px;border:1px solid rgba(220,227,238,0.14);font-size:12px;line-height:1.6;color:#C8D3E3;" data-i18n="tg.portalCarryNone">当前携带化象入词：（自由起笔）</div>
       <div style="display:flex;justify-content:flex-end;">
         <button class="hud-btn enter-line-btn" id="btn-return-home" style="color:#E8EEF6;">
           <span data-i18n="tg.portalReturn">返回玄仪</span><span class="en">Retour</span>
@@ -340,24 +398,27 @@
   <script src="../js/bgm-soundscapes.js?v=20261218v"></script>
   <script src="../shared/audio-v2.js?v=20261218v"></script>
   <script src="../shared/snc-metallophone-pack.js?v=20261218v"></script>
-  <script src="../shared/home-bridge-core.js?v=20261218v"></script>
-  <script src="../shared/ui/i18n/home.zh-CN.js?v=20261223a"></script>
-<script src="../shared/ui/i18n/home.zh-TW.js?v=20261223a"></script>
-<script src="../shared/ui/i18n/home.en-US.js?v=20261223a"></script>
-<script src="../shared/ui/i18n/home.ja-JP.js?v=20261223a"></script>
-<script src="../shared/ui/i18n/home.ko-KR.js?v=20261223a"></script>
-<script src="../shared/ui/i18n/home.fr-FR.js?v=20261223a"></script>
-<script src="../shared/ui/i18n/home.de-DE.js?v=20261223a"></script>
-<script src="../shared/ui/i18n/home.es-ES.js?v=20261223a"></script>
-<script src="../shared/home-i18n.js?v=20261223a"></script>
+  <script src="../shared/home-bridge-core.js?v=20261226c"></script>
+  <script src="../shared/ui/celestial-astro.js?v=20261225e"></script>
+  <script src="../shared/ui/i18n/home.zh-CN.js?v=20261226e"></script>
+<script src="../shared/ui/i18n/home.zh-TW.js?v=20261226e"></script>
+<script src="../shared/ui/i18n/home.en-US.js?v=20261226e"></script>
+<script src="../shared/ui/i18n/home.ja-JP.js?v=20261226e"></script>
+<script src="../shared/ui/i18n/home.ko-KR.js?v=20261226e"></script>
+<script src="../shared/ui/i18n/home.fr-FR.js?v=20261226e"></script>
+<script src="../shared/ui/i18n/home.de-DE.js?v=20261226e"></script>
+<script src="../shared/ui/i18n/home.es-ES.js?v=20261226e"></script>
+<script src="../shared/home-i18n.js?v=20261226c"></script>
   <script src="../js/tarot-22-deck-data.js?v=20261223a"></script>
   <script src="../js/yijing-64-data.js?v=20261223a"></script>
   <script src="../js/i18n/tarot-22-i18n.js?v=20261223a"></script>
   <script src="../js/i18n/yijing-64-i18n.js?v=20261223a"></script>
   <script src="../js/i18n/ritual-ui-i18n.js?v=20261223a"></script>
+  <script src="../js/oracle-art-prompts.js?v=20261226a"></script>
   <script src="../js/luxury-card-frames.js?v=20261218v"></script>
+  <script src="../shared/oracle-closure.js?v=20261226e"></script>
   <script src="../js/draw-ritual-overlay.js?v=20261223a"></script>
-  <script src="./js/tiangong-luxury-card-modal.js?v=20261218v"></script>
-  <script type="module" src="./js/hud-controller.js?v=20261220p3b"></script>
+  <script src="./js/tiangong-luxury-card-modal.js?v=20261226e"></script>
+  <script type="module" src="./js/hud-controller.js?v=20261226e"></script>
 </body>
 </html>

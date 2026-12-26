@@ -154,7 +154,8 @@ function loadModelList(){
           maxSide: m.max_side || 4096,      // v3.12.4 · 档位要按它收敛
           refs: m.max_refs || 5,
           key: m.ready ? 1 : 0,
-          provider: p.id
+          provider: p.id,
+          id: m.id || m.key
         };
         if(m.price && Object.keys(m.price).length) price[m.label] = m.price;
         refs[m.label] = m.max_refs || 5;
@@ -317,7 +318,7 @@ function schemaOf(t, node){
   s.forEach(function(f, idx){ if(f.k === 'prompt') at = idx + 1; });
   var opts = modelOptsFor(t);
   s.splice(at, 0, { k:'model', lb:'模型', t:'select', opt: opts, v: opts[0] || '跟随全局' });
-  if(t === '视频生成' || t === '视频放大'){
+  if(t === '视频生成' || t === '视频高清放大' || t === '视频放大'){
     /* 用当前选中的模型取档位；没选过才退回第一个 */
     var mv = (curModelValue && MODEL_CAP[curModelValue]) ? curModelValue : (opts[0] || '');
     var cap = MODEL_CAP[mv] || {};
@@ -374,7 +375,7 @@ function mkNode(type, x, y, id){
     else if(f.opt) p[f.k] = f.v;
     else p[f.k] = '';
   });
-  if(type === '视频生成' || type === '视频放大'){
+  if(type === '视频生成' || type === '视频高清放大' || type === '视频放大'){
     var vm = modelOptsFor(type)[0] || '';
     var vc = MODEL_CAP[vm] || {};
     p.dur = ((vc.durations && vc.durations[0]) || 5) + 's';
@@ -442,7 +443,7 @@ function renderNodes(){
     el.className = 'node' + (S.sel[n.id] ? ' sel' : '') + (n.collapsed ? ' collapsed' : '');
     el.style.cssText = 'left:' + n.x + 'px;top:' + n.y + 'px';
     el.dataset.id = n.id;
-    var isV = n.type === '视频生成' || n.type === '视频放大';
+    var isV = n.type === '视频生成' || n.type === '视频高清放大' || n.type === '视频放大';
     var isSvg = n.type === '分层 SVG';
     var price = NO_MODEL[n.type] ? (n.type === '高清放大' ? '免费' : '') : priceOf(n);
     var body = isSvg ? svgBody(n) :
@@ -453,9 +454,9 @@ function renderNodes(){
        (n.dataUrl ? '<img class="node-img" src="' + n.dataUrl + '" alt="" draggable="false"' +
                     ' style="width:100%;border-radius:8px;margin-bottom:8px;display:block;background:#0a0b0d">' : '') +
        (n.thumbOnly ? '<div class="cap-hint">预览用缩略图 · 重新生成可拿回原图</div>' : '') +
-       (n.err ? '<div class="cap-hint" style="border-color:var(--warn);color:var(--warn)">' +
+       (n.err ? '<div class="cap-hint" style="border-color:var(--warn-fg);color:var(--warn-fg)">' +
                 esc(String(n.err).slice(0, 120)) + '</div>' : '') +
-       (n.vidErr ? '<div class="cap-hint" style="border-color:var(--warn);color:var(--warn)">' +
+       (n.vidErr ? '<div class="cap-hint" style="border-color:var(--warn-fg);color:var(--warn-fg)">' +
                    esc(String(n.vidErr).slice(0, 120)) + '</div>' : '') +
        fieldsHTML(n) +
         '<div class="io"><span>参考图 ' + S.links.filter(function(l){ return l.to === n.id; }).length +
@@ -612,7 +613,7 @@ function renderLinks(){
     var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     p.setAttribute('d', bez(x1, y1, x2, y2));
     p.setAttribute('fill', 'none');
-    var hot = S.sel && (S.sel.indexOf(a.id) >= 0 || S.sel.indexOf(b.id) >= 0);
+    var hot = Boolean(S.sel && (S.sel[a.id] || S.sel[b.id]));
     p.setAttribute('stroke', hot ? 'url(#labWireGrad)' : 'var(--line3)');
     p.setAttribute('stroke-width', hot ? '1.6' : '1.35');
     if(hot || a.busy || b.busy) p.setAttribute('class', 'is-flow');
@@ -694,7 +695,16 @@ function load(){
     if(!d || !d.nodes) return false;
     S.nodes = d.nodes; S.links = d.links || [];
     if(d.view){ S.tx = d.view.tx; S.ty = d.view.ty; S.k = d.view.k; }
-    uid = S.nodes.length + 1;
+    var maxId = 0;
+    S.nodes.forEach(function(n){
+      var m = String((n && n.id) || '').match(/(\d+)$/);
+      if(m) maxId = Math.max(maxId, parseInt(m[1], 10) || 0);
+    });
+    S.links.forEach(function(l){
+      var m = String((l && l.id) || '').match(/(\d+)$/);
+      if(m) maxId = Math.max(maxId, parseInt(m[1], 10) || 0);
+    });
+    uid = Math.max(S.nodes.length, maxId) + 1;
     return true;
   }catch(e){ return false; }
 }
@@ -1018,7 +1028,7 @@ $('#world').addEventListener('click', function(e){
   if(gen){
     var g = byId(gen.dataset.gen);
     if(!g) return;
-    if(g.type === '视频生成' || g.type === '视频放大'){ runVideo(g); return; }
+    if(g.type === '视频生成' || g.type === '视频高清放大' || g.type === '视频放大'){ runVideo(g); return; }
     if(g.type === '高清放大'){ runEsrgan(g); return; }
     runGen(g);
     return;
@@ -1611,7 +1621,7 @@ function fit(){
 $('#btn-zi').addEventListener('click', function(){ S.k = Math.min(2, S.k * 1.15); applyView(); save(); });
 $('#btn-zo').addEventListener('click', function(){ S.k = Math.max(0.25, S.k / 1.15); applyView(); save(); });
 $('#btn-zf').addEventListener('click', fit);
-$('#btn-fit').addEventListener('click', fit);
+if($('#btn-fit')) $('#btn-fit').addEventListener('click', fit);
 $('#btn-undo').addEventListener('click', doUndo);
 $('#btn-redo').addEventListener('click', doRedo);
 
@@ -1642,13 +1652,31 @@ document.addEventListener('keydown', function(e){
    子页 → {type:'snc-lab:ready'}  →  父页回 {type:'snc-lab:init', boardId, boardName, theme}
    子页 → {type:'snc-lab:close'}  →  父页收起浮层
    独立打开（file:// 或直接访问 /lab/）时自动按默认画布启动，方便自测。 */
-var THEME_OK = { warm: 1, dark: 1, light: 1 };
+/* 实验区专属单皮肤：冰雾深海（Frost & Abyss），支持深海夜蓝(inner) / 冰雾浅色(surface)切换 */
+function syncFrostToggleBtn(realm){
+  var bt = $("#btn-theme");
+  if(!bt) return;
+  var T = window.LAB_T || function(_k, fb){ return fb; };
+  bt.textContent = realm === "surface"
+    ? T("lab.frostLight", "昼 · 冰雾")
+    : T("lab.frostDark", "宵 · 深海");
+}
 function applyTheme(t){
-  if(!THEME_OK[t]) t = "warm";
-  document.documentElement.setAttribute("data-theme", t);
+  var raw = String(t || "").toLowerCase();
+  var realm = (raw === "surface" || raw === "light" || raw === "day") ? "surface" : "inner";
+  var de = document.documentElement;
+  de.setAttribute("data-skin", "frost");
+  de.setAttribute("data-palette", "frost");
+  de.setAttribute("data-realm", realm);
+  de.setAttribute("data-theme", realm === "surface" ? "light" : "dark");
+  syncFrostToggleBtn(realm);
 }
 function readStoredTheme(){
-  try{ return localStorage.getItem("snc.theme.v2") || "astral"; }catch(e){ return "astral"; }
+  try{
+    return localStorage.getItem("snc.lab.realm.v1")
+        || localStorage.getItem("snc.realm.v1")
+        || "inner";
+  }catch(e){ return "inner"; }
 }
 function closeSelf(){
   if(window.parent && window.parent !== window) {
@@ -1728,15 +1756,15 @@ function initBridge(){
       if(e.target.closest("#projmenu") || e.target.closest("#btn-proj")) return;
       m.hidden = true;
     });
-    /* 皮肤：三套和主程序一致，切完写回同一个 key，主画布下次换肤读到的是同一个值 */
+    /* 冰雾深海单皮肤明暗切换（宵 · 深海夜蓝 ↔ 昼 · 冰雾浅色） */
     var bt = $("#btn-theme");
     if(bt) bt.addEventListener("click", function(){
-      var cur = document.documentElement.getAttribute("data-theme") || "astral";
-      var order = ["astral", "warm", "dark", "light"];
-      var next = order[(order.indexOf(cur) + 1) % order.length];
+      var cur = document.documentElement.getAttribute("data-realm") || "inner";
+      var next = cur === "surface" ? "inner" : "surface";
       applyTheme(next);
-      try{ localStorage.setItem("snc.theme.v2", next); }catch(e){}
-      toast("皮肤：" + ({astral:"玄穹", warm:"暖灰", dark:"冷灰", light:"米白"})[next]);
+      try{ localStorage.setItem("snc.lab.realm.v1", next); }catch(e){}
+      var T = window.LAB_T || function(_k, fb){ return fb; };
+      toast(next === "surface" ? T("lab.frostLightToast", "冰雾深海 · 冰雾浅色") : T("lab.frostDarkToast", "冰雾深海 · 深海夜蓝"));
     });
   })();
 
@@ -1744,11 +1772,30 @@ function initBridge(){
     if(e.origin !== window.location.origin) return;
     var d = e.data;
     if(!d || typeof d !== "object" || d.type !== "snc-lab:init") return;
-    S.boardId = String(d.boardId || "default");
-    S.boardName = String(d.boardName || "未命名画布");
-    $("#board-name").textContent = S.boardName;
-    if(d.theme) applyTheme(d.theme);
-    bootLab();
+    var nextId = String(d.boardId || "default");
+    var nextName = String(d.boardName || "未命名画布");
+    if(d.realm) applyTheme(d.realm);
+    else if(d.theme) applyTheme(d.theme);
+    if(!booted){
+      S.boardId = nextId;
+      S.boardName = nextName;
+      $("#board-name").textContent = S.boardName;
+      bootLab();
+      return;
+    }
+    if(nextId !== S.boardId){
+      if(!PROJS.some(function(p){ return p.id === nextId; })){
+        PROJS.push({ id: nextId, name: nextName, at: Date.now() });
+        projSave();
+      }
+      projSwitch(nextId);
+    } else if(nextName && nextName !== S.boardName){
+      S.boardName = nextName;
+      PROJS.forEach(function(p){ if(p.id === nextId) p.name = nextName; });
+      projSave();
+      $("#board-name").textContent = S.boardName;
+      projRender();
+    }
   });
   try{ window.parent.postMessage({ type: "snc-lab:ready" }, window.location.origin); }catch(e){}
   /* 父页没回话（独立打开 / 被直接访问）时，按默认画布自启，别留一片空白 */

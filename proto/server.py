@@ -58,7 +58,7 @@ import urllib.request
 import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote as _url_quote, urlparse
 
 # v3.7.4：requests 是启动链上最重的一块（本机实测 import 一次 612 ms，
 # 占 Python 侧启动时间的四分之一），而它只在真要发 HTTP 时才用得上。
@@ -279,6 +279,14 @@ PROVIDER_SPECS = {
             {"id": "gpt-6.1-terra", "label": "GPT-6.1 Terra", "vision": True},
             {"id": "gpt-6-luna", "label": "GPT-6 Luna", "vision": True},
         ],
+        "voice": [
+            {"id": "gpt-4o-mini-transcribe", "label": "GPT-4o Mini Transcribe", "badge": "快",
+             "note": "OpenAI 新一代低延迟高精度语音转文字，多语种支持好"},
+            {"id": "gpt-4o-transcribe", "label": "GPT-4o Transcribe", "badge": "精",
+             "note": "高精度档，复杂口音与噪声场景更稳"},
+            {"id": "whisper-1", "label": "Whisper-1", "badge": "稳",
+             "note": "经典通用转写模型，广泛兼容 OpenAI 及各类兼容接口"},
+        ],
         "text_dynamic": False,
         "caps": {"sizeAuto": True, "promptExtend": False},
     },
@@ -352,6 +360,10 @@ PROVIDER_SPECS = {
             {"id": "gemini-4-neon", "label": "Gemini 4 Neon", "vision": True},
             {"id": "gemini-4-argon", "label": "Gemini 4 Argon", "vision": True},
             {"id": "gemini-4-carbon", "label": "Gemini 4 Carbon", "vision": True},
+        ],
+        "voice": [
+            {"id": "gemini-4-hydrogen", "label": "Gemini 4 Hydrogen", "badge": "多模态",
+             "note": "Google Gemini 原生音频理解与转写"},
         ],
         "text_dynamic": False,
         "caps": {"sizeAuto": True, "promptExtend": False},
@@ -612,14 +624,626 @@ DEFAULT_ROUTES = {
     "text2img": "sensenova:fast",
     "inpaint": "sensenova:fast",
     "polish": "sensenova:sensenova-6.8-flash",
+    "voice": "auto",
 }
 
 _STATE_LOCK = threading.RLock()  # v3.8.6：保护多线程共享缓存（_ENV_CACHE/_KEY_RR/_CATALOG/_SEEDREAM_CHANNEL）
 _KEY_RR = {}          # provider -> 下一次先用第几把钥匙
 
 
+CUSTOM_PROTOCOLS = ("openai_compat", "openai_responses", "gemini_native", "messages_v1")
+CUSTOM_IMAGE_MODES = ("images_api", "chat_image", "gemini_native")
+_CP_FORBIDDEN_HEADERS = frozenset((
+    "host", "content-length", "transfer-encoding", "connection",
+    "keep-alive", "proxy-authorization", "te", "trailer", "upgrade",
+    "authorization", "x-api-key", "x-goog-api-key", "api-key", "cookie",
+))
+
+
+def _custom_providers_path() -> str:
+    return os.path.join(data_dir(), "custom_providers.json")
+
+
+def _cp_env_slot(pid: str) -> str:
+    return "SNC_CP_%s_KEY_ENC" % re.sub(r"[^A-Z0-9_]", "_", str(pid or "").upper())
+
+
+def _is_loopback_host(host: str) -> bool:
+    h = str(host or "").strip().lower().strip("[]").rstrip(".")
+    if h == "localhost":
+        return True
+    try:
+        import ipaddress
+        ip = ipaddress.ip_address(h)
+        if getattr(ip, "ipv4_mapped", None) is not None:
+            return bool(ip.ipv4_mapped.is_loopback)
+        return bool(ip.is_loopback)
+    except ValueError:
+        return False
+
+
+def _normalize_cp_base(raw_url: str, protocol: str = "openai_compat"):
+    """按 Cherry Studio `#` 规则规范化自定义 Base URL。
+
+    返回 (normalized_base, raw_exact, error_msg)：
+      - 末尾带 `#`：剥掉 `#` 与末尾 `/` 后严格原样使用，绝不自动补 `/v1`；
+      - 不带 `#`：若路径未以 `/v<N>` 或明确端点结尾，OpenAI/Responses/Messages 自动补 `/v1`，
+        Gemini Native 自动补 `/v1beta`。
+    """
+    raw = str(raw_url or "").strip()
+    if not raw:
+        return "", False, "API 地址不能为空"
+    if len(raw) > 512 or any(ch.isspace() or ord(ch) < 32 for ch in raw):
+        return "", False, "API 地址包含空格或非法控制字符"
+    raw_exact = raw.endswith("#")
+    cand = raw[:-1].strip() if raw_exact else raw
+    try:
+        parsed = urlparse(cand)
+        _ = parsed.port
+    except ValueError:
+        return "", False, "API 地址格式或端口不合法"
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return "", False, "API 地址必须以 http:// 或 https:// 开头并包含合法主机名"
+    if parsed.query or parsed.fragment:
+        return "", False, "API 基础地址请勿包含 ? 查询参数或多余 # 片段"
+    cand = cand.rstrip("/")
+    if raw_exact:
+        return cand, True, ""
+    path = (parsed.path or "").rstrip("/")
+    if protocol == "gemini_native":
+        if not re.search(r"/v\d+(?:alpha\d*|beta\d*)?$", path, re.I):
+            cand = cand + "/v1beta"
+    else:
+        if not re.search(
+            r"(/v\d+(?:alpha\d*|beta\d*)?|/chat/completions|/responses|/messages|"
+            r"/images/generations|/images/edits|/audio/transcriptions)$",
+            path, re.I,
+        ):
+            cand = cand + "/v1"
+    return cand, False, ""
+
+
+def _cp_endpoint(cp: dict, suffix: str) -> str:
+    base = str(cp.get("base") or "").rstrip("/")
+    suf = "/" + str(suffix or "").lstrip("/")
+    if base.lower().endswith(suf.lower()):
+        return base
+    return base + suf
+
+
+def _sanitize_cp_headers(raw_headers):
+    if raw_headers is None or raw_headers == "":
+        return {}, ""
+    obj = raw_headers
+    if isinstance(raw_headers, str):
+        txt = raw_headers.strip()
+        if not txt:
+            return {}, ""
+        try:
+            obj = json.loads(txt)
+        except ValueError:
+            return {}, "自定义请求头必须是合法 JSON 对象"
+    if not isinstance(obj, dict):
+        return {}, "自定义请求头必须是 JSON 对象（键值映射）"
+    if len(obj) > 16:
+        return {}, "自定义请求头最多 16 项"
+    clean = {}
+    for k, v in obj.items():
+        ks = str(k or "").strip()
+        if not re.match(r"^[A-Za-z0-9\-_]{1,64}$", ks):
+            return {}, "请求头名称不合法：%s" % ks[:32]
+        if ks.lower() in _CP_FORBIDDEN_HEADERS:
+            return {}, "不允许覆盖受保护请求头：%s" % ks
+        vs = str("" if v is None else v).strip()
+        if len(vs) > 512 or any(c in vs for c in ("\r", "\n", "\x00")):
+            return {}, "请求头 %s 的值包含非法字符或过长" % ks
+        clean[ks] = vs
+    return clean, ""
+
+
+def _parse_cp_models(raw) -> list:
+    items = []
+    if isinstance(raw, list):
+        for x in raw:
+            if isinstance(x, dict):
+                mid = str(x.get("id") or x.get("key") or "").strip()
+            else:
+                mid = str(x or "").strip()
+            if mid:
+                items.append(mid)
+    elif isinstance(raw, str):
+        for tok in re.split(r"[\r\n,;]+", raw):
+            mid = tok.strip()
+            if mid:
+                items.append(mid)
+    out, seen = [], set()
+    for mid in items:
+        if len(mid) > 120:
+            continue
+        low = mid.lower()
+        if low in seen:
+            continue
+        seen.add(low)
+        out.append(mid)
+        if len(out) >= 80:
+            break
+    return out
+
+
+def _cp_make_id(raw_id: str, label: str, existing_ids: set) -> str:
+    rid = str(raw_id or "").strip().lower()
+    if rid and re.match(r"^cp_[a-z0-9_]{2,40}$", rid) and rid not in PROVIDER_SPECS:
+        return rid
+    slug = re.sub(r"[^a-z0-9]+", "_", str(label or "").lower()).strip("_")[:18] or "custom"
+    for _ in range(16):
+        cand = "cp_%s_%s" % (slug, secrets.token_hex(2))
+        if cand not in existing_ids and cand not in PROVIDER_SPECS:
+            return cand
+    return "cp_%s" % secrets.token_hex(6)
+
+
+def load_custom_providers() -> list:
+    path = _custom_providers_path()
+    if not os.path.exists(path):
+        return []
+    try:
+        with _STATE_LOCK:
+            with open(path, encoding="utf-8") as fh:
+                raw = json.load(fh)
+        if not isinstance(raw, list):
+            return []
+        out = []
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            pid = str(item.get("id") or "").strip().lower()
+            if not pid.startswith("cp_") or pid in PROVIDER_SPECS:
+                continue
+            item = dict(item)
+            item["id"] = pid
+            out.append(item)
+        return out
+    except Exception:
+        return []
+
+
+def save_custom_providers(items: list) -> None:
+    target = _custom_providers_path()
+    folder = os.path.dirname(target)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    sanitized = []
+    _drop_keys = ("apiKey", "api_key", "key", "secret", "token", "password")
+    for it in (items or []):
+        if not isinstance(it, dict):
+            continue
+        row = {k: v for k, v in it.items() if k not in _drop_keys}
+        if "id" in row:
+            row["id"] = str(row["id"] or "").strip().lower()
+        sanitized.append(row)
+    tmp = "%s.%d.%d.%s.tmp" % (target, os.getpid(), threading.get_ident(), secrets.token_hex(4))
+    with _STATE_LOCK:
+        try:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+                json.dump(sanitized, fh, ensure_ascii=False, indent=2)
+            os.replace(tmp, target)
+            try:
+                os.chmod(target, stat.S_IRUSR | stat.S_IWUSR)
+            except OSError:
+                pass
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+
+
+def _strip_jsonc(raw: str) -> str:
+    """移除字符串字面量外的 // 与 /* */ 注释以及尾逗号（安全保留 https://）。"""
+    out = []
+    i, n = 0, len(raw)
+    in_str = False
+    esc = False
+    while i < n:
+        ch = raw[i]
+        if in_str:
+            out.append(ch)
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and raw[i + 1] == "/":
+            i += 2
+            while i < n and raw[i] not in ("\r", "\n"):
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and raw[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (raw[i] == "*" and raw[i + 1] == "/"):
+                i += 1
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    text = "".join(out)
+    cleaned = []
+    in_str = False
+    esc = False
+    j, m = 0, len(text)
+    while j < m:
+        ch = text[j]
+        if in_str:
+            cleaned.append(ch)
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            j += 1
+            continue
+        if ch == '"':
+            in_str = True
+            cleaned.append(ch)
+            j += 1
+            continue
+        if ch == ",":
+            k = j + 1
+            while k < m and text[k] in (" ", "\t", "\r", "\n"):
+                k += 1
+            if k < m and text[k] in ("}", "]"):
+                j += 1
+                continue
+        cleaned.append(ch)
+        j += 1
+    return "".join(cleaned)
+
+
+def _parse_opencode_snippet(raw_text: str) -> dict:
+    """解析 opencode.json / opencode.jsonc 的 provider 配置片段。"""
+    txt = str(raw_text or "").strip()
+    if not txt:
+        return {"ok": False, "error": "请先粘贴 opencode.json 配置内容"}
+    if len(txt) > 262144:
+        return {"ok": False, "error": "粘贴内容超过 256KB 上限，请仅粘贴 provider 配置片段"}
+    m_fence = re.match(r"^```[a-zA-Z0-9_-]*\s*([\s\S]*?)\s*```$", txt)
+    if m_fence:
+        txt = m_fence.group(1).strip()
+    try:
+        data = json.loads(_strip_jsonc(txt))
+    except ValueError as exc:
+        return {"ok": False, "error": "JSON 解析失败：%s" % exc}
+    if not isinstance(data, dict):
+        return {"ok": False, "error": "配置顶层必须是 JSON 对象"}
+
+    prov_map = {}
+    if isinstance(data.get("provider"), dict):
+        prov_map = data["provider"]
+    elif isinstance(data.get("providers"), dict):
+        prov_map = data["providers"]
+    elif any(k in data for k in ("options", "baseURL", "baseUrl", "api", "models", "npm")):
+        prov_map = {str(data.get("id") or data.get("name") or "opencode"): data}
+    else:
+        for k, v in data.items():
+            if isinstance(v, dict) and any(f in v for f in ("options", "baseURL", "baseUrl", "models", "npm", "api")):
+                prov_map[k] = v
+
+    if not prov_map:
+        return {"ok": False, "error": "未找到 provider 节点（需包含 options.baseURL 或 models）"}
+
+    parsed_list = []
+    for pkey, cfg in prov_map.items():
+        if not isinstance(cfg, dict):
+            continue
+        opts = cfg.get("options") if isinstance(cfg.get("options"), dict) else {}
+        base_raw = str(
+            opts.get("baseURL") or opts.get("baseUrl") or opts.get("base_url")
+            or cfg.get("baseURL") or cfg.get("baseUrl") or cfg.get("api") or ""
+        ).strip()
+        if not base_raw:
+            continue
+        npm = str(cfg.get("npm") or cfg.get("sdk") or cfg.get("protocol") or "").lower()
+        low_base = base_raw.lower()
+        if "google" in npm or "gemini" in npm or "generativelanguage" in low_base:
+            proto = "gemini_native"
+        elif "messages" in npm or "/messages" in low_base or "anthropic" in npm:
+            proto = "messages_v1"
+        elif "responses" in npm or "/responses" in low_base:
+            proto = "openai_responses"
+        else:
+            proto = "openai_compat"
+
+        raw_key = str(opts.get("apiKey") or opts.get("api_key") or cfg.get("apiKey") or "").strip()
+        env_ph = ""
+        m_env = re.match(r"^\{(?:env|file):([^}]+)\}$", raw_key)
+        if m_env:
+            env_ph = raw_key
+            raw_key = ""
+        elif raw_key.startswith("$"):
+            env_ph = raw_key
+            raw_key = ""
+
+        headers_obj = opts.get("headers") if isinstance(opts.get("headers"), dict) else (
+            cfg.get("headers") if isinstance(cfg.get("headers"), dict) else {}
+        )
+        headers_clean, _ = _sanitize_cp_headers(headers_obj)
+
+        models_raw = cfg.get("models")
+        models = []
+        has_img = False
+        has_voice = False
+        if isinstance(models_raw, dict):
+            for mid, meta in models_raw.items():
+                ms = str(mid or "").strip()
+                if not ms:
+                    continue
+                models.append(ms)
+                mlow = ms.lower()
+                if isinstance(meta, dict):
+                    mods = meta.get("modalities") or {}
+                    outs = mods.get("output") if isinstance(mods, dict) else []
+                    if isinstance(outs, list) and "image" in [str(x).lower() for x in outs]:
+                        has_img = True
+                if any(tok in mlow for tok in ("image", "flux", "banana", "dall-e", "seedream", "imagen", "kolors")):
+                    has_img = True
+                if any(tok in mlow for tok in ("whisper", "transcribe")):
+                    has_voice = True
+        elif isinstance(models_raw, list):
+            models = _parse_cp_models(models_raw)
+            for ms in models:
+                mlow = ms.lower()
+                if any(tok in mlow for tok in ("image", "flux", "banana", "dall-e", "seedream", "imagen")):
+                    has_img = True
+                if any(tok in mlow for tok in ("whisper", "transcribe")):
+                    has_voice = True
+
+        img_mode = "gemini_native" if proto == "gemini_native" else (
+            "chat_image" if ("openrouter" in low_base or any("gemini" in m.lower() and "image" in m.lower() for m in models)) else "images_api"
+        )
+        label = str(cfg.get("name") or pkey or "OpenCode").strip()[:48]
+        parsed_list.append({
+            "key": str(pkey),
+            "label": label,
+            "protocol": proto,
+            "baseRaw": base_raw,
+            "apiKey": raw_key,
+            "envPlaceholder": env_ph,
+            "headers": headers_clean,
+            "models": models[:80],
+            "caps": {"text": True, "image": has_img, "voice": has_voice},
+            "imageMode": img_mode,
+        })
+
+    if not parsed_list:
+        return {"ok": False, "error": "provider 中没有找到有效的 baseURL"}
+    return {"ok": True, "count": len(parsed_list), "first": parsed_list[0], "providers": parsed_list}
+
+
+def _custom_provider_spec(pid: str) -> dict:
+    want = (pid or "").strip().lower()
+    if not want.startswith("cp_"):
+        return {}
+    hit = None
+    for cp in load_custom_providers():
+        if cp.get("id") == want:
+            hit = cp
+            break
+    if not hit:
+        return {}
+    proto = hit.get("protocol") if hit.get("protocol") in CUSTOM_PROTOCOLS else "openai_compat"
+    img_mode = hit.get("imageMode") if hit.get("imageMode") in CUSTOM_IMAGE_MODES else (
+        "gemini_native" if proto == "gemini_native" else "images_api"
+    )
+    caps_in = hit.get("caps") if isinstance(hit.get("caps"), dict) else {}
+    cap_text = bool(caps_in.get("text", True))
+    cap_img = bool(caps_in.get("image", False))
+    cap_voice = bool(caps_in.get("voice", False))
+    if not (cap_text or cap_img or cap_voice):
+        cap_text = True
+    models = _parse_cp_models(hit.get("models") or [])
+    base_ratios = ["auto", "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]
+
+    img_entries = []
+    if cap_img:
+        for mid in models:
+            img_entries.append({
+                "key": mid, "id": mid, "label": mid,
+                "badge": "自定义", "custom": True,
+                "note": "自定义通道图像模型（%s）" % img_mode,
+                "max_side": 2048, "mask": img_mode == "images_api",
+                "max_refs": 4, "ratios": base_ratios,
+            })
+    txt_entries = []
+    if cap_text:
+        for mid in models:
+            txt_entries.append({
+                "id": mid, "label": mid, "vision": True,
+                "custom": True, "badge": "自定义",
+            })
+    voice_entries = []
+    if cap_voice:
+        for mid in models:
+            voice_entries.append({
+                "id": mid, "label": mid, "note": "自定义通道语音转写",
+                "custom": True,
+            })
+
+    proto_tag = {
+        "openai_compat": "OpenAI 兼容",
+        "openai_responses": "Responses API",
+        "gemini_native": "Gemini 原生",
+        "messages_v1": "Messages 兼容",
+    }.get(proto, "自定义")
+    return {
+        "label": str(hit.get("label") or want),
+        "tag": proto_tag,
+        "hint": "%s · %s" % (proto_tag, hit.get("baseRaw") or hit.get("base") or ""),
+        "base": str(hit.get("base") or "").rstrip("/"),
+        "baseRaw": str(hit.get("baseRaw") or hit.get("base") or ""),
+        "rawExact": bool(hit.get("rawExact")),
+        "protocol": proto,
+        "imageMode": img_mode,
+        "headers": dict(hit.get("headers") or {}),
+        "keyOptional": bool(hit.get("keyOptional")),
+        "preset": str(hit.get("preset") or ""),
+        "rawModels": models,
+        "customProvider": True,
+        "key_prefix": "",
+        "image": img_entries,
+        "text": txt_entries,
+        "voice": voice_entries,
+        "video": [],
+        "caps": {"text": cap_text, "image": cap_img, "voice": cap_voice},
+    }
+
+
+def all_provider_ids(env=None) -> list:
+    out = list(PROVIDER_ORDER)
+    for cp in load_custom_providers():
+        cid = cp.get("id")
+        if cid and cid not in out:
+            out.append(cid)
+    return out
+
+
+def save_custom_provider(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        return {"ok": False, "error": "请求参数格式错误"}
+    label = str(payload.get("label") or "").strip()[:48]
+    if not label:
+        return {"ok": False, "error": "请填写供应商显示名称"}
+    proto = str(payload.get("protocol") or "openai_compat").strip().lower()
+    if proto not in CUSTOM_PROTOCOLS:
+        return {"ok": False, "error": "不支持的接口协议：%s" % proto}
+    base_raw = str(payload.get("baseRaw") or payload.get("base") or "").strip()
+    norm_base, raw_exact, err = _normalize_cp_base(base_raw, proto)
+    if err:
+        return {"ok": False, "error": err}
+    img_mode = str(payload.get("imageMode") or (
+        "gemini_native" if proto == "gemini_native" else "images_api"
+    )).strip().lower()
+    if img_mode not in CUSTOM_IMAGE_MODES:
+        img_mode = "gemini_native" if proto == "gemini_native" else "images_api"
+    headers_clean, herr = _sanitize_cp_headers(payload.get("headers"))
+    if herr:
+        return {"ok": False, "error": herr}
+    models = _parse_cp_models(payload.get("models"))
+    caps_in = payload.get("caps") if isinstance(payload.get("caps"), dict) else {}
+    caps = {
+        "text": bool(caps_in.get("text", True)),
+        "image": bool(caps_in.get("image", False)),
+        "voice": bool(caps_in.get("voice", False)),
+    }
+    if not (caps["text"] or caps["image"] or caps["voice"]):
+        caps["text"] = True
+    preset = str(payload.get("preset") or "").strip()[:32]
+    host = urlparse(norm_base).hostname or ""
+    key_optional = bool(payload.get("keyOptional")) or _is_loopback_host(host) or preset == "ollama"
+
+    items = load_custom_providers()
+    existing_ids = set(x.get("id") for x in items if isinstance(x, dict))
+    pid = _cp_make_id(payload.get("id") or "", label, existing_ids)
+
+    raw_key = str(payload.get("apiKey") or "").strip()
+    clear_key = bool(payload.get("clearKey"))
+    if raw_key and not (any(ch in raw_key for ch in "•…") or "..." in raw_key):
+        if any(ch.isspace() for ch in raw_key):
+            return {"ok": False, "error": "API Key 中包含空格或换行，请重新复制"}
+        if len(raw_key) < 4:
+            return {"ok": False, "error": "API Key 过短，请检查"}
+        env = env_map()
+        env[_cp_env_slot(pid)] = _encrypt_secret(raw_key)
+        env_write(env)
+    elif clear_key:
+        env = env_map()
+        env.pop(_cp_env_slot(pid), None)
+        for n in range(1, KEY_SLOTS + 1):
+            for suf in ("ENC", "NAME", ""):
+                env.pop(_slot(pid, n, suf), None)
+        env_write(env)
+
+    record = {
+        "id": pid,
+        "label": label,
+        "protocol": proto,
+        "baseRaw": base_raw,
+        "base": norm_base,
+        "rawExact": raw_exact,
+        "imageMode": img_mode,
+        "headers": headers_clean,
+        "caps": caps,
+        "models": models,
+        "keyOptional": key_optional,
+        "preset": preset,
+    }
+    updated = [x for x in items if x.get("id") != pid]
+    updated.append(record)
+    save_custom_providers(updated)
+    log("custom provider saved: %s (%s, %s, models=%d)" % (pid, label, proto, len(models)))
+    res = {"ok": True, "id": pid, "provider": provider_state(pid)}
+    res.update(providers_payload())
+    return res
+
+
+def delete_custom_provider(pid: str) -> dict:
+    want = str(pid or "").strip().lower()
+    if not want.startswith("cp_"):
+        return {"ok": False, "error": "只能删除自定义供应商"}
+    items = load_custom_providers()
+    kept = [x for x in items if x.get("id") != want]
+    if len(kept) == len(items):
+        return {"ok": False, "error": "未找到该自定义供应商"}
+    save_custom_providers(kept)
+
+    env = env_map()
+    env.pop(_cp_env_slot(want), None)
+    env.pop("SNC_MODEL_%s" % want.upper(), None)
+    for n in range(1, KEY_SLOTS + 1):
+        for suf in ("ENC", "NAME", ""):
+            env.pop(_slot(want, n, suf), None)
+    raw_routes = env.get("SNC_ROUTE_JSON") or ""
+    if raw_routes:
+        try:
+            rdata = json.loads(raw_routes)
+            if isinstance(rdata, dict):
+                changed = False
+                for task, val in list(rdata.items()):
+                    if isinstance(val, str) and val.lower().startswith(want + ":"):
+                        rdata[task] = DEFAULT_ROUTES.get(task, "")
+                        changed = True
+                if changed:
+                    env["SNC_ROUTE_JSON"] = json.dumps(rdata, ensure_ascii=False, separators=(",", ":"))
+        except ValueError:
+            pass
+    env_write(env)
+
+    cm = load_custom_models()
+    if want in cm:
+        cm.pop(want, None)
+        save_custom_models(cm)
+    log("custom provider deleted: %s" % want)
+    res = {"ok": True, "id": want}
+    res.update(providers_payload())
+    return res
+
+
 def provider_spec(pid: str) -> dict:
-    return PROVIDER_SPECS.get((pid or "").strip().lower()) or {}
+    want = (pid or "").strip().lower()
+    if want in PROVIDER_SPECS:
+        return PROVIDER_SPECS[want]
+    if want.startswith("cp_"):
+        return _custom_provider_spec(want)
+    return {}
 
 
 def _custom_models_path() -> str:
@@ -644,10 +1268,18 @@ def save_custom_models(data: dict) -> None:
     folder = os.path.dirname(target)
     if folder:
         os.makedirs(folder, exist_ok=True)
-    tmp = target + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(data or {}, fh, ensure_ascii=False, indent=2)
-    os.replace(tmp, target)
+    tmp = "%s.%d.%d.tmp" % (target, os.getpid(), threading.get_ident())
+    with _STATE_LOCK:
+        try:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+                json.dump(data or {}, fh, ensure_ascii=False, indent=2)
+            os.replace(tmp, target)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
 
 
 def _infer_custom_entry(pid: str, kind: str, model_id: str, label: str = "", badge: str = "") -> dict:
@@ -771,40 +1403,50 @@ def discover_provider_models(pid: str) -> dict:
     key = keys[0]["key"]
     base = str(spec.get("base") or "").rstrip("/")
     raw_list = []
-    try:
-        if pid == "google":
-            r = requests.get(base + "/models?pageSize=200", headers={"x-goog-api-key": key}, timeout=(8, 20))
-            if r.status_code >= 400:
-                return {"ok": False, "error": "Google 拉取模型失败（HTTP %d）" % r.status_code}
-            for m in (r.json() or {}).get("models") or []:
-                mid = str(m.get("name") or "").replace("models/", "").strip()
-                if mid:
-                    raw_list.append({"id": mid, "label": str(m.get("displayName") or mid).strip()})
-        else:
-            urls = [base + "/models"]
-            if spec.get("base_alt"):
-                urls.append(str(spec["base_alt"]).rstrip("/") + "/models")
-            r = None
-            for u in urls:
-                r = requests.get(u, headers={"Authorization": "Bearer " + key}, timeout=(8, 20))
-                if r.status_code < 400:
-                    break
-            if r is None or r.status_code >= 400:
-                code = r.status_code if r is not None else 0
-                return {"ok": False, "error": "%s 暂不支持自动枚举 /models（HTTP %d），请使用下方「手动添加模型 ID」" % (spec["label"], code)}
-            payload = r.json() or {}
-            items = payload.get("data") or payload.get("models") or []
-            for m in items:
-                if isinstance(m, dict):
-                    mid = str(m.get("id") or m.get("model") or "").strip()
+    if spec.get("customProvider"):
+        res_f = _fetch_custom_models(
+            spec["base"], key, spec.get("protocol") or "openai_compat",
+            spec.get("headers") or {}, raw_exact=bool(spec.get("rawExact")),
+        )
+        if not res_f.get("ok"):
+            return {"ok": False, "error": res_f.get("error") or "拉取模型失败", "manualOnly": True}
+        for mid in res_f.get("models") or []:
+            raw_list.append({"id": mid, "label": mid})
+    else:
+        try:
+            if pid == "google":
+                r = requests.get(base + "/models?pageSize=200", headers={"x-goog-api-key": key}, timeout=(8, 20))
+                if r.status_code >= 400:
+                    return {"ok": False, "error": "Google 拉取模型失败（HTTP %d）" % r.status_code}
+                for m in (r.json() or {}).get("models") or []:
+                    mid = str(m.get("name") or "").replace("models/", "").strip()
                     if mid:
-                        raw_list.append({"id": mid, "label": str(m.get("name") or m.get("display_name") or mid).strip()})
-                elif isinstance(m, str) and m.strip():
-                    raw_list.append({"id": m.strip(), "label": m.strip()})
-    except requests.RequestException as exc:
-        return {"ok": False, "error": "网络拉取模型列表失败：%s" % exc}
-    except ValueError:
-        return {"ok": False, "error": "接口返回的模型列表不是合法 JSON"}
+                        raw_list.append({"id": mid, "label": str(m.get("displayName") or mid).strip()})
+            else:
+                urls = [base + "/models"]
+                if spec.get("base_alt"):
+                    urls.append(str(spec["base_alt"]).rstrip("/") + "/models")
+                r = None
+                for u in urls:
+                    r = requests.get(u, headers={"Authorization": "Bearer " + key}, timeout=(8, 20))
+                    if r.status_code < 400:
+                        break
+                if r is None or r.status_code >= 400:
+                    code = r.status_code if r is not None else 0
+                    return {"ok": False, "error": "%s 暂不支持自动枚举 /models（HTTP %d），请使用下方「手动添加模型 ID」" % (spec["label"], code)}
+                payload = r.json() or {}
+                items = payload.get("data") or payload.get("models") or []
+                for m in items:
+                    if isinstance(m, dict):
+                        mid = str(m.get("id") or m.get("model") or "").strip()
+                        if mid:
+                            raw_list.append({"id": mid, "label": str(m.get("name") or m.get("display_name") or mid).strip()})
+                    elif isinstance(m, str) and m.strip():
+                        raw_list.append({"id": m.strip(), "label": m.strip()})
+        except requests.RequestException as exc:
+            return {"ok": False, "error": "网络拉取模型列表失败：%s" % exc}
+        except ValueError:
+            return {"ok": False, "error": "接口返回的模型列表不是合法 JSON"}
 
     existing = set()
     for k in ("image", "text", "video"):
@@ -868,6 +1510,15 @@ def text_entry(pid: str, want: str) -> dict:
     return items[0] if items else {}
 
 
+def voice_entry(pid: str, want: str) -> dict:
+    items = _merged_provider_list(pid, "voice")
+    name = str(want or "").strip()
+    for item in items:
+        if name and name in (item.get("id"), item.get("label")):
+            return item
+    return items[0] if items else {}
+
+
 # ---- .env 读写（多密钥：SNC_KEY_<PROVIDER>_<n>_ENC / _NAME）----
 # 单次请求里 env_map() 会被调用 6 次以上（分流、密钥、模型、标签各读一遍），
 # 全都落到磁盘。按 (mtime, size) 缓存，文件一改签名就变，不需要手动失效。
@@ -912,12 +1563,19 @@ def env_write(data: dict) -> None:
     folder = os.path.dirname(target)
     if folder:
         os.makedirs(folder, exist_ok=True)
-    tmp = target + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write("\n".join("%s=%s" % (k, v) for k, v in data.items()) + "\n")
-    os.replace(tmp, target)
-    # 签名可能因同一时间片内的写入而不变，写完全局失效一次更稳
+    tmp = "%s.%d.%d.tmp" % (target, os.getpid(), threading.get_ident())
     with _STATE_LOCK:
+        try:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write("\n".join("%s=%s" % (k, v) for k, v in data.items()) + "\n")
+            os.replace(tmp, target)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+        # 签名可能因同一时间片内的写入而不变，写完全局失效一次更稳
         _ENV_CACHE["sig"] = None
         _ENV_CACHE["data"] = {}
     try:
@@ -934,6 +1592,18 @@ def load_keys(pid: str, env=None) -> list:
     """读出某家配置的所有密钥（明文，仅服务端内存）。"""
     env = env_map() if env is None else env
     keys = []
+    seen_vals = set()
+    if str(pid or "").startswith("cp_"):
+        cp_enc = env.get(_cp_env_slot(pid))
+        cp_val = (_decrypt_secret(cp_enc) or "") if cp_enc else ""
+        if cp_val:
+            seen_vals.add(cp_val)
+            keys.append({
+                "id": "%s-cp" % pid,
+                "slot": 0,
+                "label": "主密钥",
+                "key": cp_val,
+            })
     for n in range(1, KEY_SLOTS + 1):
         enc = env.get(_slot(pid, n, "ENC"))
         plain = env.get(_slot(pid, n, ""))
@@ -942,8 +1612,9 @@ def load_keys(pid: str, env=None) -> list:
             value = _decrypt_secret(enc) or ""
         if not value and plain:
             value = plain
-        if not value:
+        if not value or value in seen_vals:
             continue
+        seen_vals.add(value)
         keys.append({
             "id": "%s-%d" % (pid, n),
             "slot": n,
@@ -957,6 +1628,11 @@ def load_keys(pid: str, env=None) -> list:
             value = env.get("SENSENOVA_API_KEY") or ""
         if value:
             keys.append({"id": "sensenova-1", "slot": 1, "label": "主账号", "key": value})
+    if not keys and str(pid or "").startswith("cp_"):
+        spec = _custom_provider_spec(pid)
+        if spec.get("keyOptional"):
+            return [{"id": "%s-local" % pid, "slot": 0, "label": "本地免密",
+                     "key": "", "mask": "local", "keyless": True}]
     for item in keys:
         item["mask"] = mask(item["key"])
     return keys
@@ -1011,7 +1687,9 @@ def provider_model(pid: str, env=None) -> str:
 
 
 def _route_model(pid: str, name: str, task: str) -> str:
-    """分流里的模型名要按任务分别解析：润色指文本模型，出图指图片模型。"""
+    """分流里的模型名要按任务分别解析：润色指文本模型，语音指语音模型，出图指图片模型。"""
+    if task == "voice":
+        return voice_entry(pid, name).get("id", "")
     entry = text_entry(pid, name) if task == "polish" else model_entry(pid, name)
     return entry.get("id") if task == "polish" else entry.get("key", "")
 
@@ -1025,8 +1703,14 @@ def load_routes(env=None) -> dict:
             data = json.loads(raw)
             if isinstance(data, dict):
                 for task, target in data.items():
-                    if task in routes and isinstance(target, str) and ":" in target:
-                        pid, mkey = target.split(":", 1)
+                    if task not in routes or not isinstance(target, str):
+                        continue
+                    t = target.strip()
+                    if task == "voice" and t.lower() == "auto":
+                        routes["voice"] = "auto"
+                        continue
+                    if ":" in t:
+                        pid, mkey = t.split(":", 1)
                         if provider_spec(pid):
                             got = _route_model(pid, mkey, task)
                             if got:
@@ -1040,6 +1724,9 @@ def save_routes(routes: dict) -> dict:
     clean = dict(DEFAULT_ROUTES)
     for task in clean:
         target = str((routes or {}).get(task) or "").strip()
+        if task == "voice" and target.lower() == "auto":
+            clean["voice"] = "auto"
+            continue
         if ":" not in target:
             continue
         pid, mkey = target.split(":", 1)
@@ -1078,7 +1765,9 @@ def provider_state(pid: str, env=None) -> dict:
         videos.append(row)
     text = [dict(item, provider=pid, value="%s:%s" % (pid, item["id"]))
             for item in _merged_provider_list(pid, "text")]
-    return {
+    voice = [dict(item, provider=pid, value="%s:%s" % (pid, item["id"]), ready=bool(keys))
+             for item in _merged_provider_list(pid, "voice")]
+    out = {
         "id": pid,
         "label": spec["label"],
         "tag": spec.get("tag", ""),
@@ -1091,20 +1780,33 @@ def provider_state(pid: str, env=None) -> dict:
         "image": images,
         "video": videos,
         "text": text,
+        "voice": voice,
         "defaultImage": model_entry(pid, provider_model(pid, env)).get("key", ""),
         "defaultText": (text[0]["value"] if text else ""),
         "caps": dict(spec.get("caps") or {}),
     }
+    if spec.get("customProvider"):
+        out["customProvider"] = True
+        out["protocol"] = spec.get("protocol", "openai_compat")
+        out["baseRaw"] = spec.get("baseRaw", spec["base"])
+        out["rawExact"] = bool(spec.get("rawExact"))
+        out["imageMode"] = spec.get("imageMode", "images_api")
+        out["headers"] = dict(spec.get("headers") or {})
+        out["keyOptional"] = bool(spec.get("keyOptional"))
+        out["preset"] = spec.get("preset", "")
+        out["rawModels"] = list(spec.get("rawModels") or [])
+    return out
 
 
 def providers_payload(env=None) -> dict:
     env = env_map() if env is None else env
+    order = all_provider_ids(env)
     return {
         "ok": True,
-        "order": list(PROVIDER_ORDER),
-        "providers": [provider_state(pid, env) for pid in PROVIDER_ORDER],
+        "order": order,
+        "providers": [provider_state(pid, env) for pid in order],
         "routes": load_routes(env),
-        "anyConfigured": any(load_keys(pid, env) for pid in PROVIDER_ORDER),
+        "anyConfigured": any(load_keys(pid, env) for pid in order),
     }
 
 
@@ -1117,7 +1819,7 @@ def pick_target(body: dict, env=None):
     env = env_map() if env is None else env
     routes = load_routes(env)
     task = str(body.get("task") or "").strip().lower()
-    if task not in routes:
+    if task not in ("text2img", "inpaint"):
         task = "text2img"
     want_pid = str(body.get("provider") or "").strip().lower()
     want_model = str(body.get("model") or "").strip()
@@ -1130,7 +1832,7 @@ def pick_target(body: dict, env=None):
         # 用户以为在测别家、额度却花在默认那家上。
         if not provider_spec(want_pid):
             return "", {}, ("provider", "未知的供应商：%s；可选：%s"
-                            % (want_pid, " / ".join(PROVIDER_ORDER)), 400)
+                            % (want_pid, " / ".join(all_provider_ids(env))), 400)
         pid = want_pid
         if not want_model:
             # 没指定模型时用这家自己设置里存的，而不是别家分流里的模型名
@@ -1144,7 +1846,7 @@ def pick_target(body: dict, env=None):
     if not spec:
         return "", {}, ("provider", "供应商 %s 不可用" % (pid or "?"), 400)
 
-    items = spec.get("image") or []
+    items = _merged_provider_list(pid, "image")
     chosen = {}
     for item in items:
         if want_model and want_model in (item["key"], item["id"]):
@@ -1163,12 +1865,12 @@ def primary_key() -> str:
     """老接口（健康检查 / 润色 / 模型清单）用：按 供应商顺序 取第一把钥匙。"""
     env = env_map()
     routes = load_routes(env)
-    order = [routes.get("text2img", "").split(":")[0]] + list(PROVIDER_ORDER)
+    order = [routes.get("text2img", "").split(":")[0]] + all_provider_ids(env)
     for pid in order:
         if not provider_spec(pid):
             continue
         keys = load_keys(pid, env)
-        if keys:
+        if keys and keys[0].get("key"):
             return keys[0]["key"]
     return ""
 
@@ -1233,7 +1935,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.15.3"
+APP_VERSION = "3.16.0"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -1262,7 +1964,9 @@ def update_info() -> dict:
         "current": APP_VERSION,
         "latest": APP_VERSION,
         "hasUpdate": False,
-        "notes": "未配置版本清单（把 update.json 放在程序目录即可启用）",
+        "manifestMissing": False,
+        "notes": "",
+        "notesByLocale": {},
         "url": "",
         "manifest": UPDATE_MANIFEST,
     }
@@ -1272,6 +1976,11 @@ def update_info() -> dict:
         latest = str(data.get("latest") or APP_VERSION).strip()
         info["latest"] = latest
         info["notes"] = str(data.get("notes") or "").strip()
+        nbl = data.get("notesByLocale")
+        if isinstance(nbl, dict):
+            info["notesByLocale"] = {
+                str(k): str(v).strip() for k, v in nbl.items() if isinstance(k, str) and v
+            }
         info["url"] = str(data.get("url") or "").strip()
         # v3.8.0：可选校验，填了就必须对得上，防止下到半个包或被人替换
         info["sha256"] = str(data.get("sha256") or "").strip().lower()
@@ -1283,8 +1992,10 @@ def update_info() -> dict:
         # 也会提示「有新版本」，点进去下的还是老包。
         info["hasUpdate"] = _ver_key(latest) > _ver_key(APP_VERSION)
     except FileNotFoundError:
-        pass
+        info["manifestMissing"] = True
+        info["notes"] = "未配置版本清单（把 update.json 放在程序目录即可启用）"
     except Exception as exc:  # 清单写坏了也不该让「检查更新」崩
+        info["code"] = "manifest_error"
         info["notes"] = "版本清单读取失败：%s" % exc
     return info
 
@@ -1605,7 +2316,7 @@ def _clean_update_dir(keep: str) -> None:
 
 
 def _fetch_to(src, dest: str) -> tuple:
-    """把升级包取到本地，返回 (字节数, 错误)。"""
+    """把升级包取到本地，返回 (字节数, 错误)。失败时立即清理半截文件。"""
     try:
         if src[0] == "file":
             shutil.copyfile(src[1], dest)
@@ -1625,6 +2336,11 @@ def _fetch_to(src, dest: str) -> tuple:
                             raise OSError("升级包超过 2 GB")
                         fh.write(block)
     except Exception as exc:
+        try:
+            if os.path.exists(dest):
+                os.remove(dest)
+        except OSError:
+            pass
         return 0, "下载升级包失败：%s" % exc
     try:
         return os.path.getsize(dest), ""
@@ -1632,10 +2348,17 @@ def _fetch_to(src, dest: str) -> tuple:
         return 0, "升级包没落到盘上"
 
 
-def _verify_sha(path: str, want: str) -> str:
-    """清单里填了 sha256 就必须对上，返回错误文本（空串=通过）。"""
+def _verify_sha(path: str, want: str, required: bool = False) -> str:
+    """校验升级包 sha256；远端下载强制要求清单提供 sha256，返回错误文本（空串=通过）。"""
     want = str(want or "").strip().lower()
     if not want:
+        if required:
+            try:
+                if os.path.exists(path):
+                    os.remove(path)
+            except OSError:
+                pass
+            return "远端升级清单缺少 sha256 校验值，已拒绝安装"
         return ""
     h = hashlib.sha256()
     try:
@@ -1653,13 +2376,27 @@ def _verify_sha(path: str, want: str) -> str:
     return ""
 
 
+def _safe_extract_zip(zf: zipfile.ZipFile, stage: str) -> None:
+    """防 Zip Slip 路径穿越与符号链接攻击的安全解压。"""
+    stage_real = os.path.realpath(stage)
+    for info in zf.infolist():
+        name = info.filename or ""
+        if not name or name.startswith(("/", "\\")) or ":" in name.split("/", 1)[0]:
+            raise ValueError("升级包包含非法路径：%s" % name)
+        if ((info.external_attr >> 16) & 0o170000) == 0o120000:
+            raise ValueError("升级包不允许包含符号链接：%s" % name)
+        target = os.path.realpath(os.path.join(stage_real, name))
+        if os.path.commonpath([stage_real, target]) != stage_real:
+            raise ValueError("升级包路径越界：%s" % name)
+    zf.extractall(stage_real)
+
+
 def update_download() -> dict:
     """下载升级包。
 
     两种分发物都认：
-      · `*.exe` 安装包（推荐）—— 存下来，apply 阶段用 `/S` 静默跑一遍；
-        安装包自己会覆盖程序目录、保留 .env 与 %LOCALAPPDATA% 里的存档。
-      · `*.zip` 绿色包 —— 解到 update\\v<版本>，apply 阶段 robocopy 覆盖。
+      · `*.exe` 安装包（推荐）—— 先落 .part，通过 sha256 校验后再原子替换为正式文件；
+      · `*.zip` 绿色包 —— 同上校验后安全解压到 update\\v<版本>，apply 阶段 robocopy 覆盖。
     """
     info = update_info()
     if not info.get("hasUpdate"):
@@ -1669,6 +2406,7 @@ def update_download() -> dict:
     src, err = _update_source(url)
     if not src:
         return {"ok": False, "code": "url", "error": err}
+    require_sha = src[0] != "file"
     ver = str(info.get("latest") or "").strip() or "next"
     kind = "setup" if url.lower().split("?")[0].endswith(".exe") else "zip"
     stage = os.path.join(UPDATE_DIR, "v" + ver)
@@ -1682,29 +2420,40 @@ def update_download() -> dict:
 
     if kind == "setup":
         dest = os.path.join(UPDATE_DIR, "v%s-setup.exe" % ver)
+        part = dest + ".part"
         _clean_update_dir(dest)
-        size, err = _fetch_to(src, dest)
+        size, err = _fetch_to(src, part)
         if err:
             return {"ok": False, "error": err}
-        bad = _verify_sha(dest, info.get("sha256"))
+        bad = _verify_sha(part, info.get("sha256"), required=require_sha)
         if bad:
             return {"ok": False, "code": "sha", "error": bad}
+        try:
+            os.replace(part, dest)
+        except OSError as exc:
+            return {"ok": False, "error": "保存升级包失败：%s" % exc}
         log("update staged: v%s setup -> %s (%d bytes)" % (ver, dest, size))
         return {"ok": True, "kind": "setup", "version": ver, "dir": dest,
                 "bytes": size, "setup": dest}
 
     zip_path = os.path.join(UPDATE_DIR, "v%s.zip" % ver)
+    part = zip_path + ".part"
     _clean_update_dir(zip_path)
-    size, err = _fetch_to(src, zip_path)
+    size, err = _fetch_to(src, part)
     if err:
         return {"ok": False, "error": err}
-    bad = _verify_sha(zip_path, info.get("sha256"))
+    bad = _verify_sha(part, info.get("sha256"), required=require_sha)
     if bad:
         return {"ok": False, "code": "sha", "error": bad}
     try:
+        os.replace(part, zip_path)
+    except OSError as exc:
+        return {"ok": False, "error": "保存升级包失败：%s" % exc}
+    try:
         with zipfile.ZipFile(zip_path) as zf:
-            zf.extractall(stage)
+            _safe_extract_zip(zf, stage)
     except Exception as exc:
+        shutil.rmtree(stage, ignore_errors=True)
         return {"ok": False, "error": "解压升级包失败：%s" % exc}
     exe = _find_packaged_exe(stage)
     if not exe:
@@ -2306,12 +3055,8 @@ def validate_ref_images(images):
     return None
 
 
-def classify(status: int, body: str):
-    """把上游状态码翻成人能看懂的一句话。"""
+def _extract_err_detail(body: str) -> str:
     text = (body or "").strip()
-    low = text.lower()
-
-    # 尽量把上游的 error.message 挖出来，比裸 JSON 有用
     detail = ""
     if text.startswith("{"):
         try:
@@ -2325,6 +3070,14 @@ def classify(status: int, body: str):
                 detail = str(data.get("message") or "")
         except ValueError:
             detail = ""
+    return detail.strip()[:220]
+
+
+def classify(status: int, body: str, pid: str = ""):
+    """把上游状态码翻成人能看懂的一句话（同时返回结构化错误码，供前端 8 语种映射）。"""
+    text = (body or "").strip()
+    low = text.lower()
+    detail = _extract_err_detail(text)
 
     if status == 401:
         return "auth", "密钥没被这家接受（401）：先确认整把都复制进来了、没有多余空格；确实是这一家的 Key，再去控制台重新签发"
@@ -2334,13 +3087,15 @@ def classify(status: int, body: str):
         return "forbidden", "没有权限调用该接口（403）"
     if status == 429:
         combo = low + " " + detail.lower()
-        # Google AI Studio 的月度消费上限（spending cap）也会回 429 / RESOURCE_EXHAUSTED，
-        # 但和「并发 / 分钟限流」不是一回事：等一会儿不会好，要去控制台调额度或换模型。
+        # 月度消费上限（spending cap）返回独立错误码 quota_cap；仅在明确为 Google 通道时才附带 Google 控制台链接
         if ("spending cap" in combo or "spend cap" in combo
                 or ("billing" in combo and "quota" in combo)):
-            return "quota", ("Google AI Studio 项目已达本月消费上限（spending cap）："
-                             "请到 https://aistudio.google.com/spend 调高或关闭上限，"
-                             "或换用 SenseNova / Seedream 等其他模型再试")
+            is_google = (pid == "google") or ("aistudio" in combo) or ("generativelanguage" in combo) or ("google" in combo)
+            if is_google:
+                return "quota_cap", ("Google AI Studio 项目已达本月消费上限（spending cap）："
+                                     "请到 https://aistudio.google.com/spend 调高或关闭上限，"
+                                     "或换用其他模型通道再试")
+            return "quota_cap", "当前供应商账号已达月度消费上限（spending cap），请到对应控制台调高上限或切换其他模型通道再试"
         return "quota", "积分窗口已满或并发超限，请稍后重试或降低并发"
     if status in (400, 404, 422):
         # Google 的密钥错误走 400（API_KEY_INVALID），不是 401。
@@ -4642,8 +5397,547 @@ def usage_summary(pid: str, entry: dict, usage: dict, kind: str = "image",
     }
 
 
+def _cp_req_headers(spec: dict, key: str, auth_mode: str = "bearer", json_body: bool = True) -> dict:
+    hdrs = {}
+    for k, v in (spec.get("headers") or {}).items():
+        hdrs[str(k)] = str(v)
+    if json_body:
+        hdrs.setdefault("Content-Type", "application/json")
+    if key:
+        if auth_mode == "google":
+            hdrs["x-goog-api-key"] = key
+        elif auth_mode == "messages":
+            hdrs["x-api-key"] = key
+            hdrs.setdefault("Authorization", "Bearer " + key)
+            hdrs.setdefault("anthropic-version", "2023-06-01")
+        else:
+            hdrs["Authorization"] = "Bearer " + key
+    elif auth_mode == "messages":
+        hdrs.setdefault("anthropic-version", "2023-06-01")
+    return hdrs
+
+
+def _cp_fetch_url_b64(url: str):
+    """安全下载远程出图 URL 并转 base64（仅允许 http/https，上限 32MB）。"""
+    u = str(url or "").strip()
+    parsed = urlparse(u)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return "", "远程图片地址不合法"
+    try:
+        r = requests.get(u, timeout=(10, 45), stream=True)
+        if r.status_code >= 400:
+            return "", "拉取生成图片失败（HTTP %d）" % r.status_code
+        chunks = []
+        total = 0
+        limit = 32 * 1024 * 1024
+        for part in r.iter_content(chunk_size=65536):
+            if not part:
+                continue
+            total += len(part)
+            if total > limit:
+                return "", "远程图片超过 32MB 上限"
+            chunks.append(part)
+        blob = b"".join(chunks)
+        if not blob:
+            return "", "远程图片内容为空"
+        return base64.b64encode(blob).decode("ascii"), ""
+    except requests.RequestException as exc:
+        return "", "下载生成图片网络失败：%s" % str(exc)[:160]
+
+
+def _cp_extract_chat_image(data: dict):
+    """从 /chat/completions 响应中提取 OpenRouter / NewAPI 等中转站返回的图像。"""
+    def _from_url(u: str):
+        u = str(u or "").strip()
+        if not u:
+            return "", ""
+        if u.startswith("data:image") and "," in u:
+            return u.split(",", 1)[1].strip(), ""
+        if u.startswith("http://") or u.startswith("https://"):
+            return _cp_fetch_url_b64(u)
+        return "", ""
+
+    for choice in (data.get("choices") or []):
+        msg = choice.get("message") if isinstance(choice, dict) else {}
+        if not isinstance(msg, dict):
+            continue
+        for im in (msg.get("images") or []):
+            if not isinstance(im, dict):
+                continue
+            if im.get("b64_json"):
+                raw = str(im["b64_json"]).strip()
+                if raw.startswith("data:") and "," in raw:
+                    raw = raw.split(",", 1)[1]
+                return raw, ""
+            iu = im.get("image_url")
+            cand = (iu.get("url") if isinstance(iu, dict) else iu) or im.get("url") or ""
+            b64, err = _from_url(cand)
+            if b64 or err:
+                return b64, err
+        content = msg.get("content")
+        if isinstance(content, list):
+            for part in content:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("b64_json"):
+                    return str(part["b64_json"]).strip(), ""
+                inline = part.get("inline_data") or part.get("inlineData") or {}
+                if isinstance(inline, dict) and inline.get("data"):
+                    return str(inline["data"]).strip(), ""
+                iu = part.get("image_url")
+                cand = (iu.get("url") if isinstance(iu, dict) else iu) or part.get("url") or ""
+                b64, err = _from_url(cand)
+                if b64 or err:
+                    return b64, err
+        if isinstance(content, str) and content.strip():
+            m_data = re.search(r"data:image/[a-zA-Z0-9.+-]+;base64,([A-Za-z0-9+/=\r\n]+)", content)
+            if m_data:
+                return re.sub(r"\s+", "", m_data.group(1)), ""
+            m_md = re.search(r"!\[[^\]]*\]\((https?://[^)\s]+)\)", content)
+            if m_md:
+                b64, err = _from_url(m_md.group(1))
+                if b64 or err:
+                    return b64, err
+    return "", ""
+
+
+def _render_custom_image(spec: dict, key: str, entry: dict, req: dict) -> dict:
+    """自定义供应商出图适配器：支持 images_api / chat_image / gemini_native 三种模式。"""
+    proto = spec.get("protocol") or "openai_compat"
+    img_mode = spec.get("imageMode") or ("gemini_native" if proto == "gemini_native" else "images_api")
+    base = str(spec.get("base") or "").rstrip("/")
+    model_id = str(entry.get("id") or entry.get("key") or "").strip()
+    ratio = req.get("ratio") or "auto"
+    auto = req.get("size_mode") == "auto" or ratio == "auto"
+    size = "auto" if auto else OPENAI_SIZES.get(ratio, "1024x1024")
+    images = list(req.get("images") or [])
+    mask = req.get("mask") or ""
+
+    if img_mode == "gemini_native" or proto == "gemini_native":
+        parts = [{"text": req.get("prompt") or ""}]
+        for u in images:
+            b64_in = _b64_of(u)
+            if b64_in:
+                parts.append({"inline_data": {"mime_type": _mime_of(u), "data": b64_in}})
+        payload = {
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+        }
+        url = "%s/models/%s:generateContent" % (base, model_id)
+        resp = requests.post(url, headers=_cp_req_headers(spec, key, "google"),
+                             json=payload, timeout=(10, 300))
+        if resp.status_code >= 400:
+            code, msg = classify(resp.status_code, resp.text)
+            return {"ok": False, "code": code, "error": msg,
+                    "status": resp.status_code, "raw": resp.text[:4000]}
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "error": "接口返回的不是 JSON", "raw": resp.text[:4000]}
+        found = _google_images(data)
+        if not found or not found[0].get("data"):
+            return {"ok": False, "code": "server", "error": "自定义 Gemini 通道未返回图像数据",
+                    "raw": resp.text[:2000]}
+        return {"ok": True, "b64": found[0]["data"], "format": req.get("fmt") or "png",
+                "model": model_id, "usage": data.get("usageMetadata") or {}, "sizeAsked": size}
+
+    if img_mode == "chat_image":
+        url = _cp_endpoint(spec, "/chat/completions")
+        ucontent = polish_user_content(req.get("prompt") or "", images) if images else (req.get("prompt") or "")
+        hdrs = _cp_req_headers(spec, key, "bearer")
+        payload = {
+            "model": model_id,
+            "messages": [{"role": "user", "content": ucontent}],
+            "modalities": ["image", "text"],
+            "stream": False,
+        }
+        resp = requests.post(url, headers=hdrs, json=payload, timeout=(10, 300))
+        if resp.status_code in (400, 422) and "modalit" in (resp.text or "").lower():
+            payload.pop("modalities", None)
+            resp = requests.post(url, headers=hdrs, json=payload, timeout=(10, 300))
+        if resp.status_code >= 400:
+            code, msg = classify(resp.status_code, resp.text)
+            return {"ok": False, "code": code, "error": msg,
+                    "status": resp.status_code, "raw": resp.text[:4000]}
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "error": "接口返回的不是 JSON", "raw": resp.text[:4000]}
+        b64, err = _cp_extract_chat_image(data)
+        if not b64:
+            return {"ok": False, "code": "server",
+                    "error": err or "对话流返回中未找到图像数据（请确认该模型支持出图）",
+                    "raw": resp.text[:2000]}
+        return {"ok": True, "b64": b64, "format": req.get("fmt") or "png",
+                "model": data.get("model") or model_id, "usage": data.get("usage") or {},
+                "sizeAsked": size}
+
+    resp = None
+    if images or mask:
+        files = []
+        for i, u in enumerate(images):
+            blob, mime = _bytes_of(u)
+            if blob:
+                files.append(("image[]", ("image%d.%s" % (i, _ext_of(mime)), blob, mime)))
+        if mask:
+            mblob, _ = _bytes_of(mask)
+            if mblob:
+                files.append(("mask", ("mask.png", mblob, "image/png")))
+        if files:
+            hdrs_mp = _cp_req_headers(spec, key, "bearer", json_body=False)
+            form = {"model": model_id, "prompt": req.get("prompt") or "", "size": size, "n": "1"}
+            resp = requests.post(_cp_endpoint(spec, "/images/edits"),
+                                 headers=hdrs_mp, data=form, files=files, timeout=(10, 300))
+            if resp.status_code in (404, 405, 501):
+                resp = None
+    if resp is None:
+        hdrs = _cp_req_headers(spec, key, "bearer")
+        payload = {"model": model_id, "prompt": req.get("prompt") or "", "size": size, "n": 1}
+        if req.get("fmt") in OUTPUT_FORMATS:
+            payload["response_format"] = "b64_json"
+        resp = requests.post(_cp_endpoint(spec, "/images/generations"),
+                             headers=hdrs, json=payload, timeout=(10, 300))
+        if resp.status_code in (400, 422) and "response_format" in (resp.text or "").lower():
+            payload.pop("response_format", None)
+            resp = requests.post(_cp_endpoint(spec, "/images/generations"),
+                                 headers=hdrs, json=payload, timeout=(10, 300))
+    if resp.status_code >= 400:
+        code, msg = classify(resp.status_code, resp.text)
+        return {"ok": False, "code": code, "error": msg,
+                "status": resp.status_code, "raw": resp.text[:4000]}
+    try:
+        data = resp.json()
+    except ValueError:
+        return {"ok": False, "code": "server", "error": "接口返回的不是 JSON", "raw": resp.text[:4000]}
+    items = data.get("data") or []
+    item = items[0] if items and isinstance(items[0], dict) else {}
+    b64 = str(item.get("b64_json") or "").strip()
+    if b64.startswith("data:") and "," in b64:
+        b64 = b64.split(",", 1)[1]
+    if not b64 and item.get("url"):
+        b64, uerr = _cp_fetch_url_b64(item["url"])
+        if not b64:
+            return {"ok": False, "code": "server", "error": uerr or "下载生成图失败"}
+    if not b64:
+        err_obj = data.get("error")
+        msg = err_obj.get("message") if isinstance(err_obj, dict) else ""
+        return {"ok": False, "code": "server", "error": str(msg or "接口没有返回图片数据")}
+    return {"ok": True, "b64": b64, "format": req.get("fmt") or "png",
+            "model": model_id, "usage": data.get("usage") or {}, "sizeAsked": size}
+
+
+def _cp_text_call(spec: dict, key: str, model: str, system: str, user: str,
+                  images=None, max_tokens: int = 1800, temperature: float = 0.7) -> dict:
+    """自定义供应商文本/规划统一适配器（4 种协议全覆盖）。"""
+    started = time.time()
+    proto = spec.get("protocol") or "openai_compat"
+    imgs = list(images or [])
+    raw_models = spec.get("rawModels") or []
+    model = str(model or (raw_models[0] if raw_models else "")).strip()
+    if not model:
+        return {"ok": False, "code": "model", "message": "请先在自定义供应商中填写至少一个模型 ID"}
+
+    def _fail(r):
+        code, msg = classify(r.status_code, r.text)
+        return {"ok": False, "code": code, "message": msg,
+                "status": r.status_code, "raw": (r.text or "")[:600], "imagesUsed": 0}
+
+    if proto == "gemini_native":
+        base = str(spec.get("base") or "").rstrip("/")
+        hdrs = _cp_req_headers(spec, key, "google")
+        used = list(imgs)
+        resp = None
+        for _ in range(2):
+            parts = polish_google_parts(system, user, used) if used else [{"text": system + "\n\n" + user}]
+            payload = {
+                "contents": [{"role": "user", "parts": parts}],
+                "generationConfig": {"maxOutputTokens": max_tokens},
+            }
+            try:
+                resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                     headers=hdrs, json=payload, timeout=(10, 90))
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "message": "请求失败：%s" % exc}
+            if resp.status_code >= 400 and used and polish_image_rejected(resp):
+                used = []
+                continue
+            break
+        if resp is None or resp.status_code >= 400:
+            return _fail(resp)
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+        out = ""
+        for cand in data.get("candidates") or []:
+            for part in ((cand.get("content") or {}).get("parts") or []):
+                if part.get("text"):
+                    out += str(part["text"])
+        out = out.strip().strip('"').strip("“”").strip()
+        if not out:
+            return {"ok": False, "code": "empty", "message": "模型没有返回正文"}
+        return {"ok": True, "text": out, "model": model,
+                "latencyMs": int((time.time() - started) * 1000),
+                "usage": data.get("usageMetadata") or {}, "imagesUsed": len(used)}
+
+    if proto == "openai_responses":
+        url = _cp_endpoint(spec, "/responses")
+        hdrs = _cp_req_headers(spec, key, "bearer")
+        used = list(imgs)
+        resp = None
+        for _ in range(2):
+            if used:
+                content_blocks = [{"type": "input_text", "text": user}]
+                for u in used:
+                    content_blocks.append({"type": "input_image", "image_url": u})
+                inp = [{"role": "user", "content": content_blocks}]
+            else:
+                inp = user
+            payload = {
+                "model": model,
+                "instructions": system,
+                "input": inp,
+                "max_output_tokens": max_tokens,
+            }
+            try:
+                resp = requests.post(url, headers=hdrs, json=payload, timeout=(10, 90))
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "message": "请求失败：%s" % exc}
+            if resp.status_code >= 400 and used and polish_image_rejected(resp):
+                used = []
+                continue
+            break
+        if resp is None or resp.status_code >= 400:
+            return _fail(resp)
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+        out = str(data.get("output_text") or "").strip()
+        if not out:
+            pieces = []
+            for item in (data.get("output") or []):
+                if not isinstance(item, dict):
+                    continue
+                for c in (item.get("content") or []):
+                    if isinstance(c, dict) and c.get("text"):
+                        pieces.append(str(c["text"]))
+            out = "".join(pieces).strip()
+        out = out.strip('"').strip("“”").strip()
+        if not out:
+            return {"ok": False, "code": "empty", "message": "模型没有返回正文"}
+        return {"ok": True, "text": out, "model": data.get("model") or model,
+                "latencyMs": int((time.time() - started) * 1000),
+                "usage": data.get("usage") or {}, "imagesUsed": len(used)}
+
+    if proto == "messages_v1":
+        url = _cp_endpoint(spec, "/messages")
+        hdrs = _cp_req_headers(spec, key, "messages")
+        used = list(imgs)
+        resp = None
+        for _ in range(2):
+            if used:
+                blocks = []
+                for u in used:
+                    b64_in = _b64_of(u)
+                    if b64_in:
+                        blocks.append({
+                            "type": "image",
+                            "source": {"type": "base64", "media_type": _mime_of(u), "data": b64_in},
+                        })
+                blocks.append({"type": "text", "text": user})
+                ucontent = blocks
+            else:
+                ucontent = user
+            payload = {
+                "model": model,
+                "max_tokens": max_tokens,
+                "system": system,
+                "messages": [{"role": "user", "content": ucontent}],
+            }
+            try:
+                resp = requests.post(url, headers=hdrs, json=payload, timeout=(10, 90))
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "message": "请求失败：%s" % exc}
+            if resp.status_code >= 400 and used and polish_image_rejected(resp):
+                used = []
+                continue
+            break
+        if resp is None or resp.status_code >= 400:
+            return _fail(resp)
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+        pieces = []
+        for blk in (data.get("content") or []):
+            if isinstance(blk, dict) and blk.get("type") == "text" and blk.get("text"):
+                pieces.append(str(blk["text"]))
+        out = "".join(pieces).strip().strip('"').strip("“”").strip()
+        if not out:
+            return {"ok": False, "code": "empty", "message": "模型没有返回正文"}
+        return {"ok": True, "text": out, "model": data.get("model") or model,
+                "latencyMs": int((time.time() - started) * 1000),
+                "usage": data.get("usage") or {}, "imagesUsed": len(used)}
+
+    url = _cp_endpoint(spec, "/chat/completions")
+    hdrs = _cp_req_headers(spec, key, "bearer")
+    used = list(imgs)
+    resp = None
+    for _ in range(2):
+        ucontent = polish_user_content(user, used) if used else user
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": ucontent},
+            ],
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "stream": False,
+        }
+        try:
+            resp = requests.post(url, headers=hdrs, json=payload, timeout=(10, 90))
+        except requests.RequestException as exc:
+            return {"ok": False, "code": "network", "message": "请求失败：%s" % exc}
+        if resp.status_code >= 400 and used and polish_image_rejected(resp):
+            used = []
+            continue
+        break
+    if resp is None or resp.status_code >= 400:
+        return _fail(resp)
+    try:
+        data = resp.json()
+    except ValueError:
+        return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+    choice = (data.get("choices") or [{}])[0]
+    out = _message_text((choice.get("message") or {}).get("content"))
+    out = out.strip('"').strip("“”").strip()
+    if not out:
+        return {"ok": False, "code": "empty", "message": "模型没有返回正文"}
+    return {"ok": True, "text": out, "model": data.get("model") or model,
+            "latencyMs": int((time.time() - started) * 1000),
+            "usage": data.get("usage") or {}, "imagesUsed": len(used)}
+
+
+def _fetch_custom_models(base: str, key: str, protocol: str, headers: dict, raw_exact: bool = False) -> dict:
+    spec_tmp = {"base": base, "protocol": protocol, "headers": headers or {}, "rawExact": raw_exact}
+    auth_mode = "google" if protocol == "gemini_native" else ("messages" if protocol == "messages_v1" else "bearer")
+    hdrs = _cp_req_headers(spec_tmp, key, auth_mode, json_body=False)
+    url = ("%s/models?pageSize=200" % base.rstrip("/")) if protocol == "gemini_native" else _cp_endpoint(spec_tmp, "/models")
+    try:
+        r = requests.get(url, headers=hdrs, timeout=(8, 15))
+    except requests.RequestException as exc:
+        return {"ok": False, "code": "network", "status": 0, "error": "网络连接失败：%s" % str(exc)[:180]}
+    if r.status_code >= 400:
+        code, msg = classify(r.status_code, r.text)
+        return {"ok": False, "code": code, "status": r.status_code,
+                "error": "拉取 /models 失败（HTTP %d）：%s" % (r.status_code, msg)}
+    try:
+        data = r.json() or {}
+    except ValueError:
+        return {"ok": False, "code": "server", "status": r.status_code, "error": "返回的模型列表不是合法 JSON"}
+    items = data.get("data") or data.get("models") or []
+    out, seen = [], set()
+    for m in items:
+        mid = ""
+        if isinstance(m, dict):
+            mid = str(m.get("id") or m.get("name") or m.get("model") or "").strip()
+            if mid.startswith("models/"):
+                mid = mid[7:]
+        elif isinstance(m, str):
+            mid = m.strip()
+        if mid and mid.lower() not in seen:
+            seen.add(mid.lower())
+            out.append(mid)
+    return {"ok": True, "models": out[:200], "total": len(out)}
+
+
+def _probe_custom_provider(spec: dict, key: str) -> dict:
+    """套餐友好型探针：先测 /models；若 404/405/501（常见于 Coding Plan），改发极轻量 1-token 对话探针。"""
+    proto = spec.get("protocol") or "openai_compat"
+    base = str(spec.get("base") or "").rstrip("/")
+    headers = spec.get("headers") or {}
+    raw_exact = bool(spec.get("rawExact"))
+    if not key and not spec.get("keyOptional"):
+        return {"ok": False, "code": "missing", "message": "尚未配置 %s 的密钥" % spec.get("label", "自定义通道")}
+
+    fetched = _fetch_custom_models(base, key, proto, headers, raw_exact=raw_exact)
+    if fetched.get("ok"):
+        return {
+            "ok": True, "models": fetched.get("models") or [],
+            "label": spec.get("label", ""), "channel": "standard",
+            "message": "连接成功 · 发现 %d 个模型" % len(fetched.get("models") or []),
+        }
+    st = int(fetched.get("status") or 0)
+    if st in (401, 403):
+        return {"ok": False, "code": "auth", "message": fetched.get("error") or "鉴权失败"}
+    if st == 0:
+        return {"ok": False, "code": "network", "message": fetched.get("error") or "无法连接到目标地址"}
+
+    raw_models = spec.get("rawModels") or []
+    probe_model = raw_models[0] if raw_models else "__snc_probe__"
+    auth_mode = "google" if proto == "gemini_native" else ("messages" if proto == "messages_v1" else "bearer")
+    hdrs = _cp_req_headers(spec, key, auth_mode)
+    try:
+        if proto == "gemini_native":
+            r = requests.post(
+                "%s/models/%s:generateContent" % (base, probe_model),
+                headers=hdrs,
+                json={"contents": [{"role": "user", "parts": [{"text": "hi"}]}],
+                      "generationConfig": {"maxOutputTokens": 1}},
+                timeout=(8, 15),
+            )
+        elif proto == "openai_responses":
+            r = requests.post(
+                _cp_endpoint(spec, "/responses"),
+                headers=hdrs,
+                json={"model": probe_model, "input": "hi", "max_output_tokens": 16},
+                timeout=(8, 15),
+            )
+        elif proto == "messages_v1":
+            r = requests.post(
+                _cp_endpoint(spec, "/messages"),
+                headers=hdrs,
+                json={"model": probe_model, "max_tokens": 1,
+                      "messages": [{"role": "user", "content": "hi"}]},
+                timeout=(8, 15),
+            )
+        else:
+            r = requests.post(
+                _cp_endpoint(spec, "/chat/completions"),
+                headers=hdrs,
+                json={"model": probe_model, "max_tokens": 1, "stream": False,
+                      "messages": [{"role": "user", "content": "hi"}]},
+                timeout=(8, 15),
+            )
+    except requests.RequestException as exc:
+        return {"ok": False, "code": "network", "message": "轻量探针连接失败：%s" % str(exc)[:180]}
+
+    if r.status_code < 400:
+        return {
+            "ok": True, "models": list(raw_models), "label": spec.get("label", ""),
+            "channel": "plan", "message": "套餐 / 对话通道已验证（该接口不暴露 /models）",
+        }
+    if r.status_code in (401, 403):
+        code, msg = classify(r.status_code, r.text)
+        return {"ok": False, "code": code, "message": msg}
+    if probe_model == "__snc_probe__" and r.status_code in (400, 404):
+        low = (r.text or "").lower()
+        if any(k in low for k in ("model", "not found", "does not exist", "unsupported", "invalid")):
+            return {
+                "ok": True, "models": list(raw_models), "label": spec.get("label", ""),
+                "channel": "plan", "message": "鉴权通过（未填模型名且无 /models，已通过探针确认）",
+            }
+    code, msg = classify(r.status_code, r.text)
+    return {"ok": False, "code": code, "message": msg}
+
+
 def render_image(pid: str, key: str, entry: dict, req: dict):
     try:
+        spec = provider_spec(pid)
+        if spec.get("customProvider"):
+            return _render_custom_image(spec, key, entry, req)
         if pid == "sensenova":
             return render_sensenova(key, entry, req)
         if pid == "openai":
@@ -4695,6 +5989,10 @@ def probe_provider(pid: str, key: str) -> dict:
     spec = provider_spec(pid)
     if not spec:
         return {"ok": False, "code": "provider", "message": "未知供应商"}
+    if spec.get("customProvider"):
+        res = _probe_custom_provider(spec, key)
+        res["provider"] = pid
+        return res
     if not key:
         return {"ok": False, "code": "missing", "message": "尚未配置 %s 的密钥" % spec["label"]}
     try:
@@ -4845,7 +6143,7 @@ def check_provider_models(pid: str) -> dict:
 
 def check_all_models() -> dict:
     rows, stamp = [], time.strftime("%Y-%m-%d %H:%M")
-    for pid in PROVIDER_ORDER:
+    for pid in all_provider_ids():
         try:
             rows.append(check_provider_models(pid))
         except Exception as exc:      # 一家挂了不能拖垮整个检测面板
@@ -4869,6 +6167,11 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
     images = list(images or [])
     user = text if not context else "画面背景：%s\n需要润色的内容：%s" % (context, text)
     started = time.time()
+
+    spec_cp = provider_spec(pid)
+    if spec_cp.get("customProvider"):
+        return _cp_text_call(spec_cp, key, model, polish_system(bool(images)), user,
+                             images=images, max_tokens=1800, temperature=0.7)
 
     def fail(resp):
         code, message = classify(resp.status_code, resp.text)
@@ -4992,6 +6295,119 @@ def polish_with(pid: str, key: str, model: str, text: str, context: str,
                                           data.get("usage") or {}, "text"),
             "imagesUsed": len(used),
             "channel": "plan" if hit == spec.get("plan_base") else "standard"}
+
+
+ORACLE_LANG_NAMES = {
+    "zh-CN": "简体中文",
+    "zh-TW": "繁體中文",
+    "en-US": "English",
+    "ja-JP": "日本語",
+    "ko-KR": "한국어",
+    "fr-FR": "Français",
+    "de-DE": "Deutsch",
+    "es-ES": "Español",
+}
+
+
+def oracle_read_with(pid: str, key: str, model: str, system_prompt: str,
+                     user_prompt: str, plan: bool = False) -> dict:
+    """Phase 4 占卜 AI 深度解签：复用官方与自定义供应商文本通道（含 OpenCode / Coding Plan / 本地 Ollama）。"""
+    started = time.time()
+    spec_cp = provider_spec(pid)
+    if spec_cp.get("customProvider"):
+        res = _cp_text_call(spec_cp, key, model, system_prompt, user_prompt,
+                            images=[], max_tokens=680, temperature=0.75)
+        if res.get("ok"):
+            res["reading"] = str(res.get("text") or "").strip()
+        return res
+
+    def fail(resp):
+        code, message = classify(resp.status_code, resp.text, pid)
+        return {"ok": False, "code": code, "error": message, "status": resp.status_code}
+
+    if pid == "google":
+        base = provider_spec("google")["base"]
+        model = model or "gemini-4-hydrogen"
+        gen_cfg = {"maxOutputTokens": 680}
+        if not (model.startswith("gemini-4") or model.startswith("gemini-3")):
+            gen_cfg["temperature"] = 0.75
+        payload = {
+            "contents": [{"role": "user", "parts": [{"text": system_prompt + "\n\n" + user_prompt}]}],
+            "generationConfig": gen_cfg,
+        }
+        try:
+            resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                 headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                                 data=json.dumps(payload), timeout=(10, 60))
+        except requests.RequestException as exc:
+            return {"ok": False, "code": "network", "error": str(exc)}
+        if resp.status_code >= 400:
+            return fail(resp)
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "error": "Invalid JSON response"}
+        out = ""
+        for cand in data.get("candidates") or []:
+            for part in ((cand.get("content") or {}).get("parts") or []):
+                if part.get("text"):
+                    out += str(part["text"])
+        out = out.strip()
+        if not out:
+            return {"ok": False, "code": "empty", "error": "Empty reading response"}
+        return {"ok": True, "reading": out, "model": model,
+                "latencyMs": int((time.time() - started) * 1000)}
+
+    spec = provider_spec(pid)
+    if not spec:
+        return {"ok": False, "code": "missing", "error": "Unknown provider"}
+    default_model = "doubao-seed-2.1-lite" if pid == "seedream" else "gpt-6.2-sol"
+    model = model or default_model
+    if pid == "seedream":
+        first = spec.get("plan_base") if plan else spec["base"]
+        second = spec["base"] if plan else spec.get("plan_base")
+        bases = [b for b in (first, second) if b]
+    else:
+        bases = [spec["base"]]
+
+    resp, hit = None, ""
+    for base in bases:
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "max_tokens": 680,
+            "temperature": 0.75,
+            "stream": False,
+        }
+        headers = {"Content-Type": "application/json"}
+        if key:
+            headers["Authorization"] = "Bearer " + key
+        try:
+            resp = requests.post(base + "/chat/completions", headers=headers,
+                                 data=json.dumps(payload), timeout=(10, 60))
+        except requests.RequestException as exc:
+            return {"ok": False, "code": "network", "error": str(exc)}
+        if resp.status_code < 400:
+            hit = base
+            break
+        if resp.status_code in (401, 403, 404):
+            continue
+        return fail(resp)
+    if not hit:
+        return fail(resp)
+    try:
+        data = resp.json()
+    except ValueError:
+        return {"ok": False, "code": "server", "error": "Invalid JSON response"}
+    choice = (data.get("choices") or [{}])[0]
+    out = _message_text((choice.get("message") or {}).get("content")).strip()
+    if not out:
+        return {"ok": False, "code": "empty", "error": "Empty reading response"}
+    return {"ok": True, "reading": out, "model": data.get("model") or model,
+            "latencyMs": int((time.time() - started) * 1000)}
 
 
 # --------------------------------------------------------------------------
@@ -5225,6 +6641,10 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
         system = system + ("\n【思考强度·深度】先在内部把主体、构图、光线、材质、氛围和必须保留的细节过一遍，"
                            "再写 prompt；prompt 要具体到可以直接出图。")
 
+    if spec.get("customProvider"):
+        return _cp_text_call(spec, key, model, system, user,
+                             images=imgs, max_tokens=budget, temperature=0.4)
+
     if pid == "google":
         base = provider_spec("google")["base"]
         model = model or "gemini-4-hydrogen"
@@ -5393,6 +6813,155 @@ ESRGAN_BODY_LIMIT = 256 * 1024 * 1024
 EXPORT_RAW_LIMIT = 1 * 1024 * 1024 * 1024
 
 
+_ASTRO_SUN_CACHE: dict = {}
+_ASTRO_CACHE_TTL = 86400.0
+_ASTRO_CACHE_MAX = 256
+
+
+def _astro_cache_put(key, ts: float, val: dict) -> None:
+    with _STATE_LOCK:
+        _ASTRO_SUN_CACHE[key] = (ts, val)
+        if len(_ASTRO_SUN_CACHE) > _ASTRO_CACHE_MAX:
+            oldest = sorted(_ASTRO_SUN_CACHE.items(), key=lambda kv: kv[1][0])[:len(_ASTRO_SUN_CACHE) - _ASTRO_CACHE_MAX]
+            for old_k, _ in oldest:
+                _ASTRO_SUN_CACHE.pop(old_k, None)
+
+
+def _http_get_json(url: str, timeout: float = 6.0) -> dict:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "InfiniteCanvas/3.16 (+offline-astro)",
+            "Accept": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", "replace")
+    data = json.loads(raw)
+    return data if isinstance(data, dict) else {}
+
+
+def _iso_hhmm(s: str) -> str:
+    if not s or "T" not in s:
+        return ""
+    part = s.split("T", 1)[1]
+    return part[:5] if len(part) >= 5 else ""
+
+
+def _astro_fetch_sun(lat_s: str, lon_s: str, date_s: str, tz_s: str = "auto") -> dict:
+    """手动触发的公开天文源校准（主源 Open-Meteo，备源 Sunrise-Sunset.org，24h 内存缓存）。"""
+    try:
+        lat = float(lat_s)
+        lon = float(lon_s)
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            raise ValueError("coord out of range")
+    except Exception:
+        return {"ok": False, "error": "坐标格式无效"}
+
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_s or ""):
+        date_s = time.strftime("%Y-%m-%d")
+
+    ck = (round(lat, 2), round(lon, 2), date_s, tz_s)
+    now = time.time()
+    with _STATE_LOCK:
+        hit = _ASTRO_SUN_CACHE.get(ck)
+    if hit and (now - hit[0]) < _ASTRO_CACHE_TTL:
+        out = dict(hit[1])
+        out["cached"] = True
+        return out
+
+    # 主源：Open-Meteo（免费开源无 Key，含精确日出/日落/昼长 + 晚间云量）
+    try:
+        tz_q = _url_quote(tz_s or "auto", safe="")
+        url1 = (
+            "https://api.open-meteo.com/v1/forecast"
+            "?latitude=%.4f&longitude=%.4f"
+            "&daily=sunrise,sunset,daylight_duration"
+            "&hourly=cloud_cover&timezone=%s"
+            "&start_date=%s&end_date=%s"
+        ) % (lat, lon, tz_q, date_s, date_s)
+        d1 = _http_get_json(url1, timeout=6.0)
+        daily = d1.get("daily") or {}
+        sr = _iso_hhmm(((daily.get("sunrise") or [""])[0]) or "")
+        ss = _iso_hhmm(((daily.get("sunset") or [""])[0]) or "")
+        dl_sec = ((daily.get("daylight_duration") or [None])[0])
+        cloud = None
+        hourly = d1.get("hourly") or {}
+        cc_list = hourly.get("cloud_cover") or []
+        if len(cc_list) >= 21:
+            eve = [c for c in cc_list[19:23] if isinstance(c, (int, float))]
+            if eve:
+                cloud = int(round(sum(eve) / len(eve)))
+        if sr and ss:
+            res = {
+                "ok": True,
+                "source": "Open-Meteo",
+                "date": date_s,
+                "sunrise": sr,
+                "sunset": ss,
+                "daylightMin": int(round(dl_sec / 60.0)) if isinstance(dl_sec, (int, float)) else None,
+                "cloudCover": cloud,
+                "cached": False,
+            }
+            _astro_cache_put(ck, now, res)
+            return res
+    except Exception:
+        pass
+
+    # 备源：Sunrise-Sunset.org（免费无 Key，返回 UTC ISO，附带民用晨昏蒙影）
+    try:
+        url2 = "https://api.sunrise-sunset.org/json?lat=%.4f&lng=%.4f&date=%s&formatted=0" % (lat, lon, date_s)
+        d2 = _http_get_json(url2, timeout=6.0)
+        r2 = d2.get("results") or {}
+        if d2.get("status") == "OK" and r2.get("sunrise") and r2.get("sunset"):
+            res = {
+                "ok": True,
+                "source": "Sunrise-Sunset",
+                "date": date_s,
+                "sunriseUtc": r2.get("sunrise"),
+                "sunsetUtc": r2.get("sunset"),
+                "civilDawnUtc": r2.get("civil_twilight_begin"),
+                "civilDuskUtc": r2.get("civil_twilight_end"),
+                "daylightMin": int(round((r2.get("day_length") or 0) / 60.0)) or None,
+                "cloudCover": None,
+                "cached": False,
+            }
+            _astro_cache_put(ck, now, res)
+            return res
+    except Exception:
+        pass
+
+    return {"ok": False, "error": "公开天文源暂不可达，已保留离线精确算核"}
+
+
+def _astro_locate_ip() -> dict:
+    """手动点击触发的免费 IP 城市级定位（ipwho.is 主源 + ipapi.co 备源）。"""
+    for src, url in (("ipwho.is", "https://ipwho.is/"), ("ipapi.co", "https://ipapi.co/json/")):
+        try:
+            d = _http_get_json(url, timeout=6.0)
+            if src == "ipwho.is" and d.get("success") is False:
+                continue
+            lat = d.get("latitude")
+            lon = d.get("longitude")
+            if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
+                continue
+            tz_obj = d.get("timezone")
+            tz_id = tz_obj.get("id") if isinstance(tz_obj, dict) else (tz_obj if isinstance(tz_obj, str) else "")
+            return {
+                "ok": True,
+                "source": src,
+                "city": str(d.get("city") or d.get("region") or "").strip(),
+                "region": str(d.get("region") or "").strip(),
+                "country": str(d.get("country") or d.get("country_name") or "").strip(),
+                "lat": round(float(lat), 4),
+                "lon": round(float(lon), 4),
+                "tz": tz_id,
+            }
+        except Exception:
+            continue
+    return {"ok": False, "error": "IP 定位源暂不可达，可直接在下方城市库中选择"}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "snc-bridge/1.0"
     protocol_version = "HTTP/1.1"
@@ -5414,6 +6983,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        if getattr(self, "close_connection", False):
+            self.send_header("Connection", "close")
         self.end_headers()
         try:
             self.wfile.write(raw)
@@ -5502,6 +7073,7 @@ class Handler(BaseHTTPRequestHandler):
                     left -= len(block)
                     written += len(block)
         except OSError as exc:
+            self.close_connection = True
             self._json({"ok": False, "error": "导出写盘失败：%s" % exc})
             return
         log("流式导出 %s (%d bytes)" % (target, written))
@@ -5567,6 +7139,7 @@ class Handler(BaseHTTPRequestHandler):
                     left -= len(block)
                     written += len(block)
         except OSError as exc:
+            self.close_connection = True
             self._json({"ok": False, "error": "写备份失败：%s" % exc})
             return
         log("backup saved: %s (%d bytes)" % (target, written))
@@ -5590,6 +7163,7 @@ class Handler(BaseHTTPRequestHandler):
                 host = ""
             if host not in ("127.0.0.1", "localhost", "::1"):
                 log("blocked cross-site POST %s from %s" % (self.path, origin))
+                self.close_connection = True
                 self._json({"ok": False, "code": "forbidden",
                             "error": "拒绝跨站请求"}, 403)
                 return False
@@ -5602,35 +7176,41 @@ class Handler(BaseHTTPRequestHandler):
         # 单独给一套上限与类型白名单，跨站防护（Origin 必须本机）仍然生效。
         if req_path == "/api/backup/save":
             if length > BACKUP_LIMIT:
+                self.close_connection = True
                 self._json({"ok": False, "code": "too_large",
                             "error": "备份超过 %dGB，请先精简画布再导出"
                                      % (BACKUP_LIMIT // (1024 ** 3))}, 413)
                 return False
             btype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             if length > 0 and btype not in ("application/gzip", "application/octet-stream"):
+                self.close_connection = True
                 self._json({"ok": False, "code": "unsupported",
                             "error": "存档导出只接受 gzip 二进制流"}, 415)
                 return False
             return True
         if req_path == "/api/save-raw":
             if length > EXPORT_RAW_LIMIT:
+                self.close_connection = True
                 self._json({"ok": False, "code": "too_large",
                             "error": "导出文件超过 %dGB" % (EXPORT_RAW_LIMIT // (1024 ** 3))}, 413)
                 return False
             rtype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             if length > 0 and rtype not in ("application/octet-stream", "image/png", "image/jpeg", "image/webp"):
+                self.close_connection = True
                 self._json({"ok": False, "code": "unsupported",
                             "error": "流式导出只接受二进制图像流"}, 415)
                 return False
             return True
-        body_limit = ESRGAN_BODY_LIMIT if req_path == "/api/esrgan" else MAX_BODY_BYTES
+        body_limit = ESRGAN_BODY_LIMIT if req_path in ("/api/esrgan", "/api/vectorize") else MAX_BODY_BYTES
         if length > body_limit:
+            self.close_connection = True
             self._json({"ok": False, "code": "too_large",
                         "error": "请求体超过 %dMB，请减少参考图张数"
                                  % (body_limit // 1048576)}, 413)
             return False
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if length > 0 and ctype != "application/json":
+            self.close_connection = True
             self._json({"ok": False, "code": "unsupported",
                         "error": "Content-Type 必须是 application/json"}, 415)
             return False
@@ -5646,7 +7226,7 @@ class Handler(BaseHTTPRequestHandler):
             key, model = load_env()
             resolved, _ = resolve_model(model)
             catalog = fetch_catalog(key or primary_key())
-            states = [provider_state(pid, env) for pid in PROVIDER_ORDER]
+            states = [provider_state(pid, env) for pid in all_provider_ids(env)]
             ready = [s for s in states if s["configured"]]
             routes = load_routes(env)
             self._json({
@@ -5715,7 +7295,7 @@ class Handler(BaseHTTPRequestHandler):
                     if pair.startswith("provider="):
                         want = pair.split("=", 1)[1].strip().lower()
             force = "refresh=1" in query
-            if want and want in PROVIDER_SPECS:
+            if want and provider_spec(want):
                 env = env_map()
                 keys = load_keys(want, env)
                 spec = provider_spec(want)
@@ -5724,9 +7304,9 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": True,
                     "provider": want,
                     "image": [dict(i, provider=want, value="%s:%s" % (want, i["key"]))
-                              for i in spec.get("image") or []],
+                              for i in _merged_provider_list(want, "image")],
                     "text": [dict(i, provider=want, value="%s:%s" % (want, i["id"]))
-                             for i in spec.get("text") or []],
+                             for i in _merged_provider_list(want, "text")],
                     "total": len(probe.get("models") or []),
                     "error": "" if probe.get("ok") else (probe.get("message") or ""),
                 })
@@ -5740,6 +7320,19 @@ class Handler(BaseHTTPRequestHandler):
                 "total": len(catalog["raw"]),
                 "error": catalog["error"],
             })
+            return
+
+        if path == "/api/astro/sun":
+            qs = parse_qs(urlparse(self.path).query or "")
+            lat_s = (qs.get("lat") or [""])[0]
+            lon_s = (qs.get("lon") or [""])[0]
+            date_s = (qs.get("date") or [""])[0].strip()
+            tz_s = (qs.get("tz") or ["auto"])[0].strip() or "auto"
+            self._json(_astro_fetch_sun(lat_s, lon_s, date_s, tz_s))
+            return
+
+        if path == "/api/astro/locate":
+            self._json(_astro_locate_ip())
             return
 
         # v2.6 · B2 / B3：更新通道与排障入口
@@ -5871,9 +7464,28 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/providers/test":
             self._handle_provider_test(body)
             return
+        # Phase 1 · 自定义供应商 / 第三方套餐 / OpenCode
+        if path == "/api/custom-providers/save":
+            res = save_custom_provider(body if isinstance(body, dict) else {})
+            self._json(res, 200 if res.get("ok") else 400)
+            return
+        if path == "/api/custom-providers/delete":
+            res = delete_custom_provider(str((body or {}).get("id") or "").strip())
+            self._json(res, 200 if res.get("ok") else 400)
+            return
+        if path == "/api/custom-providers/fetch-models":
+            self._handle_cp_fetch_models(body if isinstance(body, dict) else {})
+            return
+        if path == "/api/custom-providers/test":
+            self._handle_cp_test(body if isinstance(body, dict) else {})
+            return
+        if path == "/api/custom-providers/parse-opencode":
+            res = _parse_opencode_snippet(str((body or {}).get("text") or ""))
+            self._json(res, 200 if res.get("ok") else 400)
+            return
         if path == "/api/verify":
             want = str(body.get("provider") or "").strip().lower()
-            if want in PROVIDER_SPECS:
+            if provider_spec(want):
                 keys = load_keys(want)
                 if not keys:
                     self._json({"ok": False, "code": "missing",
@@ -5937,6 +7549,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/polish":
             self._handle_polish(body)
+            return
+        if path == "/api/oracle/read":
+            self._handle_oracle_read(body)
             return
         if path == "/api/agent/plan":
             self._handle_agent_plan(body)
@@ -6126,13 +7741,65 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"ok": True, "provider": "sensenova", "key": mask(key), "model": model,
                     "state": provider_state("sensenova")})
 
+    def _cp_resolve_draft(self, body: dict):
+        proto = str(body.get("protocol") or "openai_compat").strip().lower()
+        if proto not in CUSTOM_PROTOCOLS:
+            return None, "", "不支持的接口协议"
+        base_raw = str(body.get("baseRaw") or body.get("base") or "").strip()
+        norm_base, raw_exact, err = _normalize_cp_base(base_raw, proto)
+        if err:
+            return None, "", err
+        headers_clean, herr = _sanitize_cp_headers(body.get("headers"))
+        if herr:
+            return None, "", herr
+        raw_key = str(body.get("apiKey") or "").strip()
+        key = ""
+        if raw_key and not (any(ch in raw_key for ch in "•…") or "..." in raw_key):
+            key = raw_key
+        elif body.get("id"):
+            saved_keys = load_keys(str(body.get("id") or "").strip().lower())
+            if saved_keys:
+                key = saved_keys[0].get("key") or ""
+        host = urlparse(norm_base).hostname or ""
+        key_opt = bool(body.get("keyOptional")) or _is_loopback_host(host) or str(body.get("preset") or "") == "ollama"
+        spec = {
+            "label": str(body.get("label") or "自定义通道").strip() or "自定义通道",
+            "protocol": proto,
+            "base": norm_base,
+            "baseRaw": base_raw,
+            "rawExact": raw_exact,
+            "headers": headers_clean,
+            "rawModels": _parse_cp_models(body.get("models")),
+            "keyOptional": key_opt,
+            "customProvider": True,
+        }
+        return spec, key, ""
+
+    def _handle_cp_fetch_models(self, body: dict):
+        spec, key, err = self._cp_resolve_draft(body)
+        if err:
+            self._json({"ok": False, "error": err}, 400)
+            return
+        res = _fetch_custom_models(spec["base"], key, spec["protocol"],
+                                   spec["headers"], raw_exact=spec["rawExact"])
+        self._json(res, 200)
+
+    def _handle_cp_test(self, body: dict):
+        spec, key, err = self._cp_resolve_draft(body)
+        if err:
+            self._json({"ok": False, "error": err}, 400)
+            return
+        res = _probe_custom_provider(spec, key)
+        self._json(res, 200)
+
     def _handle_clear(self):
         """清除所有供应商的密钥（分流与模型选择保留）。"""
         env = env_map()
         removed = 0
         for name in list(env.keys()):
-            if name.startswith("SNC_KEY_") or name in ("SENSENOVA_API_KEY",
-                                                       "SENSENOVA_API_KEY_ENC"):
+            if name.startswith("SNC_KEY_") or name.startswith("SNC_CP_") or name in (
+                "SENSENOVA_API_KEY", "SENSENOVA_API_KEY_ENC",
+            ):
                 env.pop(name, None)
                 removed += 1
         try:
@@ -6142,6 +7809,92 @@ class Handler(BaseHTTPRequestHandler):
             return
         log("config cleared (%d entries)" % removed)
         self._json({"ok": True, "removed": removed, "providers": providers_payload(env)})
+
+    # ---- Phase 4 · 占卜 AI 深度解签 ----
+    def _handle_oracle_read(self, body):
+        card_title = str((body or {}).get("cardTitle") or "").strip()[:160]
+        if not card_title:
+            self._json({"ok": False, "code": "bad_request", "error": "Missing cardTitle"}, 400)
+            return
+        card_sub = str(body.get("cardSub") or "").strip()[:160]
+        realm = "inner" if str(body.get("realm") or "") == "inner" else "surface"
+        orientation = str(body.get("orientation") or "").strip()[:40]
+        keywords = str(body.get("keywords") or "").strip()[:200]
+        omen = str(body.get("omen") or "").strip()[:600]
+        question = str(body.get("question") or "").strip()[:300]
+        lang = str(body.get("lang") or "zh-CN").strip()
+        lang_name = ORACLE_LANG_NAMES.get(lang, "English")
+
+        env = env_map()
+        routes = load_routes(env)
+        target = routes.get("polish") or DEFAULT_ROUTES["polish"]
+        pid, t_model = (target.split(":", 1) + [""])[:2]
+        if not provider_spec(pid):
+            pid, t_model = "", ""
+
+        def _usable_key(p_id):
+            sp = provider_spec(p_id)
+            if not sp:
+                return None
+            ks = load_keys(p_id, env)
+            if ks:
+                return ks[0]["key"]
+            if sp.get("customProvider") and _is_loopback_host(sp.get("base") or ""):
+                return ""
+            return None
+
+        chosen_key = _usable_key(pid) if pid and _merged_provider_list(pid, "text") else None
+        if chosen_key is None:
+            for cand in all_provider_ids(env):
+                if not _merged_provider_list(cand, "text"):
+                    continue
+                k = _usable_key(cand)
+                if k is not None:
+                    pid = cand
+                    t_model = (_merged_provider_list(pid, "text") or [{}])[0].get("id", "")
+                    chosen_key = k
+                    break
+        if chosen_key is None:
+            self._json({"ok": False, "code": "no_text_key",
+                        "error": "No text provider key configured"}, 400)
+            return
+
+        entry = text_entry(pid, t_model)
+        model_id = entry.get("id") or t_model
+        plan = bool(entry.get("plan"))
+
+        system_prompt = (
+            "You are a refined literary curator for Infinite Canvas, interpreting Tarot arcana and I Ching hexagrams "
+            "as poetic cultural contemplation and creative reflection. Respond strictly in %s. Keep the reading concise "
+            "(160-240 words or 180-280 CJK characters), structured into 3 short paragraphs: "
+            "1) Core Symbol & Mood; 2) Reflection on the User's Question or Inner Rhythm; "
+            "3) Mindful Aesthetic & Creative Takeaway. "
+            "Maintain an elegant, grounded, museum-curator tone. Never make fatalistic medical, legal, or financial predictions."
+            % lang_name
+        )
+        user_lines = [
+            "Realm: %s" % ("I Ching / Nocturnal" if realm == "inner" else "Tarot / Diurnal"),
+            "Card: %s%s" % (card_title, (" (%s)" % card_sub) if card_sub else ""),
+        ]
+        if orientation:
+            user_lines.append("Orientation: %s" % orientation)
+        if keywords:
+            user_lines.append("Keywords: %s" % keywords)
+        if omen:
+            user_lines.append("Traditional Text: %s" % omen)
+        if question:
+            user_lines.append("User Question: %s" % question)
+        else:
+            user_lines.append("User Question: General creative inspiration for today.")
+        user_prompt = "\n".join(user_lines)
+
+        result = oracle_read_with(pid, chosen_key, model_id, system_prompt, user_prompt, plan=plan)
+        if result.get("ok"):
+            result["provider"] = pid
+            log("oracle read ok: %s/%s %dms" % (pid, result.get("model"), result.get("latencyMs", 0)))
+            self._json(result, 200)
+        else:
+            self._json(result, 502)
 
     # ---- 提示词润色 ----
     def _handle_polish(self, body):
@@ -6159,22 +7912,24 @@ class Handler(BaseHTTPRequestHandler):
         pid, t_model = (target.split(":", 1) + [""])[:2]
 
         want = str(body.get("provider") or "").strip().lower()
-        if want in PROVIDER_SPECS:
+        if provider_spec(want):
             pid = want
-        elif provider_spec(pid) is None or not provider_spec(pid):
+        elif not provider_spec(pid):
             pid = "sensenova"
             t_model = ""
 
         keys = load_keys(pid, env)
         if not keys:
-            # 润色分流指向的那家没配钥匙时，退到任何一家已配置的，别让用户卡在润色上
-            for fallback in PROVIDER_ORDER:
+            # 润色分流指向的那家没配钥匙时，退到任何一家已配置且有文本模型的，别让用户卡在润色上
+            for fallback in all_provider_ids(env):
                 if fallback == pid:
+                    continue
+                if not _merged_provider_list(fallback, "text"):
                     continue
                 keys = load_keys(fallback, env)
                 if keys:
                     pid = fallback
-                    t_model = (provider_spec(pid).get("text") or [{}])[0].get("id", "")
+                    t_model = (_merged_provider_list(pid, "text") or [{}])[0].get("id", "")
                     break
         if not keys:
             self._json({"ok": False, "code": "missing",
@@ -6226,20 +7981,22 @@ class Handler(BaseHTTPRequestHandler):
         want = str(body.get("model") or "").strip()
         if ":" in want:
             wp, wm = want.split(":", 1)
-            if wp in PROVIDER_SPECS:
+            if provider_spec(wp):
                 pid, t_model = wp, wm
         elif want:
             t_model = want
 
         keys = load_keys(pid, env)
         if not keys:
-            for fallback in PROVIDER_ORDER:
+            for fallback in all_provider_ids(env):
                 if fallback == pid:
+                    continue
+                if not _merged_provider_list(fallback, "text"):
                     continue
                 keys = load_keys(fallback, env)
                 if keys:
                     pid = fallback
-                    t_model = (provider_spec(pid).get("text") or [{}])[0].get("id", "")
+                    t_model = (_merged_provider_list(pid, "text") or [{}])[0].get("id", "")
                     break
         if not keys:
             self._json({"ok": False, "code": "missing",
@@ -6288,20 +8045,22 @@ class Handler(BaseHTTPRequestHandler):
         want = str(body.get("model") or "").strip()
         if ":" in want:
             wp, wm = want.split(":", 1)
-            if wp in PROVIDER_SPECS:
+            if provider_spec(wp):
                 pid, t_model = wp, wm
         elif want:
             t_model = want
 
         keys = load_keys(pid, env)
         if not keys:
-            for fallback in PROVIDER_ORDER:
+            for fallback in all_provider_ids(env):
                 if fallback == pid:
+                    continue
+                if not _merged_provider_list(fallback, "text"):
                     continue
                 keys = load_keys(fallback, env)
                 if keys:
                     pid = fallback
-                    t_model = (provider_spec(pid).get("text") or [{}])[0].get("id", "")
+                    t_model = (_merged_provider_list(pid, "text") or [{}])[0].get("id", "")
                     break
         if not keys:
             self._json({"ok": False, "code": "missing",
@@ -6357,12 +8116,224 @@ class Handler(BaseHTTPRequestHandler):
                                           result.get("usage") or {}, "text"),
         })
 
-    # ---- 语音输入：录音 → 文字（v3.15）----
-    def _handle_voice_transcribe(self, body):
-        """助手语音输入：浏览器录的 WAV（base64）交给 Gemini 多模态转写成文字。
+    # ---- 语音输入：录音 → 文字（v3.15 / 双通道：OpenAI + Google Gemini）----
+    @staticmethod
+    def _audio_ext(mime: str) -> str:
+        low = (mime or "").lower().split(";")[0].strip()
+        return {
+            "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav",
+            "audio/webm": "webm", "audio/ogg": "ogg", "audio/mpeg": "mp3",
+            "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/m4a": "m4a",
+            "audio/flac": "flac",
+        }.get(low, "wav")
 
-        走已配置的 Google 密钥（Gemini 原生支持音频输入），不新增依赖。
-        没配 Google 密钥时明确说清要配哪家，而不是含糊说“失败”。
+    @staticmethod
+    def _transcribe_openai(key: str, model: str, audio_bytes: bytes, mime: str,
+                           env=None, language: str = "") -> dict:
+        env = env or {}
+        base = (env.get("OPENAI_BASE_URL") or os.environ.get("OPENAI_BASE_URL")
+                or provider_spec("openai")["base"]).rstrip("/")
+        ext = Handler._audio_ext(mime)
+        data_fields = {"model": model, "response_format": "json"}
+        if language:
+            data_fields["language"] = language
+        try:
+            resp = requests.post(
+                "%s/audio/transcriptions" % base,
+                headers={"Authorization": "Bearer " + key},
+                data=data_fields,
+                files={"file": ("voice." + ext, audio_bytes, mime or "audio/wav")},
+                timeout=(10, 90),
+            )
+        except requests.RequestException as exc:
+            return {"ok": False, "code": "network", "status": 502,
+                    "provider": "openai", "model": model,
+                    "error": "OpenAI 语音转写网络失败：%s" % str(exc)[:160]}
+        if resp.status_code >= 400:
+            code, message = classify(resp.status_code, resp.text)
+            if code == "quota":
+                message = ("OpenAI 语音转写额度已满或并发受限："
+                           "请检查账号余额/限流，或在 设置 → 大模型调用 → 任务分流 切到 Google Gemini")
+            elif code == "model":
+                message = ("OpenAI 接口不支持语音模型 %s（可在 任务分流 切到 Whisper-1）" % model)
+            return {"ok": False, "code": code, "status": resp.status_code,
+                    "provider": "openai", "model": model, "error": message}
+        try:
+            data = resp.json()
+            out = str(data.get("text") or "") if isinstance(data, dict) else ""
+        except ValueError:
+            out = str(resp.text or "")
+        out = " ".join(out.split()).strip().strip('"“”').strip()
+        if not out:
+            return {"ok": False, "code": "empty", "status": 200,
+                    "provider": "openai", "model": model,
+                    "error": "没听清内容，请再说一次"}
+        return {"ok": True, "text": out, "provider": "openai", "model": model}
+
+    @staticmethod
+    def _transcribe_google(key: str, model: str, audio_b64: str, mime: str) -> dict:
+        base = provider_spec("google")["base"]
+        payload = {
+            "contents": [{"role": "user", "parts": [
+                {"inline_data": {"mime_type": mime, "data": audio_b64}},
+                {"text": "请把这段录音转写成文字：只输出听到的内容，不要解释、不要加引号或前缀。"
+                         "如果听不清或没有语音，输出空字符串。"},
+            ]}],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 1024},
+        }
+        try:
+            resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                 headers={"x-goog-api-key": key,
+                                          "Content-Type": "application/json"},
+                                 data=json.dumps(payload), timeout=(10, 90))
+        except requests.RequestException as exc:
+            return {"ok": False, "code": "network", "status": 502,
+                    "provider": "google", "model": model,
+                    "error": "Google 语音转写网络失败：%s" % str(exc)[:160]}
+        if resp.status_code >= 400:
+            code, message = classify(resp.status_code, resp.text)
+            if code == "quota":
+                message = ("Google Gemini 语音转写额度已用尽："
+                           "可在 设置 → 大模型调用 里添加 OpenAI 密钥，或调整 Google 额度上限后重试")
+            return {"ok": False, "code": code, "status": resp.status_code,
+                    "provider": "google", "model": model, "error": message}
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "status": 502,
+                    "provider": "google", "model": model,
+                    "error": "语音转写返回的不是 JSON"}
+        out = ""
+        for cand in data.get("candidates") or []:
+            for part in ((cand.get("content") or {}).get("parts") or []):
+                if part.get("text"):
+                    out += str(part["text"])
+        out = " ".join(out.split()).strip().strip('"“”').strip()
+        if not out:
+            return {"ok": False, "code": "empty", "status": 200,
+                    "provider": "google", "model": model,
+                    "error": "没听清内容，请再说一次"}
+        return {"ok": True, "text": out, "provider": "google", "model": model}
+
+    @staticmethod
+    def _transcribe_custom(spec: dict, pid: str, key: str, model: str, audio_b64: str,
+                           audio_bytes: bytes, mime: str, language: str = "") -> dict:
+        proto = spec.get("protocol") or "openai_compat"
+        if proto == "gemini_native":
+            base = str(spec.get("base") or "").rstrip("/")
+            payload = {
+                "contents": [{"role": "user", "parts": [
+                    {"inline_data": {"mime_type": mime, "data": audio_b64}},
+                    {"text": "请把这段录音转写成文字：只输出听到的内容，不要解释、不要加引号或前缀。"
+                             "如果听不清或没有语音，输出空字符串。"},
+                ]}],
+                "generationConfig": {"temperature": 0.0, "maxOutputTokens": 1024},
+            }
+            try:
+                resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                     headers=_cp_req_headers(spec, key, "google"),
+                                     json=payload, timeout=(10, 90))
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "status": 502,
+                        "provider": pid, "model": model,
+                        "error": "%s 语音转写网络失败：%s" % (spec.get("label", pid), str(exc)[:160])}
+            if resp.status_code >= 400:
+                code, message = classify(resp.status_code, resp.text)
+                return {"ok": False, "code": code, "status": resp.status_code,
+                        "provider": pid, "model": model, "error": message}
+            try:
+                data = resp.json()
+            except ValueError:
+                return {"ok": False, "code": "server", "status": 502,
+                        "provider": pid, "model": model, "error": "语音转写返回的不是 JSON"}
+            out = ""
+            for cand in data.get("candidates") or []:
+                for part in ((cand.get("content") or {}).get("parts") or []):
+                    if part.get("text"):
+                        out += str(part["text"])
+            out = " ".join(out.split()).strip().strip('"“”').strip()
+            if not out:
+                return {"ok": False, "code": "empty", "status": 200,
+                        "provider": pid, "model": model, "error": "没听清内容，请再说一次"}
+            return {"ok": True, "text": out, "provider": pid, "model": model}
+
+        ext = Handler._audio_ext(mime)
+        data_fields = {"model": model, "response_format": "json"}
+        if language:
+            data_fields["language"] = language
+        hdrs = _cp_req_headers(spec, key, "bearer", json_body=False)
+        try:
+            resp = requests.post(
+                _cp_endpoint(spec, "/audio/transcriptions"),
+                headers=hdrs,
+                data=data_fields,
+                files={"file": ("voice." + ext, audio_bytes, mime or "audio/wav")},
+                timeout=(10, 90),
+            )
+        except requests.RequestException as exc:
+            return {"ok": False, "code": "network", "status": 502,
+                    "provider": pid, "model": model,
+                    "error": "%s 语音转写网络失败：%s" % (spec.get("label", pid), str(exc)[:160])}
+        if resp.status_code >= 400:
+            code, message = classify(resp.status_code, resp.text)
+            return {"ok": False, "code": code, "status": resp.status_code,
+                    "provider": pid, "model": model, "error": message}
+        try:
+            data = resp.json()
+            out = str(data.get("text") or "") if isinstance(data, dict) else ""
+        except ValueError:
+            out = str(resp.text or "")
+        out = " ".join(out.split()).strip().strip('"“”').strip()
+        if not out:
+            return {"ok": False, "code": "empty", "status": 200,
+                    "provider": pid, "model": model, "error": "没听清内容，请再说一次"}
+        return {"ok": True, "text": out, "provider": pid, "model": model}
+
+    @staticmethod
+    def _run_voice_provider(pid: str, model: str, audio_b64: str, audio_bytes: bytes,
+                            mime: str, env: dict, language: str = "",
+                            allow_model_fallback: bool = False) -> dict:
+        spec = provider_spec(pid) or {}
+        keys = load_keys(pid, env)
+        if not keys:
+            label = spec.get("label") or pid
+            return {"ok": False, "code": "missing", "status": 400,
+                    "provider": pid, "model": model,
+                    "error": "尚未配置 %s 密钥：请在 设置 → 模型与密钥 里添加，或在 语音与音效 切换通道" % label}
+        with _STATE_LOCK:
+            start = _KEY_RR.get("voice:" + pid, 0) % len(keys)
+            _KEY_RR["voice:" + pid] = start + 1
+        ordered = keys[start:] + keys[:start]
+        last = {}
+        for item in ordered:
+            if spec.get("customProvider"):
+                res = Handler._transcribe_custom(spec, pid, item["key"], model,
+                                                 audio_b64, audio_bytes, mime, language)
+            elif pid == "openai":
+                res = Handler._transcribe_openai(item["key"], model, audio_bytes, mime, env, language)
+                if (not res.get("ok") and allow_model_fallback
+                        and res.get("code") == "model" and model != "whisper-1"):
+                    log("voice openai model %s unavailable, retry whisper-1" % model)
+                    res = Handler._transcribe_openai(item["key"], "whisper-1", audio_bytes, mime, env, language)
+            else:
+                res = Handler._transcribe_google(item["key"], model, audio_b64, mime)
+            last = res
+            if res.get("ok") or res.get("code") == "empty":
+                return res
+            log("voice(%s/%s) key#%d failed: %s %s" % (
+                pid, res.get("model") or model, item["slot"], res.get("code"),
+                str(res.get("error") or "")[:160]))
+            if res.get("code") not in ("auth", "quota", "quota_cap", "forbidden"):
+                break
+        return last
+
+    def _handle_voice_transcribe(self, body):
+        """助手语音输入：WAV（base64）→ 文字。
+
+        支持 OpenAI（/v1/audio/transcriptions：gpt-4o-mini-transcribe / gpt-4o-transcribe / whisper-1）
+        与 Google Gemini 双通道：
+        - 分流设为 auto（默认）：优先已配置的 OpenAI → 失败自动回退 Google Gemini；
+        - 分流显式指定某家模型：严格按用户指定供应商与模型执行（同家多把钥匙自动轮换）。
         """
         audio = str((body or {}).get("audio") or "").strip()
         if not audio:
@@ -6378,57 +8349,98 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": False, "code": "too_large",
                         "error": "录音太长了（超过 60 秒），请分段说"}, 413)
             return
+        try:
+            audio_bytes = base64.b64decode(audio, validate=False)
+        except Exception:
+            self._json({"ok": False, "code": "bad_request", "error": "录音数据格式无效"}, 400)
+            return
+        if not audio_bytes:
+            self._json({"ok": False, "code": "bad_request", "error": "没有收到有效录音内容"}, 400)
+            return
+
         env = env_map()
-        keys = load_keys("google", env)
-        if not keys:
+        routes = load_routes(env)
+        language = str((body or {}).get("language") or "").strip()
+        want_route = str((body or {}).get("route") or routes.get("voice") or "auto").strip()
+
+        # 1) 用户显式指定了供应商与模型（不跨家静默切换）
+        if want_route.lower() != "auto" and ":" in want_route:
+            pid, mkey = want_route.split(":", 1)
+            pid = pid.strip().lower()
+            vspec = provider_spec(pid)
+            if pid not in ("openai", "google") and not (vspec.get("customProvider") and _merged_provider_list(pid, "voice")):
+                self._json({"ok": False, "code": "bad_request",
+                            "error": "不支持的语音转写通道：%s" % pid}, 400)
+                return
+            entry = voice_entry(pid, mkey)
+            model = entry.get("id") or mkey.strip()
+            res = self._run_voice_provider(pid, model, audio, audio_bytes, mime, env,
+                                           language=language, allow_model_fallback=False)
+            if res.get("ok"):
+                log("voice transcribe ok [%s/%s]: %d chars" % (pid, res.get("model"), len(res["text"])))
+                self._json({"ok": True, "text": res["text"], "provider": pid, "model": res.get("model")})
+                return
+            status = res.get("status") or 400
+            http_status = 200 if res.get("code") == "empty" else (502 if status >= 500 else 400)
+            self._json({"ok": False, "code": res.get("code") or "server",
+                        "error": res.get("error") or "语音转文字失败",
+                        "provider": pid, "model": res.get("model") or model}, http_status)
+            return
+
+        # 2) auto 自动模式：OpenAI 优先 → Google Gemini → 已配置的自定义语音通道
+        candidates = []
+        if load_keys("openai", env):
+            candidates.append(("openai", voice_entry("openai", "").get("id") or "gpt-4o-mini-transcribe"))
+        if load_keys("google", env):
+            candidates.append(("google", voice_entry("google", "").get("id") or "gemini-4-hydrogen"))
+        for cp in load_custom_providers():
+            cpid = cp.get("id") or ""
+            vlist = _merged_provider_list(cpid, "voice")
+            if vlist and load_keys(cpid, env):
+                candidates.append((cpid, vlist[0].get("id") or ""))
+        if not candidates:
             self._json({"ok": False, "code": "missing",
-                        "error": "语音转文字需要 Google Gemini 密钥：设置 → 大模型调用 里添加后再试"}, 400)
+                        "error": "语音转文字需要 OpenAI、Google 或自定义语音通道密钥：设置 → 模型与密钥 里任添一把后再试"}, 400)
             return
-        spec = provider_spec("google")
-        base = spec["base"]
-        model = ((spec.get("text") or [{}])[0].get("id") or "gemini-4-hydrogen")
-        payload = {
-            "contents": [{"role": "user", "parts": [
-                {"inline_data": {"mime_type": mime, "data": audio}},
-                {"text": "请把这段录音转写成文字：只输出听到的内容，不要解释、不要加引号或前缀。"
-                         "如果听不清或没有语音，输出空字符串。"},
-            ]}],
-            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 1024},
-        }
-        try:
-            resp = requests.post("%s/models/%s:generateContent" % (base, model),
-                                 headers={"x-goog-api-key": keys[0]["key"],
-                                          "Content-Type": "application/json"},
-                                 data=json.dumps(payload), timeout=(10, 90))
-        except requests.RequestException as exc:
-            self._json({"ok": False, "code": "network",
-                        "error": "语音转写失败：%s" % str(exc)[:160]}, 502)
+
+        errors = []
+        first_pid = candidates[0][0]
+        for idx, (pid, model) in enumerate(candidates):
+            res = self._run_voice_provider(pid, model, audio, audio_bytes, mime, env,
+                                           language=language, allow_model_fallback=(pid == "openai"))
+            if res.get("ok"):
+                payload = {"ok": True, "text": res["text"],
+                           "provider": pid, "model": res.get("model")}
+                if idx > 0:
+                    payload["fallback"] = True
+                    payload["fallbackFrom"] = first_pid
+                log("voice transcribe ok [%s/%s%s]: %d chars" % (
+                    pid, res.get("model"), " fallback" if idx > 0 else "", len(res["text"])))
+                self._json(payload)
+                return
+            if res.get("code") == "empty":
+                self._json({"ok": False, "code": "empty", "error": res.get("error") or "没听清内容，请再说一次",
+                            "provider": pid, "model": res.get("model") or model}, 200)
+                return
+            errors.append(res)
+
+        last = errors[-1]
+        if len(errors) > 1:
+            combined = "；".join(
+                "%s：%s" % ((provider_spec(e["provider"]) or {}).get("label") or e["provider"],
+                            e.get("error") or "失败")
+                for e in errors
+            )
+            self._json({"ok": False, "code": last.get("code") or "server",
+                        "error": combined, "provider": last.get("provider"),
+                        "model": last.get("model")},
+                       502 if (last.get("status") or 0) >= 500 else 400)
             return
-        if resp.status_code >= 400:
-            code, message = classify(resp.status_code, resp.text)
-            if code == "quota":
-                # 通用 classify 会让用户「换模型」，但语音通道只有 Gemini 这一条，得说准
-                message = ("语音转写用的 Google Gemini 额度已用尽（项目本月消费上限）："
-                           "到 https://aistudio.google.com/spend 调高或关闭上限后重试")
-            self._json({"ok": False, "code": code, "error": message},
-                       502 if resp.status_code >= 500 else 400)
-            return
-        try:
-            data = resp.json()
-        except ValueError:
-            self._json({"ok": False, "code": "server", "error": "语音转写返回的不是 JSON"}, 502)
-            return
-        out = ""
-        for cand in data.get("candidates") or []:
-            for part in ((cand.get("content") or {}).get("parts") or []):
-                if part.get("text"):
-                    out += str(part["text"])
-        out = " ".join(out.split()).strip().strip('"“”').strip()
-        if not out:
-            self._json({"ok": False, "code": "empty", "error": "没听清内容，请再说一次"}, 200)
-            return
-        log("voice transcribe ok: %d chars (%d b64 chars)" % (len(out), len(audio)))
-        self._json({"ok": True, "text": out, "model": model})
+        status = last.get("status") or 400
+        self._json({"ok": False, "code": last.get("code") or "server",
+                    "error": last.get("error") or "语音转文字失败",
+                    "provider": last.get("provider"), "model": last.get("model")},
+                   502 if status >= 500 else 400)
 
     # ---- 本地超分（v3.8.32 · Real-ESRGAN）----
     def _handle_esrgan(self, body):
@@ -6623,7 +8635,7 @@ class Handler(BaseHTTPRequestHandler):
             log("generate(%s/%s) key#%d failed: %s %s" % (
                 pid, entry["id"], item["slot"], result.get("code"),
                 str(result.get("error") or "")[:200]))
-            if result.get("code") != "auth":
+            if result.get("code") not in ("auth", "quota", "quota_cap", "forbidden"):
                 break
         latency = int((time.time() - started) * 1000)
 
@@ -6636,6 +8648,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw_text = raw_text[:4000] + "…[truncated %d]" % (len(raw_text) - 4000)
             self._json({"ok": False, "code": result.get("code") or "server",
                         "error": result.get("error") or "生成失败",
+                        "detail": _extract_err_detail(raw_text),
                         "raw": raw_text,
                         "provider": pid, "status": status,
                         "model": entry["id"], "at": int(time.time() * 1000)},
@@ -8852,7 +10865,7 @@ def main(argv=None) -> int:
 
     env = env_map()
     key, model = load_env()
-    ready = [pid for pid in PROVIDER_ORDER if load_keys(pid, env)]
+    ready = [pid for pid in all_provider_ids(env) if load_keys(pid, env)]
     # v3.8.1：端口就是存档的 origin（WebView2 的 IndexedDB 按 origin 隔离）。
     # 同一个端口上已经是本程序 → 上次那个窗口还开着，这次再起一个必然换端口，
     # 换完就是一份空白画布，用户当场以为"我的画布全没了"。这里直接复用它。

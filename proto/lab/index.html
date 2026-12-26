@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-skin="frost" data-palette="frost" data-realm="inner">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title data-i18n="lab.title">Lab · Node workflow</title>
-<link rel="stylesheet" href="/tokens.css" />
-<link rel="stylesheet" href="style.css" />
+<title data-i18n="lab.title">实验 · 节点工作流</title>
+<link rel="stylesheet" href="/home/shared/ui/tokens-v2.css?v=20261225e" />
+<link rel="stylesheet" href="style.css?v=20261225e" />
 </head>
 <body>
 <div class="lab" id="lab">
   <div class="lab-top">
-    <button class="back" id="btn-back" data-i18n="lab.back">← 返回画布</button>
-    <div class="lab-brand"><span class="tag" data-i18n="lab.tag">实验</span><b style="font-weight:500" data-i18n="lab.sub">节点工作流</b></div>
-    <button class="boardname" id="btn-proj" title="切换 / 新建 / 删除实验项目"><span id="board-name" data-i18n="lab.untitled">未命名画布</span><span class="cv">▾</span></button>
+    <button type="button" class="back" id="btn-back" data-i18n="lab.back">← 返回画布</button>
+    <div class="lab-brand"><span class="tag" data-i18n="lab.tag">实验</span><b data-i18n="lab.sub">节点工作流</b></div>
+    <button type="button" class="boardname" id="btn-proj" data-i18n-title="lab.projTip" title="切换 / 新建 / 删除实验项目"><span id="board-name" data-i18n="lab.untitled">未命名画布</span><span class="cv">▾</span></button>
     <div class="projmenu" id="projmenu" hidden>
       <div class="pm-hd"><span data-i18n="lab.projects">实验项目</span><em id="proj-count"></em></div>
       <div class="pm-list" id="proj-list"></div>
@@ -23,16 +23,15 @@
     </div>
     <div class="spacer"></div>
     <div class="stat" id="stat" data-i18n="lab.statZero">0 节点 · 0 连线</div>
-    <button class="tbtn" id="btn-undo" disabled data-i18n="lab.undo">撤销</button>
-    <button class="tbtn" id="btn-redo" disabled data-i18n="lab.redo">重做</button>
-    <button class="tbtn" id="btn-fit" data-i18n="lab.fit">适应</button>
-    <button class="tbtn" id="btn-theme" title="明暗皮肤：在暖灰 / 冷灰 / 米白之间切换" data-i18n="lab.skin">皮肤</button>
+    <button type="button" class="tbtn" id="btn-undo" disabled data-i18n="lab.undo">撤销</button>
+    <button type="button" class="tbtn" id="btn-redo" disabled data-i18n="lab.redo">重做</button>
+    <button type="button" class="tbtn is-frost-toggle" id="btn-theme" data-i18n-title="lab.skinTip" title="切换冰雾深海明暗模式（深海夜蓝 / 冰雾浅色）" data-i18n="lab.frostDark">宵 · 深海</button>
   </div>
 
   <div class="lab-body">
     <aside class="lib" id="lib">
-      <div class="lib-hd"><span data-i18n="lab.lib">节点库</span><button class="icon-btn" id="btn-fold" title="折叠节点库">⟨</button></div>
-      <div class="lib-search"><input id="node-search" data-i18n-ph="lab.searchPh" placeholder="Search tools…"></div>
+      <div class="lib-hd"><span data-i18n="lab.lib">节点库</span><button type="button" class="icon-btn" id="btn-fold" data-i18n-title="lab.foldTip" title="折叠节点库">⟨</button></div>
+      <div class="lib-search"><input id="node-search" data-i18n-ph="lab.searchPh" placeholder="搜索节点工具…"></div>
       <div class="lib-list" id="lib-list"></div>
     </aside>
 
@@ -41,25 +40,28 @@
         <div class="world" id="world"><svg class="links" id="links"></svg><svg class="preview" id="preview"></svg></div>
         <div class="box" id="box"></div>
         <div class="empty" id="empty">
-          <p style="font-size:13px;color:var(--ink2);margin:0 0 6px" data-i18n="lab.empty">空白画布</p>
-          <p data-i18n="lab.emptyHint">双击空白处搜工具 · 或从左栏点一个节点加进来</p>
+          <div class="empty-card">
+            <div class="empty-ico" aria-hidden="true">✦</div>
+            <p class="empty-title" data-i18n="lab.empty">空白画布</p>
+            <p class="empty-hint" data-i18n="lab.emptyHint">双击空白处搜工具 · 或从左栏点一个节点加进来</p>
+          </div>
         </div>
       </div>
       <div class="gbar" id="gbar" hidden>
-        <input id="gname" maxlength="20" data-i18n-val="lab.group1" value="Group 1">
-        <button class="sm" id="btn-ungroup" data-i18n="lab.ungroup">取消分组</button>
+        <input id="gname" maxlength="20" data-i18n-val="lab.group1" value="分组 1">
+        <button type="button" class="sm" id="btn-ungroup" data-i18n="lab.ungroup">取消分组</button>
       </div>
       <div class="dock">
-        <button class="icon-btn" id="btn-zo">−</button><span id="zoomv">100%</span>
-        <button class="icon-btn" id="btn-zi">+</button>
-        <button class="icon-btn" id="btn-zf" style="width:auto;padding:0 7px;font-size:12px" data-i18n="lab.fit">适应</button>
+        <button type="button" class="icon-btn" id="btn-zo" aria-label="Zoom out">−</button><span id="zoomv">100%</span>
+        <button type="button" class="icon-btn" id="btn-zi" aria-label="Zoom in">+</button>
+        <button type="button" class="icon-btn dock-fit" id="btn-zf" data-i18n="lab.fit">适应</button>
       </div>
     </div>
 
     <aside class="insp">
       <div class="insp-tabs">
-        <button class="itab on" data-tab="prop" data-i18n="lab.props">属性</button>
-        <button class="itab" data-tab="task"><span data-i18n="lab.tasks">任务</span> <em id="task-n">0</em></button>
+        <button type="button" class="itab on" data-tab="prop" data-i18n="lab.props">属性</button>
+        <button type="button" class="itab" data-tab="task"><span data-i18n="lab.tasks">任务</span> <em id="task-n">0</em></button>
       </div>
       <div class="insp-bd" id="insp"></div>
       <div class="insp-bd" id="tasks" hidden>
@@ -70,18 +72,18 @@
   </div>
   <div class="labnote">
     <span data-i18n="lab.foot">实验功能 · 参数与结果都存在本机 · 生成为真实调用，会消耗对应模型的额度</span>
-    <span id="lab-src" style="margin-left:auto;opacity:.75" data-i18n="lab.loading">模型清单：加载中…</span>
+    <span id="lab-src" class="lab-src" data-i18n="lab.loading">模型清单：加载中…</span>
   </div>
 </div>
 
 <div class="ctx" id="ctx" hidden></div>
 <div class="palette" id="palette" hidden>
-  <input id="pal-input" data-i18n-ph="lab.palPh" placeholder="Type tool name, press Enter…">
+  <input id="pal-input" data-i18n-ph="lab.palPh" placeholder="输入工具名称，按回车添加…">
   <div class="plist" id="pal-list"></div>
 </div>
 <div class="toast" id="toast"></div>
 <script src="/audio.js"></script>
-<script src="i18n.js"></script>
-<script src="app.js"></script>
+<script src="i18n.js?v=20261225e"></script>
+<script src="app.js?v=20261225e"></script>
 </body>
 </html>

@@ -233,6 +233,7 @@ html[data-skin="editorial"] #snc .snc-imgbar button,
 html[data-skin="editorial"] #snc .snc-zoomer button {
   border-radius: 2px !important;
   border: 1px solid transparent;
+  background: transparent;
   color: var(--ed-ink);
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
@@ -290,14 +291,15 @@ html[data-skin="editorial"] #snc .snc-ag-pill {
   border: 1px solid var(--ed-rule-strong);
   background: transparent;
 }
-html[data-skin="editorial"] #snc .snc-ag-msg,
+html[data-skin="editorial"] #snc .snc-ag-bub,
 html[data-skin="editorial"] #snc .snc-ag-confirm {
   border-radius: 2px;
   background: transparent;
   border: 1px solid var(--ed-rule);
   color: var(--ed-ink);
 }
-html[data-skin="editorial"] #snc .snc-ag-msg.is-user {
+html[data-skin="editorial"] #snc .snc-ag-msg.me .snc-ag-bub,
+html[data-skin="editorial"] #snc .snc-ag-msg.is-user .snc-ag-bub {
   border-color: var(--ed-rule-strong);
   background: color-mix(in srgb, var(--ed-ink) 6%, transparent);
 }

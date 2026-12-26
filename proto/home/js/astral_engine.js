@@ -4385,6 +4385,14 @@ async function initStage2v3() {
       bgInner: 'linear-gradient(165deg, #0b1d19 0%, #050d0b 100%)',
       accentSurf: '#195a4c', accentInner: '#8cdbc5',
       mandorla: 'radial-gradient(circle at 50% 38%, #13332c 0%, #091a16 72%, #040c0a 100%)'
+    },
+    frost: {
+      foilSurf: ['#245282', '#326ca8', '#7aa4cf', '#dceaf3'],
+      foilInner: ['#35507a', '#7cc4fa', '#b8dcff', '#f7fefe'],
+      bgSurf: 'linear-gradient(165deg, #f4f7fb 0%, #e9eef5 52%, #cfd9e6 100%)',
+      bgInner: 'linear-gradient(165deg, #0b2146 0%, #06183d 52%, #030b26 100%)',
+      accentSurf: '#326ca8', accentInner: '#7cc4fa',
+      mandorla: 'radial-gradient(circle at 50% 38%, #182b4e 0%, #06183d 68%, #030b26 100%)'
     }
   };
 
@@ -4707,6 +4715,38 @@ async function initStage2v3() {
 
     modalBackdrop.classList.add('open');
     runEtchReveal();
+
+    if (window.SNC_ORACLE_CLOSURE && typeof window.SNC_ORACLE_CLOSURE.attach === 'function') {
+      const wantRealm = modalBackdrop.classList.contains('inner-theme') ? 'inner' : 'surface';
+      let cardBits = null;
+      let cid = '';
+      try {
+        if (wantRealm === 'inner') {
+          const hx = HEXAGRAM_DECK_64[activeHexIdx] || HEXAGRAM_DECK_64[0];
+          cid = hx ? String(hx.binKey || hx.num || '') : '';
+          cardBits = hx && Array.isArray(hx.bits) ? hx.bits : null;
+        } else {
+          const sp0 = SURFACE_DECK_22[activeTarotIdx] || SURFACE_DECK_22[0];
+          cid = sp0 ? String(sp0.id || '') : '';
+        }
+      } catch (_) {}
+      const zhNow = !window.SNC_HOME_I18N || window.SNC_HOME_I18N.isZh();
+      window.SNC_ORACLE_CLOSURE.attach({
+        world: 'astral',
+        realm: wantRealm,
+        deck: wantRealm === 'inner' ? 'yijing64' : 'tarot22',
+        cardId: cid,
+        numeral: modalNumEl ? modalNumEl.textContent : '',
+        title: modalTitleEl ? modalTitleEl.textContent : '',
+        sub: modalSubEl ? modalSubEl.textContent : '',
+        orientation: wantRealm === 'surface' ? (activeTarotReversed ? (zhNow ? '逆位' : 'Reversed') : (zhNow ? '正位' : 'Upright')) : '',
+        keywords: modalKwEl ? modalKwEl.textContent : '',
+        verse: modalPoemEl ? modalPoemEl.textContent : '',
+        omen: modalOracleEl ? modalOracleEl.textContent : '',
+        question: activeOracleQuestion || '',
+        bits: cardBits
+      });
+    }
   }
 
   function flipModalRealm(targetRealm) {
@@ -4791,6 +4831,9 @@ async function initStage2v3() {
     }
     if (cdmYaoDrawer) cdmYaoDrawer.hidden = true;
     modalBackdrop.classList.remove('open');
+    if (window.SNC_ORACLE_CLOSURE && typeof window.SNC_ORACLE_CLOSURE.detach === 'function') {
+      window.SNC_ORACLE_CLOSURE.detach();
+    }
     activeModalIndex = -1;
     activeModalRealm = null;
     activeOracleQuestion = '';
@@ -5870,10 +5913,18 @@ async function initStage2v3() {
       }
     });
 
-    // 同步星历/历象总览浮窗
+    // 同步星历/历象总览浮窗（月相与光照度统一复用共享天文算核 SNC_ASTRO，消除与顶栏/弹窗小数偏差）
     if (hudDom.ephSunLon) hudDom.ephSunLon.textContent = snap.sunLon.toFixed(2) + '°';
     if (hudDom.ephSunSign) hudDom.ephSunSign.textContent = snap.zodiac.zh + ' ' + snap.zDeg.toFixed(1) + '°';
-    if (hudDom.ephMoon) hudDom.ephMoon.textContent = snap.moonName + ' (' + snap.illum + '%)';
+    if (hudDom.ephMoon) {
+      if (window.SNC_ASTRO && typeof window.SNC_ASTRO.getMoonPhase === 'function') {
+        const mLive = window.SNC_ASTRO.getMoonPhase(nowD);
+        const isZhNow = !window.SNC_HOME_I18N || window.SNC_HOME_I18N.isZh();
+        hudDom.ephMoon.textContent = (isZhNow ? mLive.nameZh : mLive.nameEn) + ' (' + mLive.illuminationPct + '%)';
+      } else {
+        hudDom.ephMoon.textContent = snap.moonName + ' (' + snap.illum + '%)';
+      }
+    }
     if (hudDom.ephLst) hudDom.ephLst.textContent = snap.lstStr;
     if (hudDom.ephGanZhi) hudDom.ephGanZhi.textContent = snap.cnGanZhiFull;
     if (hudDom.ephJieQi) hudDom.ephJieQi.textContent = snap.cnJieQi;
@@ -5955,10 +6006,11 @@ async function initStage2v3() {
       img.src = it.url;
       img.alt = '';
       const sp = document.createElement('span');
-      sp.textContent = (it.name || '参考图').slice(0, 12);
+      const _h = (k, v, fb) => (window.SNC_HOME_I18N && typeof window.SNC_HOME_I18N.h === 'function') ? window.SNC_HOME_I18N.h(k, v) : fb;
+      sp.textContent = (it.name || _h('astral.refImg', null, '参考图')).slice(0, 12);
       const rm = document.createElement('button');
       rm.type = 'button';
-      rm.setAttribute('aria-label', '移除');
+      rm.setAttribute('aria-label', _h('astral.removeRef', null, '移除'));
       rm.textContent = '×';
       rm.addEventListener('click', () => {
         URL.revokeObjectURL(it.url);
@@ -5985,21 +6037,26 @@ async function initStage2v3() {
         oracleCapsuleEl.classList.add('open');
         setBottomNavActive('salon');
       }
-      if (window.s8Toast) window.s8Toast('已附 ' + added + ' 张参考图 · 点「发往画布」即可开工');
+      const msg = (window.SNC_HOME_I18N && typeof window.SNC_HOME_I18N.h === 'function')
+        ? window.SNC_HOME_I18N.h('astral.toastAttach', { n: added })
+        : ('已附 ' + added + ' 张参考图 · 点「发往画布」即可开工');
+      if (window.s8Toast) window.s8Toast(msg);
     }
   }
   function submitOracleToCanvas() {
     const q = oracleInputEl ? oracleInputEl.value.trim() : '';
     const files = oracleAttached.map((x) => x.file);
+    const _h = (k, v, fb) => (window.SNC_HOME_I18N && typeof window.SNC_HOME_I18N.h === 'function') ? window.SNC_HOME_I18N.h(k, v) : fb;
     if (!q && !files.length) {
       if (oracleInputEl) oracleInputEl.focus();
-      if (window.s8Toast) window.s8Toast('请先输入绘图词，或点 + 附上参考图');
+      if (window.s8Toast) window.s8Toast(_h('astral.toastEmpty', null, '请先输入绘图词，或点 + 附上参考图'));
       return;
     }
     if (typeof window.SNC_SUBMIT_TO_HOST === 'function') {
       window.SNC_SUBMIT_TO_HOST(q, files);
     } else if (window.s8Toast) {
-      window.s8Toast('已备好画布指令：「' + (q || '参考图修改').slice(0, 18) + '」');
+      const lbl = (q || _h('astral.refEdit', null, '参考图修改')).slice(0, 18);
+      window.s8Toast(_h('astral.toastReady', { q: lbl }, '已备好画布指令：「' + lbl + '」'));
     }
     if (oracleInputEl) oracleInputEl.value = '';
     while (oracleAttached.length) {

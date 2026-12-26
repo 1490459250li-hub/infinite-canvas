@@ -21,6 +21,7 @@ NEED = [
     "canvas.html",
     "LICENSE",
     "NOTICE.md",
+    "PRIVACY.md",
     "tokens.css",
     "audio.js",
     "home/shared/ui/tokens-v2.css",

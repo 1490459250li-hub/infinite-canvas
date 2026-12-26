@@ -496,6 +496,24 @@
       dom.verse.textContent = c.poem || '';
       dom.oracle.textContent = [c.omen, c.lightingTag, c.compositionTag].filter(Boolean).join(' · ');
     }
+
+    if (global.SNC_ORACLE_CLOSURE && typeof global.SNC_ORACLE_CLOSURE.attach === 'function') {
+      global.SNC_ORACLE_CLOSURE.attach({
+        world: 'tiangong',
+        realm: state.realm,
+        deck: state.deckType,
+        cardId: (c && (c.binKey || c.id || c.num)) ? String(c.binKey || c.id || c.num) : String(state.index),
+        numeral: dom.numeralText ? dom.numeralText.textContent : '',
+        title: dom.title ? dom.title.textContent : '',
+        sub: dom.sub ? dom.sub.textContent : '',
+        orientation: state.deckType === 'tarot22' ? (state.reversed ? (zhUi ? '逆位' : 'Reversed') : (zhUi ? '正位' : 'Upright')) : '',
+        keywords: dom.kw ? dom.kw.textContent : '',
+        verse: dom.verse ? dom.verse.textContent : '',
+        omen: dom.oracle ? dom.oracle.textContent : '',
+        question: state.question || '',
+        bits: (c && Array.isArray(c.bits)) ? c.bits : ((c && c.meta && Array.isArray(c.meta.bits)) ? c.meta.bits : null)
+      });
+    }
   }
 
   function step(dir) {
@@ -572,6 +590,9 @@
     if (!state.open || !dom) return;
     state.open = false;
     dom.root.classList.remove('open');
+    if (global.SNC_ORACLE_CLOSURE && typeof global.SNC_ORACLE_CLOSURE.detach === 'function') {
+      global.SNC_ORACLE_CLOSURE.detach();
+    }
     global.removeEventListener('keydown', onKeyDown);
     global.removeEventListener('resize', applyFitScale);
     document.body.style.overflow = state.prevOverflow;

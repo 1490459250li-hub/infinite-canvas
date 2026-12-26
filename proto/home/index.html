@@ -19,8 +19,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>无限画布 · 双旗舰首页（昼宵双仪 × 星穹玄夜）</title>
 <link rel="stylesheet" href="css/fonts.css?v=20261218d" />
-<link rel="stylesheet" href="css/flagship.css?v=20261218d" />
+<link rel="stylesheet" href="css/flagship.css?v=20261226c" />
 <link rel="stylesheet" href="shared/ui/arcana-loader.css?v=20261221a" />
+<link rel="stylesheet" href="shared/ui/celestial-astro.css?v=20261226c" />
+<link rel="stylesheet" href="shared/oracle-closure.css?v=20261226e" />
 <script src="shared/ui/arcana-loader.js?v=20261221a"></script>
 </head>
 <body class="light-hud">
@@ -87,6 +89,11 @@
           <span id="hud-inner-date-bot"></span>
         </div>
       </div>
+      <button type="button" class="hud-moon-pill" id="hudMoonPill" data-i18n-title="astral.moonOpenTitle" aria-label="Real-time Moon Phase" hidden>
+        <span id="hudMoonSvg" aria-hidden="true"></span>
+        <span id="hudMoonTxt"></span>
+        <span class="hud-moon-arr" aria-hidden="true">↗</span>
+      </button>
     </div>
     <script>
       (function () {
@@ -174,6 +181,9 @@
           <div class="eph-row"><span class="eph-k">当令辟卦</span><span class="eph-v" id="eph-hex">--</span></div>
         </div>
       </div>
+      <div class="eph-foot">
+        <button type="button" class="eph-astro-link" id="ephOpenAstroWheel" data-i18n="astral.ephOpenAstro">打开完整月相月历 & 极简星盘 ↗</button>
+      </div>
     </div>
 
     <!-- 外观与展厅抽屉（精简纯净版 · 与画布及天工主题实时双向同步） -->
@@ -203,13 +213,14 @@
     <button type="button" class="theme-chip" data-palette="inkslate"><span class="theme-swatch" style="background:linear-gradient(135deg,#f2f2ef,#2a6654,#090a0b)"></span><span data-i18n="pal.inkslate">松烟冷墨</span></button>
   </div>
 
-  <div class="section-label" id="tp-lbl-pal-mus">典藏博物 · 原有五色</div>
-  <div class="theme-grid-5" role="group" data-i18n-aria="aria.palMus">
+  <div class="section-label" id="tp-lbl-pal-mus">典藏博物 · 六色</div>
+  <div class="theme-grid-6" role="group" data-i18n-aria="aria.palMus">
     <button type="button" class="theme-chip" data-palette="original"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f1fa,#d96ff8,#1a1130)"></span><span data-i18n="pal.original">原片紫微</span></button>
     <button type="button" class="theme-chip" data-palette="celadon"><span class="theme-swatch" style="background:linear-gradient(135deg,#f3f1ea,#76a8b8,#0e2430)"></span><span data-i18n="pal.celadon">宋瓷天青</span></button>
     <button type="button" class="theme-chip" data-palette="parchment"><span class="theme-swatch" style="background:linear-gradient(135deg,#f5efe4,#c89b6e,#18120e)"></span><span data-i18n="pal.parchment">炼金羊皮</span></button>
     <button type="button" class="theme-chip" data-palette="dunhuang"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f0e8,#5e8fe0,#d45b4b)"></span><span data-i18n="pal.dunhuang">敦煌石青</span></button>
     <button type="button" class="theme-chip" data-palette="jade"><span class="theme-swatch" style="background:linear-gradient(135deg,#f1f5f3,#64b5a0,#081c18)"></span><span data-i18n="pal.jade">霜银玄玉</span></button>
+    <button type="button" class="theme-chip" data-palette="frost"><span class="theme-swatch" style="background:linear-gradient(135deg,#f4f7fb,#4a78a8,#030b26)"></span><span data-i18n="pal.frost">冰雾深海</span></button>
   </div>
 
   <div class="section-label" id="tp-lbl-bgm">首页背景音景（纯离线）</div>
@@ -380,7 +391,6 @@
     </div>
   </div>
 </div>
-</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -394,22 +404,84 @@
 <script src="js/i18n/yijing-64-i18n.js?v=20261223a"></script>
 <script src="js/i18n/ritual-ui-i18n.js?v=20261223a"></script>
 <script src="js/tiangong-almanac-data.js?v=20261218h"></script>
-<script src="js/oracle-art-prompts.js?v=20261218h"></script>
+<script src="js/oracle-art-prompts.js?v=20261226a"></script>
 <script src="js/luxury-card-frames.js?v=20261218v"></script>
 <script src="js/bgm-soundscapes.js?v=20261218v"></script>
 <script src="shared/audio-v2.js?v=20261218v"></script>
-<script src="shared/home-bridge-core.js?v=20261218v"></script>
-<script src="shared/ui/i18n/home.zh-CN.js?v=20261223a"></script>
-<script src="shared/ui/i18n/home.zh-TW.js?v=20261223a"></script>
-<script src="shared/ui/i18n/home.en-US.js?v=20261223a"></script>
-<script src="shared/ui/i18n/home.ja-JP.js?v=20261223a"></script>
-<script src="shared/ui/i18n/home.ko-KR.js?v=20261223a"></script>
-<script src="shared/ui/i18n/home.fr-FR.js?v=20261223a"></script>
-<script src="shared/ui/i18n/home.de-DE.js?v=20261223a"></script>
-<script src="shared/ui/i18n/home.es-ES.js?v=20261223a"></script>
-<script src="shared/home-i18n.js?v=20261223a"></script>
-<script src="js/astral_engine.js?v=20261218v"></script>
+<script src="shared/home-bridge-core.js?v=20261226c"></script>
+<script src="shared/ui/i18n/home.zh-CN.js?v=20261226e"></script>
+<script src="shared/ui/i18n/home.zh-TW.js?v=20261226e"></script>
+<script src="shared/ui/i18n/home.en-US.js?v=20261226e"></script>
+<script src="shared/ui/i18n/home.ja-JP.js?v=20261226e"></script>
+<script src="shared/ui/i18n/home.ko-KR.js?v=20261226e"></script>
+<script src="shared/ui/i18n/home.fr-FR.js?v=20261226e"></script>
+<script src="shared/ui/i18n/home.de-DE.js?v=20261226e"></script>
+<script src="shared/ui/i18n/home.es-ES.js?v=20261226e"></script>
+<script src="shared/home-i18n.js?v=20261226c"></script>
+<script src="shared/ui/celestial-astro.js?v=20261225e"></script>
+<script src="shared/oracle-closure.js?v=20261226e"></script>
+<script>
+  (function () {
+    function syncHomeMoon(langOverride) {
+      var astro = window.SNC_ASTRO;
+      var pill = document.getElementById('hudMoonPill');
+      var svgBox = document.getElementById('hudMoonSvg');
+      var txt = document.getElementById('hudMoonTxt');
+      if (!astro || !pill || !svgBox || !txt) return;
+      var m = astro.getMoonPhase(new Date());
+      var lang = langOverride || '';
+      if (!lang) {
+        try {
+          lang = document.documentElement.getAttribute('data-lang')
+              || localStorage.getItem('snc.lang')
+              || localStorage.getItem('snc.lang.v1')
+              || 'zh-CN';
+        } catch (_) { lang = 'zh-CN'; }
+      }
+      var zh = /^zh/i.test(lang);
+      svgBox.innerHTML = astro.renderMoonSVG(m.phase, { size: 18, glow: true });
+      txt.textContent = (zh ? m.nameZh : m.nameEn) + ' · ' + m.illuminationPct + '%';
+      pill.hidden = false;
+    }
+    syncHomeMoon();
+    var pillBtn = document.getElementById('hudMoonPill');
+    if (pillBtn) {
+      pillBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (window.SNC_BRIDGE_CORE && typeof window.SNC_BRIDGE_CORE.openHostAstro === 'function') {
+          window.SNC_BRIDGE_CORE.openHostAstro('calendar', {
+            onStandalone: function () {
+              var ep = document.getElementById('ephemeris-popover');
+              if (ep) ep.classList.toggle('open');
+            }
+          });
+        }
+      });
+    }
+    var ephWheelBtn = document.getElementById('ephOpenAstroWheel');
+    if (ephWheelBtn) {
+      ephWheelBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var ep = document.getElementById('ephemeris-popover');
+        if (ep) ep.classList.remove('open');
+        if (window.SNC_BRIDGE_CORE && typeof window.SNC_BRIDGE_CORE.openHostAstro === 'function') {
+          window.SNC_BRIDGE_CORE.openHostAstro('wheel');
+        }
+      });
+    }
+    window.addEventListener('message', function (ev) {
+      if (ev && ev.origin === window.location.origin && ev.data && ev.data.type === 'snc:lang' && ev.data.lang) {
+        syncHomeMoon(ev.data.lang);
+      }
+    });
+    window.addEventListener('storage', function (ev) {
+      if (ev && ev.key === 'snc.lang') syncHomeMoon(ev.newValue || '');
+    });
+    window.setInterval(function () { syncHomeMoon(); }, 15 * 60 * 1000);
+  })();
+</script>
+<script src="js/astral_engine.js?v=20261226e"></script>
 <script src="js/draw-ritual-overlay.js?v=20261223a"></script>
-<script src="js/home_bridge.js?v=20261218v"></script>
+<script src="js/home_bridge.js?v=20261226c"></script>
 </body>
 </html>

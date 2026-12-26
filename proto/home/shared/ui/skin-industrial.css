@@ -318,13 +318,14 @@ html[data-skin="industrial"] #snc .snc-ag-hd {
 }
 html[data-skin="industrial"] #snc .snc-ag-mark { color: var(--accent); }
 html[data-skin="industrial"] #snc .snc-ag-thread { margin: 8px; padding: 10px; }
-html[data-skin="industrial"] #snc .snc-ag-msg,
+html[data-skin="industrial"] #snc .snc-ag-bub,
 html[data-skin="industrial"] #snc .snc-ag-confirm {
   border-radius: 4px;
   background: var(--ind-chassis);
   border: 1px solid var(--ind-border);
 }
-html[data-skin="industrial"] #snc .snc-ag-msg.is-user {
+html[data-skin="industrial"] #snc .snc-ag-msg.me .snc-ag-bub,
+html[data-skin="industrial"] #snc .snc-ag-msg.is-user .snc-ag-bub {
   border-left: 3px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--ind-chassis));
 }

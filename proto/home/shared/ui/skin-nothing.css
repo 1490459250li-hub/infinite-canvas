@@ -181,11 +181,27 @@ html[data-skin="nothing"] #snc .snc-top .snc-save-btn,
 html[data-skin="nothing"] #snc .snc-top .snc-mode,
 html[data-skin="nothing"] #snc .snc-tool,
 html[data-skin="nothing"] #snc .snc-imgbar button,
-html[data-skin="nothing"] #snc .snc-zoomer button {
-  border-radius: 999px;
+html[data-skin="nothing"] #snc .snc-zoomer button,
+html[data-skin="nothing"] #snc .snc-dlg .snc-btn,
+html[data-skin="nothing"] #snc .snc-quit-b {
+  border-radius: 999px !important;
   border: 1px solid transparent;
+  background: transparent;
   color: var(--nt-ink);
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+html[data-skin="nothing"] #snc .snc-dlg .snc-btn,
+html[data-skin="nothing"] #snc .snc-quit-b {
+  height: 32px;
+  padding: 0 15px;
+  border-color: var(--nt-line);
+  white-space: nowrap;
+}
+html[data-skin="nothing"] #snc .snc-dlg .snc-btn.primary,
+html[data-skin="nothing"] #snc .snc-quit-b.is-primary {
+  background: var(--nt-pip);
+  border-color: var(--nt-pip);
+  color: #ffffff;
 }
 html[data-skin="nothing"] #snc .snc-top .snc-toolbtn,
 html[data-skin="nothing"] #snc .snc-top .snc-save-btn,
@@ -222,9 +238,10 @@ html[data-skin="nothing"] #snc .snc-realm-toggle {
   border: 1px solid var(--nt-line);
   background: transparent;
   color: var(--nt-ink);
-  font-family: ui-monospace, "SFMono-Regular", "Consolas", monospace;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
 }
 html[data-skin="nothing"] #snc .snc-realm-toggle::before {
   content: "";
@@ -246,13 +263,14 @@ html[data-skin="nothing"] #snc .snc-ag-pill {
   border: 1px solid var(--nt-line);
   background: color-mix(in srgb, var(--nt-bg) 55%, transparent);
 }
-html[data-skin="nothing"] #snc .snc-ag-msg,
+html[data-skin="nothing"] #snc .snc-ag-bub,
 html[data-skin="nothing"] #snc .snc-ag-confirm {
   border-radius: 14px;
   border: 1px dashed var(--nt-line);
   background: color-mix(in srgb, var(--nt-bg) 45%, transparent);
 }
-html[data-skin="nothing"] #snc .snc-ag-msg.is-user {
+html[data-skin="nothing"] #snc .snc-ag-msg.me .snc-ag-bub,
+html[data-skin="nothing"] #snc .snc-ag-msg.is-user .snc-ag-bub {
   border-style: solid;
   border-color: var(--nt-ink);
 }

@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="frost" data-realm="inner" data-palette="frost" data-waveglow="auto">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>《无限画布》阶段 2 预览 · 冰雾深海主题 × 分层波形光 × DESIGN.md</title>
+<link rel="stylesheet" href="../proto/home/shared/ui/tokens-v2.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-frost.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/wave-glow.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    transition: background 320ms var(--ease-apple), color 260ms var(--ease-apple);
+  }
+
+  /* 舞台点阵背景（与画布同源） */
+  .pv-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      var(--paper-grad),
+      radial-gradient(circle at 1px 1px, var(--dot) 1.1px, transparent 0),
+      linear-gradient(to right, color-mix(in srgb, var(--dot-major) 20%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--dot-major) 20%, transparent) 1px, transparent 1px),
+      var(--paper);
+    background-size: 100% 100%, 24px 24px, 96px 96px, 96px 96px, 100% 100%;
+  }
+
+  /* 4px 设计尺子网格覆层（DESIGN.md 验收用） */
+  .pv-ruler {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    display: none;
+    background-image:
+      linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+      linear-gradient(to right, rgba(244, 114, 182, 0.22) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(244, 114, 182, 0.22) 1px, transparent 1px);
+    background-size: 4px 4px, 4px 4px, 16px 16px, 16px 16px;
+  }
+  html.show-ruler .pv-ruler { display: block; }
+
+  .pv-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: var(--space-400) var(--space-500) var(--space-800);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-400);
+  }
+
+  /* 顶栏控制台 */
+  .pv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-300);
+    padding: var(--space-300) var(--space-400);
+    border-radius: var(--radius-panel);
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--glass-shadow);
+  }
+  .pv-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-300);
+  }
+  .pv-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-ctrl);
+    background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    box-shadow: 0 4px 14px -4px var(--accent-glow);
+  }
+  .pv-title b {
+    display: block;
+    font-size: var(--text-md);
+    color: var(--inkStrong);
+    letter-spacing: 0.01em;
+  }
+  .pv-title span {
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+
+  .pv-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-200);
+    flex-wrap: wrap;
+  }
+
+  .pv-seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 3px;
+    border-radius: var(--radius-ctrl);
+    background: var(--glass-subtle);
+    border: 1px solid var(--line2);
+  }
+  .pv-seg button {
+    height: var(--ctrl-sm);
+    padding: 0 var(--space-300);
+    border-radius: calc(var(--radius-ctrl) - 3px);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink2);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 180ms var(--ease-apple);
+  }
+  .pv-seg button:hover { color: var(--inkStrong); }
+  .pv-seg button.is-on {
+    background: var(--raise);
+    color: var(--inkStrong);
+    border-color: var(--accent-line);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), 0 2px 8px -3px var(--accent-glow);
+  }
+
+  .pv-pill-btn {
+    height: var(--ctrl-md);
+    padding: 0 var(--space-300);
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--line2);
+    background: var(--card);
+    color: var(--ink2);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-150);
+    transition: all 180ms var(--ease-apple);
+  }
+  .pv-pill-btn:hover { border-color: var(--accent-line); color: var(--inkStrong); }
+  .pv-pill-btn.is-on {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent-strong);
+  }
+
+  .pv-guard-badge {
+    height: var(--ctrl-sm);
+    padding: 0 var(--space-200);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line2);
+    background: var(--glass-subtle);
+    color: var(--muted);
+    font-size: var(--text-2xs);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+    transition: all 180ms var(--ease-apple);
+  }
+  .pv-guard-badge i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 180ms;
+  }
+  .pv-guard-badge.is-guard {
+    border-color: var(--ok-line);
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+  }
+  .pv-guard-badge.is-guard i {
+    background: var(--ok-fg);
+    box-shadow: 0 0 8px var(--ok-fg);
+  }
+
+  /* 三栏主展示舞台 */
+  .pv-main {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr) 292px;
+    gap: var(--space-400);
+    align-items: start;
+  }
+  @media (max-width: 1080px) {
+    .pv-main { grid-template-columns: 1fr; }
+  }
+
+  /* 左文档浮岛 */
+  .pv-island {
+    border-radius: var(--radius-island);
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), inset 0 -1px 0 var(--glass-rim-bot), var(--glass-shadow);
+    padding: var(--space-400);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-300);
+  }
+  .pv-cta {
+    height: var(--ctrl-lg);
+    border-radius: var(--radius-pill);
+    border: 1px solid color-mix(in srgb, var(--accent-line) 85%, rgba(255,255,255,0.35));
+    background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 78%, #041330) 100%);
+    color: #f7fefe;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 8px 20px -6px var(--accent-glow);
+    transition: transform 160ms var(--ease-apple), filter 160ms;
+  }
+  .pv-cta:hover { transform: translateY(-1px); filter: brightness(1.07); }
+
+  .pv-sec-lbl {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin-top: var(--space-100);
+  }
+  .pv-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-100);
+  }
+  .pv-nav button {
+    height: var(--ctrl-md);
+    padding: 0 var(--space-300);
+    border-radius: var(--radius-ctrl);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink2);
+    font-size: var(--text-xs);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 160ms var(--ease-apple);
+  }
+  .pv-nav button:hover {
+    background: var(--hover);
+    color: var(--inkStrong);
+    border-color: var(--line);
+  }
+  .pv-nav button.is-on {
+    background: var(--raise);
+    color: var(--inkStrong);
+    border-color: var(--accent-line);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top);
+  }
+  .pv-nav small {
+    font-size: var(--text-2xs);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 中央区域：核心大卡片 + 快捷工具卡片网格 */
+  .pv-center {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-400);
+  }
+
+  .pv-hero-card {
+    border-radius: var(--radius-modal);
+    background: var(--glass-heavy);
+    backdrop-filter: blur(calc(var(--glass-blur) * 1.1)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.1)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--float-shadow);
+    padding: var(--space-500);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-300);
+  }
+  .pv-card-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pv-card-hd h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    color: var(--inkStrong);
+    font-weight: 600;
+  }
+  .pv-chip-tag {
+    height: var(--ctrl-xs);
+    padding: 0 var(--space-200);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    color: var(--accent-strong);
+    font-size: var(--text-2xs);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .pv-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-150);
+  }
+  .pv-field label {
+    font-size: var(--text-xs);
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .pv-field textarea,
+  .pv-field select {
+    width: 100%;
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--line2);
+    background: color-mix(in srgb, var(--card) 82%, var(--glass-subtle));
+    color: var(--inkStrong);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    padding: var(--space-200) var(--space-300);
+    outline: none;
+    transition: border-color 160ms, box-shadow 160ms;
+  }
+  .pv-field textarea { min-height: 76px; resize: vertical; }
+  .pv-field select { height: var(--ctrl-md); padding-top: 0; padding-bottom: 0; }
+  .pv-field textarea:focus,
+  .pv-field select:focus {
+    border-color: var(--accent-line);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .pv-tools-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-200);
+  }
+  .pv-mini-tool {
+    height: 52px;
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--raise) 65%, transparent);
+    color: var(--ink2);
+    font-size: var(--text-2xs);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: all 160ms var(--ease-apple);
+  }
+  .pv-mini-tool:hover {
+    border-color: var(--accent-line);
+    background: var(--raise);
+    color: var(--inkStrong);
+    transform: translateY(-1px);
+  }
+
+  .pv-card-ft {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: var(--space-200);
+    border-top: 1px solid var(--line);
+  }
+  .pv-card-ft .pv-hint {
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+  .pv-btn-row {
+    display: flex;
+    gap: var(--space-200);
+  }
+  .pv-btn-ghost {
+    height: var(--ctrl-md);
+    padding: 0 var(--space-400);
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--line2);
+    background: transparent;
+    color: var(--ink2);
+    font-size: var(--text-xs);
+    cursor: pointer;
+  }
+  .pv-btn-pri {
+    height: var(--ctrl-md);
+    padding: 0 var(--space-400);
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--accent-line);
+    background: var(--accent);
+    color: #fff;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 16px -4px var(--accent-glow);
+  }
+
+  /* 快捷功能 3 卡片网格 */
+  .pv-grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-300);
+  }
+  @media (max-width: 720px) {
+    .pv-grid3 { grid-template-columns: 1fr; }
+  }
+  .pv-qt {
+    border-radius: var(--radius-card);
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--glass-shadow);
+    padding: var(--space-400);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-200);
+    cursor: pointer;
+    transition: transform 200ms var(--ease-apple), border-color 200ms;
+  }
+  .pv-qt:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-line);
+  }
+  .pv-qt b { font-size: var(--text-sm); color: var(--inkStrong); }
+  .pv-qt p { margin: 0; font-size: var(--text-xs); color: var(--muted); line-height: 1.5; }
+  .pv-qt .pv-qt-meta {
+    margin-top: auto;
+    padding-top: var(--space-200);
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--text-2xs);
+    color: var(--accent-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 右侧色阶验色板 */
+  .pv-tokens {
+    border-radius: var(--radius-island);
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--glass-shadow);
+    padding: var(--space-400);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-300);
+  }
+  .pv-tokens h3 {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--inkStrong);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pv-swatch-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-200);
+  }
+  .pv-sw {
+    display: flex;
+    align-items: center;
+    gap: var(--space-200);
+    padding: var(--space-150) var(--space-200);
+    border-radius: var(--radius-ctrl);
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    border: 1px solid var(--line);
+  }
+  .pv-sw i {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--line2);
+    flex: none;
+  }
+  .pv-sw div { min-width: 0; flex: 1; }
+  .pv-sw b { display: block; font-size: var(--text-xs); color: var(--inkStrong); font-weight: 500; }
+  .pv-sw span { display: block; font-size: var(--text-2xs); color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+
+  /* 底部 @kubai087 同款分层波形光调参台 */
+  .pv-console {
+    border-radius: var(--radius-modal);
+    background: var(--glass-heavy);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--glass-shadow);
+    padding: var(--space-400) var(--space-500);
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: var(--space-500);
+    align-items: center;
+  }
+  @media (max-width: 900px) {
+    .pv-console { grid-template-columns: 1fr; }
+  }
+  .pv-preset-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-200);
+    padding-bottom: var(--space-300);
+    border-bottom: 1px solid var(--line);
+  }
+  .pv-preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-150);
+  }
+  .pv-preset-chips button {
+    height: var(--ctrl-sm);
+    padding: 0 var(--space-300);
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--line2);
+    background: transparent;
+    color: var(--ink2);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition: all 160ms var(--ease-apple);
+  }
+  .pv-preset-chips button:hover { border-color: var(--accent-line); color: var(--inkStrong); }
+  .pv-preset-chips button.is-on {
+    background: var(--raise);
+    border-color: var(--accent-line);
+    color: var(--inkStrong);
+    font-weight: 600;
+    box-shadow: 0 2px 10px -3px var(--accent-glow);
+  }
+  .pv-preset-info h3 {
+    margin: 0 0 var(--space-150);
+    font-size: var(--text-lg);
+    color: var(--inkStrong);
+  }
+  .pv-preset-info p {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .pv-sliders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-300) var(--space-500);
+  }
+  @media (max-width: 640px) {
+    .pv-sliders { grid-template-columns: 1fr; }
+  }
+  .pv-sl-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 48px;
+    align-items: center;
+    gap: var(--space-200);
+  }
+  .pv-sl-row label { font-size: var(--text-xs); color: var(--ink2); }
+  .pv-sl-row input[type="range"] { width: 100%; accent-color: var(--accent-strong); cursor: pointer; }
+  .pv-sl-row output {
+    font-size: var(--text-xs);
+    color: var(--inkStrong);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+</style>
+</head>
+<body>
+<div class="pv-bg" aria-hidden="true"></div>
+<div class="pv-ruler" aria-hidden="true"></div>
+
+<div class="pv-wrap">
+  <!-- 顶部控制台 -->
+  <header class="pv-top">
+    <div class="pv-brand">
+      <div class="pv-logo">∞</div>
+      <div class="pv-title">
+        <b>《无限画布》阶段 2 交互预览</b>
+        <span>冰雾玻璃（浅）× 深海夜蓝（深）独立新主题 · 分层波形光（含 Text Guard）· DESIGN.md 4px 网格</span>
+      </div>
+    </div>
+    <div class="pv-actions">
+      <div class="pv-seg" role="group" aria-label="明暗双态切换">
+        <button type="button" data-realm-btn="surface">冰雾玻璃 · 浅色</button>
+        <button type="button" class="is-on" data-realm-btn="inner">深海夜蓝 · 深色</button>
+      </div>
+      <button type="button" class="pv-pill-btn" id="btnRuler">4px 设计尺子：关</button>
+      <span class="pv-guard-badge" id="guardBadge"><i></i><span>Text Guard 待命</span></span>
+    </div>
+  </header>
+
+  <!-- 三栏主体 -->
+  <main class="pv-main">
+    <!-- 左：文档浮岛 -->
+    <aside class="pv-island snc-wg">
+      <button type="button" class="pv-cta">＋ 新建画布</button>
+      <div class="pv-sec-lbl">WORKSPACE · 4PX GRID</div>
+      <div class="pv-nav">
+        <button type="button" class="is-on"><span>冰雾深海视觉稿</span><small>12 图</small></button>
+        <button type="button"><span>海报排版 · 极简版</span><small>8 图</small></button>
+        <button type="button"><span>SVG 分层拆解</span><small>5 图</small></button>
+        <button type="button"><span>角色立绘参考墙</span><small>19 图</small></button>
+      </div>
+      <div class="pv-sec-lbl">SYSTEM</div>
+      <div class="pv-nav">
+        <button type="button"><span>模型与语音分流</span><small>OpenAI</small></button>
+        <button type="button"><span>外观 · 冰雾深海</span><small>v2</small></button>
+      </div>
+    </aside>
+
+    <!-- 中：AI 助手主卡 + 快捷功能 3 卡片 -->
+    <section class="pv-center">
+      <article class="pv-hero-card snc-wg" id="heroCard">
+        <div class="pv-card-hd">
+          <h2>AI 创作规划 · 助手面板</h2>
+          <span class="pv-chip-tag">移到边框看流光 · 移入输入框看 Text Guard</span>
+        </div>
+
+        <div class="pv-field">
+          <label for="pvPrompt">创作指令（悬停此处将自动触发 Text Guard 文字护盾，压低波形光不刺眼）</label>
+          <textarea id="pvPrompt">将画面调整为冷调冰雾玻璃质感，保留主体线条清晰度，边缘辅以微弱深海蓝月光高光与柔和雾蓝外阴影。</textarea>
+        </div>
+
+        <div class="pv-field">
+          <label for="pvModel">语音与生图通道</label>
+          <select id="pvModel">
+            <option>自动（OpenAI GPT-4o Mini Transcribe → Google Gemini 回退）</option>
+            <option>Nano Banana 3 · 8K / 分层 SVG</option>
+            <option>GPT Image 2.6 Sunburst · 原生蒙版</option>
+          </select>
+        </div>
+
+        <div class="pv-tools-row">
+          <button type="button" class="pv-mini-tool"><span>🔍</span><span>反推词</span></button>
+          <button type="button" class="pv-mini-tool"><span>🎙️</span><span>OpenAI语音</span></button>
+          <button type="button" class="pv-mini-tool"><span>📐</span><span>转 SVG</span></button>
+          <button type="button" class="pv-mini-tool"><span>✨</span><span>超分 4K</span></button>
+          <button type="button" class="pv-mini-tool"><span>＋</span><span>更多</span></button>
+        </div>
+
+        <div class="pv-card-ft">
+          <span class="pv-hint">DESIGN.md：padding 20px / gap 12px / radius 22px→10px</span>
+          <div class="pv-btn-row">
+            <button type="button" class="pv-btn-ghost">取消</button>
+            <button type="button" class="pv-btn-pri">开始生成</button>
+          </div>
+        </div>
+      </article>
+
+      <div class="pv-grid3">
+        <div class="pv-qt snc-wg">
+          <b>智能局部重绘</b>
+          <p data-wg-guard>内嵌涂抹画板，支持连通域拆区重绘与蒙版隔离保真。</p>
+          <div class="pv-qt-meta"><span>Level 2 玻璃卡</span><span>radius 14px</span></div>
+        </div>
+        <div class="pv-qt snc-wg">
+          <b>离线矢量转 SVG</b>
+          <p data-wg-guard>四档位自由选择，不自动降档，支持分层编辑器 40 步撤销重做。</p>
+          <div class="pv-qt-meta"><span>VTracer 1.0</span><span>Zero-Lag</span></div>
+        </div>
+        <div class="pv-qt snc-wg">
+          <b>双通道语音输入</b>
+          <p data-wg-guard>OpenAI Whisper / GPT-4o Transcribe 主通道，Gemini 自动兜底。</p>
+          <div class="pv-qt-meta"><span>阶段 1 已落地</span><span>16k WAV</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：WorkBuddy 色阶实时验色板 -->
+    <aside class="pv-tokens snc-wg">
+      <h3>
+        <span id="tokenTitle">深海夜蓝 Token</span>
+        <span class="pv-chip-tag" id="tokenBadge">WCAG AA</span>
+      </h3>
+      <div class="pv-swatch-list" id="swatchList"></div>
+    </aside>
+  </main>
+
+  <!-- 底部：分层波形光实时调参台 -->
+  <section class="pv-console snc-wg" aria-label="分层波形光实时调参台">
+    <div class="pv-preset-bar">
+      <div class="pv-preset-chips" id="presetChips">
+        <button type="button" class="is-on" data-wg-btn="auto">Auto（跟随主题）</button>
+        <button type="button" data-wg-btn="lagoon">Lagoon</button>
+        <button type="button" data-wg-btn="aurora">Aurora</button>
+        <button type="button" data-wg-btn="halo">Halo</button>
+        <button type="button" data-wg-btn="spark">Spark</button>
+        <button type="button" data-wg-btn="frost">Frost</button>
+        <button type="button" data-wg-btn="citrus">Citrus</button>
+        <button type="button" data-wg-btn="off">Off（关闭）</button>
+      </div>
+      <span style="font-size:11.5px;color:var(--muted);">拖动右侧滑块，再把鼠标滑到上方卡片实时对比</span>
+    </div>
+
+    <div class="pv-preset-info">
+      <h3 id="presetName">Auto（跟随主题）</h3>
+      <p id="presetDesc">深海夜蓝自动匹配 Lagoon（青蓝×珊瑚光格），冰雾玻璃自动匹配 Frost（冰川薄荷三波光），离开卡片后后台零驻留帧。</p>
+    </div>
+
+    <div class="pv-sliders">
+      <div class="pv-sl-row">
+        <label for="slIntensity">Intensity</label>
+        <input type="range" id="slIntensity" min="0" max="100" value="75" />
+        <output id="outIntensity">75%</output>
+      </div>
+      <div class="pv-sl-row">
+        <label for="slHue">Hue width</label>
+        <input type="range" id="slHue" min="0" max="160" value="60" />
+        <output id="outHue">60px</output>
+      </div>
+      <div class="pv-sl-row">
+        <label for="slDot">Dot reach</label>
+        <input type="range" id="slDot" min="40" max="280" value="150" />
+        <output id="outDot">150px</output>
+      </div>
+      <div class="pv-sl-row">
+        <label for="slFlow">Flow</label>
+        <input type="range" id="slFlow" min="0" max="200" value="100" />
+        <output id="outFlow">100%</output>
+      </div>
+      <div class="pv-sl-row">
+        <label for="slGuard">Text guard</label>
+        <input type="range" id="slGuard" min="0" max="100" value="55" />
+        <output id="outGuard">55%</output>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../proto/home/shared/ui/wave-glow.js"></script>
+<script>
+(function(){
+  var PRESET_META = {
+    auto:   ['Auto（跟随主题）', '深海夜蓝自动匹配 Lagoon（青蓝×珊瑚），冰雾玻璃自动匹配 Frost（冰川薄荷蓝），移出卡片自动休眠。'],
+    lagoon: ['Lagoon · 深海青光', '青蓝碰撞珊瑚红，交叉射线形成流动点阵光格（适合深海夜蓝深色玻璃）。'],
+    aurora: ['Aurora · 极光流影', '深蓝融合粉紫与桃光，光环自卡片边缘向外铺展。'],
+    halo:   ['Halo · 暖金光环', '暖橙对撞玫红与琥珀金光，环绕卡片缓慢流转。'],
+    spark:  ['Spark · 紫金星辉', '浅色高雅预设：紫罗兰映衬暖金光格，清澈不脏底。'],
+    frost:  ['Frost · 冰雾微澜', '浅色冰雾玻璃绝配：冰薄荷与冰川蓝叠加三层柔波微澜。'],
+    citrus: ['Citrus · 柠青紫韵', '紫罗兰搭配柠青轻光，清新明快。'],
+    off:    ['Off · 已关闭', '完全静默无光效，仅保留冰雾/深海静态玻璃描边与投影。']
+  };
+
+  var SWATCHES = {
+    surface: [
+      ['卡片高光 / 亮底', '#F4F7FB', 'var(--card)'],
+      ['主面板云雾白',   '#E9EEF5', 'var(--paper)'],
+      ['表盘冰蓝白',     '#DCEAF3', 'var(--raise)'],
+      ['冰蓝灰过渡',     '#CFD9E6', '#CFD9E6'],
+      ['雾蓝阴影底',     '#A9B8CA', '#A9B8CA'],
+      ['正文深灰（AA）', '#334155', 'var(--ink)'],
+      ['点缀冰川蓝',     '#326CA8', 'var(--accent)']
+    ],
+    inner: [
+      ['最深夜空底',     '#030B26', 'var(--paper)'],
+      ['主面板藏蓝',     '#06183D', 'var(--panel)'],
+      ['内底深蓝',       '#0B2146', 'var(--card)'],
+      ['抬升卡片底',     '#182B4E', 'var(--raise)'],
+      ['边框 / 次级灰蓝','#35507A', '#35507A'],
+      ['正文月光白',     '#E6EFFC', 'var(--ink)'],
+      ['次级字 / 点缀蓝','#8FA8CF · #7CC4FA', 'var(--accent-strong)']
+    ]
+  };
+
+  function renderSwatches(realm){
+    var list = document.getElementById('swatchList');
+    var title = document.getElementById('tokenTitle');
+    title.textContent = realm === 'surface' ? '冰雾玻璃 · 浅色 Token' : '深海夜蓝 · 深色 Token';
+    list.innerHTML = SWATCHES[realm].map(function(s){
+      return '<div class="pv-sw"><i style="background:' + s[2] + '"></i><div><b>' + s[0] + '</b><span>' + s[1] + '</span></div></div>';
+    }).join('');
+  }
+
+  function setRealm(realm){
+    document.documentElement.setAttribute('data-realm', realm);
+    document.querySelectorAll('[data-realm-btn]').forEach(function(b){
+      b.classList.toggle('is-on', b.getAttribute('data-realm-btn') === realm);
+    });
+    renderSwatches(realm);
+  }
+
+  document.querySelectorAll('[data-realm-btn]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setRealm(btn.getAttribute('data-realm-btn')); });
+  });
+
+  var btnRuler = document.getElementById('btnRuler');
+  btnRuler.addEventListener('click', function(){
+    var on = document.documentElement.classList.toggle('show-ruler');
+    btnRuler.classList.toggle('is-on', on);
+    btnRuler.textContent = on ? '4px 设计尺子：开' : '4px 设计尺子：关';
+  });
+
+  function setPresetUI(p){
+    if(window.SNC_WAVE_GLOW) window.SNC_WAVE_GLOW.setPreset(p, true);
+    document.querySelectorAll('[data-wg-btn]').forEach(function(b){
+      b.classList.toggle('is-on', b.getAttribute('data-wg-btn') === p);
+    });
+    var meta = PRESET_META[p] || PRESET_META.auto;
+    document.getElementById('presetName').textContent = meta[0];
+    document.getElementById('presetDesc').textContent = meta[1];
+  }
+
+  document.querySelectorAll('[data-wg-btn]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setPresetUI(btn.getAttribute('data-wg-btn')); });
+  });
+
+  function syncSliders(){
+    var intensity = Number(document.getElementById('slIntensity').value);
+    var hue = Number(document.getElementById('slHue').value);
+    var dot = Number(document.getElementById('slDot').value);
+    var flow = Number(document.getElementById('slFlow').value);
+    var guard = Number(document.getElementById('slGuard').value);
+
+    document.getElementById('outIntensity').textContent = intensity + '%';
+    document.getElementById('outHue').textContent = hue + 'px';
+    document.getElementById('outDot').textContent = dot + 'px';
+    document.getElementById('outFlow').textContent = flow + '%';
+    document.getElementById('outGuard').textContent = guard + '%';
+
+    if(window.SNC_WAVE_GLOW){
+      window.SNC_WAVE_GLOW.setParams({
+        intensity: intensity / 100,
+        hueWidth: hue,
+        dotReach: dot,
+        flow: flow / 100,
+        textGuard: guard / 100
+      });
+    }
+  }
+
+  ['slIntensity', 'slHue', 'slDot', 'slFlow', 'slGuard'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', syncSliders);
+  });
+
+  /* 实时状态徽标：提示用户当前鼠标是否在 Text Guard 区域内 */
+  var guardBadge = document.getElementById('guardBadge');
+  document.addEventListener('pointermove', function(e){
+    var guarded = !!(e.target && e.target.closest && e.target.closest('input,textarea,select,[data-wg-guard]'));
+    guardBadge.classList.toggle('is-guard', guarded);
+    guardBadge.querySelector('span').textContent = guarded ? 'Text Guard 柔化保护中' : 'Text Guard 待命';
+  }, { passive: true });
+
+  renderSwatches('inner');
+  setPresetUI('auto');
+  syncSliders();
+})();
+</script>
+</body>
+</html>

@@ -45,7 +45,6 @@ function tgH(key, fallback) {
       orOmen: $('or-omen'),
       orPrompt: $('or-prompt'),
       btnCopy: $('btn-copy-prompt'),
-      btnGoCanvasPrompt: $('btn-go-canvas-with-prompt'),
       rightRail: $('right-rail'),
       ephArc: $('ephemeris-arc'),
       hintScroll: $('hint-scroll'),
@@ -56,7 +55,6 @@ function tgH(key, fallback) {
       navZh: $('nav-zh'),
       navEn: $('nav-en'),
       portalOverlay: $('portal-overlay'),
-      portalPromptBox: $('portal-prompt-box'),
       btnReturnHome: $('btn-return-home'),
     };
 
@@ -324,8 +322,11 @@ function tgH(key, fallback) {
     }
 
     function syncRealmUI(realm) {
-      document.body.dataset.realm = realm;
-      const isInner = realm === 'inner';
+      const r = realm === 'inner' ? 'inner' : 'surface';
+      document.body.dataset.realm = r;
+      // 昼仪整体白雾已削弱 80% 呈现星穹透雾夜景：双仪均采用高对比暗底 HUD（昼仪暖金 / 宵仪冷银）
+      document.body.dataset.bgmode = 'dark';
+      const isInner = r === 'inner';
       els.lblSurf?.classList.toggle('cur', !isInner);
       els.lblInner?.classList.toggle('cur', isInner);
       const rc = $('lbl-realm-char');
@@ -336,7 +337,7 @@ function tgH(key, fallback) {
       $('rail-insc-inner')?.classList.toggle('cur', isInner);
       $('btn-tg-surface')?.classList.toggle('active', !isInner);
       $('btn-tg-inner')?.classList.toggle('active', isInner);
-      if (window.__tgBackdrop) window.__tgBackdrop.setRealm(realm);
+      if (window.__tgBackdrop) window.__tgBackdrop.setRealm(r);
       window.SNC_HOME_I18N?.apply?.();
       syncStatusReadouts(engine.channelId, null);
     }
@@ -447,10 +448,11 @@ function tgH(key, fallback) {
           requestAnimationFrame(() => els.loader.classList.add('hidden'));
         }
       },
-      onFlipStart: () => {
+      onFlipStart: (nxt) => {
         const sf = $('sl-frac'), vf = $('val-frac');
         if (sf) sf.value = '0';
         if (vf) vf.textContent = '0%';
+        if (nxt === 'inner' || nxt === 'surface') syncRealmUI(nxt);
       },
       onRealmChange: (realm) => {
         try { localStorage.setItem('snc.realm.v1', realm); } catch (_) {}
@@ -494,17 +496,10 @@ function tgH(key, fallback) {
         almanacCtrl?.pause?.();
         const bc = window.SNC_BRIDGE_CORE;
         if (bc && bc.getHostBridgeParent && bc.getHostBridgeParent()) {
-          if (activePrompt && activePrompt.trim()) {
-            bc.submitToHostCanvas(activePrompt.trim(), []);
-          } else {
-            bc.enterHostCanvas();
-          }
+          bc.enterHostCanvas();
           return;
         }
-        els.portalPromptBox.textContent = activePrompt
-          ? tgH('tg.portalCarry', '当前携带化象入词：') + activePrompt
-          : tgH('tg.portalCarryNone', '当前携带化象入词：（自由起笔）');
-        els.portalOverlay.classList.add('active');
+        els.portalOverlay?.classList.add('active');
       },
     });
 
@@ -589,7 +584,6 @@ function tgH(key, fallback) {
         setTimeout(() => { if (els.btnCopy) els.btnCopy.textContent = copyLabel; }, 1400);
       } catch (_) {}
     });
-    els.btnGoCanvasPrompt?.addEventListener('click', () => engine.enterPortal());
     els.btnReturnHome.addEventListener('click', () => {
       els.portalOverlay.classList.remove('active');
       engine.exitPortal();
@@ -617,6 +611,23 @@ function tgH(key, fallback) {
           ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>'
           : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>';
       }
+      // 同步右上角 BGM 音景胶囊与选中状态
+      const bgmId = (window.SNC_AUDIO && typeof window.SNC_AUDIO.getBgmPreset === 'function')
+        ? Number(window.SNC_AUDIO.getBgmPreset())
+        : 2;
+      const bgmLbl = $('bgm-pill-label');
+      if (bgmLbl) {
+        const fbMap = { 0: '静谧展厅', 1: '星穹钢琴', 2: '天工编磬', 3: '弦乐潮汐' };
+        bgmLbl.textContent = tgH('bgm.pill.' + bgmId, fbMap[bgmId] || '天工编磬');
+      }
+      document.querySelectorAll('#bgm-popover [data-bgm]').forEach((opt) => {
+        const match = Number(opt.getAttribute('data-bgm')) === bgmId;
+        opt.classList.toggle('on', match);
+        opt.setAttribute('aria-checked', match ? 'true' : 'false');
+      });
+      document.querySelectorAll('#tg-sd-bgm-grid [data-bgm-quick]').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.getAttribute('data-bgm-quick')) === bgmId);
+      });
     }
     syncHostAudioBtn();
     window.SNC_AUDIO?.onChange?.(syncHostAudioBtn);
@@ -625,6 +636,39 @@ function tgH(key, fallback) {
       engine.setAudioEnabled(on);
       syncHostAudioBtn();
     });
+    const btnBgmPicker = $('btn-bgm-picker');
+    const bgmPopover = $('bgm-popover');
+    if (btnBgmPicker && bgmPopover) {
+      const setBgmOpen = (open) => {
+        bgmPopover.classList.toggle('open', open);
+        btnBgmPicker.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.classList.toggle('bgm-open', open);
+      };
+      btnBgmPicker.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setBgmOpen(!bgmPopover.classList.contains('open'));
+      });
+      document.addEventListener('click', (e) => {
+        if (!bgmPopover.classList.contains('open')) return;
+        if (!bgmPopover.contains(e.target) && e.target !== btnBgmPicker && !btnBgmPicker.contains(e.target)) {
+          setBgmOpen(false);
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && bgmPopover.classList.contains('open')) setBgmOpen(false);
+      });
+      bgmPopover.querySelectorAll('[data-bgm]').forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const nextId = Number(opt.getAttribute('data-bgm'));
+          if (window.SNC_AUDIO && typeof window.SNC_AUDIO.setBgmPreset === 'function') {
+            window.SNC_AUDIO.setBgmPreset(nextId);
+          }
+          syncHostAudioBtn();
+          setBgmOpen(false);
+        });
+      });
+    }
     els.btnAudio?.addEventListener('click', () => {
       const on = !els.btnAudio.classList.contains('on');
       engine.setAudioEnabled(on);
@@ -859,25 +903,146 @@ function tgH(key, fallback) {
     $('btn-tg-surface')?.addEventListener('click', () => {
       try { localStorage.setItem('snc.realm.v1', 'surface'); } catch (_) {}
       try { window.parent?.SNC_SYNC_REALM?.('surface'); } catch (_) {}
+      syncRealmUI('surface');
       if (engine.realm !== 'surface') engine.setRealm('surface', false);
     });
     $('btn-tg-inner')?.addEventListener('click', () => {
       try { localStorage.setItem('snc.realm.v1', 'inner'); } catch (_) {}
       try { window.parent?.SNC_SYNC_REALM?.('inner'); } catch (_) {}
+      syncRealmUI('inner');
       if (engine.realm !== 'inner') engine.setRealm('inner', false);
     });
 
-    document.querySelectorAll('.tg-pal-chip').forEach((btn) => {
+    function applyTiangongPalette(pal) {
+      const next = pal || 'obsidian';
+      try { localStorage.setItem('snc.palette.v1', next); } catch (_) {}
+      document.documentElement.dataset.palette = next;
+      document.querySelectorAll('.tg-pal-chip[data-palette]').forEach((b) => b.classList.toggle('active', b.dataset.palette === next));
+      engine.setPalette?.(next, false);
+      window.SNC_TIANGONG_CARD_MODAL?.setPalette?.(next);
+      try { window.parent?.SNC_SYNC_PALETTE?.(next); } catch (_) {}
+    }
+    document.querySelectorAll('.tg-pal-chip[data-palette]').forEach((btn) => {
+      btn.addEventListener('click', () => applyTiangongPalette(btn.dataset.palette || 'obsidian'));
+    });
+    $('tg-pal-reset')?.addEventListener('click', () => applyTiangongPalette('obsidian'));
+    document.querySelectorAll('#tg-sd-bgm-grid [data-bgm-quick]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const pal = btn.dataset.palette || 'obsidian';
-        try { localStorage.setItem('snc.palette.v1', pal); } catch (_) {}
-        document.documentElement.dataset.palette = pal;
-        document.querySelectorAll('.tg-pal-chip').forEach((b) => b.classList.toggle('active', b.dataset.palette === pal));
-        engine.setPalette?.(pal, false);
-        window.SNC_TIANGONG_CARD_MODAL?.setPalette?.(pal);
-        try { window.parent?.SNC_SYNC_PALETTE?.(pal); } catch (_) {}
+        const nextId = Number(btn.getAttribute('data-bgm-quick'));
+        if (window.SNC_AUDIO && typeof window.SNC_AUDIO.setBgmPreset === 'function') {
+          window.SNC_AUDIO.setBgmPreset(nextId);
+        }
+        syncHostAudioBtn();
       });
     });
+
+    // === Phase 3: 实时月相微标 (#tgMoonBtn) + 频道 05 极简星盘入口 (#btn-tg-open-wheel) ===
+    function syncTgMoonBadge(langOverride) {
+      const astro = window.SNC_ASTRO;
+      const btn = $('tgMoonBtn');
+      const svgEl = $('tgMoonSvg');
+      const txtEl = $('tgMoonTxt');
+      if (!astro || !btn || !svgEl || !txtEl) return;
+      const m = astro.getMoonPhase(new Date());
+      const lang = langOverride || (window.SNC_HOME_I18N?.getLang?.() || 'zh-CN');
+      const zh = /^zh/i.test(lang);
+      svgEl.innerHTML = astro.renderMoonSVG(m.phase, { size: 15, glow: true });
+      txtEl.textContent = (zh ? m.nameZh : m.nameEn) + ' · ' + m.illuminationPct + '%';
+      btn.hidden = false;
+    }
+    syncTgMoonBadge();
+    setInterval(() => { if (!document.hidden) syncTgMoonBadge(); }, 15 * 60 * 1000);
+    $('tgMoonBtn')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      window.SNC_BRIDGE_CORE?.openHostAstro?.('calendar');
+    });
+    $('btn-tg-open-wheel')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      window.SNC_BRIDGE_CORE?.openHostAstro?.('wheel');
+    });
+
+    // === Phase 3: 底部居中「天工灵感直达画布」悬浮胶囊 (#tg-inspire-capsule) ===
+    (function initTgInspireCapsule() {
+      const form = $('tg-inspire-capsule');
+      const input = $('tg-inspire-input');
+      const attachBtn = $('tg-inspire-attach');
+      const fileInput = $('tg-inspire-file');
+      const strip = $('tg-inspire-attach-strip');
+      if (!form || !input) return;
+      const attached = [];
+
+      function renderStrip() {
+        if (!strip) return;
+        strip.innerHTML = '';
+        strip.classList.toggle('has-items', attached.length > 0);
+        attached.forEach((it, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'tg-inspire-chip';
+          const img = document.createElement('img');
+          img.src = it.url;
+          img.alt = '';
+          const sp = document.createElement('span');
+          sp.textContent = (it.name || tgH('astral.refImg', '参考图')).slice(0, 12);
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.setAttribute('aria-label', tgH('astral.removeRef', '移除'));
+          rm.textContent = '×';
+          rm.addEventListener('click', () => {
+            URL.revokeObjectURL(it.url);
+            attached.splice(idx, 1);
+            renderStrip();
+          });
+          chip.appendChild(img);
+          chip.appendChild(sp);
+          chip.appendChild(rm);
+          strip.appendChild(chip);
+        });
+      }
+
+      function addFiles(list) {
+        Array.from(list || []).forEach((f) => {
+          if (f && ((f.type && f.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name || '')) && attached.length < 6) {
+            attached.push({ name: f.name || 'image', url: URL.createObjectURL(f), file: f });
+          }
+        });
+        renderStrip();
+      }
+
+      attachBtn?.addEventListener('click', () => fileInput?.click());
+      fileInput?.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files.length) addFiles(fileInput.files);
+        fileInput.value = '';
+      });
+
+      form.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const text = input.value.trim();
+        const files = attached.map((x) => x.file);
+        if (!text && !files.length) {
+          form.classList.remove('is-shake');
+          void form.offsetWidth;
+          form.classList.add('is-shake');
+          input.placeholder = tgH('tg.inspireEmpty', '请先输入灵感词，或点 + 附上参考图');
+          input.focus();
+          return;
+        }
+        activePrompt = text || activePrompt;
+        const doSubmit = window.SNC_BRIDGE_CORE?.submitToHostCanvas;
+        if (typeof doSubmit === 'function') {
+          doSubmit(text, files, {
+            onStandalone: () => engine.enterPortal(text)
+          });
+        } else {
+          engine.enterPortal(text);
+        }
+        input.value = '';
+        while (attached.length) {
+          const it = attached.pop();
+          if (it && it.url) URL.revokeObjectURL(it.url);
+        }
+        renderStrip();
+      });
+    })();
 
     document.querySelectorAll('[data-card-frame]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1036,7 +1201,7 @@ function tgH(key, fallback) {
       }
       if ($('sl-svgop')) { $('sl-svgop').value = 1; if ($('val-svgop')) $('val-svgop').textContent = '1.00'; }
       document.documentElement.style.setProperty('--svg-op-mul', '1');
-      delete document.body.dataset.bgmode;
+      document.body.dataset.bgmode = 'dark';
       document.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === 'split'));
       if (window.__tgBackdrop) window.__tgBackdrop.refresh();
       syncStatusReadouts(engine.channelId, null);
@@ -1273,6 +1438,7 @@ function tgH(key, fallback) {
         window.SNC_HOME_I18N?.apply?.(code);
         window.__SNC_ARCANA_LOADER_API?.setLang?.(code);
         almanacCtrl?.refresh?.();
+        syncTgMoonBadge(code);
       },
       getEngine() { return engine; }
     };

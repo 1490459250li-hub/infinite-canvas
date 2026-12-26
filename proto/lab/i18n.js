@@ -4,18 +4,41 @@
    原则同主程序：查不到就显示原文，绝不留空。 */
 (function(){
   var I18N = {
+    "zh-CN": {
+      "lab.title":"实验 · 节点工作流","lab.back":"← 返回画布","lab.tag":"实验",
+      "lab.sub":"节点工作流","lab.untitled":"未命名画布","lab.projects":"实验项目",
+      "lab.newProj":"＋ 新建项目","lab.projNote":"每个项目独立存档，和主画布的画布列表互不影响",
+      "lab.statZero":"0 节点 · 0 连线","lab.undo":"撤销","lab.redo":"重做","lab.fit":"适应",
+      "lab.skin":"皮肤","lab.lib":"节点库","lab.empty":"空白画布",
+      "lab.emptyHint":"双击空白处搜工具 · 或从左栏点一个节点加进来",
+      "lab.ungroup":"取消分组","lab.props":"属性","lab.tasks":"任务",
+      "lab.noTasks":"还没有任务","lab.tryGen":"在节点上点「生成」试试",
+      "lab.foot":"实验功能 · 参数与结果都存在本机 · 生成为真实调用，会消耗对应模型的额度",
+      "lab.loading":"模型清单：加载中…",
+      "lab.noTasksHtml":"还没有任务<br>在节点上点「生成」试试",
+      "lab.searchPh":"搜索节点工具…","lab.palPh":"输入工具名称，按回车添加…","lab.group1":"分组 1",
+      "lab.projTip":"切换 / 新建 / 删除实验项目","lab.foldTip":"折叠节点库",
+      "lab.skinTip":"切换冰雾深海明暗模式（深海夜蓝 / 冰雾浅色）",
+      "lab.frostDark":"宵 · 深海","lab.frostLight":"昼 · 冰雾",
+      "lab.frostDarkToast":"冰雾深海 · 深海夜蓝","lab.frostLightToast":"冰雾深海 · 冰雾浅色"
+    },
     "zh-TW": {
       "lab.title":"實驗 · 節點工作流","lab.back":"← 返回畫布","lab.tag":"實驗",
       "lab.sub":"節點工作流","lab.untitled":"未命名畫布","lab.projects":"實驗專案",
       "lab.newProj":"＋ 新建專案","lab.projNote":"每個專案獨立存檔，和主畫布的畫布列表互不影響",
       "lab.statZero":"0 節點 · 0 連線","lab.undo":"復原","lab.redo":"重做","lab.fit":"適應",
-      "lab.skin":"面板","lab.lib":"節點庫","lab.empty":"空白畫布",
+      "lab.skin":"皮膚","lab.lib":"節點庫","lab.empty":"空白畫布",
       "lab.emptyHint":"雙擊空白處搜工具 · 或從左欄點一個節點加進來",
       "lab.ungroup":"取消分組","lab.props":"屬性","lab.tasks":"任務",
       "lab.noTasks":"還沒有任務","lab.tryGen":"在節點上點「生成」試試",
       "lab.foot":"實驗功能 · 參數與結果都存在本機 · 生成為真實調用，會消耗對應模型的額度",
       "lab.loading":"模型清單：載入中…",
-      "lab.noTasksHtml": "還沒有任務<br>在節點上點「生成」試試"
+      "lab.noTasksHtml": "還沒有任務<br>在節點上點「生成」試試",
+      "lab.searchPh":"搜尋節點工具…","lab.palPh":"輸入工具名稱，按 Enter 新增…","lab.group1":"分組 1",
+      "lab.projTip":"切換 / 新建 / 刪除實驗專案","lab.foldTip":"折疊節點庫",
+      "lab.skinTip":"切換冰霧深海明暗模式（深海夜藍 / 冰霧淺色）",
+      "lab.frostDark":"宵 · 深海","lab.frostLight":"晝 · 冰霧",
+      "lab.frostDarkToast":"冰霧深海 · 深海夜藍","lab.frostLightToast":"冰霧深海 · 冰霧淺色"
     },
     "en-US": {
       "lab.title":"Lab · Node workflow","lab.back":"← Back to canvas","lab.tag":"Lab",
@@ -28,7 +51,12 @@
       "lab.noTasks":"No tasks yet","lab.tryGen":"Hit “Generate” on a node to try",
       "lab.foot":"Experimental · parameters and results stay on this machine · generation is real and consumes credits",
       "lab.loading":"Model list: loading…",
-      "lab.noTasksHtml": "No tasks yet<br>Hit “Generate” on a node to try"
+      "lab.noTasksHtml": "No tasks yet<br>Hit “Generate” on a node to try",
+      "lab.searchPh":"Search tools…","lab.palPh":"Type tool name, press Enter…","lab.group1":"Group 1",
+      "lab.projTip":"Switch / create / delete lab projects","lab.foldTip":"Toggle node library",
+      "lab.skinTip":"Toggle Frost & Abyss (Abyss Dark / Frost Light)",
+      "lab.frostDark":"Abyss","lab.frostLight":"Frost",
+      "lab.frostDarkToast":"Frost & Abyss · Abyss Dark","lab.frostLightToast":"Frost & Abyss · Frost Light"
     },
     "ja-JP": {
       "lab.title":"実験 · ノードワークフロー","lab.back":"← キャンバスに戻る","lab.tag":"実験",
@@ -288,12 +316,32 @@
       var v = T(els[i].getAttribute("data-i18n"), null);
       if(v != null) els[i].textContent = v;
     }
+    var phs = document.querySelectorAll("[data-i18n-ph]");
+    for(var p=0;p<phs.length;p++){
+      var pv = T(phs[p].getAttribute("data-i18n-ph"), null);
+      if(pv != null) phs[p].setAttribute("placeholder", pv);
+    }
+    var vals = document.querySelectorAll("[data-i18n-val]");
+    for(var q=0;q<vals.length;q++){
+      var qv = T(vals[q].getAttribute("data-i18n-val"), null);
+      if(qv != null && !vals[q].dataset.userEdited) vals[q].value = qv;
+    }
+    var tits = document.querySelectorAll("[data-i18n-title]");
+    for(var t=0;t<tits.length;t++){
+      var tv2 = T(tits[t].getAttribute("data-i18n-title"), null);
+      if(tv2 != null) tits[t].setAttribute("title", tv2);
+    }
     var ttl = document.querySelector("title");
     if(ttl){ var tv = T("lab.title", null); if(tv) ttl.textContent = tv; }
     var hs = document.querySelectorAll("[data-i18n-html]");
     for(var j=0;j<hs.length;j++){
       var hv = T(hs[j].getAttribute("data-i18n-html"), null);
       if(hv != null) hs[j].innerHTML = hv;
+    }
+    var bt = document.getElementById("btn-theme");
+    if(bt){
+      var rm = document.documentElement.getAttribute("data-realm") || "inner";
+      bt.textContent = rm === "surface" ? T("lab.frostLight", "昼 · 冰雾") : T("lab.frostDark", "宵 · 深海");
     }
     document.documentElement.setAttribute("lang", LANG);
     document.documentElement.setAttribute("data-lang", LANG);

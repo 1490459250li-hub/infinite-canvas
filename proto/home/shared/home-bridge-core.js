@@ -107,11 +107,36 @@
     };
   }
 
+  function openHostAstro(tab, opts) {
+    var t = (tab === 'wheel' || tab === 'calendar') ? tab : 'calendar';
+    var p = getHostBridgeParent();
+    if (p) {
+      try {
+        if (typeof p.SNC_OPEN_ASTRO === 'function' && p.SNC_OPEN_ASTRO(t)) return true;
+        if (p.SNC_ASTRO_UI && typeof p.SNC_ASTRO_UI.open === 'function') {
+          p.SNC_ASTRO_UI.open(t);
+          return true;
+        }
+        p.postMessage({ type: 'snc-home:open-astro', tab: t }, global.location.origin);
+        return true;
+      } catch (_e) {}
+    }
+    if (global.SNC_ASTRO_UI && typeof global.SNC_ASTRO_UI.open === 'function') {
+      global.SNC_ASTRO_UI.open(t);
+      return true;
+    }
+    if (opts && typeof opts.onStandalone === 'function') {
+      opts.onStandalone(t);
+    }
+    return false;
+  }
+
   global.SNC_BRIDGE_CORE = {
     getHostBridgeParent: getHostBridgeParent,
     filesToDataUrls: filesToDataUrls,
     submitToHostCanvas: submitToHostCanvas,
     enterHostCanvas: enterHostCanvas,
+    openHostAstro: openHostAstro,
     bindImageDropZone: bindImageDropZone
   };
 })(typeof window !== 'undefined' ? window : this);

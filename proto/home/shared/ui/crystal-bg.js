@@ -66,10 +66,20 @@
     inkslate: {
       dark:  { primary: [47, 110, 91],   cyan: [188, 199, 197], gold: [138, 201, 181], star: [228, 234, 233] },
       light: { primary: [36, 51, 48],    cyan: [70, 97, 91],    gold: [51, 102, 85],   star: [42, 52, 50] }
+    },
+    // 10: 霜银玄玉
+    jade: {
+      dark:  { primary: [63, 163, 138],  cyan: [148, 218, 202], gold: [212, 232, 224], star: [232, 246, 242] },
+      light: { primary: [34, 120, 100],  cyan: [86, 158, 140],  gold: [120, 158, 146], star: [30, 62, 54] }
+    },
+    // 11: 冰雾深海
+    frost: {
+      dark:  { primary: [59, 130, 214],  cyan: [124, 196, 250], gold: [230, 239, 252], star: [247, 254, 254] },
+      light: { primary: [50, 108, 168],  cyan: [74, 120, 168],  gold: [146, 167, 191], star: [51, 65, 85] }
     }
   };
 
-  var PALETTE_ORDER = ['obsidian', 'bronze', 'cobalt', 'basalt', 'inkslate', 'original', 'celadon', 'parchment', 'dunhuang', 'jade'];
+  var PALETTE_ORDER = ['obsidian', 'bronze', 'cobalt', 'basalt', 'inkslate', 'original', 'celadon', 'parchment', 'dunhuang', 'jade', 'frost'];
 
   function resolvePalette(realm, palette) {
     var isLight = realm === 'surface' || realm === 'light' || realm === 'outer' || realm === 'day' || realm === false;
@@ -84,9 +94,10 @@
       else if (p.indexOf('dunhuang') >= 0 || p.indexOf('blue') >= 0 || p.indexOf('aurora') >= 0) key = 'dunhuang';
       else if (p.indexOf('jade') >= 0 || p.indexOf('emerald') >= 0 || p.indexOf('green') >= 0) key = 'jade';
     }
+    var palEntry = PALETTES[key] || PALETTES.original;
     return {
       isLight: isLight,
-      colors: PALETTES[key][isLight ? 'light' : 'dark']
+      colors: palEntry[isLight ? 'light' : 'dark']
     };
   }
 

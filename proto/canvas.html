@@ -18,7 +18,7 @@
   var need = ["zh-CN", "en-US"];
   if (need.indexOf(cur) < 0) need.push(cur);
   for (var i = 0; i < need.length; i++) {
-    document.write('<script src="/home/shared/ui/i18n/canvas.' + need[i] + '.js?v=20261223a"><\/script>');
+    document.write('<script src="/home/shared/ui/i18n/canvas.' + need[i] + '.js?v=20261226b"><\/script>');
   }
   var loading = {};
   window.__SNC_I18N_LAZY = { loaded: need.slice(), loading: loading };
@@ -27,7 +27,7 @@
       if (LOCS.indexOf(loc) < 0 || need.indexOf(loc) >= 0) return resolve(true);
       if (loading[loc]) return loading[loc].then(resolve);
       var s = document.createElement("script");
-      s.src = "/home/shared/ui/i18n/canvas." + loc + ".js?v=20261223a";
+      s.src = "/home/shared/ui/i18n/canvas." + loc + ".js?v=20261226b";
       loading[loc] = new Promise(function (res) {
         s.onload = function () { res(true); };
         s.onerror = function () { res(false); };
@@ -136,20 +136,13 @@ body{ position:fixed; inset:0; }
 }
 #snc .snc-sk{
   position:relative; overflow:hidden;
-  transition:transform var(--dur-ui) var(--ease-astral), border-color var(--dur-ui), box-shadow var(--dur-ui);
-}
-#snc .snc-sk::before{
-  content:""; position:absolute; top:0; left:18%; right:18%; height:2px;
-  background:linear-gradient(90deg, var(--accent), var(--accent-oracle, #dfc085));
-  transform:scaleX(0.35); opacity:.45;
-  transition:transform var(--dur-ui) var(--ease-astral), opacity var(--dur-ui);
+  transition:transform var(--dur-ui) var(--ease-astral), border-color var(--dur-ui), background var(--dur-ui), box-shadow var(--dur-ui);
 }
 #snc .snc-sk:hover{
-  transform:translateY(-3px);
+  transform:translateY(-2px);
   border-color:var(--accent-line);
-  box-shadow:0 10px 24px -10px rgba(0,0,0,.45);
+  box-shadow:0 10px 24px -12px rgba(0,0,0,.38);
 }
-#snc .snc-sk:hover::before{ transform:scaleX(1); opacity:1; }
 
 /* （画布内星仪启牌抽屉已按需求移除） */
 
@@ -160,7 +153,7 @@ body{ position:fixed; inset:0; }
   (function(){
     var t = "warm";
     var sk = "liquid", rm = "inner", pal = "obsidian";
-    var validSkins = {liquid:1,industrial:1,editorial:1,nothing:1,codex:1,orbital:1};
+    var validSkins = {liquid:1,frost:1,industrial:1,editorial:1,nothing:1,codex:1,orbital:1};
     try{
       t = localStorage.getItem("snc.theme.v2") || localStorage.getItem("snc.theme.v1") || "warm";
       if(t === "system"){
@@ -2901,7 +2894,6 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-route-h b{font-size:10.5px; color:var(--muted); font-weight:500;}
 #snc .snc-route .snc-pane-d{margin:3px 0 8px;}
 #snc .snc-route-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
-#snc .snc-route-grid .snc-fld:last-child{grid-column:span 2;}
 #snc .snc-route-grid .snc-fld span{font-size:10.5px;}
 #snc .snc-prov-hd{
   display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -3073,38 +3065,39 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-flow[hidden]{display:none !important;}
 #snc.is-rail-collapsed .snc-flow{left:var(--rail-min, 60px);}
 #snc .snc-flow-hd{
-  flex:0 0 auto; display:flex; align-items:center; gap:12px; flex-wrap:wrap;
-  padding:16px 24px 12px; border-bottom:1px solid var(--line);
+  flex:0 0 auto; display:flex; align-items:center; gap:10px; flex-wrap:nowrap;
+  padding:14px 24px 11px; border-bottom:1px solid var(--line);
 }
-#snc .snc-flow-title{display:flex; flex-direction:column; gap:2px; min-width:0;}
+#snc .snc-flow-title{display:flex; flex-direction:column; gap:2px; min-width:0; flex:0 1 auto;}
 #snc .snc-flow-title h2{margin:0; font-size:17px; font-weight:650; color:var(--inkStrong); letter-spacing:-.01em;
-  display:flex; align-items:center; gap:8px;}
+  display:flex; align-items:center; gap:8px; white-space:nowrap;}
 #snc .snc-flow-title h2 em{font-style:normal; font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:999px;
-  background:var(--accent-wash); color:var(--accent); border:1px solid var(--accent-line);}
-#snc .snc-flow-title p{margin:0; font-size:12px; color:var(--ink3);}
-#snc .snc-flow-grow{flex:1 1 auto;}
+  background:var(--accent-wash); color:var(--accent); border:1px solid var(--accent-line); line-height:1.2;}
+#snc .snc-flow-title p{margin:0; font-size:12px; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#snc .snc-flow-grow{flex:1 1 auto; min-width:8px;}
 #snc .snc-flow-ctx{
-  display:inline-flex; align-items:center; gap:8px; padding:4px 10px 4px 6px; border-radius:999px;
-  background:var(--card); border:1px solid var(--line2); font-size:11.5px; color:var(--ink2); max-width:290px;
+  display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 10px 0 6px; border-radius:999px;
+  background:var(--card); border:1px solid var(--line2); font-size:11.5px; color:var(--ink2); max-width:210px; flex:0 1 auto;
 }
-#snc .snc-flow-ctx img{width:22px; height:22px; border-radius:5px; object-fit:cover; flex:none; border:1px solid var(--line);}
+#snc .snc-flow-ctx img{width:20px; height:20px; border-radius:5px; object-fit:cover; flex:none; border:1px solid var(--line);}
 #snc .snc-flow-ctx span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 #snc .snc-flow-search{
-  width:190px; height:32px; padding:0 11px; border-radius:999px; font-size:12px;
-  background:var(--card); border:1px solid var(--line2); color:var(--ink); outline:none;
+  margin-left:auto; width:204px; height:28px; padding:0 11px; border-radius:999px; font-size:12px;
+  background:var(--card); border:1px solid var(--line2); color:var(--ink); outline:none; flex:0 0 auto;
 }
 #snc .snc-flow-search:focus{border-color:var(--accent-line);}
 #snc .snc-flow-x{
-  width:32px; height:32px; border-radius:9px; border:1px solid var(--line2);
+  flex:none; width:30px; height:30px; border-radius:9px; border:1px solid var(--line2);
+  display:inline-flex; align-items:center; justify-content:center;
   background:var(--card); color:var(--ink2); font-size:18px; line-height:1; cursor:pointer;
 }
 #snc .snc-flow-x:hover{background:var(--hover); color:var(--inkStrong);}
 #snc .snc-flow-cats{
   flex:0 0 auto; display:flex; align-items:center; gap:7px; flex-wrap:wrap;
-  padding:11px 24px; border-bottom:1px solid var(--line);
+  padding:9px 24px; border-bottom:1px solid var(--line);
 }
 #snc .snc-flow-cat{
-  height:30px; padding:0 13px; border-radius:999px; font-size:12px; cursor:pointer;
+  height:28px; padding:0 12px; border-radius:999px; font-size:12px; cursor:pointer;
   background:var(--card); color:var(--ink2); border:1px solid var(--line2); transition:all .16s ease;
   display:inline-flex; align-items:center; gap:5px;
 }
@@ -3138,17 +3131,19 @@ html[data-boot="light"] #snc .snc-prog-pct{
   pointer-events:none;
 }
 #snc .snc-fcard-p{
-  font-size:9.5px; font-weight:700; letter-spacing:.04em; padding:2px 7px; border-radius:999px;
-  background:rgba(12,14,20,.52); color:#fff; backdrop-filter:blur(8px);
+  display:inline-flex; align-items:center; height:20px; line-height:1;
+  font-size:9.5px; font-weight:700; letter-spacing:.04em; padding:0 8px; border-radius:999px;
+  background:rgba(12,14,20,.56); color:#fff; backdrop-filter:blur(8px);
 }
 #snc .snc-fcard-req{
-  font-size:10px; padding:2px 7px; border-radius:999px;
-  background:rgba(12,14,20,.44); color:rgba(255,255,255,.92); backdrop-filter:blur(8px);
+  display:inline-flex; align-items:center; height:20px; line-height:1;
+  font-size:10px; padding:0 8px; border-radius:999px;
+  background:rgba(12,14,20,.46); color:rgba(255,255,255,.92); backdrop-filter:blur(8px);
 }
-#snc .snc-fcard-meta{padding:11px 13px 13px; display:flex; flex-direction:column; gap:4px;}
-#snc .snc-fcard-meta b{font-size:13.5px; font-weight:650; color:var(--inkStrong); display:flex; align-items:center; justify-content:space-between; gap:6px;}
-#snc .snc-fcard-meta b i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--ink3);}
-#snc .snc-fcard-meta p{margin:0; font-size:11.5px; line-height:1.48; color:var(--ink3);}
+#snc .snc-fcard-meta{padding:11px 13px 13px; display:flex; flex-direction:column; gap:5px;}
+#snc .snc-fcard-meta b{font-size:13.5px; font-weight:650; color:var(--inkStrong); display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0;}
+#snc .snc-fcard-meta b i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--ink3); flex-shrink:0; white-space:nowrap;}
+#snc .snc-fcard-meta p{margin:0; font-size:11.5px; line-height:1.48; color:var(--ink3); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
 
 /* 子工具工作台（点进具体 Flow 功能后展开） */
 #snc .snc-fpanel{
@@ -3344,23 +3339,25 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-wb-tabs button:hover{color:var(--ink); background:var(--raise);}
 #snc .snc-wb-tabs button.is-on{color:var(--inkStrong); background:var(--raise);}
 #snc .snc-wb-tabs button b{
+  display:inline-flex; align-items:center; justify-content:center; height:16px; min-width:16px;
   font-size:10px; font-weight:600; color:var(--muted); background:var(--hover);
-  border-radius:99px; padding:0 5px; line-height:15px;
+  border-radius:99px; padding:0 5px; line-height:1; font-variant-numeric:tabular-nums;
 }
 #snc .snc-wb-tabs button.is-on b{background:var(--line3); color:var(--ink);}
 #snc .snc-wb-r{margin-left:auto; display:flex; align-items:center; gap:7px;}
 #snc .snc-wb-search{
-  display:flex; align-items:center; gap:6px; padding:5px 9px; border-radius:8px;
-  background:var(--card); border:1px solid var(--line); width:186px;
+  display:flex; align-items:center; gap:6px; height:28px; padding:0 9px; border-radius:8px; box-sizing:border-box;
+  background:var(--card); border:1px solid var(--line); width:196px;
 }
 #snc .snc-wb-search svg{width:13px; height:13px; fill:none; stroke:var(--faint); stroke-width:1.7; flex:none;}
 #snc .snc-wb-search input{
-  flex:1; min-width:0; background:none; border:0; outline:none; color:var(--ink);
+  flex:1; min-width:0; height:100%; background:none; border:0; outline:none; color:var(--ink);
   font:inherit; font-size:11.5px;
 }
-#snc .snc-wb-search input::placeholder{color:var(--faint2);}
+#snc .snc-wb-search input::placeholder{color:var(--ink3); opacity:.78;}
 #snc .snc-wb-mini{
-  padding:5px 10px; border-radius:8px; font-size:11.5px; color:var(--ink2);
+  display:inline-flex; align-items:center; justify-content:center; height:28px; padding:0 11px; box-sizing:border-box;
+  border-radius:8px; font-size:11.5px; color:var(--ink2);
   border:1px solid var(--line2); background:var(--card); white-space:nowrap;
 }
 #snc .snc-wb-mini:hover{background:var(--hover); color:var(--inkStrong);}
@@ -3369,8 +3366,8 @@ html[data-boot="light"] #snc .snc-prog-pct{
 }
 #snc .snc-wb-mini.primary:hover{background:var(--accent-soft); color:var(--inkStrong);}
 #snc .snc-wb-x{
-  width:26px; height:26px; border-radius:7px; display:grid; place-items:center;
-  font-size:16px; color:var(--muted); flex:none;
+  width:28px; height:28px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center;
+  font-size:16px; line-height:1; color:var(--muted); flex:none;
 }
 #snc .snc-wb-x:hover{background:var(--line); color:var(--inkStrong);}
 #snc .snc-wb-body{flex:1 1 auto; min-height:0; overflow-y:auto; padding:18px 20px 44px;}
@@ -3395,38 +3392,65 @@ html[data-boot="light"] #snc .snc-prog-pct{
 /* ---------- 技能卡片 ---------- */
 #snc .snc-sk-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(272px,1fr)); gap:9px;}
 #snc .snc-sk{
-  display:flex; gap:10px; padding:11px 12px; border-radius:11px;
-  background:var(--panel); border:1px solid var(--raise); min-width:0;
-  transition:border-color .14s, background .14s;
+  display:flex; gap:12px; padding:12px 14px; border-radius:var(--radius-card, 12px);
+  background:var(--card); border:1px solid var(--line); min-width:0; cursor:pointer;
+  transition:border-color 180ms ease, background 180ms ease, transform 180ms var(--ease-apple, ease), box-shadow 180ms ease;
 }
-#snc .snc-sk:hover{border-color:var(--line3); background:var(--panel);}
+#snc .snc-sk:hover{border-color:var(--accent-line); background:var(--panel);}
 #snc .snc-sk-ic{
-  flex:none; width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
-  background:var(--raise); border:1px solid var(--line2); color:var(--ink2); font-size:12px;
+  flex:none; width:30px; height:30px; border-radius:var(--radius-xs, 8px); display:grid; place-items:center;
+  background:var(--raise); border:1px solid var(--line); color:var(--ink2); font-size:12px;
+  transition:background 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 #snc .snc-sk-ic svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6;
   stroke-linecap:round; stroke-linejoin:round;}
-#snc .snc-sk.is-builtin .snc-sk-ic{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-bright);}
+#snc .snc-sk:hover .snc-sk-ic{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent);}
 #snc .snc-sk-main{flex:1 1 auto; min-width:0;}
 #snc .snc-sk-t{display:flex; align-items:center; gap:6px; min-width:0;}
 #snc .snc-sk-t b{
-  font-size:12.5px; font-weight:600; color:var(--ink); overflow:hidden;
+  font-size:13px; font-weight:600; color:var(--inkStrong); overflow:hidden;
   text-overflow:ellipsis; white-space:nowrap;
 }
+#snc .snc-sk-cue{
+  margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:4px;
+  height:22px; padding:0 6px; border-radius:var(--radius-xs, 6px);
+  border:1px solid transparent; background:transparent; color:var(--ink3);
+  font-size:11px; font-weight:500; line-height:1; white-space:nowrap; cursor:pointer;
+  transition:color 160ms ease, background 160ms ease, border-color 160ms ease, opacity 160ms ease, transform 160ms ease;
+}
+#snc .snc-sk-cue .snc-sk-cue-txt{
+  opacity:0; max-width:0; overflow:hidden; transition:opacity 160ms ease, max-width 200ms ease;
+}
+#snc .snc-sk-cue svg{
+  width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round; opacity:.38; transition:opacity 160ms ease, transform 160ms ease;
+}
+#snc .snc-sk:hover .snc-sk-cue,
+#snc .snc-sk:focus-within .snc-sk-cue{
+  color:var(--accent); background:var(--accent-wash); border-color:var(--accent-line); padding:0 8px;
+}
+#snc .snc-sk:hover .snc-sk-cue .snc-sk-cue-txt,
+#snc .snc-sk:focus-within .snc-sk-cue .snc-sk-cue-txt{
+  opacity:1; max-width:64px;
+}
+#snc .snc-sk:hover .snc-sk-cue svg,
+#snc .snc-sk:focus-within .snc-sk-cue svg{
+  opacity:1; transform:translate(1px, -1px);
+}
+#snc .snc-sk-cue:hover{background:var(--accent) !important; color:#ffffff !important; border-color:transparent !important;}
 #snc .snc-sk-d{
-  margin:3px 0 0; font-size:11px; line-height:1.55; color:var(--muted);
+  margin:4px 0 0; font-size:11.5px; line-height:1.5; color:var(--muted);
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
 }
-#snc .snc-sk-acts{display:flex; align-items:center; gap:4px; margin-top:7px;}
+#snc .snc-sk-acts{display:flex; align-items:center; gap:5px; margin-top:7px;}
 #snc .snc-sk-acts button{
-  padding:3px 8px; border-radius:6px; font-size:10.5px; color:var(--ink3);
-  border:1px solid var(--line2); background:var(--card);
+  height:22px; padding:0 8px; border-radius:6px; font-size:10.5px; color:var(--ink3);
+  border:1px solid var(--line2); background:var(--card); display:inline-flex; align-items:center;
 }
 #snc .snc-sk-acts button:hover{color:var(--inkStrong); background:var(--line);}
-#snc .snc-sk-acts button.use{color:var(--accent-bright); border-color:var(--accent-line); background:var(--accent-soft);}
-#snc .snc-sk-acts button.use:hover{background:var(--accent); color:#ffffff;}
 #snc .snc-tag{
-  flex:none; font-size:9.5px; line-height:15px; padding:0 5px; border-radius:4px;
+  flex:none; display:inline-flex; align-items:center; justify-content:center; height:16px;
+  font-size:9.5px; line-height:1; padding:0 5px; border-radius:4px;
   color:var(--muted); background:var(--hover); border:1px solid var(--line2); white-space:nowrap;
 }
 #snc .snc-tag.mine{color:#b9d3bd; border-color:rgba(120,170,130,.3); background:rgba(120,170,130,.1);}
@@ -4300,13 +4324,15 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 #snc .snc-gen.is-submitted .snc-gen-latent{ opacity:.20; animation:none; }
 #snc .snc-gen.is-waiting .snc-gen-latent{ opacity:.28; animation:sncLatentBreath 3.2s ease-in-out infinite; }
 </style>
-<link rel="stylesheet" href="/home/shared/ui/tokens-v2.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/tokens-v2.css?v=20261226a" />
 <link rel="stylesheet" href="/home/shared/ui/skin-liquid.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/skin-frost.css?v=20261225b" />
 <link rel="stylesheet" href="/home/shared/ui/skin-industrial.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/skin-editorial.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/skin-nothing.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/skin-codex.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/skin-orbital.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/wave-glow.css?v=20261225b" />
 <link rel="stylesheet" href="/home/shared/ui/celestial.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/portal.css?v=20261218z" />
 <style id="sncStage4cGuard">
@@ -4566,6 +4592,9 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   #snc .snc-fmodel select:focus{border-color:var(--accent-line);}
   #snc .snc-fmodel em{font-style:normal; color:var(--faint); font-size:10px;}
 </style>
+<link rel="stylesheet" href="/home/shared/ui/layout-system.css?v=20261226b" />
+<link rel="stylesheet" href="/home/shared/ui/celestial-astro.css?v=20261225d" />
+<link rel="stylesheet" href="/home/shared/ui/dither-ui.css?v=20261225d" />
 </head>
 <body>
 <div id="sncWinFrame">
@@ -4611,7 +4640,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <p id="sncQuitMsg" data-i18n="quit.desc"></p>
       <div class="snc-quit-acts">
         <button type="button" class="snc-quit-b is-primary" data-act="save" data-i18n="quit.save"></button>
-        <button type="button" class="snc-quit-b" data-act="discard" data-i18n="quit.raw"></button>
+        <button type="button" class="snc-quit-b" data-act="discard" data-dither-hold="1" data-i18n="quit.raw"></button>
         <button type="button" class="snc-quit-b" data-act="cancel" data-i18n="ui.cancel"></button>
       </div>
     </div>
@@ -4772,6 +4801,10 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         <div class="snc-qpop" id="sncQueuePop" hidden role="dialog" data-i18n-aria="shell.queueAria"></div>
       </div>
       <!-- V26-TOP -->
+      <button type="button" class="snc-moon-btn" id="sncMoonBtn" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="astro.title">
+        <span class="snc-moon-ico" aria-hidden="true"></span>
+        <span class="snc-moon-lbl"></span>
+      </button>
       <button type="button" class="snc-realm-toggle is-inner" id="sncRealmToggle" aria-pressed="true" data-i18n-title="nav.realmTitle">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
         <span id="sncRealmLabel">宵 · 玄穹</span>
@@ -5177,7 +5210,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           <span class="nm" id="sncAgModelName" data-i18n="ag.auto"></span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <button type="button" class="snc-ag-mic" id="sncAgMic" aria-pressed="false"
+        <button type="button" class="snc-ag-mic" id="sncAgMic" hidden aria-pressed="false"
                 data-i18n-aria="ag.voice" data-i18n-title="ag.voice">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.2" width="6" height="11.2" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0013.2 0M12 18v3M8.6 21h6.8"/></svg>
         </button>
@@ -5528,26 +5561,32 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
   <div class="snc-dlg snc-dlg-set" id="sncSettings" hidden role="dialog" aria-modal="true" aria-labelledby="sncSetTitle">
     <div class="snc-dlg-h">
       <h2 id="sncSetTitle" data-i18n="set.title"></h2>
+      <span class="snc-set-live-pill" id="sncSetLiveBadge" data-i18n="set.liveSaved"></span>
       <button type="button" class="snc-dlg-x" id="sncSetClose" data-i18n-aria="dlg.cut.close">×</button>
     </div>
     <div class="snc-set-wrap">
       <nav class="snc-set-nav" id="sncSetNav" data-i18n-aria="dlg.set.settings_sections">
         <button type="button" data-pane="theme" class="is-on">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><path d="M12 4.4v15.2"/><path d="M12 4.4a7.6 7.6 0 010 15.2z" fill="currentColor" stroke="none"/></svg>
-          <span data-i18n="set.theme"></span>
+          <span data-i18n="set.tabAppearance"></span>
         </button>
         <button type="button" data-pane="model">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.2 4.1v9.8L12 21l-7.2-4.1V7.1z"/><path d="M12 12l7.2-4.1M12 12v9M12 12L4.8 7.9"/></svg>
-          <span data-i18n="set.model"></span>
+          <span data-i18n="set.tabModels"></span>
+        </button>
+        <button type="button" data-pane="voice">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.6 11.4a6.4 6.4 0 0012.8 0M12 17.8v3M8.8 20.8h6.4"/></svg>
+          <span data-i18n="set.tabVoice"></span>
         </button>
         <button type="button" data-pane="lang">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.6 12h16.8"/><path d="M12 3.4c2.4 2.3 3.6 5.2 3.6 8.6s-1.2 6.3-3.6 8.6c-2.4-2.3-3.6-5.2-3.6-8.6S9.6 5.7 12 3.4z"/></svg>
-          <span data-i18n="set.lang"></span>
+          <span data-i18n="set.tabGeneral"></span>
         </button>
         <button type="button" data-pane="about">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11.2v5.2"/><circle cx="12" cy="7.9" r="1" fill="currentColor" stroke="none"/></svg>
-          <span data-i18n="set.about"></span>
+          <span data-i18n="set.tabSystem"></span>
         </button>
+        <div class="snc-set-nav-foot" data-i18n="set.navFoot"></div>
       </nav>
       <div class="snc-set-body">
 
@@ -5579,6 +5618,22 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 
           <div class="snc-set-row snc-set-stack">
             <div class="snc-set-row-t">
+              <b data-i18n="theme.skinTitle"></b>
+              <span data-i18n="theme.skinDesc"></span>
+            </div>
+            <div class="snc-seg-grid3" id="sncSetSkinGroup">
+              <button type="button" class="snc-seg-opt is-on" data-set-skin="liquid" data-i18n="skin.liquid"></button>
+              <button type="button" class="snc-seg-opt" data-set-skin="frost" data-i18n="skin.frost"></button>
+              <button type="button" class="snc-seg-opt" data-set-skin="industrial" data-i18n="skin.industrial"></button>
+              <button type="button" class="snc-seg-opt" data-set-skin="editorial" data-i18n="skin.editorial"></button>
+              <button type="button" class="snc-seg-opt" data-set-skin="nothing" data-i18n="skin.nothing"></button>
+              <button type="button" class="snc-seg-opt" data-set-skin="codex" data-i18n="skin.codex"></button>
+              <button type="button" class="snc-seg-opt" data-set-skin="orbital" data-i18n="skin.orbital"></button>
+            </div>
+          </div>
+
+          <div class="snc-set-row snc-set-stack">
+            <div class="snc-set-row-t">
               <b data-i18n="theme.palTitle"></b>
               <span data-i18n="theme.palDesc"></span>
             </div>
@@ -5593,50 +5648,222 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <button type="button" class="snc-pal-opt" data-set-pal="parchment"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f5efe4,#b88446,#18120e)"></i><span data-i18n="pal.parchment"></span></button>
               <button type="button" class="snc-pal-opt" data-set-pal="dunhuang"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f4f0e8,#4c7ee0,#d45b4b)"></i><span data-i18n="pal.dunhuang"></span></button>
               <button type="button" class="snc-pal-opt" data-set-pal="jade"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#eef4f2,#3fa38a,#061411)"></i><span data-i18n="pal.jade"></span></button>
+              <button type="button" class="snc-pal-opt" data-set-pal="frost"><i class="snc-pal-dot" style="background:linear-gradient(135deg,#f4f7fb,#4a78a8,#030b26)"></i><span data-i18n="pal.frost"></span></button>
+              <button type="button" class="snc-pal-opt snc-pal-reset" id="sncPalResetBtn">↺ <span data-i18n="set.palReset"></span></button>
             </div>
           </div>
 
-          <div class="snc-set-row snc-set-stack">
+          <details class="snc-set-details" id="sncAdvEffects">
+            <summary data-i18n="set.advEffects"></summary>
+            <div class="snc-set-details-body">
+              <div class="snc-set-row snc-set-stack">
+                <div class="snc-set-row-t">
+                  <b data-i18n="theme.frameTitle"></b>
+                  <span data-i18n="theme.frameDesc"></span>
+                </div>
+                <div class="snc-seg-grid3" id="sncSetCardFrameGroup">
+                  <button type="button" class="snc-seg-opt" data-set-card-frame="c1" data-i18n="frame.c1"></button>
+                  <button type="button" class="snc-seg-opt" data-set-card-frame="c2" data-i18n="frame.c2"></button>
+                  <button type="button" class="snc-seg-opt is-on" data-set-card-frame="c3" data-i18n="frame.c3"></button>
+                </div>
+              </div>
+
+              <div class="snc-set-row snc-set-stack">
+                <div class="snc-set-row-t">
+                  <b data-i18n="theme.opticsTitle"></b>
+                  <span data-i18n="theme.opticsDesc"></span>
+                </div>
+                <div class="snc-seg-grid3" id="sncSetOpticsGroup">
+                  <button type="button" class="snc-seg-opt is-on" data-set-optics="high" data-i18n="optics.high"></button>
+                  <button type="button" class="snc-seg-opt" data-set-optics="balanced" data-i18n="optics.balanced"></button>
+                  <button type="button" class="snc-seg-opt" data-set-optics="off" data-i18n="optics.off"></button>
+                </div>
+              </div>
+
+              <div class="snc-set-row snc-set-stack">
+                <div class="snc-set-row-t">
+                  <b data-i18n="theme.waveGlowTitle"></b>
+                  <span data-i18n="theme.waveGlowDesc"></span>
+                </div>
+                <div class="snc-seg-grid3" id="sncSetWaveGlowGroup">
+                  <button type="button" class="snc-seg-opt is-on" data-set-wg="auto" data-i18n="wg.auto"></button>
+                  <button type="button" class="snc-seg-opt" data-set-wg="lagoon" data-i18n="wg.lagoon"></button>
+                  <button type="button" class="snc-seg-opt" data-set-wg="aurora" data-i18n="wg.aurora"></button>
+                  <button type="button" class="snc-seg-opt" data-set-wg="frost" data-i18n="wg.frost"></button>
+                  <button type="button" class="snc-seg-opt" data-set-wg="halo" data-i18n="wg.halo"></button>
+                  <button type="button" class="snc-seg-opt" data-set-wg="off" data-i18n="wg.off"></button>
+                </div>
+              </div>
+
+              <div class="snc-set-row">
+                <div class="snc-set-row-t">
+                  <b data-i18n="sens.motionTitle"></b>
+                  <span data-i18n="sens.motionDesc"></span>
+                </div>
+                <button type="button" class="snc-sw" id="sncMotionSw" role="switch" aria-checked="false" data-i18n-aria="dlg.set.reduced_motion"><i></i></button>
+              </div>
+
+              <div class="snc-set-row">
+                <div class="snc-set-row-t">
+                  <b data-i18n="set.glow"></b>
+                  <span data-i18n="sens.glowDesc"></span>
+                </div>
+                <button type="button" class="snc-sw" id="sncGlowSw" role="switch"
+                        aria-checked="true" data-i18n-aria="dlg.set.canvas_glow"><i></i></button>
+              </div>
+
+              <div class="snc-set-row">
+                <div class="snc-set-row-t">
+                  <b data-i18n="sens.breathTitle"></b>
+                  <span data-i18n="sens.breathDesc"></span>
+                </div>
+                <button type="button" class="snc-sw" id="sncBreathSw" role="switch"
+                        aria-checked="true" data-i18n-aria="dlg.set.canvas_breathing_lamp"><i></i></button>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="snc-pane" data-pane="model" hidden>
+          <div class="snc-route">
+            <div class="snc-route-h">
+              <span data-i18n="set.routes"></span>
+              <b id="sncRouteNow">—</b>
+            </div>
+            <p class="snc-pane-d" data-i18n="mod.routeDesc"></p>
+            <div class="snc-route-grid snc-route-grid-3">
+              <label class="snc-fld">
+                <span data-i18n="set.routeImg"></span>
+                <select id="sncRouteImg"></select>
+              </label>
+              <label class="snc-fld">
+                <span data-i18n="set.routeInpaint"></span>
+                <select id="sncRouteInpaint"></select>
+              </label>
+              <label class="snc-fld">
+                <span data-i18n="set.routeText"></span>
+                <select id="sncRoutePolish"></select>
+              </label>
+            </div>
+            <div class="snc-route-voice-note">
+              <span data-i18n="set.voiceNoteInModels"></span>
+              <button type="button" id="sncGoVoiceFromModel" data-i18n="set.tabVoice"></button>
+            </div>
+          </div>
+
+          <div class="snc-model-actions">
+            <button type="button" class="snc-cp-add-btn" id="sncCpAddBtn" data-i18n="cp.addBtn"></button>
+            <button type="button" class="snc-model-mini-btn" id="sncSetTest" data-i18n="mod.btnTest"></button>
+            <button type="button" class="snc-model-mini-btn is-danger" id="sncSetClear" data-i18n="mod.btnClear"></button>
+            <button type="button" id="sncSetSave" hidden data-i18n="mod.btnSave"></button>
+          </div>
+
+          <div class="snc-prov-hd">
+            <span><span data-i18n="mod.providers"></span> <b id="sncProvCount">—</b></span>
+            <span class="snc-prov-hd-r">
+              <i id="sncKeyPort" hidden></i>
+              <button type="button" id="sncProvRefresh" data-i18n="mod.refreshStatus"></button>
+            </span>
+          </div>
+          <div class="snc-prov-list" id="sncProvList">
+            <span class="snc-roster-load" data-i18n="mod.loadingProv"></span>
+          </div>
+          <p class="snc-hint" data-i18n-html="dlg.set.note_5612">
+            密钥只写入本机 <code>.env</code>（机器码加密），不会进入页面、不会出现在浏览器存储里。
+            每家最多 5 把，出图时轮流使用；一把被拒会自动换下一把。
+          </p>
+
+          <div class="snc-status" id="sncSetStatus" data-kind="idle"></div>
+
+          <details class="snc-set-details" id="sncAdvDiag">
+            <summary data-i18n="set.advDiag"></summary>
+            <div class="snc-set-details-body">
+              <div class="snc-roster" id="sncCheckBox" style="margin-top:10px">
+                <div class="snc-roster-h">
+                  <span><span data-i18n="mod.checkTitle"></span> <b id="sncCheckAt">—</b></span>
+                  <button type="button" id="sncCheckBtn" data-i18n="mod.checkBtn"></button>
+                </div>
+                <div class="snc-ck-body" id="sncCheckBody">
+                  <span class="snc-roster-load" data-i18n="mod.checkEmpty"></span>
+                </div>
+                <p class="snc-hint" style="margin:0; padding:4px 10px 9px" data-i18n="dlg.set.strikethrough_model_account_s">
+                  划线 = 账号模型清单里没有这一项（部分平台不列全，单张实测仍可能可用，可点卡片上的「测试连接」复核）；
+                  描边「新增」= 账号里有、软件还没登记的新型号。
+                </p>
+              </div>
+
+              <div class="snc-roster" style="margin-top:10px">
+                <div class="snc-roster-h">
+                  <span><span data-i18n="mod.rosterTitle"></span> <b id="sncRosterCount">—</b></span>
+                  <button type="button" id="sncRosterRefresh" data-i18n="mod.refresh"></button>
+                </div>
+                <div class="snc-roster-list" id="sncRosterList"><span class="snc-roster-load" data-i18n="mod.loadingRoster"></span></div>
+                <p class="snc-hint" style="margin-top:2px" data-i18n="dlg.set.only_connected_providers_appear">
+                  只有「已连接」的供应商才会出现在生成条的模型下拉里；文本模型用于「AI 润色提示词」，会把文字和已附的原图 / 参考图一起读，不消耗出图额度。带「AP ·」前缀的是火山方舟 Agent Plan 套餐语言模型。
+                </p>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="snc-pane" data-pane="voice" hidden>
+          <h3 class="snc-pane-t" data-i18n="voice.secTitle"></h3>
+
+          <div class="snc-voice-master">
             <div class="snc-set-row-t">
-              <b data-i18n="theme.skinTitle"></b>
-              <span data-i18n="theme.skinDesc"></span>
+              <div class="snc-voice-master-title">
+                <b data-i18n="voice.enableTitle"></b>
+                <span class="snc-voice-badge" id="sncVoiceBadge" data-i18n="voice.badgeOff"></span>
+              </div>
+              <span data-i18n="voice.enableDesc"></span>
             </div>
-            <div class="snc-seg-grid3" id="sncSetSkinGroup">
-              <button type="button" class="snc-seg-opt is-on" data-set-skin="liquid" data-i18n="skin.liquid"></button>
-              <button type="button" class="snc-seg-opt" data-set-skin="industrial" data-i18n="skin.industrial"></button>
-              <button type="button" class="snc-seg-opt" data-set-skin="editorial" data-i18n="skin.editorial"></button>
-              <button type="button" class="snc-seg-opt" data-set-skin="nothing" data-i18n="skin.nothing"></button>
-              <button type="button" class="snc-seg-opt" data-set-skin="codex" data-i18n="skin.codex"></button>
-              <button type="button" class="snc-seg-opt" data-set-skin="orbital" data-i18n="skin.orbital"></button>
+            <button type="button" class="snc-sw" id="sncVoiceEnableSw" role="switch" aria-checked="false" data-i18n-aria="voice.enableTitle"><i></i></button>
+          </div>
+
+          <div class="snc-voice-sub" id="sncVoiceSub" data-disabled="1">
+            <div class="snc-set-row snc-set-stack">
+              <div class="snc-set-row-t">
+                <b data-i18n="voice.channelTitle"></b>
+                <span data-i18n="voice.channelDesc"></span>
+              </div>
+              <div class="snc-seg-grid4" id="sncVoiceChGroup">
+                <button type="button" class="snc-seg-opt is-on" data-voice-ch="auto" data-i18n="voice.chAuto"></button>
+                <button type="button" class="snc-seg-opt" data-voice-ch="openai" data-i18n="voice.chOpenai"></button>
+                <button type="button" class="snc-seg-opt" data-voice-ch="google" data-i18n="voice.chGoogle"></button>
+                <button type="button" class="snc-seg-opt" data-voice-ch="custom" data-i18n="voice.chCustom"></button>
+              </div>
+            </div>
+
+            <div class="snc-set-row snc-set-stack">
+              <div class="snc-set-row-t">
+                <b data-i18n="voice.modelTitle"></b>
+              </div>
+              <select id="sncRouteVoice"></select>
+            </div>
+
+            <div class="snc-set-row snc-set-stack">
+              <div class="snc-set-row-t">
+                <b data-i18n="voice.langTitle"></b>
+                <span data-i18n="voice.langDesc"></span>
+              </div>
+              <select id="sncVoiceLangSel">
+                <option value="" data-i18n="voice.langAuto"></option>
+                <option value="zh">中文 (zh)</option>
+                <option value="en">English (en)</option>
+                <option value="ja">日本語 (ja)</option>
+                <option value="ko">한국어 (ko)</option>
+              </select>
+            </div>
+
+            <div class="snc-voice-key-banner" id="sncVoiceKeyBanner" data-ok="0">
+              <span id="sncVoiceKeyTxt" data-i18n="voice.keyMissing"></span>
+              <button type="button" id="sncVoiceGoKeys" data-i18n="voice.goKeys"></button>
             </div>
           </div>
 
-          <div class="snc-set-row snc-set-stack">
-            <div class="snc-set-row-t">
-              <b data-i18n="theme.frameTitle"></b>
-              <span data-i18n="theme.frameDesc"></span>
-            </div>
-            <div class="snc-seg-grid3" id="sncSetCardFrameGroup">
-              <button type="button" class="snc-seg-opt" data-set-card-frame="c1" data-i18n="frame.c1"></button>
-              <button type="button" class="snc-seg-opt" data-set-card-frame="c2" data-i18n="frame.c2"></button>
-              <button type="button" class="snc-seg-opt is-on" data-set-card-frame="c3" data-i18n="frame.c3"></button>
-            </div>
-          </div>
+          <hr class="snc-set-divider">
+          <h4 class="snc-set-subhd" data-i18n="voice.soundGroup"></h4>
 
-          <div class="snc-set-row snc-set-stack">
-            <div class="snc-set-row-t">
-              <b data-i18n="theme.opticsTitle"></b>
-              <span data-i18n="theme.opticsDesc"></span>
-            </div>
-            <div class="snc-seg-grid3" id="sncSetOpticsGroup">
-              <button type="button" class="snc-seg-opt is-on" data-set-optics="high" data-i18n="optics.high"></button>
-              <button type="button" class="snc-seg-opt" data-set-optics="balanced" data-i18n="optics.balanced"></button>
-              <button type="button" class="snc-seg-opt" data-set-optics="off" data-i18n="optics.off"></button>
-            </div>
-          </div>
-
-          <h3 class="snc-pane-t" style="margin-top:22px" data-i18n="theme.sensoryTitle"></h3>
-          <p class="snc-pane-d" data-i18n="sens.desc"></p>
           <div class="snc-set-row">
             <div class="snc-set-row-t">
               <b data-i18n="sens.audioTitle"></b>
@@ -5649,99 +5876,14 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <button type="button" class="snc-sw" id="sncAudioSw" role="switch" aria-checked="true" data-i18n-aria="dlg.set.global_ui_sounds"><i></i></button>
             </div>
           </div>
-          <div class="snc-set-row">
+
+          <div class="snc-set-row snc-set-stack">
             <div class="snc-set-row-t">
-              <b data-i18n="sens.motionTitle"></b>
-              <span data-i18n="sens.motionDesc"></span>
+              <b data-i18n="voice.bgmTitle"></b>
+              <span data-i18n="voice.bgmDesc"></span>
             </div>
-            <button type="button" class="snc-sw" id="sncMotionSw" role="switch" aria-checked="false" data-i18n-aria="dlg.set.reduced_motion"><i></i></button>
+            <select id="sncSetBgmSel"></select>
           </div>
-
-          <div class="snc-set-row">
-            <div class="snc-set-row-t">
-              <b data-i18n="set.glow"></b>
-              <span data-i18n="sens.glowDesc"></span>
-            </div>
-            <button type="button" class="snc-sw" id="sncGlowSw" role="switch"
-                    aria-checked="true" data-i18n-aria="dlg.set.canvas_glow"><i></i></button>
-          </div>
-
-          <div class="snc-set-row">
-            <div class="snc-set-row-t">
-              <b data-i18n="sens.breathTitle"></b>
-              <span data-i18n="sens.breathDesc"></span>
-            </div>
-            <button type="button" class="snc-sw" id="sncBreathSw" role="switch"
-                    aria-checked="true" data-i18n-aria="dlg.set.canvas_breathing_lamp"><i></i></button>
-          </div>
-        </section>
-
-        <section class="snc-pane" data-pane="model" hidden>
-      <!-- v3.0 · 方案 A：供应商卡片列表 -->
-      <div class="snc-route">
-        <div class="snc-route-h">
-          <span data-i18n="set.routes"></span>
-          <b id="sncRouteNow">—</b>
-        </div>
-        <p class="snc-pane-d" data-i18n="mod.routeDesc"></p>
-        <div class="snc-route-grid">
-          <label class="snc-fld">
-            <span data-i18n="set.routeImg"></span>
-            <select id="sncRouteImg"></select>
-          </label>
-          <label class="snc-fld">
-            <span data-i18n="set.routeInpaint"></span>
-            <select id="sncRouteInpaint"></select>
-          </label>
-          <label class="snc-fld">
-            <span data-i18n="set.routeText"></span>
-            <select id="sncRoutePolish"></select>
-          </label>
-        </div>
-      </div>
-
-      <div class="snc-prov-hd">
-        <span><span data-i18n="mod.providers"></span> <b id="sncProvCount">—</b></span>
-        <span class="snc-prov-hd-r">
-          <i id="sncKeyPort" hidden></i>
-          <button type="button" id="sncProvRefresh" data-i18n="mod.refreshStatus"></button>
-        </span>
-      </div>
-      <div class="snc-prov-list" id="sncProvList">
-        <span class="snc-roster-load" data-i18n="mod.loadingProv"></span>
-      </div>
-      <p class="snc-hint" data-i18n-html="dlg.set.note_5612">
-        密钥只写入本机 <code>.env</code>（机器码加密），不会进入页面、不会出现在浏览器存储里。
-        每家最多 5 把，出图时轮流使用；一把被拒会自动换下一把。
-      </p>
-
-      <!-- v3.8.15 · 模型检测：用用户自己的 Key 读 /models，和内置清单对账 -->
-      <div class="snc-roster" id="sncCheckBox">
-        <div class="snc-roster-h">
-          <span><span data-i18n="mod.checkTitle"></span> <b id="sncCheckAt">—</b></span>
-          <button type="button" id="sncCheckBtn" data-i18n="mod.checkBtn"></button>
-        </div>
-        <div class="snc-ck-body" id="sncCheckBody">
-          <span class="snc-roster-load" data-i18n="mod.checkEmpty"></span>
-        </div>
-        <p class="snc-hint" style="margin:0; padding:4px 10px 9px" data-i18n="dlg.set.strikethrough_model_account_s">
-          划线 = 账号模型清单里没有这一项（部分平台不列全，单张实测仍可能可用，可点卡片上的「测试连接」复核）；
-          描边「新增」= 账号里有、软件还没登记的新型号。
-        </p>
-      </div>
-
-      <div class="snc-roster">
-        <div class="snc-roster-h">
-          <span><span data-i18n="mod.rosterTitle"></span> <b id="sncRosterCount">—</b></span>
-          <button type="button" id="sncRosterRefresh" data-i18n="mod.refresh"></button>
-        </div>
-        <div class="snc-roster-list" id="sncRosterList"><span class="snc-roster-load" data-i18n="mod.loadingRoster"></span></div>
-        <p class="snc-hint" style="margin-top:2px" data-i18n="dlg.set.only_connected_providers_appear">
-          只有「已连接」的供应商才会出现在生成条的模型下拉里；文本模型用于「AI 润色提示词」，会把文字和已附的原图 / 参考图一起读，不消耗出图额度。带「AP ·」前缀的是火山方舟 Agent Plan 套餐语言模型。
-        </p>
-      </div>
-
-      <div class="snc-status" id="sncSetStatus" data-kind="idle"></div>
         </section>
 
         <section class="snc-pane" data-pane="lang" hidden>
@@ -5751,6 +5893,18 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
           <p class="snc-lang-note" data-i18n="lang.note">
             翻译正在分批补：设置页、主菜单已经可以切；画布里的提示语、实验区会逐批跟上。
           </p>
+
+          <hr class="snc-set-divider">
+          <div class="snc-set-row snc-set-stack">
+            <div class="snc-set-row-t">
+              <b data-i18n="set.startTitle"></b>
+              <span data-i18n="set.startDesc"></span>
+            </div>
+            <div class="snc-seg-grid2" id="sncStartModeGroup">
+              <button type="button" class="snc-seg-opt is-on" data-start-mode="home" data-i18n="set.startHome"></button>
+              <button type="button" class="snc-seg-opt" data-start-mode="canvas" data-i18n="set.startCanvas"></button>
+            </div>
+          </div>
         </section>
 
         <section class="snc-pane" data-pane="about" hidden>
@@ -5763,22 +5917,23 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               <span id="sncAboutVer" data-i18n="dlg.set.v3_12_11_lab"></span>
             </div>
           </div>
-          <dl class="snc-about-list">
-            <div><dt data-i18n="about.imgGen"></dt><dd data-i18n="about.imgGenVal"></dd></div>
-            <div><dt data-i18n="about.imgCap"></dt><dd data-i18n="about.imgCapVal"></dd></div>
-            <div><dt data-i18n="about.skills"></dt><dd data-i18n="about.skillsVal"></dd></div>
-            <div><dt data-i18n="about.textCap"></dt><dd data-i18n="about.textCapVal"></dd></div>
-            <div><dt data-i18n="about.upscale"></dt><dd data-i18n="about.upscaleVal"></dd></div>
-            <div><dt data-i18n="about.server"></dt><dd id="sncAboutPort">127.0.0.1:8000</dd></div>
-            <div><dt data-i18n="about.storage"></dt><dd data-i18n="about.storageVal"></dd></div>
-            <div><dt data-i18n="about.migrate"></dt><dd data-i18n="about.migrateVal"></dd></div>
-          </dl>
-          <p class="snc-about-note" data-i18n="about.note">
-            编辑、增强、放大、框选一律派生新图，原图不会被覆盖。
-            密钥只留在本机（机器码加密），不进入页面，也不写入浏览器存储。
-          </p>
-          <!-- v3.12.5 · 开源与捐赠 -->
-          <div class="snc-donate">
+
+          <!-- 顶置备份、更新与运行日志诊断 -->
+          <div class="snc-sys-card">
+            <div class="snc-sys-card-t" data-i18n="set.sysBackupGroup"></div>
+            <div class="snc-about-tools">
+              <button type="button" id="sncAboutBackup" data-i18n="about.backup"></button>
+              <button type="button" id="sncAboutRestore" data-i18n="about.restore"></button>
+              <button type="button" id="sncAboutCheckUpdate" data-i18n="about.checkUpdate"></button>
+              <button type="button" id="sncAboutUpgrade" data-i18n="about.upgrade" hidden></button>
+              <button type="button" id="sncAboutOpenLogs" data-i18n="about.openLogs"></button>
+              <button type="button" id="sncAboutTailLogs" data-i18n="about.tailLogs"></button>
+            </div>
+            <pre class="snc-about-out" id="sncAboutOut" hidden></pre>
+          </div>
+
+          <!-- 开源与支持作者（按用户明确指令：二维码默认直接展开） -->
+          <div class="snc-donate" id="sncDonateBox">
             <div class="snc-donate-hd">
               <b data-i18n="about.ossTitle"></b>
               <a href="https://github.com/1490459250li-hub/infinite-canvas" target="_blank" rel="noopener">github.com/1490459250li-hub/infinite-canvas</a>
@@ -5798,28 +5953,128 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
               </figure>
             </div>
           </div>
-          <!-- V26-ABOUT -->
-          <div class="snc-about-tools">
-            <button type="button" id="sncAboutCheckUpdate" data-i18n="about.checkUpdate"></button>
-            <button type="button" id="sncAboutUpgrade" data-i18n="about.upgrade" hidden></button>
-            <button type="button" id="sncAboutBackup" data-i18n="about.backup"></button>
-            <button type="button" id="sncAboutRestore" data-i18n="about.restore"></button>
-            <button type="button" id="sncAboutOpenLogs" data-i18n="about.openLogs"></button>
-            <button type="button" id="sncAboutTailLogs" data-i18n="about.tailLogs"></button>
-          </div>
-          <pre class="snc-about-out" id="sncAboutOut" hidden></pre>
-          <!-- /V26-ABOUT -->
-          <div class="snc-about-eula">
-            <button type="button" id="sncEulaOpen" data-i18n="about.eula"></button>
-          </div>
+
+          <details class="snc-set-details" id="sncAboutSpecDetails">
+            <summary data-i18n="set.about"></summary>
+            <div class="snc-set-details-body" style="padding-top:10px">
+              <dl class="snc-about-list">
+                <div><dt data-i18n="about.imgGen"></dt><dd data-i18n="about.imgGenVal"></dd></div>
+                <div><dt data-i18n="about.imgCap"></dt><dd data-i18n="about.imgCapVal"></dd></div>
+                <div><dt data-i18n="about.skills"></dt><dd data-i18n="about.skillsVal"></dd></div>
+                <div><dt data-i18n="about.textCap"></dt><dd data-i18n="about.textCapVal"></dd></div>
+                <div><dt data-i18n="about.upscale"></dt><dd data-i18n="about.upscaleVal"></dd></div>
+                <div><dt data-i18n="about.server"></dt><dd id="sncAboutPort">127.0.0.1:8000</dd></div>
+                <div><dt data-i18n="about.storage"></dt><dd data-i18n="about.storageVal"></dd></div>
+                <div><dt data-i18n="about.migrate"></dt><dd data-i18n="about.migrateVal"></dd></div>
+              </dl>
+              <p class="snc-about-note" data-i18n="about.note">
+                编辑、增强、放大、框选一律派生新图，原图不会被覆盖。
+                密钥只留在本机（机器码加密），不进入页面，也不写入浏览器存储。
+              </p>
+              <div class="snc-about-eula">
+                <button type="button" id="sncEulaOpen" data-i18n="about.eula"></button>
+              </div>
+            </div>
+          </details>
         </section>
 
       </div>
     </div>
-    <div class="snc-dlg-f" data-pane-f="model">
-      <button type="button" class="snc-btn ghost" id="sncSetTest" data-i18n="mod.btnTest"></button>
-      <button type="button" class="snc-btn ghost" id="sncSetClear" data-i18n="mod.btnClear"></button>
-      <button type="button" class="snc-btn primary" id="sncSetSave" data-i18n="mod.btnSave"></button>
+  </div>
+
+  <!-- Phase 1 · 自定义供应商 / 第三方套餐 / OpenCode 接入弹窗 -->
+  <div class="snc-cp-scrim" id="sncCpScrim" hidden></div>
+  <div class="snc-cp-dlg" id="sncCpDlg" hidden role="dialog" aria-modal="true" aria-labelledby="sncCpTitle">
+    <div class="snc-dlg-h">
+      <div>
+        <h2 id="sncCpTitle" data-i18n="cp.dlgTitle"></h2>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px" data-i18n="cp.dlgSub"></div>
+      </div>
+      <button type="button" class="snc-dlg-x" id="sncCpClose" data-i18n-aria="dlg.cut.close">×</button>
+    </div>
+    <div class="snc-cp-body">
+      <div class="snc-cp-presets-hd">
+        <span style="font-size:11.5px;font-weight:600;color:var(--ink2)" data-i18n="cp.presetsLbl"></span>
+        <button type="button" class="snc-model-mini-btn" id="sncCpImportToggle" data-i18n="cp.pasteOpencode"></button>
+      </div>
+      <div class="snc-cp-presets" id="sncCpPresets"></div>
+
+      <div class="snc-cp-import-box" id="sncCpImportBox" hidden>
+        <span style="font-size:11.5px;color:var(--ink2)" data-i18n="cp.pastePrompt"></span>
+        <textarea id="sncCpImportTxt" placeholder='{"provider":{"my-plan":{"options":{"baseURL":"https://.../v1","apiKey":"sk-..."},"models":{"gpt-5.1":{}}}}}'></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" class="snc-model-mini-btn" id="sncCpImportCancel" data-i18n="ui.cancel"></button>
+          <button type="button" class="snc-cp-add-btn" id="sncCpImportRun" style="height:28px" data-i18n="cp.pasteOpencode"></button>
+        </div>
+      </div>
+
+      <div class="snc-cp-grid2">
+        <label class="snc-fld">
+          <span data-i18n="cp.nameLbl"></span>
+          <input type="text" id="sncCpName" maxlength="48" autocomplete="off" placeholder="OpenRouter / Ark Coding Plan / Ollama">
+        </label>
+        <label class="snc-fld">
+          <span data-i18n="cp.protoLbl"></span>
+          <select id="sncCpProto">
+            <option value="openai_compat">OpenAI 兼容 (/chat/completions)</option>
+            <option value="openai_responses">OpenAI Responses (/responses)</option>
+            <option value="gemini_native">Gemini 原生 (generateContent)</option>
+            <option value="messages_v1">Messages 兼容 (/messages)</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="snc-fld">
+        <span data-i18n="cp.baseLbl"></span>
+        <input type="text" id="sncCpBase" autocomplete="off" spellcheck="false" placeholder="https://openrouter.ai/api/v1 或 https://.../v3#">
+      </label>
+      <div class="snc-cp-url-preview" id="sncCpUrlPreview">—</div>
+
+      <div class="snc-cp-grid2">
+        <label class="snc-fld">
+          <span data-i18n="cp.keyLbl"></span>
+          <input type="password" id="sncCpKey" autocomplete="off" spellcheck="false" placeholder="sk-...">
+        </label>
+        <label class="snc-fld">
+          <span data-i18n="cp.imgModeLbl"></span>
+          <select id="sncCpImgMode">
+            <option value="images_api" data-i18n="cp.imgModeStd"></option>
+            <option value="chat_image" data-i18n="cp.imgModeChat"></option>
+            <option value="gemini_native" data-i18n="cp.imgModeGemini"></option>
+          </select>
+        </label>
+      </div>
+
+      <div class="snc-fld">
+        <span data-i18n="cp.capsLbl"></span>
+        <div class="snc-cp-caps">
+          <label class="snc-cp-cap"><input type="checkbox" id="sncCpCapText" checked><span data-i18n="cp.capText"></span></label>
+          <label class="snc-cp-cap"><input type="checkbox" id="sncCpCapImg"><span data-i18n="cp.capImg"></span></label>
+          <label class="snc-cp-cap"><input type="checkbox" id="sncCpCapVoice"><span data-i18n="cp.capVoice"></span></label>
+        </div>
+      </div>
+
+      <div class="snc-fld">
+        <div class="snc-cp-models-hd">
+          <span data-i18n="cp.modelsLbl"></span>
+          <button type="button" class="snc-model-mini-btn" id="sncCpFetchBtn" style="height:26px" data-i18n="cp.fetchModels"></button>
+        </div>
+        <textarea id="sncCpModels" placeholder="gpt-4o-mini, google/gemini-2.5-flash-image"></textarea>
+      </div>
+
+      <label class="snc-fld">
+        <span data-i18n="cp.headersLbl"></span>
+        <input type="text" id="sncCpHeaders" autocomplete="off" spellcheck="false" placeholder='{"HTTP-Referer":"https://infinite-canvas.local"}'>
+      </label>
+
+      <div class="snc-status" id="sncCpStatus" data-kind="idle" hidden></div>
+    </div>
+    <div class="snc-cp-foot">
+      <button type="button" class="snc-btn ghost" id="sncCpTestBtn" data-i18n="cp.testBtn"></button>
+      <div class="snc-cp-foot-r">
+        <button type="button" class="snc-btn ghost" id="sncCpCancelBtn" data-i18n="ui.cancel"></button>
+        <button type="button" class="snc-btn primary" id="sncCpSaveBtn" data-i18n="cp.saveBtn"></button>
+      </div>
     </div>
   </div>
 
@@ -5836,7 +6091,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
     </div>
     <div class="snc-dlg-f">
       <button type="button" class="snc-btn ghost" id="sncConfirmNo" data-i18n="ui.cancel"></button>
-      <button type="button" class="snc-btn primary" id="sncConfirmYes" data-i18n="img.del"></button>
+      <button type="button" class="snc-btn primary" id="sncConfirmYes" data-dither-hold="1" data-i18n="img.del"></button>
     </div>
   </div>
 
@@ -6141,7 +6396,6 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
         <span data-i18n="qt.model"></span>
         <select id="sncFlowModel" aria-label="" data-i18n-aria="p2a.flowModelAria"></select>
       </label>
-      <input type="search" class="snc-flow-search" id="sncFlowSearch" data-i18n-ph="qt.searchPh" placeholder="" autocomplete="off" />
       <button type="button" class="snc-flow-x" id="sncFlowClose" aria-label="" data-i18n-aria="p2a.closeFlow" data-i18n-title="qt.closeTip" title="">×</button>
     </header>
     <div class="snc-flow-cats" id="sncFlowCats" role="tablist">
@@ -6151,6 +6405,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
       <button type="button" class="snc-flow-cat" data-fcat="char"><span data-i18n="qt.cat.char"></span> <b>2</b></button>
       <button type="button" class="snc-flow-cat" data-fcat="video"><span data-i18n="qt.cat.video"></span> <b>4</b></button>
       <button type="button" class="snc-flow-cat" data-fcat="studio"><span data-i18n="qt.cat.studio"></span> <b>6</b></button>
+      <input type="search" class="snc-flow-search" id="sncFlowSearch" data-i18n-ph="qt.searchPh" placeholder="" autocomplete="off" />
     </div>
     <div class="snc-flow-body" id="sncFlowBody">
       <div class="snc-flow-grid" id="sncFlowGrid"></div>
@@ -6513,6 +6768,45 @@ var root = document.getElementById("snc");
     }catch(e){}
   }
 
+  /* Phase 2 · 后端结构化错误码 → 8 语种本地化映射（非简体中文环境绝不裸露中文报错） */
+  var KNOWN_ERR_CODES = {
+    auth: 1, forbidden: 1, quota: 1, quota_cap: 1, model: 1, unbound: 1,
+    image: 1, size: 1, bad_request: 1, server: 1, network: 1, missing: 1,
+    empty: 1, no_vision: 1, parse: 1, too_large: 1, provider: 1,
+    wrong_provider: 1, timeout: 1, unknown: 1
+  };
+  function localizeApiError(payload, fallbackMsg){
+    var p = (payload && typeof payload === "object") ? payload : {};
+    var code = String(p.code || "").trim().toLowerCase();
+    var rawMsg = String(p.error || p.message || "").trim();
+    var detail = String(p.detail || "").trim();
+    var rawBlob = String(p.raw || "") + " " + detail + " " + rawMsg;
+    var curLang = String(LANG || "zh-CN");
+    var isZhCN = curLang === "zh-CN";
+    // 简体中文保留后端细粒度上下文；若后端未给出具体文案则按错误码兜底
+    if(isZhCN && rawMsg) return rawMsg;
+    var prov = p.provider ? ((typeof providerLabelOf === "function") ? providerLabelOf(p.provider) : p.provider) : "API";
+    var st = p.status ? String(p.status) : "—";
+    if(code === "quota_cap" || (/spending cap|monthly spending/i.test(rawBlob) && code === "quota")){
+      var isGoogleCap = String(p.provider || "").toLowerCase() === "google" || /aistudio|generativelanguage/i.test(rawBlob);
+      return T(isGoogleCap ? "err.spendCap" : "err.quota_cap", { provider: prov, status: st, detail: detail });
+    }
+    if(code && KNOWN_ERR_CODES[code]){
+      var loc = T("err." + code, { provider: prov, status: st, detail: detail });
+      if(detail && !/[\u4e00-\u9fff]/.test(detail) && loc.indexOf(detail) < 0){
+        return loc + " (" + detail.slice(0, 140) + ")";
+      }
+      return loc;
+    }
+    // 非中文环境遇到后端未分类的中文字符串时，切到 err.unknown 避免语言混杂
+    if(!/^zh/i.test(curLang) && /[\u4e00-\u9fff]/.test(rawMsg)){
+      var unk = T("err.unknown", { provider: prov, status: st, detail: detail });
+      return detail && !/[\u4e00-\u9fff]/.test(detail) ? (unk + " (" + detail.slice(0, 140) + ")") : unk;
+    }
+    return rawMsg || fallbackMsg || T("toast.unknownError");
+  }
+  window.SNC_LOCALIZE_API_ERROR = localizeApiError;
+
   function setLang(code){
     if(["zh-CN","zh-TW","en-US","ja-JP","ko-KR","fr-FR","de-DE","es-ES"].indexOf(code) < 0) return;
     var extL = (typeof window !== "undefined" && window.SNC_CANVAS_I18N) || {};
@@ -6534,6 +6828,8 @@ var root = document.getElementById("snc");
     applyI18n(document);
     renderModeBadge();
     renderLangGrid();
+    try{ if(typeof renderProviders === "function") renderProviders(); }catch(e){}
+    try{ if(typeof window.SNC_SYNC_VOICE_UI === "function") window.SNC_SYNC_VOICE_UI(); }catch(e){}
     try{ if(typeof syncScaleChip === "function") syncScaleChip(); }catch(e){}
     repaintSkillViews();
     try{
@@ -6566,6 +6862,7 @@ var root = document.getElementById("snc");
       if(typeof checkConfig === "function") checkConfig();
       if(typeof window.SNC_SYNC_SVG === "function") window.SNC_SYNC_SVG();
       if(typeof window.SNC_FLOW_REFRESH_LANG === "function") window.SNC_FLOW_REFRESH_LANG();
+      if(window.SNC_ASTRO_UI && typeof window.SNC_ASTRO_UI.refresh === "function") window.SNC_ASTRO_UI.refresh();
     }catch(e){}
     try{
       var hf = document.getElementById("sncHomeFrame");
@@ -6575,7 +6872,7 @@ var root = document.getElementById("snc");
         }
         /* 双保险：主页 i18n 也监听 message；同时把 iframe URL 上的旧 ?lang= 改成新值，
            以后即便主页重新加载，也不会带着启动时的旧语言回来。 */
-        try{ hf.contentWindow.postMessage({ type: "snc:lang", lang: code }, "*"); }catch(_e){}
+        try{ hf.contentWindow.postMessage({ type: "snc:lang", lang: code }, window.location.origin); }catch(_e){}
         try{
           var curSrc = hf.getAttribute("src") || "";
           if(curSrc && curSrc !== "about:blank"){
@@ -6587,7 +6884,7 @@ var root = document.getElementById("snc");
       }
       var lf = document.getElementById("sncLabFrame");
       if(lf && lf.contentWindow){
-        try{ lf.contentWindow.postMessage({ type: "snc:lang", lang: code }, "*"); }catch(_e){}
+        try{ lf.contentWindow.postMessage({ type: "snc:lang", lang: code }, window.location.origin); }catch(_e){}
       }
     }catch(e){}
   }
@@ -6765,8 +7062,9 @@ var root = document.getElementById("snc");
           type: "snc-lab:init",
           boardId: (b && b.id) || "default",
           boardName: (b && b.name) || T("nav.untitled"),
-          theme: themeNow()
-        }, "*");
+          theme: themeNow(),
+          realm: (window.SNC_GET_REALM && window.SNC_GET_REALM()) || "inner"
+        }, window.location.origin);
       }catch(e){ /* 子页还没挂上，等 ready 再来 */ }
     }
     function openLab(){
@@ -6776,7 +7074,7 @@ var root = document.getElementById("snc");
       wrap.hidden = false;
       btn.setAttribute("aria-pressed", "true");
       var src = frame.getAttribute("src") || "";
-      if(!src || src === "about:blank") frame.src = "lab/index.html";
+      if(!src || src === "about:blank") frame.src = "lab/index.html?v=20261225e";
       else postInit();          // 已加载过：直接把当前画布与主题重新下发
     }
     function closeLab(){
@@ -6786,6 +7084,7 @@ var root = document.getElementById("snc");
       btn.setAttribute("aria-pressed", "false");
     }
     window.addEventListener("message", function(e){
+      if(e.origin !== window.location.origin) return;
       var d = e.data;
       if(!d || typeof d !== "object") return;
       if(d.type === "snc-lab:ready") postInit();
@@ -9110,17 +9409,38 @@ var root = document.getElementById("snc");
     var cs0 = getComputedStyle(root);
     var railW = parseFloat(cs0.getPropertyValue("--rail")) || 0;
     var sideW = parseFloat(cs0.getPropertyValue("--side")) || 0;
-    /* v3.14 · 生成记录面板打开时，图片工具条同样要给右侧让位 */
+    var rootRect = root.getBoundingClientRect();
+    var minX = (y < 300) ? (railW + 64) : (railW + 14);
+    var rightLimit = rootW - sideW - 14;
     try{
-      var _sr = document.getElementById("snc");
-      if(_sr && _sr.classList.contains("has-hist")){
+      var _doc = root.querySelector(".snc-doc");
+      if(_doc && getComputedStyle(_doc).display !== "none"){
+        var _dr = _doc.getBoundingClientRect();
+        minX = Math.max(minX, Math.ceil(_dr.right - rootRect.left) + 12);
+      }
+      var _rail = root.querySelector(".snc-rail");
+      if(_rail && getComputedStyle(_rail).display !== "none"){
+        var _rr = _rail.getBoundingClientRect();
+        if(y < _rr.bottom - rootRect.top + 8){
+          minX = Math.max(minX, Math.ceil(_rr.right - rootRect.left) + 12);
+        }
+      }
+      if(root.classList.contains("has-agent")){
+        var _ag = root.querySelector(".snc-agent");
+        if(_ag && getComputedStyle(_ag).display !== "none"){
+          var _ar = _ag.getBoundingClientRect();
+          if(_ar.width > 40) rightLimit = Math.min(rightLimit, Math.floor(_ar.left - rootRect.left) - 12);
+        }
+      }
+      if(root.classList.contains("has-hist")){
         var _he = document.getElementById("sncHist");
-        sideW += (_he && _he.offsetWidth) || 384;
+        if(_he && !_he.hidden){
+          var _hr = _he.getBoundingClientRect();
+          if(_hr.width > 40) rightLimit = Math.min(rightLimit, Math.floor(_hr.left - rootRect.left) - 12);
+        }
       }
     }catch(e){}
-    /* 上半区避让左侧画布工具轨（left: rail+14, width: 42, top: 68..280），杜绝拦腰遮挡 */
-    var minX = (y < 300) ? (railW + 64) : (railW + 14);
-    var availW = Math.max(220, rootW - sideW - minX - 14);
+    var availW = Math.max(180, rightLimit - minX);
     imgBar.style.maxWidth = availW + "px";
 
     /* 按钮在当前可用宽度里一行放不下时，先自动收成紧凑纯图标模式，再不够则横向滚 */
@@ -9128,7 +9448,7 @@ var root = document.getElementById("snc");
     if(imgBar.scrollWidth > imgBar.clientWidth + 1) imgBar.classList.add("is-compact");
 
     var barW = imgBar.offsetWidth || 420;
-    var maxX = rootW - sideW - barW - 14;
+    var maxX = rightLimit - barW;
     var x = box.x + box.w / 2 - barW / 2;
     x = Math.max(minX, Math.min(x, Math.max(minX, maxX)));
 
@@ -9578,7 +9898,7 @@ var root = document.getElementById("snc");
       var j = res.j;
       polishBtn.classList.remove("is-busy");
       polishBtn.querySelector("span").textContent = T("dlg.cmp.ai_polish");
-      if(!j || !j.ok){ toast(T("toast.polishFailed", { err: (j && j.error) || T("toast.unknownError") })); return; }
+      if(!j || !j.ok){ toast(T("toast.polishFailed", { err: localizeApiError(j, T("toast.unknownError")) })); return; }
       polishPrevText = composeInput.value;
       composeInput.value = j.text;
       autoGrow();
@@ -10209,7 +10529,7 @@ var root = document.getElementById("snc");
           if(who) who.textContent = (j.provider || "") + (j.model ? " · " + j.model : "");
           return;
         }
-        revStatus((j && j.error) || T("p4b1.038"), true);
+        revStatus(localizeApiError(j, T("p4b1.038")), true);
       });
     }).catch(function(){
       REV.busy = false;
@@ -10715,9 +11035,9 @@ var root = document.getElementById("snc");
       VID.busy = false;
       if(go){ go.disabled = false; go.textContent = T("dlg.vid.generate_video"); }
       if(!j || !j.ok){
-        var msg = (j && j.error) || T("p4b1.053");
+        var msg = localizeApiError(j, T("p4b1.053"));
         if(note) note.textContent = msg;
-        toast(T("toast.videoFailed", { err: String(msg).slice(0, 70) }));
+        toast(T("toast.videoFailed", { err: String(msg).slice(0, 90) }));
         return;
       }
       if(!j.b64){
@@ -12151,9 +12471,13 @@ var root = document.getElementById("snc");
     var hit = dict["t:" + s];
     if(hit == null) hit = toastTpl(s);
     toastEl.textContent = (hit != null ? hit : s);
+    var _tms = ms || 1700;
+    toastEl.style.setProperty("--dt-toast-ms", _tms + "ms");
+    toastEl.classList.remove("is-on");
+    void toastEl.offsetWidth;
     toastEl.classList.add("is-on");
     clearTimeout(toastT);
-    toastT = setTimeout(function(){ toastEl.classList.remove("is-on"); }, ms || 1700);
+    toastT = setTimeout(function(){ toastEl.classList.remove("is-on"); }, _tms);
   }
 
   /* ---------------- generation ---------------- */
@@ -12846,20 +13170,26 @@ var root = document.getElementById("snc");
     });
   }
 
+  var OPEN_PROVS = {};
+
   function providerCardHtml(p){
     var isZhP = /^zh/i.test(window.SNC_LANG ? window.SNC_LANG() : "en-US");
     var dispLabel = isZhP ? p.label : (p.id === "kling" ? "Kling" : p.label);
     var dispTag = isZhP ? (p.tag || "") : (p.id === "seedream" ? "Volcengine Ark" : (p.id === "kling" ? "Kling" : (p.tag || "")));
+    var isOpen = !!OPEN_PROVS[p.id];
     var keys = (p.keys || []).map(function(k){
       var kLabel = k.label;
       if(!isZhP){
         var km = /^密钥\s*(\d+)$/.exec(String(kLabel || ""));
         if(km) kLabel = "Key " + km[1];
       }
+      var delBtn = (k.mask === "local" || String(k.id || "").indexOf("-cp") > 0)
+        ? ""
+        : ('<button type="button" data-act="del" data-key="' + escHtml(k.id) + '">' + escHtml(T('mod.del', 'Delete')) + '</button>');
       return '<div class="snc-prov-key">' +
         '<i>' + escHtml(kLabel) + '</i>' +
         '<code>' + escHtml(k.mask) + '</code>' +
-        '<button type="button" data-act="del" data-key="' + escHtml(k.id) + '">' + escHtml(T('mod.del', 'Delete')) + '</button>' +
+        delBtn +
         '</div>';
     }).join("");
     if(!keys) keys = '<div class="snc-prov-none">' + escHtml(T('mod.noKey', 'No API key yet — paste one below')) + '</div>';
@@ -12875,9 +13205,9 @@ var root = document.getElementById("snc");
     if((p.image || []).some(function(m){ return m.mask; })) caps.push('<em>' + escHtml(T('mod.mask', 'Mask')) + '</em>');
     if((p.image || []).length > 1) caps.push('<em>' + p.image.length + '</em> ' + escHtml(T('mod.modelsCount', 'models')));
     var customItems = [];
-    (p.image || []).forEach(function(m){ if(m.custom) customItems.push({kind:"image", kn:T("mod.kindShortImg","IMG"), id:m.id, label:m.label}); });
-    (p.text || []).forEach(function(m){ if(m.custom) customItems.push({kind:"text", kn:T("mod.kindShortTxt","TXT"), id:m.id, label:m.label}); });
-    (p.video || []).forEach(function(m){ if(m.custom) customItems.push({kind:"video", kn:T("mod.kindShortVid","VID"), id:m.id, label:m.label}); });
+    (p.image || []).forEach(function(m){ if(m.custom && !p.customProvider) customItems.push({kind:"image", kn:T("mod.kindShortImg","IMG"), id:m.id, label:m.label}); });
+    (p.text || []).forEach(function(m){ if(m.custom && !p.customProvider) customItems.push({kind:"text", kn:T("mod.kindShortTxt","TXT"), id:m.id, label:m.label}); });
+    (p.video || []).forEach(function(m){ if(m.custom && !p.customProvider) customItems.push({kind:"video", kn:T("mod.kindShortVid","VID"), id:m.id, label:m.label}); });
     var customTagsHtml = customItems.length
       ? ('<div class="snc-prov-custom-tags">' + customItems.map(function(cm){
           return '<span class="snc-prov-ctag"><em>' + escHtml(cm.kn) + '</em><span>' + escHtml(cm.label || cm.id) + '</span>' +
@@ -12886,45 +13216,59 @@ var root = document.getElementById("snc");
       : "";
     var ku = T('mod.keysUnit', '');
     var connTxt = T('mod.connected', 'Connected') + ' · ' + (p.keys || []).length + (ku ? (' ' + ku) : '');
-    return '<div class="snc-prov" data-pid="' + escHtml(p.id) + '" data-on="' + (p.configured ? 1 : 0) + '">' +
-      '<div class="snc-prov-h">' +
+    var hintTxt = p.customProvider ? (p.hint || p.base || "") : (isZhP ? (p.hint || "") : (p.base || p.hint || ""));
+    var noteTxt = isZhP ? (first.note || "") : (p.customProvider ? (p.imageMode || "") : "");
+    var cpBadge = p.customProvider ? ('<span class="snc-prov-cp-badge">' + escHtml(T('cp.tag', 'Custom')) + '</span>') : "";
+    var cpActs = p.customProvider
+      ? ('<div class="snc-prov-cp-acts">' +
+          '<button type="button" data-act="cp-edit">' + escHtml(T('cp.editBtn', 'Edit')) + '</button>' +
+          '<button type="button" data-act="cp-del">' + escHtml(T('cp.delBtn', 'Delete')) + '</button>' +
+         '</div>')
+      : "";
+    return '<div class="snc-prov' + (isOpen ? ' is-open' : '') + '" data-pid="' + escHtml(p.id) + '" data-on="' + (p.configured ? 1 : 0) + '" data-custom="' + (p.customProvider ? 1 : 0) + '">' +
+      '<button type="button" class="snc-prov-h" data-act="toggle-acc" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
         '<span class="snc-prov-dot"></span>' +
         '<b class="snc-prov-name">' + escHtml(dispLabel) + '</b>' +
+        cpBadge +
         '<i class="snc-prov-tag">' + escHtml(dispTag) + '</i>' +
         '<span class="snc-prov-state">' + escHtml(p.configured ? connTxt : T('mod.notSet', 'Not set')) + '</span>' +
+        '<span class="snc-prov-chev" aria-hidden="true">▸</span>' +
+      '</button>' +
+      '<div class="snc-prov-body">' +
+        cpActs +
+        (hintTxt ? '<p class="snc-prov-hint">' + escHtml(hintTxt) + '</p>' : '') +
+        '<div class="snc-prov-keys">' + keys + '</div>' +
+        '<div class="snc-prov-add">' +
+          '<input type="password" autocomplete="off" spellcheck="false" data-role="key" ' +
+            'placeholder="' + escHtml(T('mod.pastePre', 'Paste ')) + escHtml(p.label) + escHtml(T('mod.pasteSuf', ' API Key')) + '">' +
+          '<input type="text" autocomplete="off" data-role="label" maxlength="24" placeholder="' + escHtml(T('mod.labelPh', 'Label (optional)')) + '">' +
+          '<button type="button" data-act="add">' + escHtml(T('mod.add', 'Add')) + '</button>' +
+        '</div>' +
+        '<div class="snc-prov-row">' +
+          '<label class="snc-fld"><span>' + escHtml(T('mod.imgModel', 'Image model')) + '</span><select data-role="model">' +
+            (opts || '<option value="">—</option>') + '</select></label>' +
+          '<button type="button" data-act="test">' + escHtml(T('mod.test', 'Test')) + '</button>' +
+        '</div>' +
+        '<div class="snc-prov-caps">' +
+          (noteTxt ? '<i>' + escHtml(noteTxt) + '</i>' : '') + caps.join(" · ") +
+        '</div>' +
+        customTagsHtml +
+        '<div class="snc-prov-tools">' +
+          '<button type="button" data-act="discover" title="' + escHtml(T('mod.discoverTip', 'Query live models from provider API')) + '"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>' + escHtml(T('mod.discover', 'Discover Models')) + '</button>' +
+          '<button type="button" data-act="toggle-custom" title="' + escHtml(T('mod.addCustomTip', 'Manually add any new model ID')) + '">＋ ' + escHtml(T('mod.addCustom', 'Custom Model ID')) + '</button>' +
+        '</div>' +
+        '<div class="snc-prov-cform" data-role="cform" hidden>' +
+          '<input type="text" data-role="cid" autocomplete="off" spellcheck="false" placeholder="' + escHtml(T('mod.idPh', 'Model ID (e.g. gemini-3.5-pro)')) + '">' +
+          '<select data-role="ckind">' +
+            '<option value="image">' + escHtml(T('mod.kindImg', 'Image')) + '</option>' +
+            '<option value="text">' + escHtml(T('mod.kindTxt', 'Text / Agent')) + '</option>' +
+            '<option value="video">' + escHtml(T('mod.kindVid', 'Video')) + '</option>' +
+          '</select>' +
+          '<input type="text" data-role="clabel" autocomplete="off" maxlength="32" placeholder="' + escHtml(T('mod.namePh', 'Display name (optional)')) + '">' +
+          '<button type="button" data-act="add-custom">' + escHtml(T('mod.save', 'Save')) + '</button>' +
+        '</div>' +
+        '<div class="snc-prov-disc" data-role="disc" hidden></div>' +
       '</div>' +
-      '<p class="snc-prov-hint">' + (isZhP ? escHtml(p.hint || "") : '') + '</p>' +
-      '<div class="snc-prov-keys">' + keys + '</div>' +
-      '<div class="snc-prov-add">' +
-        '<input type="password" autocomplete="off" spellcheck="false" data-role="key" ' +
-          'placeholder="' + escHtml(T('mod.pastePre', 'Paste ')) + escHtml(p.label) + escHtml(T('mod.pasteSuf', ' API Key')) + '">' +
-        '<input type="text" autocomplete="off" data-role="label" maxlength="24" placeholder="' + escHtml(T('mod.labelPh', 'Label (optional)')) + '">' +
-        '<button type="button" data-act="add">' + escHtml(T('mod.add', 'Add')) + '</button>' +
-      '</div>' +
-      '<div class="snc-prov-row">' +
-        '<label class="snc-fld"><span>' + escHtml(T('mod.imgModel', 'Image model')) + '</span><select data-role="model">' +
-          (opts || '<option value="">—</option>') + '</select></label>' +
-        '<button type="button" data-act="test">' + escHtml(T('mod.test', 'Test')) + '</button>' +
-      '</div>' +
-      '<div class="snc-prov-caps">' +
-        '<i>' + (isZhP ? escHtml(first.note || "") : '') + '</i>' + caps.join(" · ") +
-      '</div>' +
-      customTagsHtml +
-      '<div class="snc-prov-tools">' +
-        '<button type="button" data-act="discover" title="' + escHtml(T('mod.discoverTip', 'Query live models from provider API')) + '"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>' + escHtml(T('mod.discover', 'Discover Models')) + '</button>' +
-        '<button type="button" data-act="toggle-custom" title="' + escHtml(T('mod.addCustomTip', 'Manually add any new model ID')) + '">＋ ' + escHtml(T('mod.addCustom', 'Custom Model ID')) + '</button>' +
-      '</div>' +
-      '<div class="snc-prov-cform" data-role="cform" hidden>' +
-        '<input type="text" data-role="cid" autocomplete="off" spellcheck="false" placeholder="' + escHtml(T('mod.idPh', 'Model ID (e.g. gemini-3.5-pro)')) + '">' +
-        '<select data-role="ckind">' +
-          '<option value="image">' + escHtml(T('mod.kindImg', 'Image')) + '</option>' +
-          '<option value="text">' + escHtml(T('mod.kindTxt', 'Text / Agent')) + '</option>' +
-          '<option value="video">' + escHtml(T('mod.kindVid', 'Video')) + '</option>' +
-        '</select>' +
-        '<input type="text" data-role="clabel" autocomplete="off" maxlength="32" placeholder="' + escHtml(T('mod.namePh', 'Display name (optional)')) + '">' +
-        '<button type="button" data-act="add-custom">' + escHtml(T('mod.save', 'Save')) + '</button>' +
-      '</div>' +
-      '<div class="snc-prov-disc" data-role="disc" hidden></div>' +
     '</div>';
   }
 
@@ -12936,20 +13280,32 @@ var root = document.getElementById("snc");
       box.innerHTML = '<span class="snc-roster-load">' + escHtml(T('mod.noRoster', 'Provider status not loaded yet')) + '</span>';
       return;
     }
-    box.innerHTML = MODEL.providers.map(providerCardHtml).join("");
+    var customOnes = MODEL.providers.filter(function(p){ return !!p.customProvider; });
+    var officialOnes = MODEL.providers.filter(function(p){ return !p.customProvider; });
+    box.innerHTML = customOnes.concat(officialOnes).map(providerCardHtml).join("");
     if(count){
       var on = MODEL.providers.filter(function(p){ return p.configured; }).length;
       count.textContent = on + " / " + MODEL.providers.length + T('mod.connectedSuf', ' connected');
     }
     applyKeyPreviews();       // 卡片是整块重绘的，预览要跟着回填
+    try{ if(typeof window.SNC_SYNC_VOICE_UI === "function") window.SNC_SYNC_VOICE_UI(); }catch(e){}
   }
 
-  /* 分流下拉：列出所有供应商的全部图片/文本模型，没配钥匙的标出来 */
+  /* 分流下拉：列出所有供应商的全部图片/文本/语音模型，没配钥匙的标出来 */
+  function voiceRouteLabel(v){
+    var raw = String(v || "auto").trim();
+    if(!raw || raw.toLowerCase() === "auto") return T("ag.auto");
+    var pid = raw.split(":")[0];
+    var hit = MODEL.providers.filter(function(p){ return p.id === pid; })[0];
+    return hit ? hit.label : (pid || "—");
+  }
   function renderRoutes(){
     var imgSel = document.getElementById("sncRouteImg");
     var inpSel = document.getElementById("sncRouteInpaint");
     var txtSel = document.getElementById("sncRoutePolish");
-    var imgOpts = [], txtOpts = [];
+    var voiceSel = document.getElementById("sncRouteVoice");
+    var imgOpts = [], txtOpts = [], voiceOpts = [];
+    voiceOpts.push('<option value="auto">' + escHtml(T("set.routeVoiceAuto")) + '</option>');
     MODEL.providers.forEach(function(p){
         var tail = p.configured ? "" : T("p2b.notConfigured");
       (p.image || []).forEach(function(m){
@@ -12961,6 +13317,11 @@ var root = document.getElementById("snc");
         txtOpts.push('<option value="' + escHtml(t.value) + '" title="' +
           escHtml(p.label + " · " + t.label + (t.note ? " · " + t.note : "")) + '">' +
           escHtml(p.label + " · " + t.label + tail) + '</option>');
+      });
+      (p.voice || []).forEach(function(v){
+        voiceOpts.push('<option value="' + escHtml(v.value) + '" title="' +
+          escHtml(p.label + " · " + v.label + (v.note ? " · " + v.note : "")) + '">' +
+          escHtml(p.label + " · " + v.label + tail) + '</option>');
       });
     });
     if(imgSel){
@@ -12975,6 +13336,10 @@ var root = document.getElementById("snc");
       txtSel.innerHTML = txtOpts.join("") || '<option value="">—</option>';
       if(MODEL.routes.polish) txtSel.value = MODEL.routes.polish;
     }
+    if(voiceSel){
+      voiceSel.innerHTML = voiceOpts.join("");
+      voiceSel.value = MODEL.routes.voice || "auto";
+    }
     var now = document.getElementById("sncRouteNow");
     if(now){
       var r = MODEL.routes;
@@ -12983,8 +13348,15 @@ var root = document.getElementById("snc");
         var hit = MODEL.providers.filter(function(p){ return p.id === pid; })[0];
         return hit ? hit.label : (pid || "—");
       };
-      now.textContent = lbl(r.text2img) + " / " + lbl(r.inpaint) + " / " + lbl(r.polish);
+      now.textContent = lbl(r.text2img) + " / " + lbl(r.inpaint) + " / " + lbl(r.polish) + " / " + voiceRouteLabel(r.voice);
     }
+    var mic = document.getElementById("sncAgMic");
+    if(mic && !mic.classList.contains("is-rec") && !mic.classList.contains("is-busy")){
+      var tip = T("ag.voice") + " · " + voiceRouteLabel(MODEL.routes && MODEL.routes.voice);
+      mic.title = tip;
+      mic.setAttribute("aria-label", tip);
+    }
+    try{ if(typeof window.SNC_SYNC_VOICE_UI === "function") window.SNC_SYNC_VOICE_UI(); }catch(e){}
   }
 
   function applyProviders(payload){
@@ -13187,9 +13559,10 @@ var root = document.getElementById("snc");
       return r.json().then(function(j){
         if(!r.ok || !j.ok){
           /* v3.14 · 失败要把上游原始返回带出去：「复制原因」复制 raw 原文，不是改写过的 error */
-          var _e = new Error((j && j.error) || ("HTTP " + r.status));
+          var _e = new Error(localizeApiError(j, "HTTP " + r.status));
           _e.raw = (j && j.raw) || "";
           _e.note = (j && j.note) || "";
+          _e.detail = (j && j.detail) || "";
           _e.code = (j && j.code) || "";
           _e.status = (j && j.status) || r.status;
           _e.provider = (j && j.provider) || "";
@@ -13695,6 +14068,8 @@ var root = document.getElementById("snc");
     });
   }
 
+  window.SNC_ASTRO_TOAST = function(msg){ if(msg) toast(msg); };
+
   /* 统一把文件塞进编辑面板的参考图区 */
   function addAttachments(files){
     var list = Array.prototype.slice.call(files || []);
@@ -13747,20 +14122,28 @@ var root = document.getElementById("snc");
         b.classList.toggle("is-on", b.dataset.pane === name);
       });
     }
-    if(setFoot) setFoot.hidden = name !== "model";
+    if(setFoot) setFoot.hidden = true;
     if(name === "lang") renderLangGrid();
+    if(name === "voice"){
+      try{ if(typeof window.SNC_SYNC_VOICE_UI === "function") window.SNC_SYNC_VOICE_UI(); }catch(e){}
+      try{ if(typeof window.SNC_SYNC_BGM_SEL === "function") window.SNC_SYNC_BGM_SEL(); }catch(e){}
+    }
   }
+  function flashLiveSaved(){
+    var pill = document.getElementById("sncSetLiveBadge");
+    if(!pill) return;
+    pill.classList.remove("is-flash");
+    void pill.offsetWidth;
+    pill.classList.add("is-flash");
+    setTimeout(function(){ pill.classList.remove("is-flash"); }, 420);
+  }
+  window.SNC_SHOW_SET_PANE = showPane;
+  window.SNC_FLASH_LIVE_SAVED = flashLiveSaved;
   if(setNav){
     setNav.addEventListener("click", function(e){
       var b = e.target.closest ? e.target.closest("button[data-pane]") : null;
       if(!b) return;
       showPane(b.dataset.pane);
-      if(b.dataset.pane === "model"){
-        setTimeout(function(){
-          var first = document.querySelector("#sncProvList input[data-role='key']");
-          if(first) first.focus();
-        }, 40);
-      }
     });
   }
   /* v3.12.5 · 语言按钮在 set-body 里、不在左侧 nav 内，所以要单独挂一层委托，
@@ -13962,7 +14345,7 @@ var root = document.getElementById("snc");
           toast(msg);
           if(!quiet) loadProviders();
         } else {
-          var why = (v && (v.error || v.message)) || T("toast.unknownError");
+          var why = localizeApiError(v, T("toast.unknownError"));
           var emsg = T("toast.connFail", { label: providerLabelOf(pid), why: why });
           setStat("err", emsg);
           toast(emsg);
@@ -13986,36 +14369,44 @@ var root = document.getElementById("snc");
     try{ setStatus.scrollIntoView({block:"nearest"}); }catch(e){}
   }
 
-  /* 底部「保存分流」 */
-  function saveRoutes(){
+  /* 分流自动保存（所有路由变更即时生效） */
+  function saveRoutes(silent){
     var imgSel = document.getElementById("sncRouteImg");
     var inpSel = document.getElementById("sncRouteInpaint");
     var txtSel = document.getElementById("sncRoutePolish");
+    var voiceSel = document.getElementById("sncRouteVoice");
     var routes = {
       text2img: imgSel ? imgSel.value : "",
       inpaint: inpSel ? inpSel.value : "",
-      polish: txtSel ? txtSel.value : ""
+      polish: txtSel ? txtSel.value : "",
+      voice: voiceSel ? voiceSel.value : "auto"
     };
     var btn = document.getElementById("sncSetSave");
-    btn.disabled = true;
-    setStat("busy", T("p4b2.037"));
-    fetch("/api/providers/route", {
+    if(btn) btn.disabled = true;
+    if(!silent) setStat("busy", T("p4b2.037"));
+    return fetch("/api/providers/route", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ routes: routes })
     }).then(function(r){ return r.json(); })
       .then(function(j){
-        btn.disabled = false;
+        if(btn) btn.disabled = false;
         if(!j.ok){ setStat("err", j.error || T("toast.save_failed")); return; }
         MODEL.routes = j.routes;
-        gModelTouched = false;          // 用户明确改了默认值，条上跟著回到新默认
+        gModelTouched = false;          // 用户明确改了默认值，条上跟着回到新默认
         syncGenModelFromRoute();
         renderRoutes();
-        setStat("ok", T("p2b.routesSaved", {t2i: providerLabelOf((j.routes.text2img || "").split(":")[0]), inpaint: providerLabelOf((j.routes.inpaint || "").split(":")[0]), polish: providerLabelOf((j.routes.polish || "").split(":")[0])}));
-        toast(T("toast.routing_saved"));
+        flashLiveSaved();
+        setStat("ok", T("p2b.routesSaved", {
+          t2i: providerLabelOf((j.routes.text2img || "").split(":")[0]),
+          inpaint: providerLabelOf((j.routes.inpaint || "").split(":")[0]),
+          polish: providerLabelOf((j.routes.polish || "").split(":")[0]),
+          voice: voiceRouteLabel(j.routes.voice)
+        }));
+        if(!silent) toast(T("toast.routing_saved"));
       })
       .catch(function(err){
-        btn.disabled = false;
+        if(btn) btn.disabled = false;
         setStat("err", T("p4b2.041") + err.message);
       });
   }
@@ -14067,10 +14458,560 @@ var root = document.getElementById("snc");
     });
   }
   document.getElementById("sncSetClose").addEventListener("click", closeSettings);
-  document.getElementById("sncSetSave").addEventListener("click", saveRoutes);
-  document.getElementById("sncSetTest").addEventListener("click", testKey);
-  document.getElementById("sncSetClear").addEventListener("click", clearKey);
+  var _ssBtn = document.getElementById("sncSetSave");
+  if(_ssBtn) _ssBtn.addEventListener("click", function(){ saveRoutes(false); });
+  var _stBtn = document.getElementById("sncSetTest");
+  if(_stBtn) _stBtn.addEventListener("click", testKey);
+  var _scBtn = document.getElementById("sncSetClear");
+  if(_scBtn) _scBtn.addEventListener("click", clearKey);
   scrim.addEventListener("click", closeSettings);
+
+  /* 路由下拉即时自动保存 */
+  ["sncRouteImg", "sncRouteInpaint", "sncRoutePolish", "sncRouteVoice"].forEach(function(rid){
+    var el = document.getElementById(rid);
+    if(el) el.addEventListener("change", function(){ saveRoutes(true); });
+  });
+  var _goVoiceBtn = document.getElementById("sncGoVoiceFromModel");
+  if(_goVoiceBtn) _goVoiceBtn.addEventListener("click", function(){ showPane("voice"); });
+  var _palResetBtn = document.getElementById("sncPalResetBtn");
+  if(_palResetBtn) _palResetBtn.addEventListener("click", function(){
+    if(typeof window.SNC_SET_PALETTE === "function") window.SNC_SET_PALETTE("obsidian", false);
+    flashLiveSaved();
+  });
+
+  /* Phase 1 · 启动画面偏好（snc.start.mode.v1：默认 3D 首页） */
+  (function initStartMode(){
+    var LS_START = "snc.start.mode.v1";
+    var grp = document.getElementById("sncStartModeGroup");
+    if(!grp) return;
+    function sync(){
+      var v = "home";
+      try{ if(localStorage.getItem(LS_START) === "canvas") v = "canvas"; }catch(e){}
+      grp.querySelectorAll("[data-start-mode]").forEach(function(b){
+        b.classList.toggle("is-on", b.getAttribute("data-start-mode") === v);
+      });
+    }
+    grp.addEventListener("click", function(e){
+      var b = e.target.closest ? e.target.closest("[data-start-mode]") : null;
+      if(!b) return;
+      var v = b.getAttribute("data-start-mode") === "canvas" ? "canvas" : "home";
+      try{ localStorage.setItem(LS_START, v); }catch(err){}
+      sync();
+      flashLiveSaved();
+    });
+    sync();
+  })();
+
+  /* Phase 1 · 3D 首页默认背景音景下拉（与星穹昼宵 / 天工右上角音乐按钮双向同步） */
+  (function initBgmSelect(){
+    var sel = document.getElementById("sncSetBgmSel");
+    if(!sel) return;
+    var FALLBACK_BGM = [
+      { id: 1, name: "虚空星海 · 空灵合成" },
+      { id: 2, name: "松风雅室 · 舒缓氛围" },
+      { id: 3, name: "京都古琴 · 东方弦韵" },
+      { id: 0, name: "静谧展厅 · 关闭常驻 BGM" }
+    ];
+    function syncBgmSel(){
+      var a = window.SNC_AUDIO;
+      var presets = (a && typeof a.getBgmPresets === "function" && a.getBgmPresets().length)
+        ? a.getBgmPresets()
+        : FALLBACK_BGM;
+      var cur = (a && typeof a.getBgmPreset === "function") ? Number(a.getBgmPreset()) : 1;
+      var html = presets.map(function(p){
+        var lbl = p.name || p.label || p.title || ("Preset " + p.id);
+        return '<option value="' + escHtml(String(p.id)) + '">' + escHtml(lbl) + '</option>';
+      }).join("");
+      if(sel.innerHTML !== html) sel.innerHTML = html;
+      sel.value = String(isNaN(cur) ? 1 : cur);
+    }
+    sel.addEventListener("change", function(){
+      var v = Number(sel.value);
+      if(window.SNC_AUDIO && typeof window.SNC_AUDIO.setBgmPreset === "function"){
+        window.SNC_AUDIO.setBgmPreset(v);
+      }else{
+        try{ localStorage.setItem("snc.audio.bgmPreset", String(v)); }catch(e){}
+      }
+      flashLiveSaved();
+    });
+    if(window.SNC_AUDIO && typeof window.SNC_AUDIO.onChange === "function"){
+      window.SNC_AUDIO.onChange(syncBgmSel);
+    }
+    window.SNC_SYNC_BGM_SEL = syncBgmSel;
+    syncBgmSel();
+  })();
+
+  /* Phase 1 · 语音输入总开关（默认关闭 + 直接隐藏麦克风）+ 通道/模型/语言联动 */
+  (function initVoiceSettings(){
+    var LS_VOICE_ON = "snc.voice.enabled.v1";
+    var LS_VOICE_LANG = "snc.voice.lang.v1";
+    var sw = document.getElementById("sncVoiceEnableSw");
+    var badge = document.getElementById("sncVoiceBadge");
+    var sub = document.getElementById("sncVoiceSub");
+    var chGrp = document.getElementById("sncVoiceChGroup");
+    var langSel = document.getElementById("sncVoiceLangSel");
+    var banner = document.getElementById("sncVoiceKeyBanner");
+    var bannerTxt = document.getElementById("sncVoiceKeyTxt");
+    var goKeysBtn = document.getElementById("sncVoiceGoKeys");
+
+    function isVoiceOn(){
+      try{ return localStorage.getItem(LS_VOICE_ON) === "1"; }catch(e){ return false; }
+    }
+    function setVoiceOn(next){
+      try{ localStorage.setItem(LS_VOICE_ON, next ? "1" : "0"); }catch(e){}
+      syncVoiceUi();
+      flashLiveSaved();
+    }
+    function currentChannel(){
+      var raw = String((MODEL.routes && MODEL.routes.voice) || "auto").trim();
+      if(!raw || raw.toLowerCase() === "auto") return "auto";
+      var pid = raw.split(":")[0].toLowerCase();
+      if(pid === "openai") return "openai";
+      if(pid === "google") return "google";
+      return "custom";
+    }
+    function hasKeyForChannel(ch){
+      var ps = MODEL.providers || [];
+      if(ch === "auto"){
+        return ps.some(function(p){
+          return p.configured && (p.id === "openai" || p.id === "google" || (p.customProvider && (p.voice || []).length));
+        });
+      }
+      if(ch === "openai") return ps.some(function(p){ return p.id === "openai" && p.configured; });
+      if(ch === "google") return ps.some(function(p){ return p.id === "google" && p.configured; });
+      var raw = String((MODEL.routes && MODEL.routes.voice) || "");
+      var pid = raw.split(":")[0];
+      return ps.some(function(p){ return p.id === pid && p.configured; });
+    }
+    function syncVoiceUi(){
+      var on = isVoiceOn();
+      var mic = document.getElementById("sncAgMic");
+      if(mic) mic.hidden = !on;
+      if(!on && typeof agVoiceStopRec === "function"){
+        try{ agVoiceStopRec(true); }catch(e){}
+      }
+      if(sw) sw.setAttribute("aria-checked", on ? "true" : "false");
+      if(badge){
+        badge.classList.toggle("is-on", on);
+        badge.textContent = T(on ? "voice.badgeOn" : "voice.badgeOff", on ? "Enabled" : "Off by default");
+      }
+      if(sub) sub.setAttribute("data-disabled", on ? "0" : "1");
+
+      var ch = currentChannel();
+      if(chGrp){
+        chGrp.querySelectorAll("[data-voice-ch]").forEach(function(b){
+          b.classList.toggle("is-on", b.getAttribute("data-voice-ch") === ch);
+        });
+      }
+      if(langSel){
+        var savedLang = "";
+        try{ savedLang = localStorage.getItem(LS_VOICE_LANG) || ""; }catch(e){}
+        langSel.value = savedLang;
+      }
+      var ready = hasKeyForChannel(ch);
+      if(banner) banner.setAttribute("data-ok", ready ? "1" : "0");
+      if(bannerTxt) bannerTxt.textContent = T(ready ? "voice.keyReady" : "voice.keyMissing");
+      if(goKeysBtn) goKeysBtn.hidden = ready;
+    }
+
+    if(sw) sw.addEventListener("click", function(){
+      setVoiceOn(!isVoiceOn());
+      if(window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: isVoiceOn() });
+    });
+    if(chGrp) chGrp.addEventListener("click", function(e){
+      var b = e.target.closest ? e.target.closest("[data-voice-ch]") : null;
+      if(!b) return;
+      var ch = b.getAttribute("data-voice-ch");
+      var voiceSel = document.getElementById("sncRouteVoice");
+      if(!voiceSel) return;
+      if(ch === "auto"){
+        voiceSel.value = "auto";
+        saveRoutes(true);
+        return;
+      }
+      var pick = "";
+      var opts = Array.prototype.slice.call(voiceSel.options);
+      for(var i = 0; i < opts.length; i++){
+        var val = opts[i].value || "";
+        if(ch === "openai" && val.indexOf("openai:") === 0){ pick = val; break; }
+        if(ch === "google" && val.indexOf("google:") === 0){ pick = val; break; }
+        if(ch === "custom" && val.indexOf("cp_") === 0){ pick = val; break; }
+      }
+      if(pick){
+        voiceSel.value = pick;
+        saveRoutes(true);
+      }else if(ch === "custom"){
+        toast(T("voice.keyMissing"));
+        if(typeof window.SNC_OPEN_CP_MODAL === "function") window.SNC_OPEN_CP_MODAL(null);
+      }
+    });
+    if(langSel) langSel.addEventListener("change", function(){
+      try{ localStorage.setItem(LS_VOICE_LANG, langSel.value || ""); }catch(e){}
+      flashLiveSaved();
+    });
+    if(goKeysBtn) goKeysBtn.addEventListener("click", function(){
+      var ch = currentChannel();
+      showPane("model");
+      var targetPid = (ch === "google") ? "google" : ((ch === "openai" || ch === "auto") ? "openai" : "");
+      if(!targetPid){
+        if(typeof window.SNC_OPEN_CP_MODAL === "function") window.SNC_OPEN_CP_MODAL(null);
+        return;
+      }
+      OPEN_PROVS[targetPid] = true;
+      renderProviders();
+      setTimeout(function(){
+        var card = provCard(targetPid);
+        if(card){
+          try{ card.scrollIntoView({ block: "center", behavior: "smooth" }); }catch(e){}
+          var inp = card.querySelector("input[data-role='key']");
+          if(inp) inp.focus();
+        }
+      }, 40);
+    });
+
+    window.SNC_IS_VOICE_ENABLED = isVoiceOn;
+    window.SNC_VOICE_LANG = function(){
+      try{ return localStorage.getItem(LS_VOICE_LANG) || ""; }catch(e){ return ""; }
+    };
+    window.SNC_SYNC_VOICE_UI = syncVoiceUi;
+    syncVoiceUi();
+  })();
+
+  /* Phase 1 · 自定义供应商 / 第三方套餐 / OpenCode 接入弹窗 */
+  (function initCustomProviderModal(){
+    var cpScrim = document.getElementById("sncCpScrim");
+    var cpDlg = document.getElementById("sncCpDlg");
+    if(!cpScrim || !cpDlg) return;
+
+    var PRESETS = [
+      { id: "opencode", label: "OpenCode", proto: "openai_compat", base: "https://opencode.ai/zen/v1",
+        imgMode: "images_api", caps: { text: true, image: false, voice: false },
+        models: "gpt-5.1-codex", headers: "" },
+      { id: "openrouter", label: "OpenRouter", proto: "openai_compat", base: "https://openrouter.ai/api/v1",
+        imgMode: "chat_image", caps: { text: true, image: true, voice: false },
+        models: "google/gemini-2.5-flash-image, openai/gpt-4o-mini",
+        headers: '{"HTTP-Referer":"https://infinite-canvas.local","X-Title":"Infinite Canvas"}' },
+      { id: "newapi", label: "NewAPI / OneAPI", proto: "openai_compat", base: "https://your-relay.example.com/v1",
+        imgMode: "images_api", caps: { text: true, image: true, voice: true },
+        models: "gpt-image-1, gpt-4o-mini, whisper-1", headers: "" },
+      { id: "volc_coding", label: "火山方舟 Coding Plan", proto: "openai_compat", base: "https://ark.cn-beijing.volces.com/api/coding/v3#",
+        imgMode: "images_api", caps: { text: true, image: false, voice: false },
+        models: "ark-code-latest", headers: "" },
+      { id: "bailian_coding", label: "百炼 Coding Plan", proto: "openai_compat", base: "https://coding.dashscope.aliyuncs.com/v1",
+        imgMode: "images_api", caps: { text: true, image: false, voice: false },
+        models: "qwen3-coder-plus", headers: "" },
+      { id: "siliconflow", label: "SiliconFlow", proto: "openai_compat", base: "https://api.siliconflow.cn/v1",
+        imgMode: "images_api", caps: { text: true, image: true, voice: false },
+        models: "Kwai-Kolors/Kolors, Qwen/Qwen2.5-72B-Instruct", headers: "" },
+      { id: "ollama", label: "Ollama (本地)", proto: "openai_compat", base: "http://127.0.0.1:11434",
+        imgMode: "images_api", caps: { text: true, image: false, voice: false },
+        models: "qwen2.5:14b", headers: "" },
+      { id: "custom", label: "自定义空白", proto: "openai_compat", base: "",
+        imgMode: "images_api", caps: { text: true, image: false, voice: false },
+        models: "", headers: "" }
+    ];
+
+    var editId = "";
+    var curPreset = "custom";
+    var presetsBox = document.getElementById("sncCpPresets");
+    var importBox = document.getElementById("sncCpImportBox");
+    var importTxt = document.getElementById("sncCpImportTxt");
+    var nameInp = document.getElementById("sncCpName");
+    var protoSel = document.getElementById("sncCpProto");
+    var baseInp = document.getElementById("sncCpBase");
+    var urlPrev = document.getElementById("sncCpUrlPreview");
+    var keyInp = document.getElementById("sncCpKey");
+    var imgModeSel = document.getElementById("sncCpImgMode");
+    var capText = document.getElementById("sncCpCapText");
+    var capImg = document.getElementById("sncCpCapImg");
+    var capVoice = document.getElementById("sncCpCapVoice");
+    var modelsInp = document.getElementById("sncCpModels");
+    var headersInp = document.getElementById("sncCpHeaders");
+    var statusEl = document.getElementById("sncCpStatus");
+
+    function setCpStat(kind, msg){
+      if(!statusEl) return;
+      if(!msg){ statusEl.hidden = true; return; }
+      statusEl.hidden = false;
+      statusEl.setAttribute("data-kind", kind || "idle");
+      statusEl.textContent = msg;
+    }
+
+    function updateUrlPreview(){
+      if(!urlPrev) return;
+      var raw = String((baseInp && baseInp.value) || "").trim();
+      var proto = (protoSel && protoSel.value) || "openai_compat";
+      if(!raw){ urlPrev.textContent = "—"; return; }
+      var exact = raw.slice(-1) === "#";
+      var cand = (exact ? raw.slice(0, -1) : raw).trim().replace(/\/+$/, "");
+      var epSuffix = proto === "openai_responses" ? "/responses"
+        : (proto === "messages_v1" ? "/messages"
+        : (proto === "gemini_native" ? "/models/{model}:generateContent" : "/chat/completions"));
+      var norm = cand;
+      if(!exact){
+        if(proto === "gemini_native"){
+          if(!/\/v\d+(?:alpha\d*|beta\d*)?$/i.test(norm)) norm += "/v1beta";
+        }else{
+          if(!/(\/v\d+(?:alpha\d*|beta\d*)?|\/chat\/completions|\/responses|\/messages|\/images\/generations)$/i.test(norm)) norm += "/v1";
+        }
+      }
+      var finalUrl = norm;
+      if(!norm.endsWith(epSuffix) && !(exact && /(\/chat\/completions|\/responses|\/messages|\/images\/generations)$/i.test(norm))){
+        finalUrl = norm + epSuffix;
+      }
+      urlPrev.innerHTML = '<span>' + escHtml(T(exact ? "cp.previewExact" : "cp.previewNorm")) + '</span> <b>' + escHtml(finalUrl) + '</b>';
+    }
+
+    function renderPresets(){
+      if(!presetsBox) return;
+      presetsBox.innerHTML = PRESETS.map(function(p){
+        return '<button type="button" class="snc-cp-preset' + (curPreset === p.id ? ' is-on' : '') +
+          '" data-cp-preset="' + escHtml(p.id) + '">' + escHtml(p.label) + '</button>';
+      }).join("");
+    }
+
+    function applyPreset(pid){
+      var hit = PRESETS.filter(function(x){ return x.id === pid; })[0];
+      if(!hit) return;
+      curPreset = hit.id;
+      if(nameInp && hit.id !== "custom") nameInp.value = hit.label;
+      if(protoSel) protoSel.value = hit.proto;
+      if(baseInp) baseInp.value = hit.base;
+      if(imgModeSel) imgModeSel.value = hit.imgMode;
+      if(capText) capText.checked = !!hit.caps.text;
+      if(capImg) capImg.checked = !!hit.caps.image;
+      if(capVoice) capVoice.checked = !!hit.caps.voice;
+      if(modelsInp) modelsInp.value = hit.models;
+      if(headersInp) headersInp.value = hit.headers;
+      renderPresets();
+      updateUrlPreview();
+    }
+
+    function gatherDraft(){
+      return {
+        id: editId,
+        preset: curPreset,
+        label: (nameInp && nameInp.value || "").trim(),
+        protocol: (protoSel && protoSel.value) || "openai_compat",
+        baseRaw: (baseInp && baseInp.value || "").trim(),
+        apiKey: (keyInp && keyInp.value || "").trim(),
+        imageMode: (imgModeSel && imgModeSel.value) || "images_api",
+        caps: {
+          text: !!(capText && capText.checked),
+          image: !!(capImg && capImg.checked),
+          voice: !!(capVoice && capVoice.checked)
+        },
+        models: (modelsInp && modelsInp.value || "").trim(),
+        headers: (headersInp && headersInp.value || "").trim()
+      };
+    }
+
+    function openCpModal(existing){
+      setCpStat("", "");
+      if(importBox) importBox.hidden = true;
+      if(importTxt) importTxt.value = "";
+      if(existing){
+        editId = existing.id || "";
+        curPreset = existing.preset || "custom";
+        if(nameInp) nameInp.value = existing.label || "";
+        if(protoSel) protoSel.value = existing.protocol || "openai_compat";
+        if(baseInp) baseInp.value = existing.baseRaw || existing.base || "";
+        if(keyInp){
+          keyInp.value = "";
+          keyInp.placeholder = existing.configured ? "已加密保存（留空保持不变，粘贴新 Key 覆盖）" : "sk-...";
+        }
+        if(imgModeSel) imgModeSel.value = existing.imageMode || "images_api";
+        var caps = existing.caps || {};
+        if(capText) capText.checked = caps.text !== false;
+        if(capImg) capImg.checked = !!caps.image;
+        if(capVoice) capVoice.checked = !!caps.voice;
+        if(modelsInp) modelsInp.value = (existing.rawModels || []).join(", ");
+        var hdr = existing.headers && Object.keys(existing.headers).length ? JSON.stringify(existing.headers) : "";
+        if(headersInp) headersInp.value = hdr;
+      }else{
+        editId = "";
+        curPreset = "custom";
+        if(nameInp) nameInp.value = "";
+        if(protoSel) protoSel.value = "openai_compat";
+        if(baseInp) baseInp.value = "";
+        if(keyInp){ keyInp.value = ""; keyInp.placeholder = "sk-..."; }
+        if(imgModeSel) imgModeSel.value = "images_api";
+        if(capText) capText.checked = true;
+        if(capImg) capImg.checked = false;
+        if(capVoice) capVoice.checked = false;
+        if(modelsInp) modelsInp.value = "";
+        if(headersInp) headersInp.value = "";
+      }
+      renderPresets();
+      updateUrlPreview();
+      cpScrim.hidden = false;
+      cpDlg.hidden = false;
+      setTimeout(function(){ if(nameInp) nameInp.focus(); }, 30);
+    }
+
+    function closeCpModal(){
+      cpScrim.hidden = true;
+      cpDlg.hidden = true;
+    }
+
+    var addBtn = document.getElementById("sncCpAddBtn");
+    if(addBtn) addBtn.addEventListener("click", function(){ openCpModal(null); });
+    document.getElementById("sncCpClose").addEventListener("click", closeCpModal);
+    document.getElementById("sncCpCancelBtn").addEventListener("click", closeCpModal);
+    cpScrim.addEventListener("click", closeCpModal);
+    document.addEventListener("keydown", function(ev){
+      if(ev.key === "Escape" && !cpDlg.hidden){
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        closeCpModal();
+      }
+    }, true);
+    if(baseInp) baseInp.addEventListener("input", updateUrlPreview);
+    if(protoSel) protoSel.addEventListener("change", function(){
+      if(protoSel.value === "gemini_native" && imgModeSel) imgModeSel.value = "gemini_native";
+      updateUrlPreview();
+    });
+    if(presetsBox) presetsBox.addEventListener("click", function(e){
+      var b = e.target.closest ? e.target.closest("[data-cp-preset]") : null;
+      if(b) applyPreset(b.getAttribute("data-cp-preset"));
+    });
+
+    var impToggle = document.getElementById("sncCpImportToggle");
+    var impCancel = document.getElementById("sncCpImportCancel");
+    var impRun = document.getElementById("sncCpImportRun");
+    if(impToggle) impToggle.addEventListener("click", function(){
+      if(!importBox) return;
+      importBox.hidden = !importBox.hidden;
+      if(!importBox.hidden && importTxt) importTxt.focus();
+    });
+    if(impCancel) impCancel.addEventListener("click", function(){ if(importBox) importBox.hidden = true; });
+    if(impRun) impRun.addEventListener("click", function(){
+      var raw = (importTxt && importTxt.value || "").trim();
+      if(!raw){ setCpStat("err", T("cp.pasteBad")); return; }
+      setCpStat("busy", "…");
+      fetch("/api/custom-providers/parse-opencode", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: raw })
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(!j || !j.ok || !j.first){
+          setCpStat("err", (j && j.error) || T("cp.pasteBad"));
+          return;
+        }
+        var f = j.first;
+        if(nameInp) nameInp.value = f.label || "";
+        if(protoSel) protoSel.value = f.protocol || "openai_compat";
+        if(baseInp) baseInp.value = f.baseRaw || "";
+        if(keyInp && f.apiKey) keyInp.value = f.apiKey;
+        if(imgModeSel && f.imageMode) imgModeSel.value = f.imageMode;
+        if(capText) capText.checked = !!(f.caps && f.caps.text);
+        if(capImg) capImg.checked = !!(f.caps && f.caps.image);
+        if(capVoice) capVoice.checked = !!(f.caps && f.caps.voice);
+        if(modelsInp && f.models && f.models.length) modelsInp.value = f.models.join(", ");
+        if(headersInp && f.headers && Object.keys(f.headers).length) headersInp.value = JSON.stringify(f.headers);
+        if(importBox) importBox.hidden = true;
+        updateUrlPreview();
+        var note = T("cp.pasteOk") + (f.envPlaceholder ? (" (" + f.envPlaceholder + ")") : "");
+        setCpStat("ok", note);
+        toast(note);
+      }).catch(function(err){ setCpStat("err", err.message); });
+    });
+
+    var fetchBtn = document.getElementById("sncCpFetchBtn");
+    if(fetchBtn) fetchBtn.addEventListener("click", function(){
+      var draft = gatherDraft();
+      fetchBtn.disabled = true;
+      setCpStat("busy", T("mod.fetching", "Fetching…"));
+      fetch("/api/custom-providers/fetch-models", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft)
+      }).then(function(r){ return r.json(); }).then(function(j){
+        fetchBtn.disabled = false;
+        if(!j || !j.ok){
+          setCpStat("err", (j && j.error) || "Failed");
+          return;
+        }
+        var list = j.models || [];
+        if(modelsInp && list.length){
+          var prev = modelsInp.value.trim();
+          var merged = (prev ? prev.split(/[\r\n,;]+/).map(function(s){ return s.trim(); }).filter(Boolean) : []);
+          list.slice(0, 30).forEach(function(m){
+            if(merged.indexOf(m) < 0) merged.push(m);
+          });
+          modelsInp.value = merged.join(", ");
+        }
+        setCpStat("ok", T("cp.fetched") + " (" + list.length + ")");
+      }).catch(function(err){
+        fetchBtn.disabled = false;
+        setCpStat("err", err.message);
+      });
+    });
+
+    var testBtn = document.getElementById("sncCpTestBtn");
+    if(testBtn) testBtn.addEventListener("click", function(){
+      var draft = gatherDraft();
+      testBtn.disabled = true;
+      setCpStat("busy", T("p4b2.034", "Testing…"));
+      fetch("/api/custom-providers/test", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft)
+      }).then(function(r){ return r.json(); }).then(function(j){
+        testBtn.disabled = false;
+        if(j && j.ok){
+          setCpStat("ok", j.message || "OK");
+        }else{
+          setCpStat("err", (j && (j.error || j.message)) || "Failed");
+        }
+      }).catch(function(err){
+        testBtn.disabled = false;
+        setCpStat("err", err.message);
+      });
+    });
+
+    var saveBtn = document.getElementById("sncCpSaveBtn");
+    if(saveBtn) saveBtn.addEventListener("click", function(){
+      var draft = gatherDraft();
+      saveBtn.disabled = true;
+      setCpStat("busy", "…");
+      fetch("/api/custom-providers/save", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft)
+      }).then(function(r){ return r.json(); }).then(function(j){
+        saveBtn.disabled = false;
+        if(!j || !j.ok){
+          setCpStat("err", (j && j.error) || T("toast.save_failed"));
+          return;
+        }
+        if(j.id) OPEN_PROVS[j.id] = true;
+        applyProviders(j);
+        checkConfig();
+        closeCpModal();
+        flashLiveSaved();
+        toast(T("cp.saved"));
+      }).catch(function(err){
+        saveBtn.disabled = false;
+        setCpStat("err", err.message);
+      });
+    });
+
+    window.SNC_OPEN_CP_MODAL = openCpModal;
+    window.SNC_DELETE_CP = function(pid){
+      if(!window.confirm(T("cp.delConfirm"))) return;
+      fetch("/api/custom-providers/delete", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: pid })
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(!j || !j.ok){
+          setStat("err", (j && j.error) || T("toast.save_failed"));
+          return;
+        }
+        delete OPEN_PROVS[pid];
+        applyProviders(j);
+        checkConfig();
+        flashLiveSaved();
+        toast(T("cp.deleted"));
+      }).catch(function(err){ setStat("err", err.message); });
+    };
+  })();
 
   /* v3.15 · 动态模型发现与自定义模型 ID 管理 */
   function addCustomModelFromCard(pid, card){
@@ -14241,6 +15182,22 @@ var root = document.getElementById("snc");
       var pid = card && card.dataset.pid;
       if(!pid) return;
       var act = btn.dataset.act;
+      if(act === "toggle-acc"){
+        var nextOpen = !card.classList.contains("is-open");
+        OPEN_PROVS[pid] = nextOpen;
+        card.classList.toggle("is-open", nextOpen);
+        btn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        return;
+      }
+      if(act === "cp-edit"){
+        var hit = (MODEL.providers || []).filter(function(x){ return x.id === pid; })[0];
+        if(hit && typeof window.SNC_OPEN_CP_MODAL === "function") window.SNC_OPEN_CP_MODAL(hit);
+        return;
+      }
+      if(act === "cp-del"){
+        if(typeof window.SNC_DELETE_CP === "function") window.SNC_DELETE_CP(pid);
+        return;
+      }
       if(act === "add") addProviderKey(pid, card);
       else if(act === "del") delProviderKey(pid, btn.dataset.key);
       else if(act === "test") testProvider(pid, btn);
@@ -15417,19 +16374,11 @@ var root = document.getElementById("snc");
       try{ if(window.SNC_AGENT_DONE) window.SNC_AGENT_DONE(n); }catch(e){ /* 忽略 */ }
     }
 
-    /* 失败原因本地化：服务端 classify() 返回的 error 是中文，非中文界面会露出中文。
-       按 err.code 走词典（已知类别），未知类别再退回原始 message。 */
+    /* 失败原因本地化：统一走 localizeApiError（8 语种错误码 + 占位符插值，非中文绝不裸露中文） */
     function jobErrText(err){
       if(!err) return "";
-      var rawMsg = String(err.message || err);
-      if(/spending cap|monthly spending/i.test(rawMsg)) return T("err.spendCap");
-      var code = String(err.code || "");
-      if(code){
-        var k = "err." + code;
-        var tv = T(k, "");
-        if(tv && tv !== k) return tv;
-      }
-      return rawMsg;
+      if(typeof err === "string") return localizeApiError({ message: err }, err);
+      return localizeApiError(err, String(err.message || err));
     }
     function fail(err){
       clearInterval(tick);
@@ -17105,7 +18054,7 @@ var root = document.getElementById("snc");
 
   function agGrow(){
     agInput.style.height = "auto";
-    agInput.style.height = Math.min(120, agInput.scrollHeight) + "px";
+    agInput.style.height = Math.min(180, agInput.scrollHeight) + "px";
   }
 
   function agRatioLabel(r, isEdit){
@@ -17526,7 +18475,7 @@ var root = document.getElementById("snc");
         }
         agHandle(j.action, carry);
       }else{
-        agFallback(text, (j && j.error) || "", carry, (j && j.raw) || "");
+        agFallback(text, localizeApiError(j, ""), carry, (j && j.raw) || "");
       }
     }).catch(function(err){
       typing.remove();
@@ -17633,10 +18582,11 @@ var root = document.getElementById("snc");
   function agVoiceIdle(){
     AGREC.state = "idle";
     if(agMicBtn){
+      var tip = T("ag.voice") + " · " + voiceRouteLabel(MODEL.routes && MODEL.routes.voice);
       agMicBtn.classList.remove("is-rec", "is-busy");
       agMicBtn.setAttribute("aria-pressed", "false");
-      agMicBtn.setAttribute("aria-label", T("ag.voice"));
-      agMicBtn.title = T("ag.voice");
+      agMicBtn.setAttribute("aria-label", tip);
+      agMicBtn.title = tip;
     }
   }
   function agVoiceTracksStop(){
@@ -17722,14 +18672,17 @@ var root = document.getElementById("snc");
                            function(err){ try{ ac.close(); }catch(e){} rej(err); });
       });
     }).then(agVoiceWav).then(function(b64){
+      var vlang = (typeof window.SNC_VOICE_LANG === "function") ? window.SNC_VOICE_LANG() : "";
+      var payload = {audio: b64, mime: "audio/wav"};
+      if(vlang) payload.language = vlang;
       return fetch("/api/voice/transcribe", {
         method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({audio: b64, mime: "audio/wav"})
+        body: JSON.stringify(payload)
       });
     }).then(function(r){ return r.json(); }).then(function(j){
       if(j && j.ok && j.text){ agVoiceInsert(j.text); }
       else if(j && j.code === "empty"){ toast(T("ag.voiceEmpty")); }
-      else { toast((j && j.error) || T("ag.voiceFail")); }
+      else { toast(localizeApiError(j, T("ag.voiceFail"))); }
       agVoiceIdle();
       return true;
     }).catch(function(err){
@@ -17805,6 +18758,7 @@ var root = document.getElementById("snc");
   }
   if(agMicBtn){
     agMicBtn.addEventListener("click", function(){
+      if(typeof window.SNC_IS_VOICE_ENABLED === "function" && !window.SNC_IS_VOICE_ENABLED()) return;
       if(AGREC.state === "rec"){ agVoiceStopRec(false); return; }
       if(AGREC.state === "starting") return;
       if(AGREC.state === "idle") agVoiceStart();
@@ -19832,22 +20786,27 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     set("sncTabRec", recs);
   }
 
-  /* ---- 技能页 ---- */
+  /* ---- 技能页（DESIGN.md 静默克制卡片：无顶部硬线、无 21 枚橙色印章噪音；整卡可点，悬停渐显轻量「用这个 ↗」） ---- */
   function skillCardHTML(s){
-    var tag = s.builtin ? '<span class="snc-tag">' + escWB(T("p2c.skTagBuiltin")) + '</span>'
+    var tag = s.builtin ? ""
       : '<span class="snc-tag ' + (s.source === "import" ? "imp" : "mine") + '">' +
         escWB(s.source === "import" ? T("hist.import") : T("p2c.skTagMine")) + "</span>";
-    var acts = '<button type="button" class="use" data-sk="use">' + escWB(T("p2c.skUse")) + '</button>';
-    if(!s.builtin){
-      acts += '<button type="button" data-sk="edit">' + escWB(T("p2c.skEdit")) + '</button>' +
-              '<button type="button" data-sk="del">' + escWB(T("p2c.skDel")) + '</button>';
-    }
+    var useBtn = '<button type="button" class="snc-sk-cue use" data-sk="use" aria-label="' + escWB(T("p2c.skUse")) + '">' +
+      '<span class="snc-sk-cue-txt">' + escWB(T("p2c.skUse")) + '</span>' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11L11 5M6.5 5H11v4.5"/></svg>' +
+    '</button>';
+    var extraActs = s.builtin ? "" : (
+      '<div class="snc-sk-acts">' +
+        '<button type="button" data-sk="edit">' + escWB(T("p2c.skEdit")) + '</button>' +
+        '<button type="button" data-sk="del">' + escWB(T("p2c.skDel")) + '</button>' +
+      '</div>'
+    );
     return '<article class="snc-sk' + (s.builtin ? " is-builtin" : "") + '" data-sid="' + escWB(s.id) + '">' +
       '<div class="snc-sk-ic">' + iconSVG(s.ic || "star") + "</div>" +
       '<div class="snc-sk-main">' +
-        '<div class="snc-sk-t"><b>' + escWB(s.name) + "</b>" + tag + "</div>" +
+        '<div class="snc-sk-t"><b>' + escWB(s.name) + "</b>" + tag + useBtn + "</div>" +
         '<p class="snc-sk-d">' + escWB(s.desc || s.prompt || "") + "</p>" +
-        '<div class="snc-sk-acts">' + acts + "</div>" +
+        extraActs +
       "</div></article>";
   }
 
@@ -20751,6 +21710,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
       document.documentElement.classList.toggle("snc-doc-collapsed", !!on);
       if(collapseBtn) collapseBtn.setAttribute("aria-expanded", on ? "false" : "true");
       try{ localStorage.setItem(COLLAPSE_LS, on ? "1" : "0"); }catch(e){}
+      setTimeout(function(){ try{ placeImgBar(); }catch(e){} }, 220);
     }
     try{
       if(localStorage.getItem(COLLAPSE_LS) === "1") setCollapsed(true);
@@ -21771,9 +22731,12 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     if(f) f.addEventListener("load", syncHomeBridge);
   })();
   window.addEventListener("message", function(ev){
+    if(ev && ev.origin && ev.origin !== window.location.origin) return;
     var m = ev && ev.data;
     if(m && m.type === "tiangong:realmChange" && (m.realm === "surface" || m.realm === "inner")){
       if(typeof window.SNC_SET_REALM === "function") window.SNC_SET_REALM(m.realm, true);
+    }else if(m && m.type === "snc-home:open-astro"){
+      if(typeof window.SNC_OPEN_ASTRO === "function") window.SNC_OPEN_ASTRO(m.tab || "calendar");
     }
   });
 
@@ -21795,8 +22758,8 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     var hasShell = document.documentElement.classList.contains("snc-shell") || (location.search.indexOf("shell=1") !== -1);
     var sb = hasShell ? "&shellbar=1" : "";
     return (window.SNC_HOME_THEME && window.SNC_HOME_THEME() === "tiangong")
-      ? "/home/tiangong/index.html?v=20261221a&palette=" + pal + "&realm=" + rm + "&lang=" + lg + sb
-      : "/home/index.html?v=20261221a&palette=" + pal + "&realm=" + rm + "&lang=" + lg + sb;
+      ? "/home/tiangong/index.html?v=20261226e&palette=" + pal + "&realm=" + rm + "&lang=" + lg + sb
+      : "/home/index.html?v=20261226e&palette=" + pal + "&realm=" + rm + "&lang=" + lg + sb;
   }
   function applyHomeTheme(){
     var f = getHomeFrame();
@@ -22040,10 +23003,23 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
         lastBox = null; layoutAll(false);
         return;
       }
-      /* v3.11：先亮双旗舰离线首页，不自动堆空画布；用户发指令、拖图或点「进入画布」后再建。 */
+      /* v3.11 + Phase 1：默认先亮双旗舰离线首页；若用户在 设置→通用与语言 选了「直接进画布」则跳过首页。 */
       boards = (list && list.length)
         ? list.sort(function(a, b){ return (b.updatedAt || 0) - (a.updatedAt || 0); })
         : [];
+      var startCanvas = false;
+      try{ startCanvas = localStorage.getItem("snc.start.mode.v1") === "canvas"; }catch(e){}
+      if(startCanvas){
+        if(boards.length){
+          activeId = null;
+          openBoard(boards[0].id);
+        }else{
+          ensureCanvasBoard();
+          renderDocList(); syncTitle();
+        }
+        showHome(false);
+        return;
+      }
       activeId = null;
       state.nodes = [];
       state.view = {x: 0, y: 0, k: 1};
@@ -23896,16 +24872,23 @@ function v26AboutOut(text){
     v26AboutOut(T("p4b4.022"));
     upShow(false);
     fetch("/api/update/check").then(function(r){ return r.json(); }).then(function(j){
-      if(!j.ok){ v26AboutOut(T("p4b4.023") + (j.error || T("toast.unknownError"))); return; }
+      if(!j.ok){ v26AboutOut(T("p4b4.023") + localizeApiError(j, T("toast.unknownError"))); return; }
+      var curLoc = (typeof window.SNC_LANG === "function") ? window.SNC_LANG() : "zh-CN";
+      var isZhUp = /^zh/i.test(curLoc);
+      var nbl = (j.notesByLocale && typeof j.notesByLocale === "object") ? j.notesByLocale : {};
+      var locNotes = nbl[curLoc] || (isZhUp ? (nbl["zh-CN"] || j.notes || "") : (nbl["en-US"] || ""));
+      if(j.manifestMissing){
+        locNotes = T("p4b4.029") + (j.manifest || T("mod.notSet"));
+      }
       if(j.hasUpdate){
         upLast = j.latest;
         v26AboutOut(T("p2c.updFound", {ver: j.latest, cur: j.current}) +
-                    (j.notes || T("p4b4.026")) + "\n" +
+                    (locNotes || T("p4b4.026")) + "\n" +
                     (j.url ? T("p4b4.027") + j.url : T("p4b4.028")));
         upShow(!!j.url);
         toast(T("toast.updateFound", { v: j.latest }));
       } else {
-        v26AboutOut(T("p2c.updLatest", {cur: j.current}) + (j.notes || T("p4b4.029") + (j.manifest || T("mod.notSet"))));
+        v26AboutOut(T("p2c.updLatest", {cur: j.current}) + (locNotes || T("p4b4.029") + (j.manifest || T("mod.notSet"))));
         toast(T("toast.already_date"));
       }
     }).catch(function(e){ v26AboutOut(T("p4b4.030") + e.message + T("p2c.updLogTip")); });
@@ -25213,11 +26196,11 @@ function v26AboutOut(text){
     else if(toolId === "relight"){
       var slotsR = { main: makeSlotState(defNode) };
       currentSlotsRef = slotsR;
-      var az = 45, elv = 38, kelvin = 4600, rPreset = "" + escHtml(T("qt.golden_hour")) + "侧逆光", rStrength = "" + escHtml(T("qt.standard")) + "电影级光影"; // i18n-exempt: prompt payload
+      var az = 45, elv = 38, kelvin = 4600, rPreset = "" + T("qt.golden_hour") + "侧逆光", rStrength = "" + T("qt.standard") + "电影级光影"; // i18n-exempt: prompt payload
       var PRESETS = [
         { name: T("qt.golden_hour"), az: 245, elv: 18, k: 3200, desc: "低角度日落暖金侧逆光，拉长柔和建筑投影与空气丁达尔感" }, // i18n-exempt: prompt payload
         { name: T("qt.blue_hour_night"), az: 20, elv: 25, k: 7800, desc: "深邃蓝调暮光天空配合温暖室内/街道人造灯火冷暖对比" }, // i18n-exempt: prompt payload
-        { name: T("qt.soft_ceiling_light"), az: 0, elv: 80, k: 5600, desc: "摄影棚大面积顶部" + escHtml(T("qt.soft")) + "箱漫射，柔和均匀过渡无死黑阴影" }, // i18n-exempt: prompt payload
+        { name: T("qt.soft_ceiling_light"), az: 0, elv: 80, k: 5600, desc: "摄影棚大面积顶部" + T("qt.soft") + "箱漫射，柔和均匀过渡无死黑阴影" }, // i18n-exempt: prompt payload
         { name: T("qt.rim_backlight"), az: 180, elv: 22, k: 4200, desc: "强烈后方轮廓勾边光，在主体边缘形成晶莹光晕与戏剧剪影层次" }, // i18n-exempt: prompt payload
         { name: T("qt.morning_mist_glow"), az: 85, elv: 20, k: 6200, desc: "清晨微凉薄雾散射光，轻柔高光与低对比空气透视" }, // i18n-exempt: prompt payload
         { name: T("qt.architectural_noon_sun"), az: 135, elv: 52, k: 5200, desc: "正午偏东南建筑日照直射，体块明暗交界线锐利清晰、材质立体" } // i18n-exempt: prompt payload
@@ -25291,7 +26274,7 @@ function v26AboutOut(text){
           var n = res.node;
           var dirLabel = az < 45 || az >= 315 ? "正上方/前方" : (az < 135 ? "右侧" : (az < 225 ? "正后方逆光" : "左侧")); // i18n-exempt: prompt payload
           var extra = (document.getElementById("fRelNote").value || "").trim();
-          var prompt = "严格保持原图的构图、机位、建筑/人物形态与材质结构完全不变，仅进行专业重打光：主光源来自" + dirLabel + "（方位角 " + Math.round(az) + "°、仰角 " + Math.round(elv) + "°），光源" + escHtml(T("qt.colour_temperature")) + "约 " + kelvin + "K，风格为" + rPreset + "，" + rStrength + "，阴影方向、高光反射与环境漫反射遵循真实物理光学。" + (extra ? " 补充：" + extra : ""); // i18n-exempt: prompt payload
+          var prompt = "严格保持原图的构图、机位、建筑/人物形态与材质结构完全不变，仅进行专业重打光：主光源来自" + dirLabel + "（方位角 " + Math.round(az) + "°、仰角 " + Math.round(elv) + "°），光源" + T("qt.colour_temperature") + "约 " + kelvin + "K，风格为" + rPreset + "，" + rStrength + "，阴影方向、高光反射与环境漫反射遵循真实物理光学。" + (extra ? " 补充：" + extra : ""); // i18n-exempt: prompt payload
           var gr = qtGuard("relight", n.modelOpt);
           if(!gr) return;
           var model = gr.model;
@@ -25672,7 +26655,7 @@ function v26AboutOut(text){
           (t ? ("主标题文字精确呈现：「" + t + "」。") : "") + // i18n-exempt: prompt payload
           (s ? ("副标题/辅助文案精确呈现：「" + s + "」。") : "") + // i18n-exempt: prompt payload
           (d ? ("主视觉画面：" + d + "。") : "") + // i18n-exempt: prompt payload
-          (wantSvg ? "请以清晰分层 SVG 构图输出，背景层、主视觉图形层与标题文字层彼此独立，所有文字保留为" + escHtml(T("qt.standard")) + "可编辑 <text> 元素，字形锐利高级。" : "排版高级克制，视觉层级清晰，印刷级清晰度。"); // i18n-exempt: prompt payload
+          (wantSvg ? "请以清晰分层 SVG 构图输出，背景层、主视觉图形层与标题文字层彼此独立，所有文字保留为" + T("qt.standard") + "可编辑 <text> 元素，字形锐利高级。" : "排版高级克制，视觉层级清晰，印刷级清晰度。"); // i18n-exempt: prompt payload
         qtOpen(false);
         spawnGenerations(prompt, [], 1, null, { ratio: pRatio, res: 2048, model: model, svg: wantSvg, think: wantSvg ? "medium" : "", tag: T(wantSvg ? "p2c.tagPosterSvg" : "p2c.tagPoster"), origin: wantSvg ? "svg" : "gen", jobKind: wantSvg ? "svg" : "gen" });
         toast(T(wantSvg ? "toast.posterGeneratingSvg" : "toast.posterGenerating"));
@@ -26104,7 +27087,7 @@ function v26AboutOut(text){
     else if(toolId === "blueprint-ed"){
       var slotsBp = { room: makeSlotState(null) };
       currentSlotsRef = slotsBp;
-      var bpStyle = "" + escHtml(T("qt.modern_wabi_sabi")) + "极简暖木空间"; // i18n-exempt: prompt payload
+      var bpStyle = "" + T("qt.modern_wabi_sabi") + "极简暖木空间"; // i18n-exempt: prompt payload
       var bpItems = [
         { id: 1, name: T("qt.sofa"), x: 180, y: 232, w: 170, h: 66, rot: 0, col: "#4cc9f0" },
         { id: 2, name: T("qt.coffee_table"), x: 220, y: 146, w: 94, h: 48, rot: 0, col: "#ffd166" },
@@ -26291,7 +27274,7 @@ function v26AboutOut(text){
     else if(toolId === "material-swap"){
       var slotsM = { main: makeSlotState(defNode), mat: makeSlotState(null) };
       currentSlotsRef = slotsM;
-      var matPreset = "高级" + escHtml(T("qt.fair_faced_concrete")) + "（带细腻模板缝与对拉螺栓孔）"; // i18n-exempt: prompt payload
+      var matPreset = "高级" + T("qt.fair_faced_concrete") + "（带细腻模板缝与对拉螺栓孔）"; // i18n-exempt: prompt payload
       panEl.innerHTML = headHtml +
         '<div class="snc-fgrid2">' +
           '<div class="snc-fsec">' + buildSlotPickerHtml("main", T("qt.1_target_building_space"), "", imgs, slotsM.main.nodeId) + '</div>' +
@@ -26766,17 +27749,19 @@ function v26AboutOut(text){
     var LS_REALM = "snc.realm.v1";
     var LS_PAL = "snc.palette.v1";
     var LS_OPTICS = "snc.optics.v1";
+    var LS_WG = "snc.waveglow.v1";
     var LS_FRAME_DOT = "snc.card.frame.scheme";
     var LS_FRAME_UND = "snc_card_frame_scheme";
-    var SKINS = { liquid: "01 太虚晶镜", industrial: "03 德系工业", editorial: "04 瑞士刊物", nothing: "05 点阵星仪", codex: "06 古籍手稿", orbital: "09 深空星图" }; // i18n-exempt: theme label map
-    var PALS = { obsidian: "曜石钛铁", bronze: "浑仪青铜", cobalt: "寒渊深靛", basalt: "玄武赤铁", inkslate: "松烟冷墨", original: "原片紫微", celadon: "宋瓷天青", parchment: "炼金羊皮", dunhuang: "敦煌石青", jade: "霜银玄玉" }; // i18n-exempt: theme label map
-    var curSkin = "liquid", curRealm = "inner", curPal = "obsidian", curFrame = "c3", curOptics = "high";
+    var SKINS = { liquid: "01 太虚晶镜", frost: "02 冰雾深海", industrial: "03 德系工业", editorial: "04 瑞士刊物", nothing: "05 点阵星仪", codex: "06 古籍手稿", orbital: "09 深空星图" }; // i18n-exempt: theme label map
+    var PALS = { obsidian: "曜石钛铁", bronze: "浑仪青铜", cobalt: "寒渊深靛", basalt: "玄武赤铁", inkslate: "松烟冷墨", original: "原片紫微", celadon: "宋瓷天青", parchment: "炼金羊皮", dunhuang: "敦煌石青", jade: "霜银玄玉", frost: "冰雾深海" }; // i18n-exempt: theme label map
+    var curSkin = "liquid", curRealm = "inner", curPal = "obsidian", curFrame = "c3", curOptics = "high", curWg = "auto";
     try{
       var s0 = localStorage.getItem(LS_SKIN); if(s0 && SKINS[s0]) curSkin = s0;
       var r0 = localStorage.getItem(LS_REALM); if(r0 === "surface" || r0 === "inner") curRealm = r0;
       var p0 = localStorage.getItem(LS_PAL); if(p0 && PALS[p0]) curPal = p0;
       var f0 = localStorage.getItem(LS_FRAME_DOT) || localStorage.getItem(LS_FRAME_UND); if(f0 === "c1" || f0 === "c2" || f0 === "c3") curFrame = f0;
       var o0 = localStorage.getItem(LS_OPTICS); if(o0 === "high" || o0 === "balanced" || o0 === "off") curOptics = o0;
+      var w0 = localStorage.getItem(LS_WG); if(w0 && /^(auto|lagoon|aurora|halo|spark|frost|citrus|off)$/.test(w0)) curWg = w0;
     }catch(e){}
 
     function toggleBtns(sel, attr, val){
@@ -26807,6 +27792,9 @@ function v26AboutOut(text){
       if(!SKINS[skin]) skin = "liquid";
       curSkin = skin;
       try{ localStorage.setItem(LS_SKIN, skin); }catch(e){}
+      if(!silent && skin === "frost" && curPal !== "frost"){
+        setPalette("frost", true);
+      }
       syncWinFrameAttrs();
       toggleBtns("[data-set-skin]", "data-set-skin", skin);
       var stg = document.getElementById("sncStage");
@@ -26867,6 +27855,15 @@ function v26AboutOut(text){
       if(window.SNC_OPTICS && typeof window.SNC_OPTICS.setQuality === "function") window.SNC_OPTICS.setQuality(v);
       if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: v !== "off" });
     }
+    function setWaveGlow(p, silent){
+      var v = /^(auto|lagoon|aurora|halo|spark|frost|citrus|off)$/.test(String(p || "")) ? String(p) : "auto";
+      curWg = v;
+      try{ localStorage.setItem(LS_WG, v); }catch(e){}
+      document.documentElement.setAttribute("data-waveglow", v);
+      toggleBtns("[data-set-wg]", "data-set-wg", v);
+      if(window.SNC_WAVE_GLOW && typeof window.SNC_WAVE_GLOW.setPreset === "function") window.SNC_WAVE_GLOW.setPreset(v, Boolean(silent));
+      else if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: v !== "off" });
+    }
     function syncHomeThemeBtns(){
       var ht = (window.SNC_HOME_THEME && window.SNC_HOME_THEME()) || "astral";
       toggleBtns("[data-set-home-theme]", "data-set-home-theme", ht);
@@ -26880,12 +27877,21 @@ function v26AboutOut(text){
     window.SNC_SET_PALETTE = setPalette;
     window.SNC_SET_CARD_FRAME = setCardFrame;
     window.SNC_SET_OPTICS = setOptics;
+    window.SNC_SET_WAVE_GLOW = setWaveGlow;
     window.SNC_SYNC_REALM = function(realm){ setRealm(realm, true, true); };
     window.SNC_SYNC_PALETTE = function(pal){ setPalette(pal, true); };
     window.SNC_SYNC_CARD_FRAME = function(scheme){ setCardFrame(scheme, true); };
     window.SNC_SYNC_HOME_THEME = function(theme){
       if(typeof window.SNC_SET_HOME_THEME === "function") window.SNC_SET_HOME_THEME(theme);
       syncHomeThemeBtns();
+    };
+    window.SNC_OPEN_ASTRO = function(tab){
+      var t = (tab === "wheel" || tab === "calendar") ? tab : "calendar";
+      if(window.SNC_ASTRO_UI && typeof window.SNC_ASTRO_UI.open === "function"){
+        window.SNC_ASTRO_UI.open(t);
+        return true;
+      }
+      return false;
     };
     window.SNC_OPEN_SETTINGS = function(pane){
       var h = document.getElementById("sncHome");
@@ -26932,6 +27938,7 @@ function v26AboutOut(text){
       var hb = t.closest("[data-set-home-theme]"); if(hb){ if(typeof window.SNC_SET_HOME_THEME === "function") window.SNC_SET_HOME_THEME(hb.getAttribute("data-set-home-theme")); syncHomeThemeBtns(); return; }
       var fb = t.closest("[data-set-card-frame]"); if(fb){ setCardFrame(fb.getAttribute("data-set-card-frame"), false); return; }
       var ob = t.closest("[data-set-optics]"); if(ob){ setOptics(ob.getAttribute("data-set-optics"), false); return; }
+      var wb = t.closest("[data-set-wg]"); if(wb){ setWaveGlow(wb.getAttribute("data-set-wg"), false); return; }
     });
 
     if(window.SNC_OPTICS && typeof window.SNC_OPTICS.init === "function") window.SNC_OPTICS.init();
@@ -26940,18 +27947,25 @@ function v26AboutOut(text){
     setSkin(curSkin, true);
     setCardFrame(curFrame, true);
     setOptics(curOptics, true);
+    setWaveGlow(curWg, true);
     syncHomeThemeBtns();
   })();
 
 </script>
 <script src="/home/shared/ui/optics.js?v=20261218z"></script>
-<script src="/home/shared/ui/crystal-bg.js?v=20261218z"></script>
+<script src="/home/shared/ui/crystal-bg.js?v=20261225e"></script>
 <script src="/home/shared/ui/portal.js?v=20261218z"></script>
+<script src="/home/shared/ui/wave-glow.js?v=20261225b"></script>
+<script src="/home/shared/ui/celestial-astro.js?v=20261225e"></script>
+<script src="/home/shared/ui/celestial-astro-ui.js?v=20261225e"></script>
+<script src="/home/shared/ui/dither-ui.js?v=20261225d"></script>
 <script>
   try{
     if(window.SNC_OPTICS && typeof window.SNC_OPTICS.init === "function") window.SNC_OPTICS.init();
     var _o = localStorage.getItem("snc.optics.v1") || "high";
     if(typeof window.SNC_SET_OPTICS === "function") window.SNC_SET_OPTICS(_o, true);
+    var _wg = localStorage.getItem("snc.waveglow.v1") || "auto";
+    if(typeof window.SNC_SET_WAVE_GLOW === "function") window.SNC_SET_WAVE_GLOW(_wg, true);
     if(document.documentElement.getAttribute("data-skin") === "orbital" && typeof window.SNC_SET_SKIN === "function") window.SNC_SET_SKIN("orbital", true);
   }catch(_e){}
 </script>

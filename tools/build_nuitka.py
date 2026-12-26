@@ -75,6 +75,7 @@ def main() -> int:
         "--include-data-files=LICENSE=LICENSE",
         # v3.12.12 · 第三方组件与免责声明（MIT 开源化后替代 EULA）
         "--include-data-files=NOTICE.md=NOTICE.md",
+        "--include-data-files=PRIVACY.md=PRIVACY.md",
         "--include-data-files=splash.dat=splash.dat",
         "--include-data-dir=art=art",
         # v3.9.5 · 实验区三个文件：Nuitka 只带显式声明的数据文件，
@@ -124,12 +125,12 @@ def main() -> int:
     log("已挂载离线双旗舰首页资源：%d 个文件（含 .glb / .woff2 / 贴图）" % len(home_files))
     # v3.12.12 · LICENSE / NOTICE.md 以根目录为准，编译前同步进 proto/，
     # 避免 proto 下的副本改着改着就和根目录分叉（include-data-files 的 cwd 是 proto）。
-    for _name in ("LICENSE", "NOTICE.md"):
+    for _name in ("LICENSE", "NOTICE.md", "PRIVACY.md"):
         _src = ROOT / _name
         if not _src.is_file():
             raise SystemExit("缺少 %s（根目录）" % _src)
         shutil.copyfile(str(_src), str(PROTO / _name))
-    log("已同步 LICENSE / NOTICE.md 到 proto/（数据文件源）")
+    log("已同步 LICENSE / NOTICE.md / PRIVACY.md 到 proto/（数据文件源）")
     log("Nuitka 编译中（首次会下载 MinGW，之后走缓存）…")
     r = subprocess.run(args, cwd=str(PROTO))
     if r.returncode != 0:

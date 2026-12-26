@@ -26,7 +26,7 @@ An infinite-canvas desktop app for AI image editing & generation (Windows).
 
 ```bash
 # 安装版：直接运行安装包
-无限画布-Setup-3.15.3.exe        # 静默安装：/S
+无限画布-Setup-3.16.0.exe        # 静默安装：/S
 
 # 源码运行（Python 3.12）
 python proto/server.py            # 默认打开原生窗口
@@ -45,9 +45,9 @@ python installer/make_setup.py    # 打自解压安装包
 - API 密钥存于 `%LOCALAPPDATA%\SenseNovaCanvas\.env`（仅本机，不入库）
 - 画布数据存于 `%LOCALAPPDATA%`，覆盖升级不受影响
 
-### 许可证
+### 许可证与隐私
 
-本软件以 **MIT + NO CLAUDE License（MITNC-1.0）** 发布：代码完全公开、不混淆、不加密；除 `LICENSE` 第 2 条列明的排除方外，可自由使用、修改、商用。详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+本软件以 **MIT + NO CLAUDE License（MITNC-1.0）** 发布：代码完全公开、不混淆、不加密；除 `LICENSE` 第 2 条列明的排除方外，可自由使用、修改、商用。详见 [LICENSE](LICENSE)、[EULA.md](EULA.md)、[NOTICE.md](NOTICE.md) 与 [PRIVACY.md](PRIVACY.md)（100% 本地优先、零遥测说明）。
 
 ---
 
@@ -72,7 +72,7 @@ SenseNova Canvas is an infinite workspace for AI image creation: manage multiple
 
 ```bash
 # Installer: just run the setup
-无限画布-Setup-3.15.3.exe        # Silent install: /S
+无限画布-Setup-3.16.0.exe        # Silent install: /S
 
 # Run from source (Python 3.12)
 python proto/server.py            # Native window (default)
@@ -91,9 +91,9 @@ python installer/make_setup.py    # Build self-extracting installer
 - API keys: `%LOCALAPPDATA%\SenseNovaCanvas\.env` (local only, never committed)
 - Canvas data: `%LOCALAPPDATA%` — survives upgrades
 
-### License
+### License & Privacy
 
-Released under **MIT + NO CLAUDE License (MITNC-1.0)**: source is fully public, unobfuscated and unencrypted; free to use, modify and commercialize except for the excluded parties listed in Clause 2 of `LICENSE`. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+Released under **MIT + NO CLAUDE License (MITNC-1.0)**: source is fully public, unobfuscated and unencrypted; free to use, modify and commercialize except for the excluded parties listed in Clause 2 of `LICENSE`. See [LICENSE](LICENSE), [EULA.md](EULA.md), [NOTICE.md](NOTICE.md), and [PRIVACY.md](PRIVACY.md) (100% local-first, zero telemetry).
 
 ---
 

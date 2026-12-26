@@ -379,9 +379,9 @@
     }
     .hud-btn:active { transform: scale(0.96); }
 
-    /* 左上角：极简杂志品牌题标 + 同色系明暗 表·裏 切换 */
+    /* 左上角：极简杂志品牌题标 + 同色系明暗 表·裏 切换（统一外框 36px 基准） */
     .hud-top-left {
-      position: absolute; top: 28px; left: 42px;
+      position: absolute; top: 28px; left: 36px;
       pointer-events: auto;
       z-index: 14;
     }
@@ -421,10 +421,10 @@
       white-space: nowrap;
     }
 
-    /* 右上角统一功能胶囊栏（1:1 对齐星穹主题 1） */
+    /* 右上角统一功能胶囊栏（1:1 对齐星穹主题 1，与左上品牌齐平 top: 28px / right: 36px） */
     .tg-top-right-bar {
       position: fixed;
-      top: 26px;
+      top: 28px;
       right: 36px;
       z-index: var(--z-controls);
       display: inline-flex;
@@ -494,6 +494,154 @@
       border-color: rgba(229, 199, 133, 0.68);
       color: #FFFFFF;
     }
+
+    /* 天工右上角音乐音景胶囊 + 浮窗（与主题 1 对齐并贴合天工暗金/宣白双境材质） */
+    .tg-bgm-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .tg-bgm-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(220, 227, 238, 0.24);
+      background: rgba(11, 14, 24, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: rgba(242, 238, 228, 0.92);
+      font-family: var(--font-serif);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+    .tg-bgm-pill:hover,
+    .tg-bgm-pill[aria-expanded="true"] {
+      border-color: rgba(229, 199, 133, 0.74);
+      background: rgba(22, 26, 40, 0.88);
+      color: #FFFFFF;
+      transform: translateY(-1px);
+    }
+    .tg-bgm-note {
+      font-size: 12.5px;
+      line-height: 1;
+      color: #E5C785;
+    }
+    body[data-realm="inner"] .tg-bgm-note {
+      color: #C8DCF6;
+    }
+    body[data-realm="inner"]:not([data-bgmode="light"]) .tg-bgm-popover {
+      border-color: rgba(200, 220, 246, 0.28);
+    }
+    body[data-realm="inner"]:not([data-bgmode="light"]) .tg-bgm-popover .bgm-pop-head {
+      color: #C8DCF6;
+      border-bottom-color: rgba(200, 220, 246, 0.22);
+    }
+    body[data-realm="inner"]:not([data-bgmode="light"]) .tg-bgm-popover .bgm-opt:hover {
+      background: rgba(200, 220, 246, 0.10);
+    }
+    body[data-realm="inner"]:not([data-bgmode="light"]) .tg-bgm-popover .bgm-opt.on {
+      background: rgba(200, 220, 246, 0.16);
+      border-color: rgba(200, 220, 246, 0.62);
+    }
+    .tg-bgm-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 252px;
+      padding: 8px;
+      border-radius: 14px;
+      border: 1px solid rgba(229, 199, 133, 0.28);
+      background: rgba(12, 15, 25, 0.94);
+      color: #EEF2F8;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .tg-bgm-popover.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .tg-bgm-popover .bgm-pop-head {
+      padding: 4px 8px 6px;
+      font-family: var(--font-serif);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: #C5A059;
+      border-bottom: 1px dashed rgba(229, 199, 133, 0.22);
+    }
+    .tg-bgm-popover .bgm-opt {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .tg-bgm-popover .bgm-opt:hover {
+      background: rgba(229, 199, 133, 0.10);
+    }
+    .tg-bgm-popover .bgm-opt.on {
+      background: rgba(229, 199, 133, 0.16);
+      border-color: rgba(229, 199, 133, 0.65);
+    }
+    .tg-bgm-popover .bgm-opt-title {
+      font-family: var(--font-serif);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .tg-bgm-popover .bgm-opt-sub {
+      font-family: var(--font-serif);
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: rgba(212, 222, 238, 0.72);
+    }
+    body[data-bgmode="light"] .tg-bgm-pill,
+    body[data-bgmode="light"] .tg-icon-btn,
+    body[data-bgmode="light"] .tg-enter-canvas-pill {
+      background: rgba(255, 255, 255, 0.82);
+      border-color: rgba(22, 26, 34, 0.18);
+      color: #161A22;
+      box-shadow: 0 6px 18px rgba(20, 26, 40, 0.10);
+    }
+    body[data-bgmode="light"] .tg-bgm-note {
+      color: #9A7835;
+    }
+    body[data-bgmode="light"] .tg-bgm-popover {
+      background: rgba(250, 248, 244, 0.96);
+      border-color: rgba(154, 120, 53, 0.28);
+      color: #161A22;
+      box-shadow: 0 18px 42px rgba(20, 24, 34, 0.18);
+    }
+    body[data-bgmode="light"] .tg-bgm-popover .bgm-pop-head {
+      color: #8C6F38;
+      border-bottom-color: rgba(140, 111, 56, 0.22);
+    }
+    body[data-bgmode="light"] .tg-bgm-popover .bgm-opt-sub {
+      color: rgba(22, 26, 34, 0.62);
+    }
     .studio-trigger {
       position: static;
       opacity: 1;
@@ -543,15 +691,17 @@
     body[data-view="detail"] .top-right-status {
       opacity: 1; transform: translateY(0);
     }
-    body.drawer-open .top-right-status { opacity: 0 !important; pointer-events: none; }
+    body.drawer-open .top-right-status,
+    body.bgm-open .top-right-status { opacity: 0 !important; pointer-events: none; }
+    body.bgm-open .hud-right-rail { opacity: 0.22 !important; pointer-events: none; }
     .top-right-status .st-sep {
       width: 1px; height: 10px; background: rgba(197, 160, 89, 0.42);
     }
     .top-right-status .st-accent { color: var(--bronze-bright); }
 
-    /* 左侧中上部：核心标题区 + 实时岁次黄历（1:1 承接意向图 2 杂志比例与强数字反差） */
+    /* 左侧中上部：核心标题区（与左上品牌/左下黄历严格共用 left: 36px 垂直基准线） */
     .hud-left-hero {
-      position: absolute; left: 42px; top: 19.5%;
+      position: absolute; left: 36px; top: 19.5%;
       width: min(360px, 33vw);
       pointer-events: auto;
       transition: top 0.58s var(--ease-out-quint);
@@ -955,9 +1105,9 @@
        4. 底部左/右极简导引（1:1 复刻视频极净左下 + 加长菱形测绘底线右下）
        ======================================================================== */
     .hud-bottom-left {
-      position: absolute; left: 32px; bottom: 20px;
+      position: absolute; left: 36px; bottom: 24px;
       display: flex; align-items: center;
-      padding: 12px 22px 10px 14px;
+      padding: 12px 22px 10px 0;
       border-radius: 14px;
       background: radial-gradient(ellipse at 22% 72%, rgba(6, 9, 16, 0.72) 0%, rgba(6, 9, 16, 0.40) 58%, transparent 90%);
       font-size: 11.5px; letter-spacing: 0.20em;
@@ -1340,7 +1490,6 @@ body[data-realm="surface"]:not([data-bgmode="light"]) .hud-top-left {
 body[data-realm="surface"]:not([data-bgmode="light"]) .hud-left-hero {
   background: none !important;
   background-image: none !important;
-  padding: 0 !important;
   margin-left: 0 !important;
   border-radius: 0 !important;
   color: #F5EEDF;
@@ -1768,10 +1917,10 @@ body[data-realm="surface"] .world-switch-pill:hover {
 /* Swiss-Editorial Vertical Architectural Hairline & Tabular Precision */
 .hud-left-hero {
   padding-left: 16px !important;
-  border-left: 1px solid rgba(229, 199, 133, 0.34);
+  border-left: 1px solid rgba(229, 199, 133, 0.42);
 }
-body[data-realm="surface"] .hud-left-hero {
-  border-left-color: rgba(122, 84, 18, 0.28);
+body[data-realm="surface"][data-bgmode="light"] .hud-left-hero {
+  border-left-color: rgba(122, 84, 18, 0.34);
 }
 .ch-title {
   letter-spacing: 0.14em;
@@ -2014,3 +2163,569 @@ body[data-view="detail"] .hud-right-rail .rail-item { pointer-events: none !impo
 .pm-hint { display: none !important; }
 body.tg-debug .portal-mode-bar { display: flex !important; }
 body.tg-debug .pm-hint { display: block !important; }
+
+/* ==========================================================================
+   Phase 3 · 天工浑天玄仪 6 步质感与交互升级
+   1. 矢量进入箭头   2. 右轨/左下可读性护垫 + 磨砂黄历 + 实时月相微标
+   3. 真白昼/深夜极性 4. 3D 构图/辉光收敛   5. 底部居中灵感胶囊
+   6. 14px 磨砂抽屉 + 3×4 均衡色盘(12格) + 快捷音景 2×2
+   ========================================================================== */
+
+/* 1. 矢量进入箭头动效 */
+.tg-enter-ico {
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-out-quint);
+}
+.tg-enter-canvas-pill:hover .tg-enter-ico {
+  transform: translateX(2px);
+}
+
+/* 2 & 3. 真白昼 (data-bgmode="light") vs 深夜 (data-bgmode="dark") 完整极性与无硬边可读性护垫 */
+body[data-bgmode="dark"] .hud-right-rail,
+body[data-bgmode="light"] .hud-right-rail {
+  background: none !important;
+  overflow: visible;
+}
+.hud-right-rail::before {
+  content: "";
+  position: absolute;
+  inset: -120px -14px -120px -100px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 62% 46% at 78% 50%, rgba(6, 9, 16, 0.56) 0%, rgba(6, 9, 16, 0.24) 38%, rgba(6, 9, 16, 0) 68%);
+  transition: opacity 0.45s ease;
+}
+body[data-bgmode="light"] .hud-right-rail::before {
+  background: radial-gradient(ellipse 64% 48% at 78% 50%, rgba(244, 243, 240, 0.18) 0%, rgba(244, 243, 240, 0.09) 38%, rgba(244, 243, 240, 0) 68%);
+}
+body[data-bgmode="light"] .hud-left-hero {
+  top: 13.2%;
+  isolation: isolate;
+}
+body[data-bgmode="light"] .hud-left-hero::before {
+  content: "";
+  position: absolute;
+  inset: -28px -48px -28px -28px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 66% 58% at 36% 48%, rgba(245, 244, 242, 0.16) 0%, rgba(245, 244, 242, 0.08) 44%, rgba(245, 244, 242, 0) 72%);
+}
+body[data-bgmode="light"] {
+  --astro-moon-dark: #4A5B74;
+  --astro-moon-dark-hi: #687E9C;
+  --astro-moon-rim: rgba(74, 65, 52, 0.44);
+}
+body[data-bgmode="light"] .hud-top-left,
+body[data-bgmode="light"] .hud-left-hero,
+body[data-bgmode="light"] .hud-left-hero .ch-title,
+body[data-bgmode="light"] .detail-meta-row,
+body[data-bgmode="light"] .detail-action-btn {
+  color: #141820 !important;
+  text-shadow: 0 1px 14px rgba(248, 248, 246, 0.90) !important;
+}
+body[data-bgmode="light"] .brand-latin {
+  color: #4D3B18;
+  opacity: 0.92;
+}
+body[data-bgmode="light"] .tg-emblem-star {
+  color: #9A7835 !important;
+}
+body[data-bgmode="light"] .hud-left-hero .ch-latin {
+  color: #3D2B0D !important;
+  opacity: 1 !important;
+  text-shadow: 0 0 10px rgba(245, 244, 242, 0.92) !important;
+}
+body[data-bgmode="light"] .hud-left-hero .ch-desc {
+  color: #1D2330 !important;
+  opacity: 1 !important;
+  text-shadow: 0 0 10px rgba(245, 244, 242, 0.92) !important;
+}
+body[data-bgmode="light"] .rail-item {
+  color: rgba(22, 26, 34, 0.62) !important;
+  text-shadow: 0 1px 8px rgba(255, 252, 246, 0.85) !important;
+}
+body[data-bgmode="light"] .rail-item:hover {
+  color: #161A22 !important;
+}
+body[data-bgmode="light"] .rail-item.active {
+  color: #10141C !important;
+  text-shadow: 0 1px 10px rgba(255, 252, 246, 0.95) !important;
+}
+body[data-bgmode="light"] .rail-star-dot {
+  fill: rgba(140, 111, 56, 0.56);
+}
+body[data-bgmode="light"] .detail-panel::before {
+  background: linear-gradient(to right, rgba(140, 111, 56, 0.54), rgba(22, 26, 34, 0.14) 55%, transparent);
+}
+body[data-bgmode="light"] .detail-action-btn:hover {
+  color: #8C6F38 !important;
+}
+body[data-bgmode="light"] .tg-enter-canvas-pill:hover,
+body[data-bgmode="light"] .tg-bgm-pill:hover,
+body[data-bgmode="light"] .tg-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(140, 111, 56, 0.54);
+  color: #10141C;
+}
+
+/* 2b. 左下角：去底板极简无框瑞士排版黄历（与左上品牌/中左标题浑然一体）+ 精巧可点击月相微标 */
+.hud-bottom-left {
+  left: 36px;
+  bottom: 26px;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: auto !important;
+}
+body[data-bgmode="light"] .hud-bottom-left {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #161A22 !important;
+  text-shadow: 0 1px 10px rgba(248, 247, 244, 0.72) !important;
+}
+body[data-bgmode="light"] .almanac-block {
+  color: #161A22 !important;
+  text-shadow: 0 1px 10px rgba(248, 247, 244, 0.72) !important;
+}
+body[data-bgmode="light"] .alm-eyebrow {
+  color: #7A5E29 !important;
+  opacity: 0.92;
+}
+body[data-bgmode="light"] .alm-time {
+  color: #161A22 !important;
+}
+body[data-bgmode="light"] .alm-shichen {
+  color: #8C6F38 !important;
+  opacity: 0.96;
+}
+body[data-bgmode="light"] .alm-lunar-row {
+  color: rgba(22, 26, 34, 0.80) !important;
+  opacity: 1;
+}
+body[data-bgmode="light"] .alm-yiji-row {
+  color: rgba(22, 26, 34, 0.78) !important;
+  opacity: 1;
+}
+.alm-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.92;
+}
+.alm-eyebrow-lbl {
+  letter-spacing: 0.20em;
+}
+.tg-moon-chip {
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 199, 133, 0.36);
+  background: rgba(229, 199, 133, 0.13);
+  color: #F6E7C2;
+  font-family: var(--font-serif);
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.tg-moon-chip:hover {
+  background: rgba(229, 199, 133, 0.24);
+  border-color: rgba(229, 199, 133, 0.74);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transform: translateY(-1px);
+}
+.tg-moon-svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.tg-moon-arr {
+  font-size: 9.5px;
+  opacity: 0.70;
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+.tg-moon-chip:hover .tg-moon-arr {
+  opacity: 1;
+  transform: translate(1.5px, -1.5px);
+}
+body[data-bgmode="dark"] .alm-yiji-row {
+  color: rgba(235, 228, 214, 0.92);
+  opacity: 0.94;
+}
+.studio-trigger.open {
+  border-color: rgba(229, 199, 133, 0.82) !important;
+  background: rgba(229, 199, 133, 0.16) !important;
+  color: #F4DB9C !important;
+  box-shadow: 0 0 0 2px rgba(229, 199, 133, 0.24), 0 6px 18px rgba(0, 0, 0, 0.34);
+}
+body[data-bgmode="light"] .tg-moon-chip {
+  background: rgba(140, 111, 56, 0.12);
+  border-color: rgba(140, 111, 56, 0.38);
+  color: #3D2E12;
+}
+body[data-bgmode="light"] .tg-moon-chip:hover {
+  background: rgba(140, 111, 56, 0.22);
+  border-color: rgba(140, 111, 56, 0.68);
+  box-shadow: 0 4px 14px rgba(24, 28, 42, 0.12);
+}
+
+/* 频道 05 详情态次级入口：打开极简星盘 */
+.tg-detail-astro-btn {
+  display: none;
+  margin-top: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 199, 133, 0.38);
+  background: rgba(229, 199, 133, 0.12);
+  color: #F4E4BE;
+  font-size: 11.5px;
+  letter-spacing: 0.10em;
+  pointer-events: auto;
+}
+.tg-detail-astro-btn:hover {
+  background: rgba(229, 199, 133, 0.22);
+  border-color: rgba(229, 199, 133, 0.74);
+  color: #FFFFFF;
+}
+body[data-channel="05"][data-view="detail"] .tg-detail-astro-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+body[data-bgmode="light"] .tg-detail-astro-btn {
+  background: rgba(140, 111, 56, 0.10);
+  border-color: rgba(140, 111, 56, 0.38);
+  color: #5A441D;
+}
+body[data-bgmode="light"] .tg-detail-astro-btn:hover {
+  background: rgba(140, 111, 56, 0.20);
+  border-color: rgba(140, 111, 56, 0.68);
+  color: #161A22;
+}
+
+/* 5. 底部居中：天工灵感直达画布胶囊 (#tg-inspire-capsule) */
+.tg-inspire-capsule {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 16;
+  width: min(444px, calc(100vw - 680px));
+  min-width: 300px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: opacity 0.42s var(--ease-out-quint), transform 0.46s var(--ease-out-quint), visibility 0.42s ease;
+}
+body[data-view="detail"] .tg-inspire-capsule,
+body[data-channel="06"] .tg-inspire-capsule,
+body[data-opening="active"] .tg-inspire-capsule {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none !important;
+  transform: translateX(-50%) translateY(14px);
+}
+.tg-inspire-capsule.is-shake {
+  animation: tgCapsuleShake 340ms ease;
+}
+@keyframes tgCapsuleShake {
+  0%, 100% { transform: translateX(-50%); }
+  22% { transform: translateX(calc(-50% - 6px)); }
+  48% { transform: translateX(calc(-50% + 5px)); }
+  74% { transform: translateX(calc(-50% - 3px)); }
+}
+.tg-inspire-attach-strip {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(10, 14, 24, 0.72);
+  border: 1px solid rgba(229, 199, 133, 0.24);
+  backdrop-filter: blur(18px);
+}
+.tg-inspire-attach-strip.has-items {
+  display: flex;
+}
+.tg-inspire-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 7px 3px 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(229, 199, 133, 0.28);
+  font-size: 11px;
+  color: #EEF2FA;
+}
+.tg-inspire-chip img {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.tg-inspire-chip button {
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 13px;
+  line-height: 1;
+}
+.tg-inspire-chip button:hover { opacity: 1; }
+.tg-inspire-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 4px 5px 4px 6px;
+  border-radius: 999px;
+  background: rgba(10, 14, 24, 0.66);
+  border: 1px solid rgba(229, 199, 133, 0.30);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+.tg-inspire-row:focus-within {
+  border-color: rgba(229, 199, 133, 0.72);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.48), 0 0 0 3px rgba(229, 199, 133, 0.14);
+}
+.tg-inspire-attach {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(242, 235, 217, 0.84);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(229, 199, 133, 0.22);
+  flex-shrink: 0;
+}
+.tg-inspire-attach:hover {
+  background: rgba(229, 199, 133, 0.18);
+  border-color: rgba(229, 199, 133, 0.62);
+  color: #FFFFFF;
+}
+.tg-inspire-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #F5EEDF;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  padding: 0 4px;
+}
+.tg-inspire-input::placeholder {
+  color: rgba(222, 230, 242, 0.62);
+}
+.tg-inspire-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 199, 133, 0.56);
+  background: linear-gradient(135deg, rgba(229, 199, 133, 0.26), rgba(197, 160, 89, 0.18));
+  color: #FAF1DB;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.10em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tg-inspire-send:hover {
+  background: linear-gradient(135deg, rgba(229, 199, 133, 0.42), rgba(197, 160, 89, 0.30));
+  border-color: #E5C785;
+  color: #FFFFFF;
+}
+body[data-bgmode="light"] .tg-inspire-attach-strip {
+  background: rgba(252, 250, 246, 0.88);
+  border-color: rgba(22, 26, 34, 0.14);
+}
+body[data-bgmode="light"] .tg-inspire-chip {
+  background: rgba(22, 26, 34, 0.06);
+  border-color: rgba(140, 111, 56, 0.28);
+  color: #161A22;
+}
+body[data-bgmode="light"] .tg-inspire-row {
+  background: rgba(252, 250, 246, 0.84);
+  border-color: rgba(22, 26, 34, 0.16);
+  box-shadow: 0 12px 32px rgba(20, 26, 40, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+}
+body[data-bgmode="light"] .tg-inspire-row:focus-within {
+  border-color: rgba(140, 111, 56, 0.68);
+  box-shadow: 0 14px 36px rgba(20, 26, 40, 0.14), 0 0 0 3px rgba(140, 111, 56, 0.14);
+}
+body[data-bgmode="light"] .tg-inspire-attach {
+  color: #363C4A;
+  background: rgba(22, 26, 34, 0.05);
+  border-color: rgba(22, 26, 34, 0.14);
+}
+body[data-bgmode="light"] .tg-inspire-attach:hover {
+  background: rgba(140, 111, 56, 0.14);
+  border-color: rgba(140, 111, 56, 0.48);
+  color: #161A22;
+}
+body[data-bgmode="light"] .tg-inspire-input {
+  color: #161A22;
+}
+body[data-bgmode="light"] .tg-inspire-input::placeholder {
+  color: rgba(22, 26, 34, 0.50);
+}
+body[data-bgmode="light"] .tg-inspire-send {
+  background: linear-gradient(135deg, #252A36, #161A22);
+  border-color: rgba(140, 111, 56, 0.56);
+  color: #F7EFE0;
+}
+body[data-bgmode="light"] .tg-inspire-send:hover {
+  background: linear-gradient(135deg, #32394A, #1D222E);
+  border-color: #9A7835;
+  color: #FFFFFF;
+}
+@media (max-width: 1120px) {
+  .tg-inspire-capsule {
+    left: auto;
+    right: 26px;
+    transform: none;
+    width: min(360px, 44vw);
+    min-width: 240px;
+  }
+  body[data-view="detail"] .tg-inspire-capsule,
+  body[data-channel="06"] .tg-inspire-capsule,
+  body[data-opening="active"] .tg-inspire-capsule {
+    transform: translateY(14px);
+  }
+}
+
+/* 6. 外观与展厅抽屉材质升级（14px 磨砂玻璃 + 古青铜内描边 + 3×4 均衡色盘 12 格 + 昼仪亮色） */
+.studio-drawer {
+  width: 304px;
+  border-radius: 14px !important;
+  background: rgba(12, 16, 26, 0.86);
+  border: 1px solid rgba(229, 199, 133, 0.30);
+  box-shadow: inset 0 0 0 1px rgba(229, 199, 133, 0.12), 0 22px 54px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+.sd-mini {
+  border-radius: 8px;
+  padding: 5.5px 6px;
+}
+.tg-pal-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px;
+}
+.tg-pal-chip {
+  padding: 5px 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  gap: 5px;
+}
+.tg-pal-chip i {
+  width: 10px;
+  height: 10px;
+}
+.tg-pal-reset {
+  border-style: dashed;
+  border-color: rgba(229, 199, 133, 0.42);
+  background: rgba(229, 199, 133, 0.08);
+  color: #E5C785;
+  justify-content: center;
+}
+.tg-pal-reset:hover {
+  background: rgba(229, 199, 133, 0.20);
+  border-color: #E5C785;
+  color: #FFFFFF;
+}
+.tg-pal-reset-ico {
+  font-size: 11px;
+  line-height: 1;
+}
+.tg-sd-bgm-grid .sd-mini {
+  justify-content: flex-start;
+  padding: 5.5px 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tg-host-set-btn {
+  border-radius: 9px;
+}
+body[data-bgmode="light"] .studio-drawer {
+  background: rgba(252, 250, 246, 0.92);
+  border-color: rgba(140, 111, 56, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.80), 0 22px 54px rgba(20, 26, 40, 0.16);
+  color: #161A22;
+}
+body[data-bgmode="light"] .studio-drawer .sd-sec-title {
+  color: #7A5E29;
+  border-bottom-color: rgba(140, 111, 56, 0.22);
+}
+body[data-bgmode="light"] .studio-drawer #sd-reset {
+  color: #6B7280 !important;
+}
+body[data-bgmode="light"] .studio-drawer .sd-mini {
+  background: rgba(22, 26, 34, 0.04);
+  border-color: rgba(22, 26, 34, 0.14);
+  color: #2B3140;
+}
+body[data-bgmode="light"] .studio-drawer .sd-mini:hover {
+  border-color: rgba(140, 111, 56, 0.56);
+  color: #10141C;
+}
+body[data-bgmode="light"] .studio-drawer .sd-mini.on,
+body[data-bgmode="light"] .studio-drawer .sd-mini.active {
+  background: rgba(140, 111, 56, 0.16);
+  border-color: rgba(140, 111, 56, 0.68);
+  color: #5C4314;
+}
+body[data-bgmode="light"] .studio-drawer .tg-pal-chip {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(22, 26, 34, 0.14);
+  color: #262C3A;
+}
+body[data-bgmode="light"] .studio-drawer .tg-pal-chip.active {
+  background: rgba(140, 111, 56, 0.18);
+  border-color: #9A7835;
+  color: #4D370F;
+}
+body[data-bgmode="light"] .studio-drawer .tg-pal-reset {
+  background: rgba(140, 111, 56, 0.08);
+  border-color: rgba(140, 111, 56, 0.36);
+  color: #7A5E29;
+}
+body[data-bgmode="light"] .studio-drawer .tg-host-set-btn {
+  background: rgba(140, 111, 56, 0.12);
+  border-color: rgba(140, 111, 56, 0.44);
+  color: #5A441D;
+}
+body[data-bgmode="light"] .studio-drawer .tg-host-set-btn:hover {
+  background: rgba(140, 111, 56, 0.22);
+  border-color: #8C6F38;
+  color: #161A22;
+}

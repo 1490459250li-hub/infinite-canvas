@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="frost" data-realm="inner" data-palette="frost">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>《无限画布》阶段 2.5 · 真实软件 Before / After 升级对比预览</title>
+<link rel="stylesheet" href="../proto/home/shared/ui/tokens-v2.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--glass-shadow);
+  }
+  .top h1 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--inkStrong);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .top p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-line);
+    color: var(--ok-fg);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* 实测 KPI 指标条 */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .kpi {
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line2);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .kpi small {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .kpi b {
+    font-size: 18px;
+    color: var(--inkStrong);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi .delta {
+    font-size: 11.5px;
+    color: var(--ok-fg);
+  }
+  .kpi .old {
+    color: var(--err-fg);
+    text-decoration: line-through;
+    opacity: 0.8;
+    margin-right: 6px;
+  }
+
+  /* 场景切换条 */
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tab {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line2);
+    background: var(--panel);
+    color: var(--ink2);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 160ms;
+  }
+  .tab:hover { border-color: var(--accent-line); color: var(--inkStrong); }
+  .tab.is-on {
+    background: var(--raise);
+    border-color: var(--accent-line);
+    color: var(--inkStrong);
+    font-weight: 600;
+    box-shadow: 0 4px 14px -4px var(--accent-glow);
+  }
+  .ctrls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line2);
+    background: var(--card);
+    color: var(--ink2);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent-line); color: var(--inkStrong); }
+  .btn.is-on {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent-strong);
+  }
+
+  /* 核心滑动对比舞台 */
+  .stage-card {
+    border-radius: 20px;
+    background: var(--panel);
+    border: 1px solid var(--glass-border);
+    padding: 16px;
+    box-shadow: var(--float-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .stage-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink2);
+  }
+  .stage-note b { color: var(--accent-strong); }
+
+  .compare-box {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    border: 1px solid var(--line2);
+    background: #02081c;
+    user-select: none;
+    cursor: ew-resize;
+    line-height: 0;
+  }
+  .compare-box img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+  .compare-after {
+    position: relative;
+    z-index: 1;
+  }
+  .compare-before {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    clip-path: inset(0 calc(100% - var(--pos, 50%)) 0 0);
+  }
+  .compare-ruler {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    display: none;
+    background-image:
+      linear-gradient(to right, rgba(56, 189, 248, 0.16) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.16) 1px, transparent 1px),
+      linear-gradient(to right, rgba(244, 114, 182, 0.24) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(244, 114, 182, 0.24) 1px, transparent 1px);
+    background-size: 4px 4px, 4px 4px, 16px 16px, 16px 16px;
+  }
+  .compare-box.show-ruler .compare-ruler { display: block; }
+
+  .compare-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--pos, 50%);
+    width: 2px;
+    background: #7cc4fa;
+    box-shadow: 0 0 12px rgba(124, 196, 250, 0.85);
+    z-index: 4;
+    pointer-events: none;
+  }
+  .compare-handle {
+    position: absolute;
+    top: 50%;
+    left: var(--pos, 50%);
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(6, 24, 61, 0.92);
+    border: 2px solid #7cc4fa;
+    color: #f7fefe;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 5;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+  }
+  .tag-pill {
+    position: absolute;
+    top: 12px;
+    z-index: 6;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 24px;
+    backdrop-filter: blur(12px);
+    pointer-events: none;
+  }
+  .tag-left {
+    left: 12px;
+    background: rgba(184, 37, 59, 0.82);
+    border: 1px solid rgba(251, 113, 133, 0.55);
+    color: #fff;
+  }
+  .tag-right {
+    right: 12px;
+    background: rgba(13, 110, 82, 0.86);
+    border: 1px solid rgba(94, 234, 212, 0.55);
+    color: #fff;
+  }
+
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .range-row input { flex: 1; accent-color: var(--accent-strong); cursor: pointer; }
+
+  /* 规范检查清单 */
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 900px) {
+    .spec-grid { grid-template-columns: 1fr; }
+  }
+  .spec {
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+  }
+  .spec b { display: block; font-size: 13px; color: var(--inkStrong); margin-bottom: 4px; }
+  .spec p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>《无限画布》阶段 2.5 · 真实软件界面 Before / After 对比预览 <span class="badge">7/7 皮肤 0 重叠 · 0 pageerror</span></h1>
+      <p>以下全部为真实《无限画布》运行态截图（非假卡片 mock）——左右拖动中间蓝线，逐像素验收 6 大厂规范落位效果。</p>
+    </div>
+  </header>
+
+  <!-- 量化实测指标 -->
+  <section class="kpi-grid">
+    <div class="kpi">
+      <small>980px 窄屏穿模重叠（全部 7 套皮肤）</small>
+      <b><span class="old">5 处</span>0 处</b>
+      <span class="delta">Material 3 三档断点 · 7/7 皮肤全绿</span>
+    </div>
+    <div class="kpi">
+      <small>高频按钮热区 &lt; 28px 数量</small>
+      <b><span class="old">8 个</span>0 个</b>
+      <span class="delta">Apple HIG / Fluent 2 舒适触达</span>
+    </div>
+    <div class="kpi">
+      <small>设置中心控件高度档位</small>
+      <b><span class="old">6 档碎值</span>4 档整 4px</b>
+      <span class="delta">24 / 28 / 32 / 36px（Ant Design 阶梯）</span>
+    </div>
+    <div class="kpi">
+      <small>冰雾深海浮岛安全顶距（顶栏 / 助手）</small>
+      <b><span class="old">0px 贴边</span>12px 浮空</b>
+      <span class="delta">四周 12px 呼吸距 + 56px 左岛折叠态</span>
+    </div>
+  </section>
+
+  <!-- 场景切换 + 工具控制 -->
+  <div class="bar">
+    <div class="tabs" id="sceneTabs">
+      <button type="button" class="tab is-on" data-scene="narrow">1. 980px 窄屏穿模修复（强烈推荐看）</button>
+      <button type="button" class="tab" data-scene="dark">2. 主工作区 · 深海夜蓝（1366px）</button>
+      <button type="button" class="tab" data-scene="light">3. 主工作区 · 冰雾玻璃浅色（1366px）</button>
+      <button type="button" class="tab" data-scene="settings">4. 设置中心 · 4px 尺子与控件高度</button>
+    </div>
+    <div class="ctrls">
+      <button type="button" class="btn" id="btnOnlyBefore">看改造前</button>
+      <button type="button" class="btn" id="btnSplit50">50/50 对比</button>
+      <button type="button" class="btn" id="btnOnlyAfter">看改造后</button>
+      <button type="button" class="btn" id="btnRuler">4px 尺子网格：关</button>
+    </div>
+  </div>
+
+  <!-- 滑动对比舞台 -->
+  <section class="stage-card">
+    <div class="stage-note">
+      <span id="sceneDesc"><b>观察重点：</b>拖动滑块对比左上角！改造前左文档岛直接压盖顶栏（46px）和工具坞（32px）；改造后零重叠、四周 12px 安全距、中屏顶栏工具自动收敛为 28px 图标胶囊且「导出」完整可见。</span>
+      <span id="posLabel" style="font-variant-numeric:tabular-nums;color:var(--muted);">分割线：50%</span>
+    </div>
+
+    <div class="compare-box" id="compareBox" style="--pos:50%">
+      <span class="tag-pill tag-left">改造前 · Before</span>
+      <span class="tag-pill tag-right">改造后 · After（6 大厂规范）</span>
+      <img class="compare-after" id="imgAfter" src="./shots/stage25/after_narrow_980.png" alt="改造后真实软件界面" />
+      <img class="compare-before" id="imgBefore" src="./shots/stage25/before_narrow_980.png" alt="改造前真实软件界面" />
+      <div class="compare-ruler"></div>
+      <div class="compare-line"></div>
+      <div class="compare-handle">⇄</div>
+    </div>
+
+    <div class="range-row">
+      <span>← 改造前</span>
+      <input type="range" id="posSlider" min="0" max="100" value="50" />
+      <span>改造后 →</span>
+    </div>
+  </section>
+
+  <!-- 6 家规范落位摘要 -->
+  <section class="spec-grid">
+    <div class="spec">
+      <b>Material 3 Canonical 三档断点</b>
+      <p>≥1200px 宽屏 / 840–1199px 中屏 / &lt;840px 窄屏由统一变量驱动，根治全部 7 套皮肤（含太虚晶镜与冰雾深海）在 980px 下的左岛压顶栏与工具坞穿模。</p>
+    </div>
+    <div class="spec">
+      <b>Fluent 2 + Atlassian 4px 尺子 &amp; Ant 高度阶梯</b>
+      <p>清理主工作区、设置中心、AI 助手的 5/7/9/11/13px 碎值；设置中心控件从 21/24/26/31/32/37px 收敛为 24/28/32/36px 标准 4px 阶梯。</p>
+    </div>
+    <div class="spec">
+      <b>Apple HIG 安全距 / 热区 / 焦点环 + Carbon 数字对齐</b>
+      <p>补齐冰雾深海顶栏与助手四周 12px 浮空呼吸距与 56px 折叠态；8 个 &lt;28px 小钮全升至 ≥28px；全站补齐统一 2px 键盘焦点环与等宽数字。</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var SCENES = {
+    narrow: {
+      before: './shots/stage25/before_narrow_980.png',
+      after:  './shots/stage25/after_narrow_980.png',
+      desc:   '<b>观察重点（980px 窄屏）：</b>拖动滑块看左上角与顶栏！改造前左岛压住顶栏 46px 与工具坞 32px；改造后左岛缩至 200px、零重叠，顶栏工具自动收敛为 28px 图标胶囊且「导出」主钮完整无截断。'
+    },
+    dark: {
+      before: './shots/stage25/before_desktop_dark.png',
+      after:  './shots/stage25/after_desktop_dark.png',
+      desc:   '<b>观察重点（1366px 深海夜蓝）：</b>拖动滑块看顶部与右侧！改造前顶栏与 AI 助手贴死 0px 窗边、缩放与关闭钮偏小；改造后四周统一 12px 浮空呼吸距、胶囊质感统一、全部图标钮 ≥28px。'
+    },
+    light: {
+      before: './shots/stage25/before_desktop_light.png',
+      after:  './shots/stage25/after_desktop_light.png',
+      desc:   '<b>观察重点（1366px 冰雾玻璃浅色）：</b>看顶栏白色通透胶囊、AI 助手浮空玻璃与左侧冰川蓝主按钮的整体呼吸感与 4px 留白节奏。'
+    },
+    settings: {
+      before: './shots/stage25/before_settings_dark.png',
+      after:  './shots/stage25/after_settings_dark.png',
+      desc:   '<b>观察重点（设置中心）：</b>对比右侧卡片间距、色盘按钮高度（31px→32px 整 4px）、导航栏高度（37px→36px）、标题「双仪十套色盘 → 双仪色盘」。'
+    }
+  };
+
+  var box = document.getElementById('compareBox');
+  var slider = document.getElementById('posSlider');
+  var posLabel = document.getElementById('posLabel');
+  var imgBefore = document.getElementById('imgBefore');
+  var imgAfter = document.getElementById('imgAfter');
+  var descEl = document.getElementById('sceneDesc');
+
+  function setPos(pct){
+    var p = Math.max(0, Math.min(100, Number(pct)));
+    box.style.setProperty('--pos', p + '%');
+    slider.value = String(Math.round(p));
+    posLabel.textContent = '分割线：' + Math.round(p) + '%';
+  }
+
+  slider.addEventListener('input', function(){ setPos(slider.value); });
+
+  var dragging = false;
+  function updateFromClientX(cx){
+    var r = box.getBoundingClientRect();
+    if (!r.width) return;
+    setPos(((cx - r.left) / r.width) * 100);
+  }
+  box.addEventListener('pointerdown', function(e){
+    dragging = true;
+    box.setPointerCapture && box.setPointerCapture(e.pointerId);
+    updateFromClientX(e.clientX);
+  });
+  box.addEventListener('pointermove', function(e){
+    if (dragging) updateFromClientX(e.clientX);
+  });
+  box.addEventListener('pointerup', function(){ dragging = false; });
+  box.addEventListener('pointercancel', function(){ dragging = false; });
+
+  document.querySelectorAll('[data-scene]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-scene');
+      var sc = SCENES[key];
+      if (!sc) return;
+      document.querySelectorAll('[data-scene]').forEach(function(b){ b.classList.toggle('is-on', b === btn); });
+      imgBefore.src = sc.before;
+      imgAfter.src = sc.after;
+      descEl.innerHTML = sc.desc;
+      setPos(50);
+    });
+  });
+
+  document.getElementById('btnOnlyBefore').addEventListener('click', function(){ setPos(100); });
+  document.getElementById('btnSplit50').addEventListener('click', function(){ setPos(50); });
+  document.getElementById('btnOnlyAfter').addEventListener('click', function(){ setPos(0); });
+
+  var btnRuler = document.getElementById('btnRuler');
+  btnRuler.addEventListener('click', function(){
+    var on = box.classList.toggle('show-ruler');
+    btnRuler.classList.toggle('is-on', on);
+    btnRuler.textContent = on ? '4px 尺子网格：开' : '4px 尺子网格：关';
+  });
+})();
+</script>
+</body>
+</html>

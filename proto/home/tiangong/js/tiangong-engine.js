@@ -2163,16 +2163,17 @@ class TiangongEngine {
       paletteId: this.paletteId,
       watermarkChars: ['天', '工'],
       watermarkSub: 'TIANGONG',
-      mistHeightScale: 0.42,
-      mistMaxAlpha: 0.24,
-      mistCenterCarve: 0.52,
-      innerDomeBoost: 0.95,
+      mistHeightScale: 0.24,
+      mistMaxAlpha: 0.05,
+      mistCenterCarve: 0.65,
+      innerDomeBoost: 1.02,
       tlCloudYOffset: 0.26,
-      tlCloudRadiusScale: 0.62,
-      hudPaperClean: 1.0,
+      tlCloudRadiusScale: 0.56,
+      hudPaperClean: 0.15,
     });
     this.astralEnv.setRealm(this.realm, true);
-    this.astralEnv.setRealmBlend?.(this.realm === 'inner' ? 1.0 : 0.94);
+    // 昼仪整体白雾浓度削弱 80%：uMode = 0.72 → smoothstep = 0.8087，仅保留 ~19% 清透晨雾罩于浩瀚星穹之上
+    this.astralEnv.setRealmBlend?.(this.realm === 'inner' ? 1.0 : 0.72);
 
     // 长焦电影感视角 (FOV 34°) — 消除大广角廉价畸变，拉出参考视频的扁椭圆轮盘张力
     this.camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 160);
@@ -2377,18 +2378,18 @@ class TiangongEngine {
     }
     this.hdrGlarePass = new HdrCrossGlarePass(THREE, rtW, rtH, {
       resolutionScale: 0.5,
-      threshold: 1.95,
+      threshold: 1.98,
       knee: 0.45,
-      maxFirefly: 9.0,
-      strength: 1.0,
-      streakIntensity: 0.84,
+      maxFirefly: 8.5,
+      strength: 0.90,
+      streakIntensity: 0.68,
       horizontalWeight: 1.0,
       verticalWeight: 1.05,
       verticalUpWeight: 1.0,
       verticalDownWeight: 1.0,
-      attenuation: 0.946,
+      attenuation: 0.942,
       streakStepScale: 0.74,
-      bloomIntensity: 0.30,
+      bloomIntensity: 0.22,
       streakTint: 0xebf5ff,
       bloomTint: 0xd8ecff,
       chromaticAberration: 1.1,
@@ -2403,10 +2404,10 @@ class TiangongEngine {
     }
     this.selectiveBloomPass = new SelectiveBloomPass(THREE, rtW, rtH, {
       resolutionScale: 0.35,
-      threshold: 1.48,
+      threshold: 1.62,
       knee: 0.22,
-      maxFirefly: 12.0,
-      strength: 0.24,
+      maxFirefly: 11.0,
+      strength: 0.18,
       innerWeight: 0.65,
       outerWeight: 0.45,
       tint: 0xf4f7ff,
@@ -7176,7 +7177,7 @@ class TiangongEngine {
         this.opticalFx.zoom = 0;
         this.opticalFx.chromatic = 0;
         this.astralEnv?.setRealm?.(nxt, true);
-        this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.94);
+        this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.72);
         this._syncHeroStageVisibility();
       }
       return;
@@ -7206,7 +7207,7 @@ class TiangongEngine {
       this.opticalFx.zoom = 0;
       this.opticalFx.chromatic = 0;
       this.astralEnv?.setRealm?.(nxt, true);
-      this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.94);
+      this.astralEnv?.setRealmBlend?.(nxt === 'inner' ? 1.0 : 0.72);
       this._applyRealmLighting(nxt);
       this._syncHeroStageVisibility();
       for (const rig of (this.crystalRigs || [])) {
@@ -7422,12 +7423,12 @@ class TiangongEngine {
       return;
     }
     if (this.viewMode === 'lobby') {
-      // 大厅态 1:1 复刻视频 00:01 / 00:16 / 00:22：低俯角长焦斜切，表盘横贯画面偏右
-      this.camPosTarget.set(0.0, 5.25, 18.6);
-      this.camLookTarget.set(-0.62, 0.25, 0.0);
+      // 大厅态：略微后拉 ~11% 给顶部紫萤晶冠与底部灵感胶囊留足呼吸余量（1366×820 零裁切）
+      this.camPosTarget.set(0.0, 5.55, 20.6);
+      this.camLookTarget.set(-0.55, 0.15, 0.0);
       this.tiltZTarget = 0.19; // +11° 左低右高斜切张力
       this.tiltXTarget = 0.0;
-      this.rigPosTarget.set(-0.55, -0.22, 0);
+      this.rigPosTarget.set(-0.48, -0.30, 0);
       return;
     }
 
@@ -7467,17 +7468,17 @@ class TiangongEngine {
   _applyRealmLighting(targetRealm) {
     const isInner = targetRealm === 'inner';
     this.scene.environment = this.envMaps[targetRealm];
-    this.baseLightIntensities.exposure = isInner ? 1.08 : 1.04;
-    this.baseLightIntensities.key = isInner ? 1.56 : 1.48;
+    this.baseLightIntensities.exposure = isInner ? 1.06 : 1.10;
+    this.baseLightIntensities.key = isInner ? 1.54 : 1.62;
 
-    this.lights.key.color.set(isInner ? '#d4e4f8' : '#f5e4c3');
+    this.lights.key.color.set(isInner ? '#d4e4f8' : '#fff2dc');
     this.lights.rimBronze.color.set(isInner ? '#a8c2e2' : '#e5c785');
     this.lights.centerPoint.color.set(isInner ? '#bad4f2' : '#e5c785');
     this.lights.mirrorPoint.color.set(isInner ? '#d9b56c' : '#9ab8dc');
     if (this.lights.hemi) {
-      this.lights.hemi.color.set(isInner ? '#b4ccf0' : '#9fb4d4');
-      this.lights.hemi.groundColor.set(isInner ? '#141d34' : '#181e2c');
-      this.lights.hemi.intensity = isInner ? 0.46 : 0.42;
+      this.lights.hemi.color.set(isInner ? '#b4ccf0' : '#f4f0e8');
+      this.lights.hemi.groundColor.set(isInner ? '#141d34' : '#58524a');
+      this.lights.hemi.intensity = isInner ? 0.46 : 0.64;
     }
     if (this.materials.mat_glass_obsidian) {
       this.materials.mat_glass_obsidian.color.set(isInner ? '#243554' : '#2a3448');
@@ -7597,15 +7598,18 @@ class TiangongEngine {
       this.ambientDust.rotation.y += dt * 0.025;
     }
 
-    let envBlend = this.realm === 'inner' ? 1.0 : 0.94;
+    let envBlend = this.realm === 'inner' ? 1.0 : 0.0;
     if (this.flipState.active) {
-      const endVal = this.flipState.targetRealm === 'inner' ? 1.0 : 0.94;
-      const startVal = this.flipState.targetRealm === 'inner' ? 0.94 : 1.0;
+      const endVal = this.flipState.targetRealm === 'inner' ? 1.0 : 0.0;
+      const startVal = this.flipState.targetRealm === 'inner' ? 0.0 : 1.0;
       envBlend = lerp(startVal, endVal, clamp((this.flipState.progress - 0.12) / 0.72, 0, 1));
     }
+    // 昼仪整体白雾削弱 80%：仅背景着色器 uMode 映射至 [0.72, 1.0]（保留 ~19% 清透晨雾于星穹之上）
+    // 晶体、碎晶、散景与泛光继续保持完整的 0.0 ↔ 1.0 昼/宵区分
+    const bgEnvBlend = lerp(0.72, 1.0, envBlend);
 
     if (this.astralEnv) {
-      this.astralEnv.setRealmBlend(envBlend);
+      this.astralEnv.setRealmBlend(bgEnvBlend);
       this.astralEnv.setEclipse(0.0);
       const od = this.orbitDrag;
       this.astralEnv.setParallax(

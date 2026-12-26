@@ -1,0 +1,468 @@
+/* ==========================================================================
+   《无限画布》独立视觉皮肤 · 「冰雾深海 · Glacial Frost & Deep-Sea Abyss」
+   File  : skin-frost.css (Pure CSS / Zero External Dependencies)
+   Scope : html[data-skin="frost"] (100% Isolated, Token-Driven, DESIGN.md 4px Grid)
+   Style :
+     - Surface (Light) : 冰川白 + 雾霾蓝灰，强模糊白玻璃、亮描边、柔和雾蓝外阴影
+     - Inner   (Dark)  : 午夜藏蓝 + 月光白，低亮深海玻璃、冷蓝细描边、细腻内阴影与微发光
+   ========================================================================== */
+
+/* ── 0. 全局基底、字体渲染、选区与冰晶细滚动条 ────────────────────────── */
+html[data-skin="frost"],
+html[data-skin="frost"] body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-skin="frost"] ::selection {
+  background: var(--accent-soft);
+  color: var(--inkStrong);
+}
+
+html[data-skin="frost"] #snc {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html[data-skin="frost"] #snc *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html[data-skin="frost"] #snc *::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-skin="frost"] #snc *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink3) 30%, transparent);
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background var(--dur-fast) var(--ease-apple);
+}
+html[data-skin="frost"] #snc *::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent-strong) 55%, transparent);
+}
+
+/* ── 1. 无边框顶窗条 ──────────────────────────────────────────────────── */
+html[data-skin="frost"] #sncWinFrame {
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-border),
+    inset 0 1px 0 var(--glass-rim-top),
+    var(--glass-shadow);
+}
+
+html[data-skin="frost"] #sncWinFrame .snc-winbar {
+  background: linear-gradient(180deg, rgba(6, 24, 61, 0.72) 0%, rgba(3, 11, 38, 0.56) 100%);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border-bottom: 1px solid rgba(53, 80, 122, 0.55);
+  box-shadow: inset 0 1px 0 rgba(230, 239, 252, 0.14), 0 8px 24px rgba(1, 7, 32, 0.34);
+  color: var(--ink);
+  transition: background var(--dur-base) var(--ease-apple), border-color var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="frost"][data-realm="surface"] #sncWinFrame .snc-winbar,
+html[data-skin="frost"] #sncWinFrame[data-theme="light"] .snc-winbar {
+  background: linear-gradient(180deg, rgba(244, 247, 251, 0.84) 0%, rgba(233, 238, 245, 0.68) 100%);
+  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 6px 20px rgba(139, 154, 171, 0.22);
+  color: #334155;
+}
+
+html[data-skin="frost"] #sncWinFrame .snc-winbar button {
+  color: var(--ink2);
+  border-radius: var(--space-200);
+  transition: background var(--dur-fast) var(--ease-apple), color var(--dur-fast) var(--ease-apple);
+}
+html[data-skin="frost"] #sncWinFrame .snc-winbar button:hover {
+  background: var(--hover);
+  color: var(--inkStrong);
+}
+
+/* ── 2. 画布基底：沿用全站统一星仪点阵背景，不覆写平铺层 ──────────────── */
+html[data-skin="frost"] #snc .snc-stage::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* ── 3. 左文档浮岛（Level 1 强模糊冰雾/深海玻璃） ──────────────────────── */
+html[data-skin="frost"] #snc .snc-doc {
+  position: absolute;
+  left: var(--space-300);
+  top: var(--space-300);
+  bottom: var(--space-300);
+  width: 232px;
+  height: auto !important;
+  border-radius: var(--radius-island);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--glass-shadow);
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    width var(--dur-base) var(--ease-apple),
+    border-color var(--dur-base) var(--ease-apple),
+    box-shadow var(--dur-base) var(--ease-apple);
+}
+
+html[data-skin="frost"] #snc .snc-doc::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 40%;
+  border-radius: inherit;
+  background: var(--glass-specular);
+  opacity: 0.65;
+  pointer-events: none;
+  z-index: -1;
+}
+
+html[data-skin="frost"] #snc .snc-doc .snc-doc-new {
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 78%, #041330) 100%);
+  color: #f7fefe;
+  border: 1px solid color-mix(in srgb, var(--accent-line) 85%, rgba(255, 255, 255, 0.35));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 18px -4px var(--accent-glow);
+  font-weight: 500;
+  transition: transform var(--dur-fast) var(--ease-apple), box-shadow var(--dur-base) var(--ease-apple), filter var(--dur-fast);
+}
+html[data-skin="frost"] #snc .snc-doc .snc-doc-new:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 10px 24px -4px var(--accent-glow);
+}
+
+html[data-skin="frost"] #snc .snc-doc .snc-doc-nav button {
+  border-radius: var(--radius-ctrl);
+  color: var(--ink2);
+  border: 1px solid transparent;
+  transition: background var(--dur-fast) var(--ease-apple), border-color var(--dur-fast), color var(--dur-fast);
+}
+html[data-skin="frost"] #snc .snc-doc .snc-doc-nav button:hover {
+  background: var(--hover);
+  color: var(--inkStrong);
+  border-color: var(--line);
+}
+html[data-skin="frost"] #snc .snc-doc .snc-doc-nav button.is-on {
+  background: var(--raise);
+  color: var(--inkStrong);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+}
+
+/* 左岛文档条目与折叠态（56px 冰雾垂直胶囊图标坞） */
+html[data-skin="frost"] #snc .snc-doc .snc-doc-item {
+  border-radius: var(--radius-ctrl);
+  color: var(--ink2);
+  border: 1px solid transparent;
+  transition: background var(--dur-fast) var(--ease-apple), border-color var(--dur-fast), color var(--dur-fast);
+}
+html[data-skin="frost"] #snc .snc-doc .snc-doc-item:hover {
+  background: var(--hover);
+  color: var(--inkStrong);
+  border-color: var(--line);
+}
+html[data-skin="frost"] #snc .snc-doc .snc-doc-item.is-on {
+  background: var(--raise);
+  color: var(--inkStrong);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+}
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc {
+  width: var(--doc-collapsed-w, 56px) !important;
+  min-width: var(--doc-collapsed-w, 56px) !important;
+  border-radius: 28px;
+  padding: var(--space-300) var(--space-150) !important;
+  align-items: center;
+}
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-h,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-search,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-ws,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-new > span,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button > span,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button > b,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-item > span,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-user {
+  display: none !important;
+}
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-new,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-nav button,
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-doc .snc-doc-item {
+  width: 38px;
+  height: 38px;
+  padding: 0 !important;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  margin-inline: auto;
+}
+
+/* ── 4. 悬浮顶栏、工具坞与缩放胶囊（统一 12px 浮空安全边距） ────────── */
+html[data-skin="frost"] #snc .snc-top,
+html[data-skin="frost"] #snc .snc-rail,
+html[data-skin="frost"] #snc .snc-imgbar,
+html[data-skin="frost"] #snc .snc-zoomer {
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--glass-shadow);
+}
+
+html[data-skin="frost"] #snc .snc-top {
+  position: absolute;
+  top: var(--dock-gap, 12px);
+  left: calc(var(--doc-w, 232px) + var(--dock-gap, 12px) * 2);
+  right: var(--dock-gap, 12px);
+  height: var(--top-h, 48px);
+  padding: 0 var(--space-300);
+  border-radius: var(--radius-panel);
+  transition: left var(--dur-base) var(--ease-apple), right var(--dur-base) var(--ease-apple), box-shadow var(--dur-base);
+}
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-top {
+  left: calc(var(--doc-collapsed-w, 56px) + var(--dock-gap, 12px) * 2);
+}
+html[data-skin="frost"] #snc.has-agent .snc-top {
+  right: calc(var(--agw, 380px) + var(--dock-gap, 12px) * 2);
+}
+html[data-skin="frost"] #snc .snc-top .snc-save-btn,
+html[data-skin="frost"] #snc .snc-top .snc-mode,
+html[data-skin="frost"] #snc .snc-top .snc-toolbtn,
+html[data-skin="frost"] #snc .snc-top .snc-share,
+html[data-skin="frost"] #snc .snc-top .snc-realm-toggle {
+  height: var(--ctrl-md);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line2);
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  color: var(--ink2);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+}
+html[data-skin="frost"] #snc .snc-top .snc-share {
+  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 80%, #041330) 100%);
+  color: #f7fefe;
+  border-color: var(--accent-line);
+}
+
+html[data-skin="frost"] #snc .snc-rail {
+  left: calc(var(--doc-w, 232px) + var(--dock-gap, 12px) * 2);
+  top: calc(var(--top-h, 48px) + var(--dock-gap, 12px) * 2);
+  border-radius: var(--radius-panel);
+  transition: left var(--dur-base) var(--ease-apple);
+}
+html[data-skin="frost"].snc-doc-collapsed #snc .snc-rail {
+  left: calc(var(--doc-collapsed-w, 56px) + var(--dock-gap, 12px) * 2);
+}
+html[data-skin="frost"] #snc .snc-zoomer {
+  right: var(--dock-gap, 12px);
+  bottom: var(--dock-gap, 12px);
+  border-radius: var(--radius-pill);
+  transition: right var(--dur-base) var(--ease-apple);
+}
+html[data-skin="frost"] #snc.has-agent .snc-zoomer {
+  right: calc(var(--agw, 380px) + var(--dock-gap, 12px) * 2);
+}
+
+html[data-skin="frost"] #snc .snc-rail-btn,
+html[data-skin="frost"] #snc .snc-toolbtn {
+  border-radius: var(--radius-ctrl);
+  transition: background var(--dur-fast) var(--ease-apple), color var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
+}
+html[data-skin="frost"] #snc .snc-rail-btn:hover,
+html[data-skin="frost"] #snc .snc-toolbtn:hover {
+  background: var(--hover);
+  color: var(--inkStrong);
+}
+html[data-skin="frost"] #snc .snc-rail-btn.is-on,
+html[data-skin="frost"] #snc .snc-toolbtn.is-on {
+  background: var(--raise);
+  color: var(--accent-strong);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top), 0 0 12px -4px var(--accent-glow);
+}
+
+/* ── 5. AI 助手浮岛与输入胶囊（12px 浮空安全边距 + 严守滚轮不锁死铁律） ─── */
+html[data-skin="frost"] #snc .snc-agent {
+  top: var(--dock-gap, 12px);
+  right: var(--dock-gap, 12px);
+  bottom: var(--dock-gap, 12px);
+  height: auto;
+  border-radius: var(--radius-island);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--glass-shadow);
+}
+
+html[data-skin="frost"] #snc .snc-agent .snc-ag-pill {
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--card) 86%, var(--glass-subtle));
+  border: 1px solid var(--line2);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--shadow);
+  transition: border-color var(--dur-fast) var(--ease-apple), box-shadow var(--dur-base) var(--ease-apple);
+}
+html[data-skin="frost"] #snc .snc-agent .snc-ag-pill:focus-within {
+  border-color: var(--accent-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 0 0 3px var(--accent-soft),
+    0 10px 26px -8px var(--accent-glow);
+}
+
+/* 上拉弹层：显式放行模型清单等内部滚动区，严禁 overflow:hidden 覆盖 overflow-y:auto */
+html[data-skin="frost"] #snc .snc-ag-pop {
+  border-radius: var(--radius-panel);
+  background: var(--glass-heavy);
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.1)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.1)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--float-shadow);
+}
+html[data-skin="frost"] #snc .snc-ag-pop.snc-ag-models {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ── 6. 卡片与区块（Level 2：清晰层次 + 微光边界） ─────────────────────── */
+html[data-skin="frost"] #snc .snc-sk,
+html[data-skin="frost"] #snc .snc-prov,
+html[data-skin="frost"] #snc .snc-route,
+html[data-skin="frost"] #snc .snc-roster {
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--card) 84%, var(--glass-subtle));
+  border: 1px solid var(--line2);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--shadow);
+  transition: border-color var(--dur-fast) var(--ease-apple), box-shadow var(--dur-base) var(--ease-apple), transform var(--dur-fast) var(--ease-apple);
+}
+
+html[data-skin="frost"][data-realm="inner"] #snc .snc-sk,
+html[data-skin="frost"][data-realm="inner"] #snc .snc-prov,
+html[data-skin="frost"][data-realm="inner"] #snc .snc-route {
+  box-shadow:
+    inset 0 1px 0 rgba(230, 239, 252, 0.08),
+    inset 0 -8px 20px -12px rgba(1, 7, 44, 0.72),
+    var(--shadow);
+}
+
+html[data-skin="frost"] #snc .snc-sk:hover,
+html[data-skin="frost"] #snc .snc-prov:hover {
+  border-color: var(--accent-line);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--glass-shadow-hover);
+}
+
+/* ── 7. 模态工作台、弹层、历史记录与 Toast（Level 3） ──────────────────── */
+html[data-skin="frost"] .snc-dlg,
+html[data-skin="frost"] .snc-wb,
+html[data-skin="frost"] .snc-compose,
+html[data-skin="frost"] .snc-cut-box,
+html[data-skin="frost"] .snc-rev-box,
+html[data-skin="frost"] .snc-cam-box,
+html[data-skin="frost"] .snc-vid-box,
+html[data-skin="frost"] .snc-svged-box,
+html[data-skin="frost"] .snc-keys,
+html[data-skin="frost"] .snc-quit-card,
+html[data-skin="frost"] .snc-skwin,
+html[data-skin="frost"] #snc .snc-hist,
+html[data-skin="frost"] .snc-layers,
+html[data-skin="frost"] .snc-struct-panel,
+html[data-skin="frost"] .snc-mini {
+  border-radius: var(--radius-modal);
+  background: var(--glass-heavy);
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.12)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.12)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bot),
+    var(--float-shadow);
+}
+
+html[data-skin="frost"] .snc-brandmenu,
+html[data-skin="frost"] .snc-menu,
+html[data-skin="frost"] .snc-qpop,
+html[data-skin="frost"] .snc-imenu,
+html[data-skin="frost"] .snc-upmenu,
+html[data-skin="frost"] .snc-skpop,
+html[data-skin="frost"] .snc-toast {
+  border-radius: var(--radius-panel);
+  background: var(--glass-heavy);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--float-shadow);
+}
+
+html[data-skin="frost"] .snc-dlg input,
+html[data-skin="frost"] .snc-dlg textarea,
+html[data-skin="frost"] .snc-dlg select,
+html[data-skin="frost"] .snc-wb input,
+html[data-skin="frost"] .snc-wb textarea,
+html[data-skin="frost"] .snc-compose input,
+html[data-skin="frost"] .snc-compose textarea {
+  border-radius: var(--radius-ctrl);
+  background: color-mix(in srgb, var(--raise) 74%, var(--glass-subtle));
+  border: 1px solid var(--line2);
+  color: var(--inkStrong);
+  transition: border-color var(--dur-fast) var(--ease-apple), box-shadow var(--dur-fast);
+}
+html[data-skin="frost"] .snc-dlg input:focus,
+html[data-skin="frost"] .snc-dlg textarea:focus,
+html[data-skin="frost"] .snc-dlg select:focus,
+html[data-skin="frost"] .snc-wb input:focus,
+html[data-skin="frost"] .snc-wb textarea:focus {
+  outline: none;
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+html[data-skin="frost"] .snc-modal-mask,
+html[data-skin="frost"] .snc-scrim,
+html[data-skin="frost"] .snc-backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html[data-skin="frost"] #snc.has-hist .snc-zoomer {
+  right: calc(min(384px, 94vw) + 28px);
+}
+
+/* ── 8. 拖拽画布保帧降级与减弱动效 ────────────────────────────────────── */
+html[data-skin="frost"].is-canvas-moving #snc .snc-doc,
+html[data-skin="frost"].is-canvas-moving #snc .snc-top,
+html[data-skin="frost"].is-canvas-moving #snc .snc-rail,
+html[data-skin="frost"].is-canvas-moving #snc .snc-agent,
+html[data-skin="frost"].is-canvas-moving #snc .snc-zoomer,
+html[data-skin="frost"].is-canvas-moving #snc .snc-hist,
+html[data-skin="frost"].is-canvas-moving .snc-dlg {
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="frost"] #snc * {
+    transition-duration: 0.01ms !important;
+  }
+}

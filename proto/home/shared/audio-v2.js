@@ -1055,7 +1055,8 @@
         celadon: 1,
         parchment: 2,
         dunhuang: 3,
-        jade: 4
+        jade: 4,
+        frost: 2
       };
       var idx = 0;
       if (opts && typeof opts.palette === 'string' && paletteOffsets[opts.palette] !== undefined) {

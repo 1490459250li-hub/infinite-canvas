@@ -125,9 +125,9 @@
     z-index: 30;
   }
   .panel-toggle-btn {
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
     aspect-ratio: 1 / 1;
     padding: 0;
     line-height: 0;
@@ -379,7 +379,7 @@
   /* ================= 底部 5 节点微凹弧形刻度轴（1:1 还原原视频底边） ================= */
   #bottom-scale-nav {
     position: fixed;
-    left: 49%;
+    left: 50%;
     bottom: clamp(8px, 1.2vh, 16px);
     transform: translateX(-50%);
     width: min(740px, 56vw);
@@ -1665,6 +1665,46 @@
   }
   .eph-k { opacity: 0.65; }
   .eph-v { font-variant-numeric: tabular-nums; }
+  .eph-foot {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(124, 102, 168, 0.24);
+    display: flex;
+    justify-content: flex-end;
+  }
+  .eph-astro-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(118, 98, 158, 0.30);
+    background: rgba(118, 98, 158, 0.10);
+    color: inherit;
+    font: inherit;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  }
+  .eph-astro-link:hover {
+    background: rgba(118, 98, 158, 0.20);
+    border-color: rgba(118, 98, 158, 0.56);
+    transform: translateY(-1px);
+  }
+  body.dark-hud .eph-foot {
+    border-top-color: rgba(214, 194, 255, 0.20);
+  }
+  body.dark-hud .eph-astro-link {
+    border-color: rgba(229, 199, 133, 0.42);
+    background: rgba(214, 194, 255, 0.10);
+    color: #f3ecff;
+  }
+  body.dark-hud .eph-astro-link:hover {
+    background: rgba(214, 194, 255, 0.20);
+    border-color: rgba(229, 199, 133, 0.64);
+    color: #ffffff;
+  }
 
   /* 弹窗升级：问卜心念条 + 表/里切换胶囊 + 箴言指引（严格对齐 C1/C2/C3 双界高对比色盘） */
   .cdm-question-bar {
@@ -1865,7 +1905,7 @@
   .top-right-dock {
     position: fixed;
     top: 38px;
-    right: 24px;
+    right: 28px;
     z-index: 42;
     display: flex;
     align-items: center;
@@ -1942,7 +1982,7 @@
   /* 右上角实时星历优雅退让至双旗舰控制坞正下方（留足安全间距，绝不贴碰！） */
   .hud-top-right {
     top: clamp(82px, 9.2vh, 96px) !important;
-    right: clamp(20px, 2.4vw, 32px) !important;
+    right: 28px !important;
     color: var(--s8-ink-surf);
   }
   body.dark-hud .hud-top-right { color: #f5f0ff; }
@@ -2066,6 +2106,12 @@
   .theme-grid-5 {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .theme-grid-6 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     gap: 5px;
     margin-bottom: 10px;
   }

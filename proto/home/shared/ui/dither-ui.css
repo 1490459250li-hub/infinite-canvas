@@ -1,0 +1,332 @@
+/* ==========================================================================
+ * 《无限画布》阶段 4 · DITHER/UI 点阵机械交互体系 (dither-ui.css)
+ * Scope : STRICTLY html[data-skin="nothing"] (0% impact on other 6 skins)
+ * Primitives (aligned with DITHER/UI spec & DESIGN.md 4px grid):
+ *   1. Bayer 4x4 Halftone Ripple Scrim (modal backdrops + registration corners)
+ *   2. Hold-to-Confirm Bayer Dither Fill (destructive confirmations ONLY)
+ *   3. Bayer Dither Progress Bar & Toast Countdown Strip
+ *   4. Lightweight Bayer-Dithered Rotating Status Globe (long tasks / AI wait)
+ * ========================================================================== */
+
+html[data-skin="nothing"] {
+  --dt-ink: var(--nt-ink, var(--inkStrong));
+  --dt-bg: var(--nt-bg, var(--paper));
+  --dt-accent: var(--nt-pip, var(--accent));
+  --dt-line: var(--nt-line, var(--line3));
+  --dt-dot-fine: radial-gradient(circle, color-mix(in srgb, var(--dt-ink) 28%, transparent) 1px, transparent 1.1px);
+  --dt-dot-heavy: radial-gradient(circle, color-mix(in srgb, var(--dt-accent) 72%, var(--dt-ink)) 1.35px, transparent 1.45px);
+}
+
+/* ── 1. 点阵波纹遮罩背景（Bayer Halftone Ripple Backdrop） ──────────────── */
+html[data-skin="nothing"] #snc .snc-scrim,
+html[data-skin="nothing"] #snc .snc-astro-scrim,
+html[data-skin="nothing"] #snc .snc-quit {
+  background-color: color-mix(in srgb, var(--dt-bg) 68%, rgba(0, 0, 0, 0.56)) !important;
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--dt-ink) 16%, transparent) 1px, transparent 1px),
+    radial-gradient(circle, color-mix(in srgb, var(--dt-accent) 18%, transparent) 1.1px, transparent 1.1px) !important;
+  background-size: 8px 8px, 16px 16px !important;
+  background-position: 0 0, 4px 4px !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  overflow: hidden;
+}
+
+html[data-skin="nothing"] #snc .snc-scrim::after,
+html[data-skin="nothing"] #snc .snc-astro-scrim::after,
+html[data-skin="nothing"] #snc .snc-quit::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--dt-accent) 44%, var(--dt-ink)) 1.4px, transparent 1.5px);
+  background-size: 10px 10px;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 18%, #000 32%, transparent 48%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 18%, #000 32%, transparent 48%);
+  opacity: 0;
+  transform: scale(0.45);
+  animation: sncDtRippleIn 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sncDtRippleIn {
+  0%   { opacity: 0.72; transform: scale(0.32); }
+  55%  { opacity: 0.38; transform: scale(1.04); }
+  100% { opacity: 0.14; transform: scale(1.24); }
+}
+
+/* 确认弹窗：点阵星仪十字校准角标 + 虚线分隔 */
+html[data-skin="nothing"] #snc #sncConfirm,
+html[data-skin="nothing"] #snc .snc-quit-card,
+html[data-skin="nothing"] #snc .snc-dt-modal {
+  position: fixed;
+  border: 1px solid var(--dt-line) !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--dt-ink) 8%, transparent),
+    0 24px 64px -20px rgba(0, 0, 0, 0.72) !important;
+}
+html[data-skin="nothing"] #snc .snc-quit-card {
+  position: relative;
+}
+html[data-skin="nothing"] #snc #sncConfirm .snc-dlg-h,
+html[data-skin="nothing"] #snc .snc-dt-modal .snc-dlg-h {
+  border-bottom: 1px dashed var(--dt-line);
+}
+html[data-skin="nothing"] #snc #sncConfirm .snc-dlg-f,
+html[data-skin="nothing"] #snc .snc-dt-modal .snc-dlg-f {
+  border-top: 1px dashed var(--dt-line);
+}
+
+/* ── 2. 高危操作「长按点阵充能确认」（Hold-to-Confirm Dither Fill） ──────── */
+/* 圆角严格继承当前皮肤弹窗按钮规范（skin-nothing 统一全胶囊，其他皮肤保持各自 --radius-ctrl） */
+html[data-skin="nothing"] #snc [data-dither-hold="1"],
+html[data-skin="nothing"] #snc #sncConfirmYes,
+html[data-skin="nothing"] #snc #sncQuit button[data-act="discard"] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  border: 1px solid color-mix(in srgb, var(--dt-accent) 68%, var(--dt-line)) !important;
+  background: color-mix(in srgb, var(--dt-bg) 78%, transparent) !important;
+  color: var(--dt-ink) !important;
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", var(--font-ui) !important;
+  letter-spacing: 0.04em;
+  min-width: 112px;
+  padding: 0 15px !important;
+  white-space: nowrap;
+  flex: none;
+  transition: border-color 140ms ease, transform 120ms ease, box-shadow 180ms ease;
+}
+
+/* 底层点阵预备纹理（未按时呈现克制机械质感） */
+html[data-skin="nothing"] #snc [data-dither-hold="1"]::before,
+html[data-skin="nothing"] #snc #sncConfirmYes::before,
+html[data-skin="nothing"] #snc #sncQuit button[data-act="discard"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--dt-accent);
+  transform-origin: left center;
+  transform: scaleX(var(--dt-p, 0));
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* 前缘 Bayer 4x4 点阵阶梯过渡带（随 --dt-p 从左向右推进的经典点阵扫光） */
+html[data-skin="nothing"] #snc [data-dither-hold="1"]::after,
+html[data-skin="nothing"] #snc #sncConfirmYes::after,
+html[data-skin="nothing"] #snc #sncQuit button[data-act="discard"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.36) 1px, transparent 1px),
+    radial-gradient(circle, color-mix(in srgb, var(--dt-accent) 90%, #fff) 1.35px, transparent 1.45px);
+  background-size: 4px 4px, 6px 6px;
+  background-position: 0 0, 2px 2px;
+  opacity: calc(0.24 + var(--dt-p, 0) * 0.76);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(var(--dt-p, 0) * 100%),
+    rgba(0, 0, 0, 0.65) calc(var(--dt-p, 0) * 100% + 14%),
+    transparent calc(var(--dt-p, 0) * 100% + 26%)
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(var(--dt-p, 0) * 100%),
+    rgba(0, 0, 0, 0.65) calc(var(--dt-p, 0) * 100% + 14%),
+    transparent calc(var(--dt-p, 0) * 100% + 26%)
+  );
+}
+
+html[data-skin="nothing"] #snc .is-dt-holding {
+  transform: scale(0.982);
+  border-color: var(--dt-accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dt-accent) 22%, transparent),
+              0 0 20px -4px var(--accent-glow) !important;
+  color: #ffffff !important;
+}
+html[data-skin="nothing"] #snc .is-dt-done {
+  background: var(--dt-accent) !important;
+  border-color: var(--dt-accent) !important;
+  color: #ffffff !important;
+  transform: scale(1.015);
+}
+html[data-skin="nothing"] #snc .is-dt-nudge {
+  animation: sncDtNudge 260ms ease;
+}
+@keyframes sncDtNudge {
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-3px); }
+  75%      { transform: translateX(3px); }
+}
+
+/* 提示语独立占底栏首行，下方同排按钮严守单行对齐、绝不把主钮挤到第二行 */
+html[data-skin="nothing"] #snc #sncConfirm .snc-dlg-f,
+html[data-skin="nothing"] #snc #sncQuit .snc-quit-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+html[data-skin="nothing"] #snc #sncConfirm .snc-dlg-f > button,
+html[data-skin="nothing"] #snc #sncQuit .snc-quit-acts > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.snc-dt-hold-hint {
+  display: none;
+  flex: 1 0 100%;
+  order: -1;
+  font-size: 11px;
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", var(--font-ui);
+  color: var(--muted);
+  margin: 0 0 4px 0;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html[data-skin="nothing"] .snc-dt-hold-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+html[data-skin="nothing"] .snc-dt-hold-hint::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dt-accent);
+  box-shadow: 0 0 8px var(--dt-accent);
+}
+
+/* ── 3. 点阵推进进度条 & Toast 倒计时衰减条 ────────────────────────────── */
+html[data-skin="nothing"] #snc .snc-toast {
+  overflow: hidden;
+  padding: 7px 15px 10px !important;
+  border-radius: 14px !important;
+}
+html[data-skin="nothing"] #snc .snc-toast::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  transform-origin: left center;
+  background-color: color-mix(in srgb, var(--dt-accent) 75%, transparent);
+  background-image: radial-gradient(circle, #ffffff 0.9px, transparent 1px);
+  background-size: 4px 3px;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+html[data-skin="nothing"] #snc .snc-toast.is-on::after {
+  animation: sncDtToastBar var(--dt-toast-ms, 1700ms) linear forwards;
+}
+@keyframes sncDtToastBar {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* 通用点阵任务进度条（用于生图/上传/长耗时状态） */
+.snc-dt-bar {
+  position: relative;
+  height: 10px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--line2);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+}
+.snc-dt-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--dt-val, 0) * 100%);
+  background: var(--accent);
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-skin="nothing"] .snc-dt-bar {
+  border-style: dashed;
+  border-color: var(--dt-line);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--dt-ink) 16%, transparent) 1px, transparent 1px);
+  background-size: 5px 5px;
+}
+html[data-skin="nothing"] .snc-dt-bar-fill {
+  background-color: var(--dt-accent);
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.42) 1px, transparent 1px);
+  background-size: 4px 4px;
+  animation: sncDtMarch 1.1s linear infinite;
+}
+html[data-skin="nothing"] .snc-dt-bar-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -18px;
+  width: 20px;
+  background-image: radial-gradient(circle, var(--dt-accent) 1.25px, transparent 1.35px);
+  background-size: 4px 4px;
+  -webkit-mask-image: linear-gradient(to right, #000, transparent);
+  mask-image: linear-gradient(to right, #000, transparent);
+}
+@keyframes sncDtMarch {
+  from { background-position: 0 0; }
+  to   { background-position: 12px 0; }
+}
+
+/* 真实画布生图等待卡：在 nothing 皮肤下升级为点阵脉冲底层 */
+html[data-skin="nothing"] #snc .snc-gen-wait {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--dt-ink) 11%, transparent) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+html[data-skin="nothing"] #snc .snc-gen-stagepill {
+  border: 1px dashed var(--dt-line);
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", var(--font-ui);
+}
+
+/* ── 4. 轻量点阵状态星仪球（Bayer 4x4 2D Canvas Globe） ─────────────────── */
+.snc-dt-globe {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+html[data-skin="nothing"] .snc-dt-globe {
+  display: inline-flex;
+}
+.snc-dt-globe canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* 在 nothing 皮肤下，助手思考态三点自动伴随 20px 旋转点阵星仪球 */
+html[data-skin="nothing"] #snc .snc-ag-typing {
+  align-items: center;
+  gap: 6px;
+}
+
+/* 减弱动效：关闭波纹与行进动画，星仪球定格静帧 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="nothing"] #snc .snc-scrim::after,
+  html[data-skin="nothing"] #snc .snc-astro-scrim::after,
+  html[data-skin="nothing"] #snc .snc-quit::before,
+  html[data-skin="nothing"] .snc-dt-bar-fill,
+  html[data-skin="nothing"] #snc .snc-toast.is-on::after {
+    animation: none !important;
+  }
+  html[data-skin="nothing"] #snc .snc-scrim::after,
+  html[data-skin="nothing"] #snc .snc-astro-scrim::after,
+  html[data-skin="nothing"] #snc .snc-quit::before {
+    opacity: 0.14;
+    transform: none;
+  }
+}

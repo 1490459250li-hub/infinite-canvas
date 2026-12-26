@@ -9,10 +9,11 @@
   function toast(msg) {
     if (!toastEl) return;
     toastEl.textContent = msg;
-    toastEl.classList.add('show');
+    toastEl.classList.add('on', 'show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on', 'show'), 2200);
   }
+  window.s8Toast = toast;
 
   function getHostBridgeParent() {
     try {

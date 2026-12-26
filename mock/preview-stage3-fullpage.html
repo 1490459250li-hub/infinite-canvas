@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh-CN" data-skin="frost" data-realm="inner" data-palette="frost" data-waveglow="auto">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>《无限画布》阶段 3 完整页面预览 · 全 7 皮肤修复 × 实时月相 × 极简星盘 × 矢量置入</title>
+<link rel="stylesheet" href="../proto/home/shared/ui/tokens-v2.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-liquid.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-frost.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-industrial.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-editorial.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-nothing.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-codex.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/skin-orbital.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/wave-glow.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/layout-system.css" />
+<link rel="stylesheet" href="../proto/home/shared/ui/celestial-astro.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 13px;
+  }
+  #snc {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    --agw: 372px;
+    --rail: 248px;
+    --side: 372px;
+  }
+  /* 全站统一星仪平滑背景（已修复平铺瓷砖格 bug，与 7 套皮肤完全一致） */
+  #snc .snc-stage {
+    position: absolute !important;
+    inset: 0 !important;
+    background:
+      var(--paper-grad),
+      radial-gradient(circle at 1px 1px, var(--dot) 1.1px, transparent 0),
+      linear-gradient(to right, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--dot-major) 28%, transparent) 1px, transparent 1px),
+      var(--paper) !important;
+    background-size: 100% 100%, 24px 24px, 96px 96px, 96px 96px, 100% 100% !important;
+    background-position: 0 0 !important;
+  }
+
+  /* 完整真实页面结构（与 canvas.src.html 保持 1:1 DOM 与样式语义） */
+  #snc .snc-doc {
+    position: absolute;
+    left: 12px; top: 12px; bottom: 12px; width: 232px;
+    z-index: 30;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #snc .snc-doc-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+  #snc .snc-doc-ws { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--inkStrong); font-size: 13px; min-width: 0; }
+  #snc .snc-doc-ws span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #snc .snc-doc-logo {
+    width: 22px; height: 22px; border-radius: 6px; flex: none;
+    background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+    color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+  #snc .snc-doc-collapse-btn {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    cursor: pointer; display: grid; place-items: center; flex: none;
+  }
+  #snc .snc-doc-collapse-btn:hover { background: var(--hover); color: var(--inkStrong); border-color: var(--line2); }
+  #snc .snc-doc-new {
+    height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; font-size: 12.5px; width: 100%; border: 1px solid transparent;
+  }
+  #snc .snc-doc-new svg,
+  #snc .snc-doc-nav svg,
+  #snc .snc-doc-search svg,
+  #snc .snc-doc-search-btn svg,
+  #snc .snc-gear svg {
+    width: 15px; height: 15px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  #snc .snc-doc-search {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line2); background: color-mix(in srgb, var(--paper) 70%, transparent);
+    color: var(--muted); font-size: 12px;
+  }
+  #snc .snc-doc-search span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #snc .snc-doc-search kbd {
+    font-size: 10px; padding: 1px 5px; border-radius: 4px; flex: none;
+    border: 1px solid var(--line2); color: var(--muted); font-family: ui-monospace, monospace;
+  }
+  #snc .snc-doc-search-btn {
+    display: none; border: 1px solid var(--line2); background: transparent;
+    color: var(--muted); border-radius: 10px; cursor: pointer;
+  }
+  #snc .snc-doc-search-btn:hover { background: var(--hover); color: var(--inkStrong); }
+  #snc .snc-doc-h {
+    font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); padding: 4px 6px 2px; font-weight: 600;
+  }
+  #snc .snc-doc-nav,
+  #snc .snc-doc-list { display: flex; flex-direction: column; gap: 4px; }
+  #snc .snc-doc-nav button,
+  #snc .snc-doc-item {
+    height: 34px; padding: 0 10px; display: flex; align-items: center; gap: 8px;
+    background: transparent; color: var(--ink2); font-size: 12.5px; cursor: pointer;
+    border: 1px solid transparent; text-align: left; width: 100%;
+  }
+  #snc .snc-doc-nav button > span,
+  #snc .snc-doc-item > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #snc .snc-doc-nav b { font-size: 11px; color: var(--muted); font-weight: 500; flex: none; }
+  #snc .snc-doc-foot {
+    margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .pv-skin-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .pv-skin-strip {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  }
+  .pv-skin-strip button {
+    height: 28px; border-radius: 8px; border: 1px solid var(--line2);
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    color: var(--ink2); font-size: 11px; cursor: pointer; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; padding: 0 6px;
+  }
+  .pv-skin-strip button:hover { color: var(--inkStrong); border-color: var(--accent-line); }
+  .pv-skin-strip button.is-on {
+    background: var(--raise); border-color: var(--accent-line); color: var(--inkStrong); font-weight: 600;
+  }
+  #snc .snc-gear {
+    border: 1px solid var(--line2); background: transparent; color: var(--ink2);
+    cursor: pointer; display: grid; place-items: center; flex: none;
+  }
+  #snc .snc-gear:hover { background: var(--hover); color: var(--inkStrong); border-color: var(--accent-line); }
+  html.snc-doc-collapsed .pv-skin-head .snc-doc-h { display: none !important; }
+  html.snc-doc-collapsed .pv-skin-head { justify-content: center; width: 100%; }
+
+  /* 顶部悬浮栏（动态避让左栏与右侧助手，严禁写死 right） */
+  #snc .snc-top {
+    position: absolute; z-index: 35;
+    top: 12px; left: 256px; right: 12px; height: 48px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px;
+  }
+  #snc.has-agent .snc-top { right: calc(var(--agw) + 24px); }
+  #snc .snc-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+  #snc .snc-title {
+    font-size: 13.5px; font-weight: 600; color: var(--inkStrong);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px;
+  }
+  #snc .snc-top-r { display: flex; align-items: center; gap: 6px; flex: none; }
+  #snc .snc-realm-toggle, #snc .snc-toolbtn, #snc .snc-share {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 0 10px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    background: transparent; color: var(--inkStrong); border: 1px solid transparent;
+  }
+  #snc .snc-top svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* 左侧垂直工具坞 */
+  #snc .snc-rail {
+    position: absolute; z-index: 30;
+    left: 256px; top: 72px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #snc .snc-rail-btn {
+    width: 34px; height: 34px; border: 1px solid transparent; background: transparent;
+    color: var(--ink2); display: grid; place-items: center; cursor: pointer;
+  }
+  #snc .snc-rail-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 中央真实画布节点展示（随左栏折叠与助手收放自动居中，不与浮岛重叠） */
+  .pv-nodes {
+    position: absolute;
+    left: 316px; top: 84px; right: 24px; bottom: 64px;
+    z-index: 10;
+    pointer-events: none;
+    display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap;
+    align-content: center;
+    overflow: hidden;
+    transition: left 200ms ease, right 200ms ease;
+  }
+  #snc.has-agent .pv-nodes { right: calc(var(--agw) + 28px); }
+  html.snc-doc-collapsed .pv-nodes { left: 132px; }
+  @media (max-width: 1199px) {
+    .pv-nodes { left: 276px; }
+    html.snc-doc-collapsed .pv-nodes { left: 132px; }
+  }
+  .pv-node {
+    pointer-events: auto;
+    width: 236px;
+    border-radius: 16px;
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-rim-top), var(--glass-shadow);
+    overflow: hidden;
+    transition: transform 200ms var(--ease-apple), border-color 200ms;
+    cursor: pointer;
+  }
+  .pv-node:hover { transform: translateY(-3px); border-color: var(--accent-line); }
+  .pv-node-art {
+    height: 152px;
+    position: relative;
+    display: grid; place-items: center;
+    padding: 10px;
+  }
+  .pv-node-art.a1 {
+    background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--panel) 92%, transparent) 74%);
+  }
+  .pv-node-art.a2 {
+    background: radial-gradient(circle at 35% 32%, color-mix(in srgb, var(--accent-bright, var(--accent)) 28%, var(--raise)), color-mix(in srgb, var(--panel) 92%, transparent) 100%);
+  }
+  .pv-node-art img {
+    max-width: 100%; max-height: 132px; object-fit: contain; display: block; border-radius: 10px;
+  }
+  .pv-node-cap {
+    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .pv-node-cap b { font-size: 12.5px; color: var(--inkStrong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pv-node-cap span { font-size: 11px; color: var(--muted); line-height: 1.45; }
+
+  /* 底部缩放胶囊（动态跟随右侧助手避让） */
+  #snc .snc-zoomer {
+    position: absolute; z-index: 30;
+    right: 12px; bottom: 12px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  #snc.has-agent .snc-zoomer { right: calc(var(--agw) + 24px); }
+  #snc .snc-zoomer button {
+    border: 0; background: transparent; color: var(--ink2); cursor: pointer; font-size: 12px;
+  }
+  #snc .snc-zoomer button:hover { background: var(--hover); color: var(--inkStrong); }
+  #snc .snc-zoom-val { font-size: 11.5px; color: var(--inkStrong); padding: 0 4px; }
+
+  /* 右侧 AI 助手浮岛 */
+  #snc .snc-agent {
+    position: absolute; z-index: 40;
+    top: 12px; right: 12px; bottom: 12px; width: var(--agw);
+    display: flex; flex-direction: column;
+  }
+  #snc .snc-ag-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--line); flex: none;
+  }
+  #snc .snc-ag-hd-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #snc .snc-ag-mark {
+    width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; flex: none;
+    background: var(--accent-soft); color: var(--accent-strong); font-size: 13px;
+  }
+  #snc .snc-ag-hd b { font-size: 13.5px; color: var(--inkStrong); }
+  #snc .snc-ag-sub { font-size: 11px; color: var(--muted); }
+  #snc .snc-ag-x { border: 0; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; font-size: 16px; }
+  #snc .snc-ag-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  #snc .snc-ag-msg { display: flex; gap: 8px; align-items: flex-start; }
+  #snc .snc-ag-msg.me { justify-content: flex-end; }
+  #snc .snc-ag-av {
+    width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: var(--card); border: 1px solid var(--line2); color: var(--accent-strong); font-size: 11px; margin-top: 2px;
+  }
+  #snc .snc-ag-msg.me .snc-ag-av { order: 2; background: var(--accent-soft); }
+  #snc .snc-ag-bub {
+    max-width: calc(100% - 34px);
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    border: 1px solid var(--line); font-size: 12.5px; line-height: 1.6; color: var(--ink2);
+    word-break: break-word;
+  }
+  #snc .snc-ag-foot { padding: 12px; border-top: 1px solid var(--line); flex: none; }
+  #snc .snc-ag-pill {
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  #snc .snc-ag-input {
+    width: 100%; height: 38px; resize: none; border: 0; outline: none;
+    background: transparent; color: var(--inkStrong); font-family: var(--font-ui); font-size: 12.5px; line-height: 1.55;
+  }
+  #snc .snc-ag-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  #snc .snc-ag-chips { display: flex; gap: 6px; font-size: 11px; color: var(--muted); }
+  #snc .snc-ag-chips span {
+    height: 24px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line2);
+    display: inline-flex; align-items: center; background: color-mix(in srgb, var(--raise) 60%, transparent);
+  }
+  #snc .snc-ag-send {
+    width: 30px; height: 30px; border-radius: 50%; border: 0;
+    background: var(--accent); color: #fff; cursor: pointer; display: grid; place-items: center;
+  }
+  .pv-toast {
+    position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%) translateY(12px);
+    z-index: 95; padding: 8px 16px; border-radius: 999px;
+    background: var(--glass-heavy); border: 1px solid var(--accent-line);
+    color: var(--inkStrong); font-size: 12px; opacity: 0; pointer-events: none;
+    box-shadow: var(--float-shadow); transition: all 220ms var(--ease-apple);
+  }
+  .pv-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="snc" class="has-agent" data-skin="frost" data-realm="inner" data-palette="frost">
+  <!-- 1. 全站统一星仪平滑背景 -->
+  <div class="snc-stage" aria-hidden="true"></div>
+
+  <!-- 2. 完整左文档浮岛（1:1 真实 SVG 结构，56px 折叠无任何溢出） -->
+  <aside class="snc-doc">
+    <div class="snc-doc-head">
+      <div class="snc-doc-ws">
+        <span class="snc-doc-logo">∞</span>
+        <span>无限画布</span>
+      </div>
+      <button type="button" class="snc-doc-collapse-btn" id="sncDocCollapseBtn" title="折叠/展开侧栏" aria-expanded="true">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      </button>
+    </div>
+
+    <button type="button" class="snc-doc-new" title="新建画布">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span>新建画布</span>
+    </button>
+
+    <div class="snc-doc-search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+      <span>搜索画布…</span>
+      <kbd>Ctrl K</kbd>
+    </div>
+    <button type="button" class="snc-doc-search-btn" title="搜索画布 (Ctrl K)">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+    </button>
+
+    <div class="snc-doc-h">工具</div>
+    <nav class="snc-doc-nav">
+      <button type="button" title="技能">
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/></svg>
+        <span>技能</span><b>21</b>
+      </button>
+      <button type="button" title="记录">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3 1.9"/></svg>
+        <span>记录</span><b>4</b>
+      </button>
+      <button type="button" class="is-on" id="navToggleAgent" title="助手">
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M18.5 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>
+        <span>助手</span><b>开</b>
+      </button>
+      <button type="button" title="快捷功能">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><path d="M17 13.5v7M13.5 17h7"/></svg>
+        <span>快捷功能</span><b>22</b>
+      </button>
+      <button type="button" id="navOpenAstro" title="实时月相与今日天象">
+        <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a7 7 0 1010.5 10.5z"/></svg>
+        <span>今日天象</span><b id="navMoonPct">—</b>
+      </button>
+    </nav>
+
+    <div class="snc-doc-h">画布</div>
+    <nav class="snc-doc-list">
+      <button type="button" class="snc-doc-item is-on" title="深海月相视觉稿"><span>深海月相视觉稿</span></button>
+      <button type="button" class="snc-doc-item" title="极简星盘海报"><span>极简星盘海报</span></button>
+    </nav>
+
+    <div class="snc-doc-foot">
+      <div class="pv-skin-head">
+        <div class="snc-doc-h" style="padding:0;">全 7 皮肤现场验货</div>
+        <button type="button" class="snc-gear" id="btnCycleSkin" title="循环切换皮肤">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>
+        </button>
+      </div>
+      <div class="pv-skin-strip" id="skinStrip">
+        <button type="button" class="is-on" data-pv-skin="frost">冰雾深海</button>
+        <button type="button" data-pv-skin="liquid">太虚晶镜</button>
+        <button type="button" data-pv-skin="nothing">点阵星仪</button>
+        <button type="button" data-pv-skin="codex">古籍手稿</button>
+        <button type="button" data-pv-skin="editorial">编辑画册</button>
+        <button type="button" data-pv-skin="industrial">工业机身</button>
+        <button type="button" data-pv-skin="orbital" style="grid-column:span 2;">轨道星仪</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 3. 完整顶部悬浮栏（1:1 真实顶栏按钮，无突兀多余按钮） -->
+  <header class="snc-top">
+    <div class="snc-brand">
+      <span class="snc-title">深海月相视觉稿</span>
+    </div>
+    <div class="snc-top-r">
+      <button type="button" class="snc-moon-btn" id="sncMoonBtn" aria-haspopup="dialog" aria-expanded="false" title="实时月相与今日天象">
+        <span class="snc-moon-ico" aria-hidden="true"></span>
+        <span class="snc-moon-lbl"></span>
+      </button>
+      <button type="button" class="snc-realm-toggle" id="sncRealmToggle" title="切换浅色 / 暗色">
+        <svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
+        <span id="sncRealmLabel">宵 · 深海</span>
+      </button>
+      <button type="button" class="snc-share" id="btnMockExport">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19.5h14"/></svg>
+        <span>导出</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 4. 完整左侧工具坞 -->
+  <div class="snc-rail" role="toolbar">
+    <button type="button" class="snc-rail-btn is-on" id="sncAgentBtn" title="助手"><svg viewBox="0 0 24 24"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg></button>
+    <button type="button" class="snc-rail-btn" title="选择"><svg viewBox="0 0 24 24"><path d="M5 4l6.5 16 2.5-6 6-2.5z"/></svg></button>
+    <button type="button" class="snc-rail-btn" title="抓手"><svg viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 013 0v5m0-6a1.5 1.5 0 013 0v6m0-4a1.5 1.5 0 013 0v6a5 5 0 01-5 5h-1a5 5 0 01-5-5v-3a1.5 1.5 0 013 0"/></svg></button>
+    <button type="button" class="snc-rail-btn" title="加图"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l4.5-4.5L13 16l2.5-2.5L19 17"/></svg></button>
+    <button type="button" class="snc-rail-btn" id="railOpenAstro" title="月相与极简星盘"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a7 7 0 1010.5 10.5z"/></svg></button>
+  </div>
+
+  <!-- 5. 中央画布舞台（支持弹窗「置入月相矢量 / 置入星盘矢量」实时生成矢量卡片） -->
+  <section class="pv-nodes" id="pvNodes" aria-label="画布节点演示">
+    <article class="pv-node snc-wg" id="demoNodeMoon">
+      <div class="pv-node-art a1" id="demoMoonArt"></div>
+      <div class="pv-node-cap">
+        <b id="demoMoonTitle">今日实时月相</b>
+        <span id="demoMoonSub">点击打开月相月历或极简星盘，查看实时天文与节气数据</span>
+      </div>
+    </article>
+    <article class="pv-node snc-wg" id="demoNodeWheel">
+      <div class="pv-node-art a2">
+        <div style="text-align:center;">
+          <div style="font-size:26px;font-weight:700;letter-spacing:0.06em;color:var(--inkStrong);">SVG × 7 Skins</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;">全主题和谐星盘 · 零边框重叠 · 折叠零越界</div>
+        </div>
+      </div>
+      <div class="pv-node-cap">
+        <b>点此直达「极简星盘」</b>
+        <span>查看跟当前皮肤融为一体的纯天文星盘</span>
+      </div>
+    </article>
+  </section>
+
+  <!-- 6. 底部缩放胶囊 -->
+  <div class="snc-zoomer">
+    <button type="button">−</button>
+    <span class="snc-zoom-val">100%</span>
+    <button type="button">＋</button>
+    <button type="button">适应</button>
+    <button type="button">?</button>
+  </div>
+
+  <!-- 7. 完整右侧 AI 助手浮岛（无双边框重叠 + 无丑陋原生滑条 + 丝滑自适应增高） -->
+  <aside class="snc-agent">
+    <div class="snc-ag-hd">
+      <div class="snc-ag-hd-l">
+        <span class="snc-ag-mark">✦</span>
+        <b>助手</b>
+        <span class="snc-ag-sub">对话即操作</span>
+      </div>
+      <button type="button" class="snc-ag-x" id="btnHideAgent" title="收起助手">×</button>
+    </div>
+    <div class="snc-ag-thread" id="agThread">
+      <div class="snc-ag-msg">
+        <span class="snc-ag-av">✦</span>
+        <div class="snc-ag-bub">
+          点顶栏 <b>实时月相按钮</b> 可打开月相月历与极简星盘；支持查看整月月相盈亏、7 大行星精确黄经与距日角，并一键复制今日天文记录。
+        </div>
+      </div>
+    </div>
+    <div class="snc-ag-foot">
+      <div class="snc-ag-pill snc-wg">
+        <textarea id="sncAgInput" class="snc-ag-input" rows="1" placeholder="输入多行文字体验无滑条自适应增高（最多自动增至 180px，超长可滚轮顺滑滚动）…"></textarea>
+        <div class="snc-ag-bar">
+          <div class="snc-ag-chips">
+            <span>🎙️ OpenAI 语音</span>
+            <span>2K · 自动</span>
+          </div>
+          <button type="button" class="snc-ag-send" id="btnDemoSend" title="演示发送">↑</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+<div class="pv-toast" id="pvToast"></div>
+
+<script src="../proto/home/shared/ui/wave-glow.js"></script>
+<script src="../proto/home/shared/ui/celestial-astro.js"></script>
+<script src="../proto/home/shared/ui/celestial-astro-ui.js"></script>
+<script>
+(function(){
+  var toastT = null;
+  function showToast(msg){
+    var el = document.getElementById('pvToast');
+    el.textContent = msg;
+    el.classList.add('is-on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ el.classList.remove('is-on'); }, 2600);
+  }
+  window.SNC_ASTRO_TOAST = showToast;
+
+  /* 输入框丝滑自适应增高（彻底取消原生滑条） */
+  var agInput = document.getElementById('sncAgInput');
+  function agGrow(){
+    agInput.style.height = 'auto';
+    agInput.style.height = Math.max(36, Math.min(180, agInput.scrollHeight)) + 'px';
+  }
+  agInput.addEventListener('input', agGrow);
+  agGrow();
+
+  // 初始化中央演示卡片的实时月相
+  function initDemoMoon(){
+    if (!window.SNC_ASTRO) return;
+    var snap = window.SNC_ASTRO.getSolarSystemSnapshot(new Date());
+    var m = snap.moon;
+    document.getElementById('demoMoonArt').innerHTML = window.SNC_ASTRO.renderMoonSVG(m.phase, { size: 96, glow: true });
+    document.getElementById('demoMoonTitle').textContent = m.nameZh + ' · 光照 ' + m.illuminationPct + '%';
+    document.getElementById('demoMoonSub').textContent = '太阳 ' + snap.bodies[0].sign.zh + ' · 月亮 ' + snap.bodies[1].sign.zh + ' · ' + snap.solarTerm.zh;
+    document.getElementById('navMoonPct').textContent = Math.round(m.illuminationPct) + '%';
+  }
+
+  // 昼 / 宵一键切换
+  var realmBtn = document.getElementById('sncRealmToggle');
+  var realmLbl = document.getElementById('sncRealmLabel');
+  function setRealm(rm){
+    [document.documentElement, document.getElementById('snc')].forEach(function(el){
+      el.setAttribute('data-realm', rm);
+    });
+    realmLbl.textContent = rm === 'surface' ? '昼 · 冰雾' : '宵 · 深海';
+    initDemoMoon();
+    if (window.SNC_ASTRO_UI) window.SNC_ASTRO_UI.refresh();
+  }
+  realmBtn.addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-realm');
+    setRealm(cur === 'inner' ? 'surface' : 'inner');
+  });
+
+  // 全 7 皮肤快切 + 折叠态循环切皮肤
+  var skinOrder = ['frost', 'liquid', 'nothing', 'codex', 'editorial', 'industrial', 'orbital'];
+  function applySkin(sk){
+    [document.documentElement, document.getElementById('snc')].forEach(function(el){
+      el.setAttribute('data-skin', sk);
+    });
+    document.querySelectorAll('[data-pv-skin]').forEach(function(b){
+      b.classList.toggle('is-on', b.getAttribute('data-pv-skin') === sk);
+    });
+    var activeBtn = document.querySelector('[data-pv-skin="' + sk + '"]');
+    if (window.SNC_ASTRO_UI) window.SNC_ASTRO_UI.refresh();
+    showToast('已切换工作区皮肤：' + (activeBtn ? activeBtn.textContent : sk));
+  }
+  document.querySelectorAll('[data-pv-skin]').forEach(function(btn){
+    btn.addEventListener('click', function(){ applySkin(btn.getAttribute('data-pv-skin')); });
+  });
+  document.getElementById('btnCycleSkin').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-skin') || 'frost';
+    var next = skinOrder[(skinOrder.indexOf(cur) + 1) % skinOrder.length];
+    applySkin(next);
+  });
+
+  // 左文档岛折叠体验
+  document.getElementById('sncDocCollapseBtn').addEventListener('click', function(){
+    var on = document.documentElement.classList.toggle('snc-doc-collapsed');
+    this.setAttribute('aria-expanded', String(!on));
+  });
+
+  // 多入口打开月相月历 / 极简星盘
+  document.getElementById('navOpenAstro').addEventListener('click', function(){ window.SNC_ASTRO_UI && window.SNC_ASTRO_UI.open('calendar'); });
+  document.getElementById('railOpenAstro').addEventListener('click', function(){ window.SNC_ASTRO_UI && window.SNC_ASTRO_UI.open('calendar'); });
+  document.getElementById('demoNodeMoon').addEventListener('click', function(){ window.SNC_ASTRO_UI && window.SNC_ASTRO_UI.open('calendar'); });
+  document.getElementById('demoNodeWheel').addEventListener('click', function(){ window.SNC_ASTRO_UI && window.SNC_ASTRO_UI.open('wheel'); });
+
+  // 右侧助手收放与演示发送
+  var sncEl = document.getElementById('snc');
+  function setAgentOpen(on){
+    sncEl.classList.toggle('has-agent', on);
+    document.querySelector('.snc-agent').style.display = on ? 'flex' : 'none';
+    document.getElementById('sncAgentBtn').classList.toggle('is-on', on);
+    var navAg = document.getElementById('navToggleAgent');
+    if (navAg) {
+      navAg.classList.toggle('is-on', on);
+      var b = navAg.querySelector('b');
+      if (b) b.textContent = on ? '开' : '关';
+    }
+  }
+  document.getElementById('sncAgentBtn').addEventListener('click', function(){ setAgentOpen(!sncEl.classList.contains('has-agent')); });
+  document.getElementById('navToggleAgent').addEventListener('click', function(){ setAgentOpen(!sncEl.classList.contains('has-agent')); });
+  document.getElementById('btnHideAgent').addEventListener('click', function(){ setAgentOpen(false); });
+  document.getElementById('btnDemoSend').addEventListener('click', function(){
+    var v = (agInput.value || '').trim();
+    if (!v) { showToast('请输入文字后点击发送，或点顶栏月相按钮置入矢量贴纸'); return; }
+    var row = document.createElement('div');
+    row.className = 'snc-ag-msg me';
+    row.innerHTML = '<span class="snc-ag-av">我</span><div class="snc-ag-bub"></div>';
+    row.querySelector('.snc-ag-bub').textContent = v;
+    document.getElementById('agThread').appendChild(row);
+    agInput.value = '';
+    agGrow();
+    showToast('已发送演示消息');
+  });
+
+  initDemoMoon();
+  setTimeout(function(){
+    if (window.SNC_ASTRO_UI) window.SNC_ASTRO_UI.open('calendar');
+  }, 120);
+})();
+</script>
+</body>
+</html>

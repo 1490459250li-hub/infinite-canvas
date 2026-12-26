@@ -351,16 +351,170 @@
     return `画面隐喻呼应「${cleaned}」的潜藏心象与命运留白`;
   }
 
+  const YIJING_PALACE_EN = {
+    '乾宫': {
+      nameEn: 'Qian Palace (Heaven · Metal)',
+      atmosphereEn: 'sweeping high-altitude winds, surging sea of clouds, and shafts of celestial sunlight piercing the sky',
+      paletteEn: 'titanium white, gilded gold, deep azurite blue, and rich pine-soot ink',
+      lightingEn: 'sacred high-angle golden-white rim light outlining marble steps and bronze instruments'
+    },
+    '坎宫': {
+      nameEn: 'Kan Palace (Water · Abyss)',
+      atmosphereEn: 'chilling gorge mist, fine night rain ripples, and moon-drenched stillness',
+      paletteEn: 'indigo wash, obsidian black, moonlight white, and cold frost silver',
+      lightingEn: 'cool blue moonlight refracting through mist with silver shimmer and a lone lantern reflection on water'
+    },
+    '艮宫': {
+      nameEn: 'Gen Palace (Mountain · Stillness)',
+      atmosphereEn: 'still mountainside haze, layered tranquil cloud-sea, and crisp dawn frost',
+      paletteEn: 'burnt sienna, malachite mineral green, weathered slate grey, and dark ink',
+      lightingEn: 'low-angle warm-cool dawn light grazing ridge cliffs while deep valleys hold dense cool shadows'
+    },
+    '震宫': {
+      nameEn: 'Zhen Palace (Thunder · Awakening)',
+      atmosphereEn: 'whipping gale, low lead-black thunderheads, and jagged violet-gold lightning splitting the sky',
+      paletteEn: 'slate indigo, electric violet-silver, mineral azurite, and deep charcoal ink',
+      lightingEn: 'dramatic high-contrast lightning flash freezing upturned eaves, rain streaks, and wind-swept branches'
+    },
+    '巽宫': {
+      nameEn: 'Xun Palace (Wind · Penetration)',
+      atmosphereEn: 'flowing mountain breeze sweeping through bamboo forests, rolling mist waves, and drifting cloud ribbons',
+      paletteEn: 'mineral celadon green, bamboo teal, smoke white, and pale ochre gold',
+      lightingEn: 'dappled moving skylight beneath drifting clouds tracing silky luminous air currents through the mist'
+    },
+    '离宫': {
+      nameEn: 'Li Palace (Fire · Radiance)',
+      atmosphereEn: 'incandescent crimson twilight, rising incense haze, and drifting golden embers in the air',
+      paletteEn: 'cinnabar red, orpiment yellow, burnished gold, and deep umber ink',
+      lightingEn: 'radiant warm amber twilight intertwined with flickering bronze lamp flames against deep violet shadows'
+    },
+    '坤宫': {
+      nameEn: 'Kun Palace (Earth · Receptivity)',
+      atmosphereEn: 'broad low-hanging dusk clouds, warm earthy mist rising across vast plains, and serene evening haze',
+      paletteEn: 'ochre gold, gamboge yellow, burnt sienna, and dark earth umber',
+      lightingEn: 'low-slanting rich amber dusk light washing across stone altars with grounded volumetric shadows'
+    },
+    '兑宫': {
+      nameEn: 'Dui Palace (Lake · Joy)',
+      atmosphereEn: 'cool white mist drifting over mirror waters, shattered golden sunset ripples, and crisp autumn dew',
+      paletteEn: 'shell white, lake jade green, pale gilded gold, and soft slate blue',
+      lightingEn: 'sparkling golden water reflections harmonizing with cool twilight sky in crystalline clarity'
+    }
+  };
+
+  function detectActiveLang(explicitLang) {
+    if (explicitLang && typeof explicitLang === 'string') return explicitLang.trim();
+    try {
+      if (typeof window !== 'undefined') {
+        if (window.SNC_HOME_I18N && typeof window.SNC_HOME_I18N.getLang === 'function') {
+          const l = window.SNC_HOME_I18N.getLang();
+          if (l) return l;
+        }
+        if (typeof window.SNC_LANG === 'function') {
+          const l = window.SNC_LANG();
+          if (l) return l;
+        }
+        const docLang = document.documentElement && (document.documentElement.getAttribute('lang') || document.documentElement.getAttribute('data-lang'));
+        if (docLang) return docLang;
+      }
+      if (typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem('snc.lang.v1') || localStorage.getItem('snc.home.lang');
+        if (saved) return saved;
+      }
+    } catch (e) {}
+    return 'zh-CN';
+  }
+
+  function synthesizeQuestionCueEn(question) {
+    if (!question || typeof question !== 'string') return '';
+    const cleaned = question
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/["""'<>]/g, '')
+      .trim()
+      .slice(0, 60);
+    if (!cleaned) return '';
+
+    const rules = [
+      { re: /(love|heart|romance|partner|marriage|relationship|爱|情|恋|婚|伴侣|缘)/i, cue: 'subtle motif of glowing crimson silk threads, mirrored silhouettes, and quiet emotional resonance' },
+      { re: /(career|work|job|study|exam|business|startup|project|future|事业|工作|升职|创业|学业|前途)/i, cue: 'ascending stone stairways, astronomical elevation scales, and dramatic architectural depth suggesting breakthrough' },
+      { re: /(wealth|money|finance|invest|deal|fortune|财|钱|投资|收益|生意)/i, cue: 'subtle accents of antique bronze star-coins, delicate gold-leaf glints, and grounded monolithic masonry' },
+      { re: /(choice|decision|path|direction|lost|crossroad|选择|抉择|方向|迷茫|去留)/i, cue: 'forked misty stone bridges, a distant coastal beacon, and tension between twin luminous paths' },
+      { re: /(health|calm|peace|sleep|heal|anxiety|stress|健康|情绪|平静|治愈|焦虑)/i, cue: 'generous serene negative space, tranquil mirror water, and gentle restorative pale moonlight' }
+    ];
+    for (let i = 0; i < rules.length; i++) {
+      if (rules[i].re.test(cleaned)) {
+        return `atmospheric undertone echoing "${cleaned}", with ${rules[i].cue}`;
+      }
+    }
+    return `poetic visual metaphor echoing "${cleaned}" in quiet symbolic negative space`;
+  }
+
+  function buildCanvasPromptEn({ realm = 'tarot', specOrHex, reversed = false, question = '' } = {}) {
+    const normalizedRealm = String(realm || 'tarot').trim().toLowerCase();
+    const isYijing =
+      normalizedRealm === 'yijing' ||
+      normalizedRealm === 'iching' ||
+      normalizedRealm === 'hexagram' ||
+      normalizedRealm === '易经' ||
+      normalizedRealm === '周易';
+
+    const styleHeader =
+      'Masterpiece Eastern dark-fantasy concept art fusing Chinese ink-wash architecture, Song-dynasty blue-green mineral landscape painting, and intricate Baroque celestial copperplate etching';
+    const qualityTail =
+      'mineral pigment on fine xuan paper texture paired with precision engraved brass details, epic architectural depth, cinematic volumetric mist, pure composition, no text, no letters, no watermark';
+
+    const segments = [styleHeader];
+
+    if (isYijing) {
+      const { style, hexName } = resolvePalaceEntry(specOrHex);
+      const enMeta = YIJING_PALACE_EN[style.name] || YIJING_PALACE_EN['乾宫'];
+      const enTitle = (specOrHex && typeof specOrHex === 'object' && (specOrHex.nameEn || specOrHex.titleEn)) || hexName || enMeta.nameEn;
+      segments.push(`I-Ching "${enTitle}" (${enMeta.nameEn}) motif: ${style.architectureEn}`);
+      segments.push(`atmosphere of ${enMeta.atmosphereEn}`);
+      segments.push(`Song-dynasty mineral color palette of ${enMeta.paletteEn}`);
+      if (reversed) {
+        segments.push('changing-line tension composition: low brooding mist, subtly tilted mirror reflection, high-contrast chiaroscuro rim light and mysterious fissure glow');
+      } else {
+        segments.push(`harmonious upright composition: ${enMeta.lightingEn}, balanced negative space interwoven with fine brass celestial lines`);
+      }
+    } else {
+      const { key, entry, label } = resolveTarotEntry(specOrHex);
+      const enTitle = (specOrHex && typeof specOrHex === 'object' && (specOrHex.nameEn || specOrHex.titleEn || specOrHex.en)) || '';
+      const cardTag = enTitle ? `Major Arcana ${key} (${enTitle}) scene: ` : (label ? `Major Arcana ${key} scene: ` : `Major Arcana ${key} scene: `);
+      segments.push(`${cardTag}${entry.sceneEn}`);
+      if (reversed) {
+        segments.push('reversed emotional lighting: slightly tilted brooding perspective, fractured mirror reflections, subdued desaturated chiaroscuro backlighting, lingering mist and introspective tension');
+      } else {
+        segments.push('upright ceremonial lighting: solemn balanced classical perspective, luminous celestial clarity, intricate engraved astronomical instruments');
+      }
+    }
+
+    const qCue = synthesizeQuestionCueEn(question);
+    if (qCue) segments.push(qCue);
+    segments.push(qualityTail);
+
+    return segments.filter(Boolean).join(', ').replace(/,\s*,+/g, ', ').trim();
+  }
+
   /**
-   * 合成可直接送入画布绘图框的高质量中文概念词
+   * 合成可直接送入画布绘图框的高质量概念词（自动按当前界面语言切换中 / 英文提示词）
    * @param {Object} params
    * @param {'tarot'|'yijing'} params.realm - 占卜体系（'tarot' 或 'yijing'）
    * @param {string|number|Object} params.specOrHex - 塔罗牌号/对象，或易经卦象对象（含 palace 字段）/八宫名
    * @param {boolean} [params.reversed=false] - 正逆位或动变逆势情绪倾向
    * @param {string} [params.question=''] - 用户所问
-   * @returns {string} 纯净中文概念艺术提示词
+   * @param {string} [params.lang] - 显式指定语言；省略时自动读取当前界面语言（非中文默认输出高质量英文提示词）
+   * @returns {string} 纯净概念艺术提示词
    */
-  function buildCanvasPrompt({ realm = 'tarot', specOrHex, reversed = false, question = '' } = {}) {
+  function buildCanvasPrompt({ realm = 'tarot', specOrHex, reversed = false, question = '', lang } = {}) {
+    const activeLang = detectActiveLang(lang);
+    if (!/^zh/i.test(activeLang)) {
+      return buildCanvasPromptEn({ realm, specOrHex, reversed, question });
+    }
+    return buildCanvasPromptZh({ realm, specOrHex, reversed, question });
+  }
+
+  function buildCanvasPromptZh({ realm = 'tarot', specOrHex, reversed = false, question = '' } = {}) {
     const normalizedRealm = String(realm || 'tarot').trim().toLowerCase();
     const isYijing =
       normalizedRealm === 'yijing' ||
@@ -432,7 +586,10 @@
   const API = {
     TAROT_PROMPTS,
     YIJING_PALACE_STYLES,
-    buildCanvasPrompt
+    YIJING_PALACE_EN,
+    buildCanvasPrompt,
+    buildCanvasPromptZh,
+    buildCanvasPromptEn
   };
 
   if (typeof window !== 'undefined') {

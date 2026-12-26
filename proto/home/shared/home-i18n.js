@@ -296,10 +296,26 @@
     setText(document.getElementById('lbl-inner'), H('tg.surfNight'));
     setAttr(document.getElementById('btn-realm-toggle'), 'title', H('tg.realmToggleTitle'));
 
-    setText(document.getElementById('tg-enter-canvas-lbl'), H('tg.enterCanvasLbl'));
+    setText(document.getElementById('tg-enter-canvas-lbl'), H('tg.navEnter'));
     setAttr(document.getElementById('btn-tg-enter-canvas'), 'title', H('tg.enterCanvasTitle'));
     setAttr(document.getElementById('btn-tg-audio-top'), 'title', H('tg.audioTitle'));
     setAttr(document.getElementById('btn-open-studio'), 'title', H('tg.studioTitle'));
+
+    var tgBgmBtn = document.getElementById('btn-bgm-picker');
+    if (tgBgmBtn) {
+      setAttr(tgBgmBtn, 'title', H('attr.switchBgm'));
+      var tgActBgm = document.querySelector('#bgm-popover .bgm-opt.on');
+      var tgBgmId = tgActBgm ? (tgActBgm.getAttribute('data-bgm') || '2') : '2';
+      if (['1', '2', '3', '0'].indexOf(tgBgmId) < 0) tgBgmId = '2';
+      setText(document.getElementById('bgm-pill-label'), H('bgm.pill.' + tgBgmId));
+      setText(document.querySelector('#bgm-popover .bgm-pop-head'), H('bgm.popHead'));
+      document.querySelectorAll('#bgm-popover .bgm-opt').forEach(function (opt) {
+        var id = opt.getAttribute('data-bgm');
+        if (['1', '2', '3', '0'].indexOf(id) < 0) return;
+        setText(opt.querySelector('.bgm-opt-title'), H('bgm.opt.' + id + '.title'));
+        setText(opt.querySelector('.bgm-opt-sub'), H('bgm.opt.' + id + '.sub'));
+      });
+    }
 
     setText(document.getElementById('ch-title'), H('tg.ch.' + chId + '.title'));
     setText(document.getElementById('ch-desc'), H('tg.ch.' + chId + '.desc'));
@@ -316,7 +332,7 @@
       setText(btn.querySelector('span:first-child'), H('tg.ch.' + id + '.title'));
     });
 
-    setText(document.querySelector('.alm-eyebrow span:last-child'), H('tg.almEyebrow'));
+    setText(document.querySelector('.alm-eyebrow-lbl'), H('tg.almEyebrow'));
     if (!zh) {
       var shEl = document.getElementById('alm-shichen');
       if (shEl && /[\u4e00-\u9fff]/.test(shEl.textContent || '')) setText(shEl, 'LOCAL');
