@@ -1935,7 +1935,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.16.0"
+APP_VERSION = "3.17.0"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -5784,7 +5784,10 @@ def _cp_text_call(spec: dict, key: str, model: str, system: str, user: str,
     hdrs = _cp_req_headers(spec, key, "bearer")
     used = list(imgs)
     resp = None
-    for _ in range(2):
+    cur_max = max(int(max_tokens or 1800), 1800)
+    out = ""
+    data = {}
+    for attempt in range(2):
         ucontent = polish_user_content(user, used) if used else user
         payload = {
             "model": model,
@@ -5792,7 +5795,7 @@ def _cp_text_call(spec: dict, key: str, model: str, system: str, user: str,
                 {"role": "system", "content": system},
                 {"role": "user", "content": ucontent},
             ],
-            "max_tokens": max_tokens,
+            "max_tokens": cur_max,
             "temperature": temperature,
             "stream": False,
         }
@@ -5803,18 +5806,25 @@ def _cp_text_call(spec: dict, key: str, model: str, system: str, user: str,
         if resp.status_code >= 400 and used and polish_image_rejected(resp):
             used = []
             continue
+        if resp.status_code >= 400:
+            return _fail(resp)
+        try:
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
+        choices = data.get("choices") or ((data.get("data") or {}).get("choices") if isinstance(data.get("data"), dict) else None) or [{}]
+        choice = choices[0] if choices else {}
+        msg = choice.get("message") or {}
+        out = _clean_llm_text(_message_text(msg.get("content"))).strip('"').strip("“”").strip()
+        if out:
+            break
+        if attempt == 0 and (choice.get("finish_reason") == "length" or msg.get("reasoning_content")):
+            cur_max = max(cur_max * 2, 4096)
+            log("cp_text_call: empty content on %s (finish=%s), retrying with max_tokens=%d" % (model, choice.get("finish_reason"), cur_max))
+            continue
         break
-    if resp is None or resp.status_code >= 400:
-        return _fail(resp)
-    try:
-        data = resp.json()
-    except ValueError:
-        return {"ok": False, "code": "server", "message": "接口返回的不是 JSON"}
-    choice = (data.get("choices") or [{}])[0]
-    out = _message_text((choice.get("message") or {}).get("content"))
-    out = out.strip('"').strip("“”").strip()
     if not out:
-        return {"ok": False, "code": "empty", "message": "模型没有返回正文"}
+        return {"ok": False, "code": "empty", "message": "模型未返回正文（思考额度可能已耗尽，请重试或更换非思考模型）"}
     return {"ok": True, "text": out, "model": data.get("model") or model,
             "latencyMs": int((time.time() - started) * 1000),
             "usage": data.get("usage") or {}, "imagesUsed": len(used)}
@@ -6309,16 +6319,31 @@ ORACLE_LANG_NAMES = {
 }
 
 
+def _clean_llm_text(raw: str) -> str:
+    """剥离 DeepSeek / Qwen / 推理模型的 <think>...</think> 思考段，返回纯净正文。"""
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    s = re.sub(r"<think>[\s\S]*?</think>", "", s, flags=re.I).strip()
+    if "<think>" in s.lower():
+        s = re.split(r"<think>", s, maxsplit=1, flags=re.I)[0].strip()
+    return s
+
+
 def oracle_read_with(pid: str, key: str, model: str, system_prompt: str,
                      user_prompt: str, plan: bool = False) -> dict:
-    """Phase 4 占卜 AI 深度解签：复用官方与自定义供应商文本通道（含 OpenCode / Coding Plan / 本地 Ollama）。"""
+    """Phase 4/6 占卜 AI 深度解签：兼容推理思考模型（SenseNova DeepSeek / Gemini 3-4 / Doubao Seed / 自定义供应商）。"""
     started = time.time()
     spec_cp = provider_spec(pid)
     if spec_cp.get("customProvider"):
         res = _cp_text_call(spec_cp, key, model, system_prompt, user_prompt,
-                            images=[], max_tokens=680, temperature=0.75)
+                            images=[], max_tokens=2400, temperature=0.75)
         if res.get("ok"):
-            res["reading"] = str(res.get("text") or "").strip()
+            res["reading"] = _clean_llm_text(res.get("text") or "")
+            if not res["reading"]:
+                return {"ok": False, "code": "empty", "error": "模型未返回正文，请重试或切换文本模型"}
+        elif not res.get("error") and res.get("message"):
+            res["error"] = res["message"]
         return res
 
     def fail(resp):
@@ -6328,33 +6353,40 @@ def oracle_read_with(pid: str, key: str, model: str, system_prompt: str,
     if pid == "google":
         base = provider_spec("google")["base"]
         model = model or "gemini-4-hydrogen"
-        gen_cfg = {"maxOutputTokens": 680}
-        if not (model.startswith("gemini-4") or model.startswith("gemini-3")):
-            gen_cfg["temperature"] = 0.75
-        payload = {
-            "contents": [{"role": "user", "parts": [{"text": system_prompt + "\n\n" + user_prompt}]}],
-            "generationConfig": gen_cfg,
-        }
-        try:
-            resp = requests.post("%s/models/%s:generateContent" % (base, model),
-                                 headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-                                 data=json.dumps(payload), timeout=(10, 60))
-        except requests.RequestException as exc:
-            return {"ok": False, "code": "network", "error": str(exc)}
-        if resp.status_code >= 400:
-            return fail(resp)
-        try:
-            data = resp.json()
-        except ValueError:
-            return {"ok": False, "code": "server", "error": "Invalid JSON response"}
         out = ""
-        for cand in data.get("candidates") or []:
-            for part in ((cand.get("content") or {}).get("parts") or []):
-                if part.get("text"):
-                    out += str(part["text"])
-        out = out.strip()
+        for max_out in (2400, 4096):
+            gen_cfg = {"maxOutputTokens": max_out}
+            if not (model.startswith("gemini-4") or model.startswith("gemini-3")):
+                gen_cfg["temperature"] = 0.75
+            payload = {
+                "contents": [{"role": "user", "parts": [{"text": system_prompt + "\n\n" + user_prompt}]}],
+                "generationConfig": gen_cfg,
+            }
+            try:
+                resp = requests.post("%s/models/%s:generateContent" % (base, model),
+                                     headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                                     data=json.dumps(payload), timeout=(10, 90))
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "error": str(exc)}
+            if resp.status_code >= 400:
+                return fail(resp)
+            try:
+                data = resp.json()
+            except ValueError:
+                return {"ok": False, "code": "server", "error": "Invalid JSON response"}
+            parts_txt = []
+            for cand in data.get("candidates") or []:
+                for part in ((cand.get("content") or {}).get("parts") or []):
+                    if part.get("thought") is True:
+                        continue
+                    if part.get("text"):
+                        parts_txt.append(str(part["text"]))
+            out = _clean_llm_text("".join(parts_txt))
+            if out:
+                break
+            log("oracle_read(google/%s): empty text at maxOutputTokens=%d, retrying" % (model, max_out))
         if not out:
-            return {"ok": False, "code": "empty", "error": "Empty reading response"}
+            return {"ok": False, "code": "empty", "error": "模型未返回正文（思考额度可能已耗尽，请重试或切换文本模型）"}
         return {"ok": True, "reading": out, "model": model,
                 "latencyMs": int((time.time() - started) * 1000)}
 
@@ -6370,42 +6402,53 @@ def oracle_read_with(pid: str, key: str, model: str, system_prompt: str,
     else:
         bases = [spec["base"]]
 
-    resp, hit = None, ""
-    for base in bases:
-        payload = {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            "max_tokens": 680,
-            "temperature": 0.75,
-            "stream": False,
-        }
-        headers = {"Content-Type": "application/json"}
-        if key:
-            headers["Authorization"] = "Bearer " + key
+    resp, hit, data, out = None, "", {}, ""
+    for max_tok in (2400, 4096):
+        resp, hit = None, ""
+        for base in bases:
+            payload = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "max_tokens": max_tok,
+                "temperature": 0.75,
+                "stream": False,
+            }
+            headers = {"Content-Type": "application/json"}
+            if key:
+                headers["Authorization"] = "Bearer " + key
+            try:
+                resp = requests.post(base + "/chat/completions", headers=headers,
+                                     data=json.dumps(payload), timeout=(10, 90))
+            except requests.RequestException as exc:
+                return {"ok": False, "code": "network", "error": str(exc)}
+            if resp.status_code < 400:
+                hit = base
+                break
+            if resp.status_code in (401, 403, 404):
+                continue
+            return fail(resp)
+        if not hit:
+            return fail(resp)
         try:
-            resp = requests.post(base + "/chat/completions", headers=headers,
-                                 data=json.dumps(payload), timeout=(10, 60))
-        except requests.RequestException as exc:
-            return {"ok": False, "code": "network", "error": str(exc)}
-        if resp.status_code < 400:
-            hit = base
+            data = resp.json()
+        except ValueError:
+            return {"ok": False, "code": "server", "error": "Invalid JSON response"}
+        choices = data.get("choices") or ((data.get("data") or {}).get("choices") if isinstance(data.get("data"), dict) else None) or [{}]
+        choice = choices[0] if choices else {}
+        msg = choice.get("message") or {}
+        out = _clean_llm_text(_message_text(msg.get("content")))
+        if out:
             break
-        if resp.status_code in (401, 403, 404):
-            continue
-        return fail(resp)
-    if not hit:
-        return fail(resp)
-    try:
-        data = resp.json()
-    except ValueError:
-        return {"ok": False, "code": "server", "error": "Invalid JSON response"}
-    choice = (data.get("choices") or [{}])[0]
-    out = _message_text((choice.get("message") or {}).get("content")).strip()
+        fr = choice.get("finish_reason") or ""
+        log("oracle_read(%s/%s): empty content at max_tokens=%d finish=%s hasReasoning=%s"
+            % (pid, model, max_tok, fr, bool(msg.get("reasoning_content"))))
+        if fr != "length" and not msg.get("reasoning_content"):
+            break
     if not out:
-        return {"ok": False, "code": "empty", "error": "Empty reading response"}
+        return {"ok": False, "code": "empty", "error": "模型未返回正文（思考额度可能已耗尽，请重试或换用其他文本模型）"}
     return {"ok": True, "reading": out, "model": data.get("model") or model,
             "latencyMs": int((time.time() - started) * 1000)}
 
@@ -7818,7 +7861,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         card_sub = str(body.get("cardSub") or "").strip()[:160]
         realm = "inner" if str(body.get("realm") or "") == "inner" else "surface"
-        orientation = str(body.get("orientation") or "").strip()[:40]
+        oracle_type = str(body.get("oracleType") or ("liuyao" if realm == "inner" else "tarot")).strip().lower()[:24]
+        chart_summary = str(body.get("chartSummary") or "").strip()[:2400]
+        orientation = str(body.get("orientation") or "").strip()[:80]
         keywords = str(body.get("keywords") or "").strip()[:200]
         omen = str(body.get("omen") or "").strip()[:600]
         question = str(body.get("question") or "").strip()[:300]
@@ -7863,23 +7908,71 @@ class Handler(BaseHTTPRequestHandler):
         model_id = entry.get("id") or t_model
         plan = bool(entry.get("plan"))
 
-        system_prompt = (
-            "You are a refined literary curator for Infinite Canvas, interpreting Tarot arcana and I Ching hexagrams "
-            "as poetic cultural contemplation and creative reflection. Respond strictly in %s. Keep the reading concise "
-            "(160-240 words or 180-280 CJK characters), structured into 3 short paragraphs: "
-            "1) Core Symbol & Mood; 2) Reflection on the User's Question or Inner Rhythm; "
-            "3) Mindful Aesthetic & Creative Takeaway. "
-            "Maintain an elegant, grounded, museum-curator tone. Never make fatalistic medical, legal, or financial predictions."
-            % lang_name
-        )
+        if oracle_type == "liuyao":
+            system_prompt = (
+                "You are a classical I Ching & Jing Fang Six-Line (六爻纳甲) literary curator for Infinite Canvas. "
+                "Interpret the primary/changed/mutual hexagrams, World/Response (世应), moving lines, Six Relations & Six Spirits, "
+                "and Zhu Xi's line-use focus as refined cultural contemplation. Respond strictly in %s. "
+                "Keep it concise (180-280 CJK characters or 160-240 words) in 3 short paragraphs: "
+                "1) Hexagram Structure & Moving-Line Shift; 2) Nuanced Reflection on the Question; "
+                "3) Grounded Creative & Mindful Action. Never make fatalistic medical, legal, or financial predictions."
+                % lang_name
+            )
+        elif oracle_type == "meihua":
+            system_prompt = (
+                "You are a classical Meihua Yishu (梅花易数) literary curator for Infinite Canvas. "
+                "Interpret the Primary → Mutual → Changed progression, Body vs. Use (体用五行生克), and monthly seasonal Qi "
+                "as poetic cultural contemplation. Respond strictly in %s in 3 concise paragraphs (180-280 CJK chars / 160-240 words). "
+                "Never make fatalistic medical, legal, or financial predictions."
+                % lang_name
+            )
+        elif oracle_type == "omikuji":
+            system_prompt = (
+                "You are a refined Japanese cultural curator interpreting traditional Omikuji, Rokuyō, and Nine Star Ki "
+                "as poetic contemplation. Respond strictly in %s in 3 concise paragraphs (160-240 words / 180-260 CJK chars). "
+                "Never make fatalistic medical, legal, or financial predictions."
+                % lang_name
+            )
+        elif oracle_type == "saju":
+            system_prompt = (
+                "You are a refined East Asian Four-Pillars (사주 만세력 / 四柱) cultural curator reflecting on elemental balance, "
+                "Day Master temperament, Ten Gods, and cyclical rhythms as creative self-reflection. Respond strictly in %s "
+                "in 3 concise paragraphs (180-260 words / 200-280 CJK chars). "
+                "Never make fatalistic medical, legal, or financial predictions."
+                % lang_name
+            )
+        elif oracle_type == "tarot_spread":
+            system_prompt = (
+                "You are a master Rider-Waite-Smith Tarot curator for Infinite Canvas interpreting a multi-card spread "
+                "(3-Card, 5-Card Cross, or 10-Card Celtic Cross) as cohesive cultural contemplation. "
+                "Synthesize the interplay between positions (especially Present vs. Crossing, Foundation vs. Crown, "
+                "elemental dignity across Fire/Water/Air/Earth, and Major vs. Minor Arcana cadence) rather than listing cards mechanically. "
+                "Respond strictly in %s in 3-4 concise paragraphs (220-320 words / 240-340 CJK chars): "
+                "1) Core Tension & Elemental Rhythm; 2) Narrative Arc from Root to Near Future; "
+                "3) Synthesis & Mindful Creative Direction. "
+                "Never make fatalistic medical, legal, or financial predictions."
+                % lang_name
+            )
+        else:
+            system_prompt = (
+                "You are a refined literary curator for Infinite Canvas, interpreting Tarot arcana and I Ching hexagrams "
+                "as poetic cultural contemplation and creative reflection. Respond strictly in %s. Keep the reading concise "
+                "(160-240 words or 180-280 CJK characters), structured into 3 short paragraphs: "
+                "1) Core Symbol & Mood; 2) Reflection on the User's Question or Inner Rhythm; "
+                "3) Mindful Aesthetic & Creative Takeaway. "
+                "Maintain an elegant, grounded, museum-curator tone. Never make fatalistic medical, legal, or financial predictions."
+                % lang_name
+            )
         user_lines = [
-            "Realm: %s" % ("I Ching / Nocturnal" if realm == "inner" else "Tarot / Diurnal"),
+            "System: %s | Realm: %s" % (oracle_type, "I Ching / Nocturnal" if realm == "inner" else "Tarot / Diurnal"),
             "Card: %s%s" % (card_title, (" (%s)" % card_sub) if card_sub else ""),
         ]
         if orientation:
-            user_lines.append("Orientation: %s" % orientation)
+            user_lines.append("Orientation / Shift: %s" % orientation)
         if keywords:
             user_lines.append("Keywords: %s" % keywords)
+        if chart_summary:
+            user_lines.append("Chart / Spread Structure:\n%s" % chart_summary)
         if omen:
             user_lines.append("Traditional Text: %s" % omen)
         if question:

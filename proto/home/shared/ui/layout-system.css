@@ -18,14 +18,19 @@
   --top-h: 48px;
 }
 
-/* ── 0. 全站滚动条净化（彻底取消 Windows 丑陋宽滑条与上下箭头） ──────────── */
-#snc * {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink3, #8fa8cf) 26%, transparent) transparent;
+/* ── 0. 全站滚动条净化（S1 Apple 悬停微胶囊 · 静默全隐、悬停浮现 4px 柔雾条） ── */
+@supports not selector(::-webkit-scrollbar) {
+  #snc * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  #snc *:hover {
+    scrollbar-color: color-mix(in srgb, var(--ink3, #8fa8cf) 28%, transparent) transparent;
+  }
 }
 #snc *::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
 }
 #snc *::-webkit-scrollbar-button {
   display: none !important;
@@ -36,14 +41,108 @@
   background: transparent;
 }
 #snc *::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--ink3, #8fa8cf) 26%, transparent);
+  background: transparent;
   border-radius: 999px;
+  transition: background 180ms ease;
+}
+#snc *:hover::-webkit-scrollbar-thumb,
+#snc *:focus-within::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink3, #8fa8cf) 28%, transparent);
 }
 #snc *::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--accent-strong, var(--accent)) 52%, transparent);
+  background: color-mix(in srgb, var(--accent-strong, var(--accent)) 56%, transparent);
 }
 #snc *::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* 设置面板 · Apple Liquid Glass 通透度滑动控制条与预设胶囊 */
+#snc .snc-glass-ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+#snc .snc-glass-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#snc .snc-glass-range {
+  flex: 1 1 auto;
+  height: 4px;
+  accent-color: var(--accent-strong, var(--accent));
+  cursor: pointer;
+}
+#snc .snc-glass-val {
+  min-width: 42px;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink2);
+}
+
+/* 设置面板 · 紧凑 ? 悬浮说明徽标与精简语音跳转行 (#7 & #8) */
+#snc .snc-route-title-row,
+#snc .snc-fld-lbl-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#snc .snc-help-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid var(--line2);
+  background: var(--raise);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  user-select: none;
+  flex: none;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+#snc .snc-help-tip:hover,
+#snc .snc-help-tip:focus-visible {
+  border-color: var(--accent-line, var(--accent));
+  color: var(--accent-strong, var(--accent));
+  background: var(--accent-soft);
+}
+#snc .snc-route-voice-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+#snc .snc-route-voice-note button {
+  padding: 2px 9px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-line, var(--line2));
+  background: var(--accent-soft);
+  color: var(--accent-strong, var(--ink));
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#snc .snc-route-voice-note button:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 
 /* AI 助手输入框：取消滑条，采用丝滑自适应增高（超长文本仍支持滚轮与方向键） */
@@ -935,7 +1034,7 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
   flex: none;
   height: 26px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-ctrl, 8px);
   border: 1px solid var(--accent-line, var(--line2));
   background: var(--accent-soft);
   color: var(--accent);
@@ -1054,7 +1153,7 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
 #snc .snc-prov-cp-acts button {
   height: 26px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-ctrl, 8px);
   border: 1px solid var(--line2);
   background: var(--raise);
   color: var(--ink2);
@@ -1148,7 +1247,7 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
   flex: none;
   height: 28px;
   padding: 0 11px;
-  border-radius: 999px;
+  border-radius: var(--radius-ctrl, 8px);
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
@@ -1217,10 +1316,10 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 18px 18px;
+  padding: 12px 18px 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
 }
 #snc .snc-cp-presets-hd {
   display: flex;
@@ -1235,13 +1334,13 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
   gap: 6px;
 }
 #snc .snc-cp-preset {
-  height: 27px;
-  padding: 0 10px;
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-ctrl, 8px);
   border: 1px solid var(--line2);
   background: var(--raise);
   color: var(--ink2);
-  font-size: 11px;
+  font-size: 11.5px;
   cursor: pointer;
   transition: border-color .12s, background .12s, color .12s;
 }
@@ -1275,26 +1374,29 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
 }
 #snc .snc-cp-dlg textarea {
   width: 100%;
-  min-height: 68px;
-  padding: 8px 10px;
+  min-height: 54px;
+  padding: 7px 10px;
   border-radius: var(--radius-ctrl, 8px);
   border: 1px solid var(--line2);
   background: var(--raise);
   color: var(--ink);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 11.5px;
-  line-height: 1.5;
-  resize: vertical;
+  line-height: 1.48;
+  resize: none;
 }
 #snc .snc-cp-url-preview {
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--panel);
+  padding: 1px 2px 0;
+  margin-top: -4px;
+  border: 0;
+  background: transparent;
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: 10.8px;
   color: var(--muted);
   word-break: break-all;
+}
+#snc .snc-cp-url-preview[hidden] {
+  display: none !important;
 }
 #snc .snc-cp-url-preview b {
   color: var(--accent);
@@ -1309,18 +1411,24 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-ctrl, 8px);
   border: 1px solid var(--line2);
   background: var(--raise);
   color: var(--ink2);
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
   user-select: none;
+  white-space: nowrap;
+  flex: none;
 }
-#snc .snc-cp-cap input {
-  margin: 0;
+#snc .snc-cp-cap input[type="checkbox"] {
+  width: 14px !important;
+  height: 14px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex: none;
   accent-color: var(--accent);
 }
 #snc .snc-cp-models-hd {
@@ -1328,6 +1436,16 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+#snc .snc-cp-models-hd > span {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+#snc .snc-cp-presets + .snc-cp-import-box + .snc-cp-grid2,
+#snc .snc-cp-presets ~ .snc-cp-grid2 {
+  margin-top: 2px;
 }
 #snc .snc-cp-foot {
   display: flex;
@@ -1342,6 +1460,31 @@ html[data-skin].snc-doc-collapsed #snc .snc-doc svg {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* Phase 7A (#13): 全站设置与供应商表单控件统一 --radius-ctrl (8px) 圆角文法，消除 6/8/20/999px 混用 */
+#snc .snc-prov-hd button,
+#snc .snc-prov-add input,
+#snc .snc-prov-add button,
+#snc .snc-prov-row button,
+#snc .snc-prov-tools button,
+#snc .snc-prov-cform input,
+#snc .snc-prov-cform select,
+#snc .snc-prov-cform button,
+#snc .snc-prov-disc-hd input,
+#snc .snc-prov-disc-ft button,
+#snc .snc-cp-dlg .snc-btn,
+#snc .snc-cp-dlg input,
+#snc .snc-cp-dlg select,
+#snc .snc-cp-dlg textarea,
+#snc .snc-cp-dlg .snc-model-mini-btn,
+#snc .snc-cp-dlg .snc-cp-add-btn,
+#snc .snc-cp-dlg .snc-cp-preset,
+#snc .snc-cp-dlg .snc-cp-cap {
+  border-radius: var(--radius-ctrl, 8px) !important;
+}
+#snc .snc-prov-ctag,
+#snc .snc-model-chip {
+  border-radius: 6px;
 }
 #snc .snc-ag-mic[hidden] {
   display: none !important;

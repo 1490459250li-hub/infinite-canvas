@@ -300,16 +300,13 @@ select:focus-visible {
   transform: translateY(-1px);
 }
 
-/* ============ 3. 中央冰雾深海点阵画布 ============ */
+/* ============ 3. 中央纯色画布 ============ */
 .canvas {
   flex: 1;
   position: relative;
   overflow: hidden;
   background-color: var(--paper);
-  background-image:
-    radial-gradient(circle, var(--dot-col) 1px, transparent 1px),
-    var(--bg-glow);
-  background-size: 24px 24px, 100% 100%;
+  background-image: none;
 }
 .viewport { position: absolute; inset: 0; overflow: hidden; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }

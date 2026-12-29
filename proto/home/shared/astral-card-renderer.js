@@ -1,7 +1,6 @@
 /**
  * astral-card-renderer.js
  * Shared Theme 1 (星穹昼宵) Tarot / 28-Mansion / 12-Bigua card artwork renderer.
- * Reused by Tiangong Ch02 cards inside the brushed metal deck_frames.glb shell.
  * Zero external dependencies — reads offline S7_CN_STARS / S7_WEST_STARS / S7_ESOTERIC_PATHS / GEMINI_VERIFIED_SVGS if present.
  */
 

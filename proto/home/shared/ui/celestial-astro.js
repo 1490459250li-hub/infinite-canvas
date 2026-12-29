@@ -181,6 +181,20 @@
     { key: 'waning_crescent', zh: '残月',        en: 'Waning Crescent' }
   ];
 
+  var ROKUYO = [
+    { key: 'daian',      zh: '大安', ja: '大安', ko: '대안', en: 'Daian',      isDaian: true,  hintZh: '终日万事吉',         hintJa: '終日万事吉',             hintEn: 'Auspicious all day' },
+    { key: 'shakko',     zh: '赤口', ja: '赤口', ko: '적구', en: 'Shakkō',     isDaian: false, hintZh: '午时 11–13 时吉',    hintJa: '11:00–13:00 のみ吉',     hintEn: 'Favorable 11:00–13:00' },
+    { key: 'sensho',     zh: '先胜', ja: '先勝', ko: '선승', en: 'Senshō',     isDaian: false, hintZh: '午前吉 · 午后慎',    hintJa: '午前吉・午後凶',         hintEn: 'Morning favorable' },
+    { key: 'tomobiki',   zh: '友引', ja: '友引', ko: '우인', en: 'Tomobiki',   isDaian: false, hintZh: '朝夕吉 · 午间避',    hintJa: '朝夕吉・昼凶',           hintEn: 'Morning & evening good' },
+    { key: 'senbu',      zh: '先负', ja: '先負', ko: '선부', en: 'Senbu',      isDaian: false, hintZh: '午前静守 · 午后吉',  hintJa: '午前凶・午後吉',         hintEn: 'Afternoon favorable' },
+    { key: 'butsumetsu', zh: '佛灭', ja: '仏滅', ko: '불멸', en: 'Butsumetsu', isDaian: false, hintZh: '宜静修内省',         hintJa: '静養・内省向き',         hintEn: 'Rest & reflection' }
+  ];
+
+  var ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  var ENG_MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  var ZH_MONTH_SEASON = ['小寒·岁初', '立春·孟春', '惊蛰·仲春', '清明·季春', '立夏·孟夏', '芒种·仲夏', '小暑·季夏', '立秋·孟秋', '白露·仲秋', '寒露·季秋', '立冬·孟冬', '大雪·仲冬'];
+  var ORACLE_HIST_KEY = 'snc.oracle.history.v1';
+
   /* ── 离线城市库（国内 56 + 全球 12 = 68 座常用城市，支持 0 联网秒选） ──── */
   var CITIES = [
     { zh: '北京', en: 'Beijing', lat: 39.9042, lon: 116.4074, tz: 'Asia/Shanghai' },
@@ -553,6 +567,261 @@
     };
   }
 
+  /* ── 占卜历史记录按日期聚合（联动 snc.oracle.history.v1） ────────────── */
+  function getOracleHistoryMap() {
+    var map = {};
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(ORACLE_HIST_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return map;
+      for (var i = 0; i < arr.length; i++) {
+        var it = arr[i];
+        if (!it || !it.ts) continue;
+        var d = new Date(it.ts);
+        if (isNaN(d.getTime())) continue;
+        var ds = fmtDateStr(d);
+        if (!map[ds]) map[ds] = [];
+        map[ds].push(it);
+      }
+    } catch (_) {}
+    return map;
+  }
+
+  function getOracleRecordsForDate(dateOrStr) {
+    var ds = typeof dateOrStr === 'string' ? dateOrStr : fmtDateStr(dateOrStr instanceof Date ? dateOrStr : new Date(dateOrStr || Date.now()));
+    var map = getOracleHistoryMap();
+    return map[ds] || [];
+  }
+
+  function resolveSolarLib() {
+    if (global.Solar && typeof global.Solar.fromYmd === 'function') return global.Solar;
+    try {
+      if (global.parent && global.parent !== global && global.parent.Solar && typeof global.parent.Solar.fromYmd === 'function') {
+        return global.parent.Solar;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /* ── 单日干支 / 农历 / 六曜 / 九星（优先复用 lunar.min.js，未加载时优雅降级） */
+  function getDayAlmanac(date) {
+    var d = date instanceof Date ? date : new Date(date || Date.now());
+    var SolarLib = resolveSolarLib();
+    var mIdx = d.getMonth();
+    var base = {
+      dateStr: fmtDateStr(d),
+      romanMonth: ROMAN_MONTHS[mIdx],
+      engMonth: ENG_MONTHS_SHORT[mIdx],
+      seasonZh: ZH_MONTH_SEASON[mIdx],
+      hasLunar: false,
+      lunarLabel: '',
+      lunarMonthCn: '',
+      lunarDayCn: '',
+      ganZhiYear: '',
+      ganZhiMonth: '',
+      ganZhiDay: '',
+      jieQi: '',
+      rokuyo: null,
+      nineStar: '',
+      yi: [],
+      ji: []
+    };
+    if (!SolarLib) return base;
+    try {
+      var sol = SolarLib.fromYmd(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      var lun = sol.getLunar();
+      var lm = lun.getMonth();
+      var ld = lun.getDay();
+      var isLeap = lm < 0;
+      var mCn = lun.getMonthInChinese();
+      var dCn = lun.getDayInChinese();
+      var rkIdx = ((Math.abs(lm) + ld) % 6 + 6) % 6;
+      var rk = ROKUYO[rkIdx];
+      var ns = '';
+      try { ns = lun.getDayNineStar ? String(lun.getDayNineStar().toString() || '') : ''; } catch (_) {}
+      var yi = [], ji = [];
+      try { yi = lun.getDayYi ? lun.getDayYi().slice(0, 3) : []; } catch (_) {}
+      try { ji = lun.getDayJi ? lun.getDayJi().slice(0, 3) : []; } catch (_) {}
+      base.hasLunar = true;
+      base.lunarMonth = lm;
+      base.lunarDay = ld;
+      base.lunarMonthCn = (isLeap ? '闰' : '') + mCn + '月';
+      base.lunarDayCn = dCn;
+      base.lunarLabel = base.lunarMonthCn + dCn;
+      base.ganZhiYear = lun.getYearInGanZhi ? lun.getYearInGanZhi() : '';
+      base.ganZhiMonth = lun.getMonthInGanZhi ? lun.getMonthInGanZhi() : '';
+      base.ganZhiDay = lun.getDayInGanZhi ? lun.getDayInGanZhi() : '';
+      base.jieQi = lun.getJieQi ? (lun.getJieQi() || '') : '';
+      base.rokuyo = rk;
+      base.nineStar = ns;
+      base.yi = yi;
+      base.ji = ji;
+      if (global.SNC_JP_ALMANAC && typeof global.SNC_JP_ALMANAC.getRokuyo === 'function') {
+        try {
+          var ymdArg = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
+          var jpRk = global.SNC_JP_ALMANAC.getRokuyo(ymdArg);
+          var jpNs = global.SNC_JP_ALMANAC.getNineStar(ymdArg);
+          base.jpRokuyo = jpRk;
+          base.jpNineStar = jpNs;
+          if (jpRk) {
+            base.rokuyo = Object.assign({}, rk, {
+              ja: jpRk.ja, zh: jpRk.zh, ko: jpRk.ko, en: jpRk.en,
+              isDaian: jpRk.key === 'daian',
+              hintJa: jpRk.hoursJa + ' · ' + jpRk.noteJa,
+              hintZh: jpRk.hoursZh + ' · ' + jpRk.noteZh,
+              hintEn: jpRk.hoursEn
+            });
+          }
+          if (jpNs && jpNs.day) {
+            base.nineStar = jpNs.day.ja;
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return base;
+  }
+
+  function angDistDeg(a, b) {
+    var diff = Math.abs(norm360(a) - norm360(b));
+    return diff > 180 ? 360 - diff : diff;
+  }
+
+  /* ── 全月天象 / 节气 / 六曜大安 / 占卜历史锚点聚合（驱动 31 日星盘与弧形快选带） */
+  function getMonthMarkers(year, monthIndex) {
+    var daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    var today = new Date();
+    var ty = today.getFullYear(), tm = today.getMonth(), td = today.getDate();
+    var oraMap = getOracleHistoryMap();
+    var days = [];
+    var prevTermIdx = getSolarTerm(new Date(year, monthIndex, 1, 0, 0, 0)).index;
+
+    for (var day = 1; day <= daysInMonth; day++) {
+      var dt = new Date(year, monthIndex, day, 12, 0, 0);
+      var dtEnd = new Date(year, monthIndex, day + 1, 0, 0, 0);
+      var ds = fmtDateStr(dt);
+      var moon = getMoonPhase(dt);
+      var alm = getDayAlmanac(dt);
+      var termHit = null;
+      var endTerm = getSolarTerm(dtEnd);
+      if (alm && alm.hasLunar) {
+        // 已加载 lunar.min.js 时严格以精确交节日期为准，杜绝跨时区或午时采样导致的日期偏差/重复标记
+        if (alm.jieQi) {
+          for (var ti = 0; ti < SOLAR_TERMS.length; ti++) {
+            if (SOLAR_TERMS[ti][0] === alm.jieQi) {
+              termHit = { index: ti, zh: SOLAR_TERMS[ti][0], en: SOLAR_TERMS[ti][1] };
+              break;
+            }
+          }
+        }
+        prevTermIdx = endTerm.index;
+      } else if (endTerm.index !== prevTermIdx) {
+        termHit = endTerm;
+        prevTermIdx = endTerm.index;
+      }
+      var recs = oraMap[ds] || [];
+      days.push({
+        day: day,
+        date: dt,
+        dateStr: ds,
+        isToday: year === ty && monthIndex === tm && day === td,
+        moon: moon,
+        almanac: alm,
+        oracleRecords: recs,
+        isFull: false,
+        isNew: false,
+        isFirstQ: false,
+        isLastQ: false,
+        solarTerm: termHit,
+        isDaian: Boolean(alm.rokuyo && alm.rokuyo.isDaian),
+        hasOracle: recs.length > 0,
+        anchors: [],
+        primaryAnchor: ''
+      });
+    }
+
+    // 精确定位当月朔/望/上弦/下弦峰值单日（避免连续两日重复高亮）
+    var targets = [
+      { flag: 'isFull',   deg: 180, tol: 14 },
+      { flag: 'isNew',    deg: 0,   tol: 14 },
+      { flag: 'isFirstQ', deg: 90,  tol: 13 },
+      { flag: 'isLastQ',  deg: 270, tol: 13 }
+    ];
+    targets.forEach(function (tg) {
+      for (var i = 0; i < days.length; i++) {
+        var dCur = angDistDeg(days[i].moon.angleDeg, tg.deg);
+        if (dCur > tg.tol) continue;
+        var dPrev = i > 0 ? angDistDeg(days[i - 1].moon.angleDeg, tg.deg) : 999;
+        var dNext = i < days.length - 1 ? angDistDeg(days[i + 1].moon.angleDeg, tg.deg) : 999;
+        if (dCur <= dPrev && dCur < dNext) {
+          days[i][tg.flag] = true;
+        }
+      }
+    });
+
+    var events = [];
+    var monthOracleCount = 0;
+    days.forEach(function (d) {
+      if (d.hasOracle) {
+        d.anchors.push('oracle');
+        monthOracleCount += d.oracleRecords.length;
+        events.push({
+          day: d.day, dateStr: d.dateStr, kind: 'oracle',
+          labelZh: '签录 · ' + (d.oracleRecords[0].title || ''),
+          labelEn: 'Oracle · ' + (d.oracleRecords[0].title || ''),
+          labelJa: '占録 · ' + (d.oracleRecords[0].title || ''),
+          moon: d.moon, records: d.oracleRecords
+        });
+      }
+      if (d.isFull) {
+        d.anchors.push('full');
+        events.push({ day: d.day, dateStr: d.dateStr, kind: 'full', labelZh: '望月 · 满月', labelEn: 'Full Moon', labelJa: '満月', moon: d.moon });
+      }
+      if (d.isNew) {
+        d.anchors.push('new');
+        events.push({ day: d.day, dateStr: d.dateStr, kind: 'new', labelZh: '朔月 · 新月', labelEn: 'New Moon', labelJa: '新月', moon: d.moon });
+      }
+      if (d.solarTerm) {
+        d.anchors.push('term');
+        events.push({ day: d.day, dateStr: d.dateStr, kind: 'term', labelZh: '节气 · ' + d.solarTerm.zh, labelEn: d.solarTerm.en, labelJa: d.solarTerm.zh, moon: d.moon });
+      }
+      if (d.isFirstQ) {
+        d.anchors.push('quarter');
+        events.push({ day: d.day, dateStr: d.dateStr, kind: 'quarter', labelZh: '上弦月', labelEn: 'First Quarter', labelJa: '上弦の月', moon: d.moon });
+      }
+      if (d.isLastQ) {
+        d.anchors.push('quarter');
+        events.push({ day: d.day, dateStr: d.dateStr, kind: 'quarter', labelZh: '下弦月', labelEn: 'Last Quarter', labelJa: '下弦の月', moon: d.moon });
+      }
+      if (d.isDaian) {
+        d.anchors.push('daian');
+        events.push({ day: d.day, dateStr: d.dateStr, kind: 'daian', labelZh: '六曜 · 大安', labelEn: 'Daian', labelJa: '大安', moon: d.moon });
+      }
+      d.primaryAnchor = d.anchors[0] || '';
+    });
+
+    // 统计哪些月份存在历史占卜记录（供 12 月怀表旋钮永久点亮古铜金罗马月标）
+    var monthsWithOracle = {};
+    Object.keys(oraMap).forEach(function (dsKey) {
+      var p = dsKey.split('-');
+      if (p.length >= 2 && Number(p[0]) === year) {
+        monthsWithOracle[Number(p[1]) - 1] = (monthsWithOracle[Number(p[1]) - 1] || 0) + oraMap[dsKey].length;
+      }
+    });
+
+    return {
+      year: year,
+      month: monthIndex,
+      romanMonth: ROMAN_MONTHS[monthIndex],
+      engMonth: ENG_MONTHS_SHORT[monthIndex],
+      seasonZh: ZH_MONTH_SEASON[monthIndex],
+      daysInMonth: daysInMonth,
+      days: days,
+      events: events,
+      monthOracleCount: monthOracleCount,
+      monthsWithOracle: monthsWithOracle
+    };
+  }
+
   /* ── 月相月历数据（42 格：SUN..SAT） ──────────────────────────────────── */
   function getMonthCalendar(year, monthIndex) {
     var first = new Date(year, monthIndex, 1, 12, 0, 0);
@@ -603,8 +872,76 @@
     opts = opts || {};
     var size = opts.size || 24;
     var glow = opts.glow !== false;
+    var engraved = opts.style === 'engraved';
     var litPath = buildMoonLitPath(phase);
     var gid = 'sncM' + (++_svgUid);
+
+    if (engraved) {
+      // 古董铜版蚀刻月相（斜排雕版线 + 暗面微星尘点画 + 古月海轮廓线）
+      var eDefs = '<defs>' +
+        '<radialGradient id="' + gid + 'ed" cx="38%" cy="32%" r="72%">' +
+          '<stop offset="0%" stop-color="var(--astro-moon-dark-hi, #1d2a42)"/>' +
+          '<stop offset="100%" stop-color="var(--astro-moon-dark, #0d1423)"/>' +
+        '</radialGradient>' +
+        '<radialGradient id="' + gid + 'el" cx="38%" cy="32%" r="74%">' +
+          '<stop offset="0%" stop-color="var(--astro-moon-lit-hi, #fffdf7)"/>' +
+          '<stop offset="68%" stop-color="var(--astro-moon-lit, #f2ead8)"/>' +
+          '<stop offset="100%" stop-color="var(--astro-moon-lit-edge, #cdb98e)"/>' +
+        '</radialGradient>' +
+        '<radialGradient id="' + gid + 'limb" cx="44%" cy="42%" r="58%">' +
+          '<stop offset="62%" stop-color="rgba(0,0,0,0)"/>' +
+          '<stop offset="100%" stop-color="rgba(26,20,10,0.26)"/>' +
+        '</radialGradient>' +
+        '<pattern id="' + gid + 'hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">' +
+          '<line x1="0" y1="0" x2="0" y2="4.5" stroke="var(--astro-etch-dark, rgba(212,186,130,0.28))" stroke-width="0.72"/>' +
+          '<circle cx="2.2" cy="2.2" r="0.5" fill="var(--astro-etch-dark, rgba(212,186,130,0.22))"/>' +
+        '</pattern>' +
+        '<pattern id="' + gid + 'stip" width="4.8" height="4.8" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)">' +
+          '<circle cx="1.2" cy="1.4" r="0.72" fill="var(--astro-etch-lit, rgba(94,72,38,0.36))"/>' +
+          '<circle cx="3.7" cy="3.6" r="0.55" fill="var(--astro-etch-lit, rgba(94,72,38,0.28))"/>' +
+          '<line x1="0" y1="4.4" x2="4.8" y2="4.4" stroke="var(--astro-etch-lit, rgba(94,72,38,0.16))" stroke-width="0.45"/>' +
+        '</pattern>' +
+        '<clipPath id="' + gid + 'clip"><circle cx="50" cy="50" r="41.5"/></clipPath>' +
+        (litPath ? '<clipPath id="' + gid + 'lclip"><path d="' + litPath + '"/></clipPath>' : '') +
+        (glow ? '<filter id="' + gid + 'eg" x="-26%" y="-26%" width="152%" height="152%">' +
+          '<feGaussianBlur stdDeviation="2.4" result="b"/>' +
+          '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+        '</filter>' : '') +
+      '</defs>';
+
+      var mareEtch =
+        '<g clip-path="url(#' + gid + 'clip)" opacity="0.96">' +
+          '<circle cx="50" cy="50" r="42" fill="url(#' + gid + 'hatch)"/>' +
+          '<circle cx="33" cy="34" r="0.95" fill="var(--astro-gold, #d4ba82)" opacity="0.62"/>' +
+          '<circle cx="64" cy="41" r="0.75" fill="var(--astro-gold, #d4ba82)" opacity="0.48"/>' +
+          '<circle cx="45" cy="67" r="0.85" fill="var(--astro-gold, #d4ba82)" opacity="0.52"/>' +
+          (litPath ? '<path d="' + litPath + '" fill="url(#' + gid + 'el)"' + (glow ? ' filter="url(#' + gid + 'eg)"' : '') + '/>' : '') +
+          // 亮面古董月海铜版点画、环形山与微球面暗角（严格裁切于亮月区内）
+          (litPath ? (
+            '<g clip-path="url(#' + gid + 'lclip)">' +
+              '<path d="M 24 38 C 31 26, 48 27, 52 38 C 54 46, 41 53, 30 48 C 23 45, 22 41, 24 38 Z" fill="url(#' + gid + 'stip)"/>' +
+              '<path d="M 52 43 C 62 37, 75 44, 71 56 C 68 65, 55 66, 51 57 C 48 51, 49 46, 52 43 Z" fill="url(#' + gid + 'stip)"/>' +
+              '<path d="M 33 56 C 41 54, 49 60, 47 69 C 45 75, 34 74, 30 67 C 28 62, 29 58, 33 56 Z" fill="url(#' + gid + 'stip)" opacity="0.72"/>' +
+              '<circle cx="46" cy="66" r="6.8" fill="none" stroke="var(--astro-etch-lit, rgba(94,72,38,0.38))" stroke-width="0.8" stroke-dasharray="2 1.4"/>' +
+              '<circle cx="60" cy="33" r="4.5" fill="none" stroke="var(--astro-etch-lit, rgba(94,72,38,0.32))" stroke-width="0.75"/>' +
+              '<circle cx="35" cy="38" r="3.4" fill="none" stroke="var(--astro-etch-lit, rgba(94,72,38,0.28))" stroke-width="0.65"/>' +
+              '<circle cx="50" cy="50" r="42" fill="url(#' + gid + 'limb)"/>' +
+            '</g>'
+          ) : '') +
+        '</g>';
+
+      var outerRing = opts.ring === false ? '' :
+        '<circle cx="50" cy="50" r="45.2" fill="none" stroke="var(--astro-gold-line, rgba(212,186,130,0.34))" stroke-width="0.7" stroke-dasharray="1.5 2.4"/>';
+
+      return '<svg class="snc-moon-svg is-engraved" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+        eDefs +
+        outerRing +
+        '<circle cx="50" cy="50" r="42" fill="url(#' + gid + 'ed)" stroke="var(--astro-moon-rim, rgba(212,186,130,0.52))" stroke-width="1.4"/>' +
+        mareEtch +
+        '<circle cx="50" cy="50" r="42" fill="none" stroke="var(--astro-moon-rim, rgba(212,186,130,0.52))" stroke-width="1.2"/>' +
+      '</svg>';
+    }
+
     var defs = '<defs>' +
       '<radialGradient id="' + gid + 'd" cx="38%" cy="32%" r="72%">' +
         '<stop offset="0%" stop-color="var(--astro-moon-dark-hi, #1a335c)"/>' +
@@ -635,7 +972,7 @@
     var m = snap.moon;
     var sun = snap.bodies[0];
     var moonB = snap.bodies[1];
-    var dn = loc ? getDayNightTimes(date, loc.lat, loc.lon) : null;
+    var dn = loc ? getDayNightTimes(date, loc.lat, loc.lon, loc.tz) : null;
     if (isZh !== false) {
       var tail = dn ? (' · ' + (loc.zh || loc.name || '') + ' 日出 ' + dn.sunrise + ' / 日落 ' + dn.sunset) : '';
       return fmtDateStr(snap.date) + ' · ' + m.nameZh + '（光照 ' + m.illuminationPct + '% · 月龄 ' + m.ageDays + '日）· ' +
@@ -650,6 +987,9 @@
     SIGNS: SIGNS,
     PLANETS: PLANETS,
     PHASES: PHASES,
+    ROKUYO: ROKUYO,
+    ROMAN_MONTHS: ROMAN_MONTHS,
+    ENG_MONTHS_SHORT: ENG_MONTHS_SHORT,
     SOLAR_TERMS: SOLAR_TERMS,
     CITIES: CITIES,
     julianDay: julianDay,
@@ -660,6 +1000,10 @@
     getUpcomingEvents: getUpcomingEvents,
     getDayNightTimes: getDayNightTimes,
     getMonthCalendar: getMonthCalendar,
+    getDayAlmanac: getDayAlmanac,
+    getMonthMarkers: getMonthMarkers,
+    getOracleHistoryMap: getOracleHistoryMap,
+    getOracleRecordsForDate: getOracleRecordsForDate,
     renderMoonSVG: renderMoonSVG,
     formatSkySummary: formatSkySummary
   };

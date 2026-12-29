@@ -102,6 +102,13 @@
         window.AstralCardSlots.setCardFrame(scheme, true);
       }
     },
+    setGlassAlpha(pct) {
+      if (window.AstralCardSlots && typeof window.AstralCardSlots.setGlassAlpha === 'function') {
+        window.AstralCardSlots.setGlassAlpha(pct);
+      } else if (window.SNC_BRIDGE_CORE && typeof window.SNC_BRIDGE_CORE.applyGlassAlpha === 'function') {
+        window.SNC_BRIDGE_CORE.applyGlassAlpha(pct, false);
+      }
+    },
     setRealm(realm, instant) {
       var r = realm === 'inner' ? 'inner' : 'surface';
       window.__SNC_INIT_REALM = r;

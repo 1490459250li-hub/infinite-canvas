@@ -17,7 +17,7 @@ An infinite-canvas desktop app for AI image editing & generation (Windows).
 - **多模型生成** —— 文生图、图生图、局部重绘（`<bbox>` 精确重绘）、图层拆分导出
 - **多供应商模型管理** —— 动态发现新模型，供应商 / 模型自由切换
 - **本地无损超分** —— 内置 Real-ESRGAN，离线放大图片
-- **双旗舰 3D 首页** —— 星穹昼宵 × 天工浑天玄仪，含塔罗 22 张 / 易经 64 卦抽卡
+- **旗舰 3D 首页** —— 星穹昼宵双仪星图，含塔罗 78/22 牌阵与 156 张古版典籍原画志、易经 64 卦、御神签与四柱万世历
 - **实验区** —— 离线矢量化（vtracer）、快捷工具箱等进阶能力
 - **界面多语言** —— 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Español
 - **一键升级** —— 存档导出 / 导入（`.sncbak`），静默安装升级不丢数据
@@ -26,7 +26,7 @@ An infinite-canvas desktop app for AI image editing & generation (Windows).
 
 ```bash
 # 安装版：直接运行安装包
-无限画布-Setup-3.16.0.exe        # 静默安装：/S
+无限画布-Setup-3.17.0.exe        # 静默安装：/S
 
 # 源码运行（Python 3.12）
 python proto/server.py            # 默认打开原生窗口
@@ -63,7 +63,7 @@ SenseNova Canvas is an infinite workspace for AI image creation: manage multiple
 - **Multi-model generation** — text-to-image, image-to-image, inpainting (`<bbox>` repaint), layer-split export
 - **Multi-provider model management** — dynamic model discovery, provider / model switching
 - **Local lossless upscaling** — built-in Real-ESRGAN, offline image enlargement
-- **Dual flagship 3D homes** — Astral day/night × Tiangong armillary, with 22-card Tarot / 64-hexagram I-Ching draws
+- **Flagship 3D home** — Astral Day/Night dual-realm astrolabe, with 78/22-card Tarot spreads & 156 historic archival originals, 64-hexagram I-Ching, Omikuji & Saju almanac
 - **Lab** — offline vectorization (vtracer), quick tools and other advanced features
 - **8 UI languages** — zh-CN / zh-TW / en / ja / ko / fr / de / es
 - **One-click upgrade** — archive export / import (`.sncbak`); silent upgrade keeps your data
@@ -72,7 +72,7 @@ SenseNova Canvas is an infinite workspace for AI image creation: manage multiple
 
 ```bash
 # Installer: just run the setup
-无限画布-Setup-3.16.0.exe        # Silent install: /S
+无限画布-Setup-3.17.0.exe        # Silent install: /S
 
 # Run from source (Python 3.12)
 python proto/server.py            # Native window (default)

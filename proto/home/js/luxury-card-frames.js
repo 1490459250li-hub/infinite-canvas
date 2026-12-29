@@ -532,6 +532,116 @@
     return '<svg class="cdm-foil-svg" viewBox="0 0 380 610" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + out3 + '</svg>';
   }
 
+  /* =========================================================================
+   * Twin Folio Outer Filigree Border (Exact C1/C2/C3 Perimeter + Corners,
+   * Zero Center Mandorla — keeps dense reading/charts 100% unobstructed!)
+   * ========================================================================= */
+  function renderFolioBorderSvg(scheme, realm, uid) {
+    var key = String(scheme || 'c1').toLowerCase();
+    var isInner = realm === 'inner';
+    var id = safeUid(uid || ('snc-folio-' + key + '-' + (isInner ? 'in' : 'sf')));
+    var foil = 'url(#' + id + '-foil)';
+    var soft = 'url(#' + id + '-foil-soft)';
+    var hi = 'url(#' + id + '-foil-hi)';
+
+    if (key === 'c2') {
+      var c2Id = id + '-fc2-c';
+      var defs2 =
+        '<g id="' + c2Id + '">' +
+        '<path d="M8,52 L8,20 L20,8 L44,8" fill="none" stroke="' + foil + '" stroke-width="1.45"/>' +
+        '<path d="M12.5,58 L12.5,22 L22,12.5 L40,12.5" fill="none" stroke="' + soft + '" stroke-width="0.75"/>' +
+        '<path d="M14,68 C20,76 21,94 15,112" fill="none" stroke="' + foil + '" stroke-width="1.0" stroke-linecap="round"/>' +
+        '<circle cx="17" cy="17" r="2.0" fill="none" stroke="' + foil + '" stroke-width="0.95"/>' +
+        '<circle cx="17" cy="17" r="0.75" fill="' + foil + '"/>' +
+        '</g>';
+      var o2 = sharedDefs(id, isInner, defs2);
+      o2 += '<polygon points="20,8 360,8 372,20 372,590 360,602 20,602 8,590 8,20" fill="none" stroke="' + foil + '" stroke-width="1.35"/>';
+      o2 += '<line x1="28" y1="13" x2="352" y2="13" stroke="' + soft + '" stroke-width="0.65"/>';
+      o2 += '<line x1="28" y1="595" x2="352" y2="595" stroke="' + soft + '" stroke-width="0.65"/>';
+      o2 += '<line x1="13" y1="60" x2="13" y2="548" stroke="' + foil + '" stroke-width="0.85"/>';
+      o2 += '<line x1="367" y1="60" x2="367" y2="548" stroke="' + foil + '" stroke-width="0.85"/>';
+      o2 += '<rect x="17" y="122" width="3.5" height="366" rx="1.7" fill="none" stroke="' + soft + '" stroke-width="0.62"/>';
+      o2 += '<rect x="359.5" y="122" width="3.5" height="366" rx="1.7" fill="none" stroke="' + soft + '" stroke-width="0.62"/>';
+      o2 += mirror4Use(c2Id);
+      o2 += diamond(190, 10.5, 2.2, foil);
+      o2 += diamond(190, 599.5, 2.2, foil);
+      return '<svg class="cdm-foil-svg" viewBox="0 0 380 610" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + o2 + '</svg>';
+    }
+
+    if (key === 'c3') {
+      if (!isInner) {
+        var c3sId = id + '-fc3s-c';
+        var defs3s =
+          '<g id="' + c3sId + '">' +
+          '<path d="M8,50 L8,14 L14,8 L44,8" fill="none" stroke="' + foil + '" stroke-width="1.9"/>' +
+          '<path d="M13,60 L13,17 L17,13 L38,13" fill="none" stroke="' + foil + '" stroke-width="0.88"/>' +
+          '<path d="M13,64 L21,72 L15,86 L22,98 L14,112" fill="none" stroke="' + foil + '" stroke-width="1.1" stroke-linejoin="miter"/>' +
+          '<path d="M11,24 L23,11 L19,20 L11,24 Z" fill="' + foil + '" opacity="0.88"/>' +
+          diamond(13.5, 13.5, 2.2, foil) +
+          '</g>';
+        var o3s = sharedDefs(id, false, defs3s);
+        o3s += '<polygon points="14,8 366,8 372,14 372,596 366,602 14,602 8,596 8,14" fill="none" stroke="' + foil + '" stroke-width="1.5"/>';
+        o3s += '<rect x="14" y="14.5" width="352" height="580" rx="3" fill="none" stroke="' + soft + '" stroke-width="0.68" stroke-dasharray="1.5 4.4"/>';
+        o3s += '<line x1="19" y1="118" x2="19" y2="492" stroke="' + foil + '" stroke-width="0.78"/>';
+        o3s += '<line x1="361" y1="118" x2="361" y2="492" stroke="' + foil + '" stroke-width="0.78"/>';
+        o3s += mirror4Use(c3sId);
+        o3s += diamond(190, 11, 2.3, foil);
+        o3s += diamond(190, 599, 2.3, foil);
+        return '<svg class="cdm-foil-svg" viewBox="0 0 380 610" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + o3s + '</svg>';
+      }
+      var c3iId = id + '-fc3i-c';
+      var defs3i =
+        '<g id="' + c3iId + '">' +
+        '<path d="M8,46 L8,8 L46,8" fill="none" stroke="' + foil + '" stroke-width="1.9"/>' +
+        '<path d="M13,56 L13,13 L40,13" fill="none" stroke="' + foil + '" stroke-width="0.9"/>' +
+        '<path d="M13,60 L23,60 L23,73 L17,73 L17,67 L20,67" fill="none" stroke="' + foil + '" stroke-width="1.1"/>' +
+        '<path d="M13,81 L23,81 L23,94 L17,94 L17,88 L20,88" fill="none" stroke="' + hi + '" stroke-width="0.98"/>' +
+        '<rect x="12" y="12" width="4.5" height="4.5" fill="' + foil + '"/>' +
+        '</g>';
+      var o3i = sharedDefs(id, true, defs3i);
+      o3i += '<rect x="8" y="8" width="364" height="594" rx="4" fill="none" stroke="' + foil + '" stroke-width="1.6"/>';
+      o3i += '<rect x="13" y="14" width="354" height="580" rx="2" fill="none" stroke="' + soft + '" stroke-width="0.82"/>';
+      o3i += '<line x1="19" y1="106" x2="19" y2="504" stroke="' + foil + '" stroke-width="0.75"/>';
+      o3i += '<line x1="361" y1="106" x2="361" y2="504" stroke="' + foil + '" stroke-width="0.75"/>';
+      o3i += mirror4Use(c3iId);
+      o3i += '<path d="M174,11 L190,8 L206,11 M174,599 L190,602 L206,599" fill="none" stroke="' + foil + '" stroke-width="0.95"/>';
+      return '<svg class="cdm-foil-svg" viewBox="0 0 380 610" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + o3i + '</svg>';
+    }
+
+    // Default C1 Baroque Foil Perimeter
+    var c1Pat = id + '-fc1-h';
+    var c1Mask = id + '-fc1-m';
+    var c1Id = id + '-fc1-c';
+    var defs1 =
+      '<pattern id="' + c1Pat + '" width="10" height="10" patternUnits="userSpaceOnUse">' +
+      '<path d="M0,5 L5,0 L10,5 L5,10 Z" fill="none" stroke="' + soft + '" stroke-width="0.42" opacity="0.36"/>' +
+      '<circle cx="5" cy="5" r="0.55" fill="' + foil + '" opacity="0.38"/>' +
+      '</pattern>' +
+      '<mask id="' + c1Mask + '">' +
+      '<rect x="8" y="8" width="364" height="594" rx="15" fill="#fff"/>' +
+      '<rect x="24" y="17" width="332" height="576" rx="10" fill="#000"/>' +
+      '</mask>' +
+      '<g id="' + c1Id + '">' +
+      '<path d="M8,46 L8,18 Q8,8 18,8 L42,8" fill="none" stroke="' + foil + '" stroke-width="1.75"/>' +
+      '<path d="M12,54 C12,26 14,14 34,12" fill="none" stroke="' + foil + '" stroke-width="0.82"/>' +
+      '<path d="M12,62 C19,62 21,74 15,80 C11,84 11,92 17,96 C22,99 23,108 18,114" fill="none" stroke="' + foil + '" stroke-width="1.0"/>' +
+      '<path d="M13,34 C18,30 21,22 17,16 C14,21 14,27 13,34 Z" fill="' + foil + '" opacity="0.85"/>' +
+      '<circle cx="19" cy="18" r="1.8" fill="' + foil + '"/>' +
+      diamond(14, 53, 1.9, foil) +
+      '</g>';
+    var o1 = sharedDefs(id, isInner, defs1);
+    o1 += '<rect x="8" y="8" width="364" height="594" rx="15" fill="url(#' + c1Pat + ')" mask="url(#' + c1Mask + ')" opacity="0.82"/>';
+    o1 += '<rect x="8" y="8" width="364" height="594" rx="15" fill="none" stroke="' + foil + '" stroke-width="1.4"/>';
+    o1 += '<rect x="11.5" y="11.5" width="357" height="587" rx="12.5" fill="none" stroke="' + soft + '" stroke-width="0.72"/>';
+    o1 += '<rect x="15" y="15" width="350" height="580" rx="10" fill="none" stroke="' + foil + '" stroke-width="1.05" stroke-dasharray="1.3 4.2" stroke-linecap="round"/>';
+    o1 += '<line x1="21" y1="120" x2="21" y2="490" stroke="' + soft + '" stroke-width="0.65"/>';
+    o1 += '<line x1="359" y1="120" x2="359" y2="490" stroke="' + soft + '" stroke-width="0.65"/>';
+    o1 += mirror4Use(c1Id);
+    o1 += diamond(190, 11.5, 2.0, foil);
+    o1 += diamond(190, 598.5, 2.0, foil);
+    return '<svg class="cdm-foil-svg" viewBox="0 0 380 610" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + o1 + '</svg>';
+  }
+
   function renderFrameSvg(scheme, realm, uid) {
     var key = String(scheme || 'c1').toLowerCase();
     var isInner = realm === 'inner';
@@ -569,6 +679,7 @@
   global.SNC_CARD_FRAMES = {
     meta: META,
     renderFrameSvg: renderFrameSvg,
+    renderFolioBorderSvg: renderFolioBorderSvg,
     renderBackSvg: renderBackSvg,
     updateFoilAngle: updateFoilAngle
   };

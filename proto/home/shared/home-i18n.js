@@ -1,4 +1,4 @@
-/* Offline shared i18n controller for both flagship homepages (Astral & Tiangong).
+/* Offline shared i18n controller for the Astral Dual-Realm flagship homepage.
  * Zero external deps. Language source of truth is localStorage['snc.lang'] (shared with
  * the canvas host); ?lang= is only a first-boot fallback.
  *
@@ -263,140 +263,16 @@
 
     /* 外观与展厅抽屉 */
     setText(document.getElementById('tp-title'), H('astral.tpTitle'));
-    setText(document.getElementById('tp-lbl-home'), H('astral.tpHome'));
     setText(document.getElementById('tp-lbl-realm'), H('astral.tpRealm'));
     setText(document.getElementById('tp-lbl-pal-ind'), H('astral.tpPalInd'));
     setText(document.getElementById('tp-lbl-pal-mus'), H('astral.tpPalMus'));
     setText(document.getElementById('tp-lbl-bgm'), H('astral.tpBgm'));
     setText(document.getElementById('tp-lbl-card'), H('astral.tpCard'));
-    document.querySelectorAll('#tuning-panel [data-home-theme]').forEach(function (b) {
-      var k = b.getAttribute('data-home-theme');
-      setText(b, H(k === 'tiangong' ? 'astral.themeTiangong' : 'astral.themeAstral'));
-    });
     setText(document.getElementById('btn-mode-surface'), H('astral.modeDay'));
     setText(document.getElementById('btn-mode-inner'), H('astral.modeNight'));
     setText(document.getElementById('btn-render-full'), H('astral.renderFull'));
     setText(document.getElementById('btn-render-eco'), H('astral.renderEco'));
     setText(document.getElementById('btn-open-host-settings'), H('astral.openSettings'));
-  }
-
-  function tgChannelId(id) {
-    return /^0[1-6]$/.test(id || '') ? id : '01';
-  }
-
-  function applyTiangong(zh, mode) {
-    var chId = tgChannelId(document.body.dataset.channel);
-    var realm = document.body.dataset.realm || 'surface';
-    var view = document.body.dataset.view || 'lobby';
-    var isInner = realm === 'inner';
-
-    setText(document.getElementById('tg-brand-name'), H('tg.brand'));
-    setText(document.getElementById('lbl-realm-char'), H(isInner ? 'tg.realmCharNight' : 'tg.realmCharDay'));
-    setText(document.getElementById('lbl-surf'), H('tg.surfDay'));
-    setText(document.getElementById('lbl-inner'), H('tg.surfNight'));
-    setAttr(document.getElementById('btn-realm-toggle'), 'title', H('tg.realmToggleTitle'));
-
-    setText(document.getElementById('tg-enter-canvas-lbl'), H('tg.navEnter'));
-    setAttr(document.getElementById('btn-tg-enter-canvas'), 'title', H('tg.enterCanvasTitle'));
-    setAttr(document.getElementById('btn-tg-audio-top'), 'title', H('tg.audioTitle'));
-    setAttr(document.getElementById('btn-open-studio'), 'title', H('tg.studioTitle'));
-
-    var tgBgmBtn = document.getElementById('btn-bgm-picker');
-    if (tgBgmBtn) {
-      setAttr(tgBgmBtn, 'title', H('attr.switchBgm'));
-      var tgActBgm = document.querySelector('#bgm-popover .bgm-opt.on');
-      var tgBgmId = tgActBgm ? (tgActBgm.getAttribute('data-bgm') || '2') : '2';
-      if (['1', '2', '3', '0'].indexOf(tgBgmId) < 0) tgBgmId = '2';
-      setText(document.getElementById('bgm-pill-label'), H('bgm.pill.' + tgBgmId));
-      setText(document.querySelector('#bgm-popover .bgm-pop-head'), H('bgm.popHead'));
-      document.querySelectorAll('#bgm-popover .bgm-opt').forEach(function (opt) {
-        var id = opt.getAttribute('data-bgm');
-        if (['1', '2', '3', '0'].indexOf(id) < 0) return;
-        setText(opt.querySelector('.bgm-opt-title'), H('bgm.opt.' + id + '.title'));
-        setText(opt.querySelector('.bgm-opt-sub'), H('bgm.opt.' + id + '.sub'));
-      });
-    }
-
-    setText(document.getElementById('ch-title'), H('tg.ch.' + chId + '.title'));
-    setText(document.getElementById('ch-desc'), H('tg.ch.' + chId + '.desc'));
-    setText(document.getElementById('act-label'), H('tg.ch.' + chId + '.act'));
-
-    var trsL = document.getElementById('trs-left');
-    if (trsL) {
-      setText(trsL, H(isInner ? 'tg.realmLabelNight' : 'tg.realmLabelDay') + ' · ' + H('tg.ch.' + chId + '.trs'));
-    }
-
-    document.querySelectorAll('#rail-items-layer .rail-item').forEach(function (btn) {
-      var id = btn.dataset.id;
-      if (!/^0[1-6]$/.test(id || '')) return;
-      setText(btn.querySelector('span:first-child'), H('tg.ch.' + id + '.title'));
-    });
-
-    setText(document.querySelector('.alm-eyebrow-lbl'), H('tg.almEyebrow'));
-    if (!zh) {
-      var shEl = document.getElementById('alm-shichen');
-      if (shEl && /[\u4e00-\u9fff]/.test(shEl.textContent || '')) setText(shEl, 'LOCAL');
-      var gzEl = document.getElementById('alm-ganzhi');
-      if (gzEl && /[\u4e00-\u9fff]/.test(gzEl.textContent || '')) {
-        var dNow = new Date();
-        var wks = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-        setText(gzEl, wks[dNow.getDay()] + ' · SOLAR DIAL');
-      }
-      var yiji = document.getElementById('alm-yiji');
-      if (yiji && /[\u4e00-\u9fff]/.test(yiji.textContent || '')) {
-        setHtml(yiji, '<span class="alm-tag yi">DO</span><span>Focus · Refine · Craft</span><span class="alm-yiji-gap"></span><span class="alm-tag ji">AVOID</span><span>Drift</span>');
-      }
-    }
-    var inscS = document.querySelector('#rail-insc-surf .cn');
-    if (inscS) setText(inscS, H('tg.inscSurf'));
-    var inscI = document.querySelector('#rail-insc-inner .cn');
-    if (inscI) setText(inscI, H('tg.inscInner'));
-
-    setText(document.getElementById('nav-zh'), H(view === 'detail' ? 'tg.navBack' : 'tg.navEnter'));
-    setText(document.getElementById('nav-en'), view === 'detail' ? 'Esc' : H('tg.navEnterEn'));
-
-    document.querySelectorAll('#ephemeris-arc .eph-node').forEach(function (btn) {
-      var ecl = btn.getAttribute('data-ecl');
-      if (['270', '0', '90', '180'].indexOf(ecl) < 0) return;
-      setText(btn.querySelector('span:last-child'), H('tg.eph.' + ecl));
-    });
-
-    setText(document.getElementById('portal-mode-hint'), H('tg.portalHint'));
-    document.querySelectorAll('#pm-form-group [data-pform]').forEach(function (b, idx) {
-      if (idx <= 4) setText(b, H('tg.pform.' + idx));
-    });
-    document.querySelectorAll('#portal-mode-bar .pm-btn').forEach(function (b) {
-      var pm = b.getAttribute('data-pmode');
-      var sp = b.querySelector('span:last-child');
-      if (pm === 'torch') setText(sp, H('tg.pmTorch'));
-      if (pm === 'stencil') setText(sp, H('tg.pmStencil'));
-    });
-    setText(document.getElementById('btn-pm-upload'), H('tg.pmUpload'));
-
-    setText(document.querySelector('#opening-whisper .ow-zh'), H('tg.openingWhisper'));
-    var dv = document.querySelector('#homeDropVeil > div > div:last-child');
-    setText(dv, H('tg.dropVeil'));
-
-    /* 外观抽屉 */
-    setText(document.getElementById('tg-sd-home-lbl'), H('tg.sdHome'));
-    setText(document.getElementById('tg-sd-realm-lbl'), H('tg.sdRealm'));
-    setText(document.getElementById('tg-sd-pal-lbl'), H('tg.sdPal'));
-    setText(document.getElementById('tg-sd-mat-lbl'), H('tg.sdMat'));
-    setText(document.getElementById('tg-sd-card-lbl'), H('tg.sdCard'));
-    setText(document.getElementById('sd-reset'), H('tg.sdReset'));
-    document.querySelectorAll('#studio-drawer [data-home-theme]').forEach(function (b) {
-      var k = b.getAttribute('data-home-theme');
-      setText(b, H(k === 'tiangong' ? 'tg.themeTiangong' : 'tg.themeAstral'));
-    });
-    setText(document.getElementById('btn-tg-surface'), H('tg.modeDay'));
-    setText(document.getElementById('btn-tg-inner'), H('tg.modeNight'));
-    setText(document.getElementById('btn-open-host-settings'), H('tg.openSettings'));
-    var ab = document.getElementById('btn-audio');
-    if (ab) setText(ab, H(ab.classList.contains('on') ? 'tg.audioOn' : 'tg.audioOff'));
-    var pb = document.getElementById('btn-perf');
-    if (pb) setText(pb, H(pb.classList.contains('on') ? 'tg.perfOn' : 'tg.perfOff'));
-    var ob = document.getElementById('tg-orbit');
-    if (ob) setText(ob, H(ob.classList.contains('on') ? 'tg.orbitOn' : 'tg.orbitOff'));
   }
 
   function apply(code) {
@@ -413,8 +289,6 @@
       var zh = (mode === 'zh' || mode === 'tw');
       if (document.getElementById('astralFlagshipRoot')) {
         applyAstral(zh, mode);
-      } else if (document.getElementById('tiangong-stage')) {
-        applyTiangong(zh, mode);
       }
       applyKeyed(document);
     } finally {
@@ -426,15 +300,14 @@
   function attachObserver() {
     if (_observer || typeof MutationObserver !== 'function' || !document.body) return;
     var isAstral = !!document.getElementById('astralFlagshipRoot');
-    var isTg = !!document.getElementById('tiangong-stage');
-    if (!isAstral && !isTg) return;
+    if (!isAstral) return;
     _observer = new MutationObserver(function () {
       if (_applying) return;
       apply(_current);
     });
     _observer.observe(document.body, {
       attributes: true,
-      attributeFilter: isAstral ? ['class'] : ['data-realm', 'data-channel', 'data-view']
+      attributeFilter: ['class']
     });
   }
 

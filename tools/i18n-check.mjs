@@ -88,7 +88,7 @@ for (const loc of LOCS) {
 }
 if (placeholderIssues.length) errors.push('占位符不一致（' + placeholderIssues.length + '）：' + placeholderIssues.slice(0, 10).map(x => x.loc + ':' + x.key).join(', '));
 
-/* 3.5) 首页（星穹 / 天工）词典与模板检查：home.<locale>.js + data-i18n* + H('key') */
+/* 3.5) 首页（星穹昼宵）词典与模板检查：home.<locale>.js + data-i18n* + H('key') */
 const HOME_LOCS = ['zh-CN', 'zh-TW', 'en-US', 'ja-JP', 'ko-KR', 'fr-FR', 'de-DE', 'es-ES'];
 const homeDicts = {};
 for (const loc of HOME_LOCS) {
@@ -106,7 +106,7 @@ for (const loc of HOME_LOCS) {
 {
   const homeKeys = new Set();
   const homePrefixes = new Set();
-  for (const rel of ['index.html', 'tiangong/index.html']) {
+  for (const rel of ['index.html']) {
     const fp = path.join(PROTO, 'home', rel);
     if (!fs.existsSync(fp)) continue;
     const t = fs.readFileSync(fp, 'utf8');

@@ -7,12 +7,956 @@
 /* 展开对开态：原典藏卡牌左移半宽形成平衡 380 + 16 + 380 双页对开构图 */
 #tg-card-modal .tg-cm-stage,
 #card-detail-modal .cdm-stage {
+  position: relative;
   transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 让「所问」胶囊悬浮于 380×610 左卡正上方，杜绝其占据文档流导致左右双页 24px 错位 */
+#card-detail-modal .cdm-question-bar.show {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0 !important;
+  max-width: min(740px, 88vw);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 4;
+}
+body.snc-ora-spread-open #tg-card-modal .tg-cm-stage,
+body.snc-ora-spread-open #card-detail-modal .cdm-stage,
+body.snc-ora-spread-open .snc-ora-solo-stage {
+  transform: translate(-50%, -50%) translateX(-198px);
 }
 body.snc-ora-spread-open #tg-card-modal .tg-cm-stage,
 body.snc-ora-spread-open #card-detail-modal .cdm-stage {
   transform: translateX(-198px);
 }
+
+/* ── Stage C：380×610 独立左页典籍卡（御神签和纸 / 韩国四柱万世历，与右页 0px 齐平） ── */
+.snc-ora-solo-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 8905;
+  background: rgba(6, 9, 18, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 260ms ease, visibility 260ms ease;
+}
+.snc-ora-solo-scrim.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.snc-ora-solo-stage {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 380px;
+  height: 610px;
+  z-index: 8916;
+  transform: translate(-50%, -50%) scale(0.96);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 280ms ease;
+}
+.snc-ora-solo-stage.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+.snc-ora-solo-card {
+  width: 380px;
+  height: 610px;
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 34px 86px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(229, 199, 133, 0.28);
+}
+.snc-ora-solo-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 6;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(229, 199, 133, 0.32);
+  background: rgba(14, 18, 30, 0.65);
+  color: #f3ead8;
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.snc-ora-solo-card[data-kind="omikuji"] + .snc-ora-solo-close {
+  border-color: rgba(154, 120, 53, 0.36);
+  background: rgba(252, 248, 239, 0.85);
+  color: #463218;
+}
+/* 双页对开展开时保留右页唯一关闭按钮，避免左页右上角视觉双叉干扰 */
+body.snc-ora-spread-open .snc-ora-solo-close,
+body.snc-ora-spread-open #card-detail-modal .cdm-close,
+body.snc-ora-spread-open #tg-card-modal .tg-cm-close {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.snc-ora-spread-open .snc-washi-stamp {
+  margin-right: 4px;
+}
+
+/* 和纸朱印御神签左卡（与右页 [data-realm="surface"] 100% 统一博物馆越前丝白纸面） */
+.snc-washi-card {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 28px 26px 24px;
+  background:
+    radial-gradient(circle at 22% 16%, rgba(168, 74, 58, 0.045), transparent 52%),
+    linear-gradient(170deg, #f9f7f3 0%, #f3efe8 58%, #ece7de 100%);
+  color: #1f1d1b;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+.snc-washi-card::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 11px;
+  border: 1.15px solid rgba(140, 111, 56, 0.46);
+  pointer-events: none;
+}
+.snc-washi-card::after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 111, 56, 0.22);
+  pointer-events: none;
+}
+/* 御神签对开态：右页与底座坞同步统一为同一越前丝白纸面，杜绝左右色温割裂 */
+.snc-ora-panel[data-kind="omikuji"] {
+  background: linear-gradient(170deg, #f9f7f3 0%, #f3efe8 58%, #ece7de 100%) !important;
+  color: #1f1d1b !important;
+}
+.snc-ora-dock[data-kind="omikuji"] {
+  background: linear-gradient(180deg, rgba(249, 247, 243, 0.96), rgba(238, 233, 224, 0.97)) !important;
+  border-color: rgba(140, 111, 56, 0.34) !important;
+}
+.snc-washi-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 6px 8px 0;
+  position: relative;
+  z-index: 2;
+}
+.snc-washi-num {
+  font-family: var(--serif-zh, "Noto Serif JP", "Songti SC", serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: #6b4e24;
+  border-bottom: 1px solid rgba(154, 120, 53, 0.42);
+  padding-bottom: 4px;
+}
+.snc-washi-stamp {
+  width: 44px;
+  height: 44px;
+  margin-right: 32px;
+  border: 1.8px solid #a84838;
+  border-radius: 3px;
+  color: #a84838;
+  font-family: "Noto Serif JP", "Songti SC", serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: 0.14em;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 1px rgba(168, 72, 56, 0.28);
+}
+.snc-washi-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 16px 10px;
+  position: relative;
+  z-index: 2;
+}
+.snc-washi-tier {
+  writing-mode: vertical-rl;
+  font-family: "Noto Serif JP", "Songti SC", "Noto Serif SC", serif;
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  line-height: 1;
+  padding: 12px 10px;
+  border-left: 1px solid rgba(186, 68, 44, 0.26);
+  border-right: 1px solid rgba(186, 68, 44, 0.26);
+}
+.snc-washi-tieren {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8c6f38;
+}
+.snc-washi-poem {
+  writing-mode: vertical-rl;
+  font-family: "Noto Serif JP", "Songti SC", "Noto Serif SC", serif;
+  font-size: 15px;
+  line-height: 2.05;
+  letter-spacing: 0.14em;
+  color: #2c241b;
+  max-height: 332px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.snc-washi-pcol {
+  display: block;
+  white-space: nowrap;
+}
+.snc-washi-sub {
+  position: relative;
+  z-index: 2;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #6b5b47;
+  text-align: center;
+  padding: 8px 10px;
+  border-top: 1px dashed rgba(154, 120, 53, 0.32);
+}
+.snc-washi-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #7c5c2e;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 8px 0;
+  border-top: 1px solid rgba(154, 120, 53, 0.28);
+}
+
+/* 右页御神签 5 项分签 */
+.snc-om-note {
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(154, 120, 53, 0.28);
+  background: rgba(154, 120, 53, 0.08);
+  font-size: 11.8px;
+  line-height: 1.62;
+  color: #241d16;
+}
+.snc-om-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.snc-om-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(154, 120, 53, 0.20);
+  background: rgba(255, 255, 255, 0.55);
+}
+.snc-om-item span {
+  flex: none;
+  min-width: 40px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(168, 72, 56, 0.42);
+  color: #9e4234;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: center;
+}
+.snc-om-item b {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #262018;
+  line-height: 1.45;
+}
+.snc-om-alm > div {
+  background: rgba(255, 255, 255, 0.52) !important;
+  border-color: rgba(154, 120, 53, 0.24) !important;
+}
+.snc-om-alm span { color: #8c6528 !important; }
+.snc-om-alm b { color: #1e1913 !important; font-weight: 600 !important; }
+.snc-om-alm small { display: block; margin-top: 3px; font-size: 10px; color: #5b4d3c; line-height: 1.42; }
+
+/* 韩国四柱万世历左卡（380×610 曜石金五行列阵） */
+.snc-saju-card {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 24px 25px 22px;
+  background: linear-gradient(168deg, #131827 0%, #0b0f1b 58%, #070a12 100%);
+  color: #eef2fa;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+}
+.snc-saju-card::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(229, 199, 133, 0.44);
+  pointer-events: none;
+}
+.snc-saju-card::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(229, 199, 133, 0.20);
+  pointer-events: none;
+}
+.snc-sj-top {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 4px 26px 8px;
+  border-bottom: 1px dashed rgba(229, 199, 133, 0.24);
+}
+.snc-sj-eyebrow {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #e5c785;
+}
+.snc-sj-dt {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff6e0;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.snc-sj-tags {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.snc-sj-tags span {
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(229, 199, 133, 0.26);
+  background: rgba(229, 199, 133, 0.08);
+  font-size: 9.6px;
+  color: #ebd39a;
+}
+.snc-sj-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  flex: 1;
+  align-content: center;
+}
+.snc-sj-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 3px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 199, 133, 0.16);
+  background: rgba(255, 255, 255, 0.025);
+}
+.snc-sj-col.is-day {
+  border-color: rgba(229, 199, 133, 0.56);
+  background: rgba(229, 199, 133, 0.09);
+}
+.snc-sj-chd { font-size: 10px; color: #e5c785; letter-spacing: 0.08em; }
+.snc-sj-god, .snc-sj-zgod { font-size: 10px; color: rgba(238, 242, 250, 0.78); white-space: nowrap; }
+.snc-sj-tile {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+}
+.snc-sj-tile b { font-family: "Songti SC", "Noto Serif KR", "Noto Serif SC", serif; font-size: 27px; line-height: 1.05; }
+.snc-sj-tile em { font-style: normal; font-size: 9.2px; opacity: 0.88; margin-top: 2px; }
+/* 宋瓷 · 敦煌矿石五色阶（低饱和高级玉石感，消除廉价红黄蓝绿） */
+.snc-sj-tile.el-wood  { border-color: rgba(126, 184, 158, 0.38); background: rgba(126, 184, 158, 0.09); color: #8bc4aa; }
+.snc-sj-tile.el-fire  { border-color: rgba(214, 134, 120, 0.40); background: rgba(214, 134, 120, 0.095); color: #dea094; }
+.snc-sj-tile.el-earth { border-color: rgba(212, 182, 124, 0.42); background: rgba(212, 182, 124, 0.09); color: #dfc38d; }
+.snc-sj-tile.el-metal { border-color: rgba(205, 214, 228, 0.36); background: rgba(205, 214, 228, 0.075); color: #dce3ee; }
+.snc-sj-tile.el-water { border-color: rgba(133, 168, 204, 0.40); background: rgba(133, 168, 204, 0.095); color: #96b7d8; }
+.snc-sj-tile.is-empty { color: rgba(255, 255, 255, 0.32); font-size: 22px; }
+.snc-sj-void {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-style: normal;
+  font-size: 8.5px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.86);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+}
+.snc-sj-hid { font-size: 9.5px; color: rgba(226, 232, 245, 0.62); letter-spacing: 0.08em; }
+.snc-sj-ds {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(229, 199, 133, 0.12);
+  color: #f3dc9f;
+}
+.snc-sj-arch {
+  position: relative;
+  z-index: 2;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(229, 199, 133, 0.24);
+  background: rgba(229, 199, 133, 0.07);
+}
+.snc-sj-arch-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.snc-sj-arch-hd b { font-size: 12px; color: #ffe7ad; }
+.snc-sj-arch-hd span { font-size: 10px; color: rgba(229, 199, 133, 0.8); }
+.snc-sj-arch p { margin: 0; font-size: 10.8px; color: rgba(238, 242, 250, 0.82); line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; }
+
+/* 右页五行分布与十年大运 */
+.snc-sj-ebars { display: flex; flex-direction: column; gap: 6px; }
+.snc-sj-ebar {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+}
+.snc-sj-elbl { font-size: 11px; font-weight: 600; white-space: nowrap; }
+.snc-sj-elbl.el-wood  { color: #8bc4aa; }
+.snc-sj-elbl.el-fire  { color: #dea094; }
+.snc-sj-elbl.el-earth { color: #dfc38d; }
+.snc-sj-elbl.el-metal { color: #dce3ee; }
+.snc-sj-elbl.el-water { color: #96b7d8; }
+.snc-sj-etrack {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(229, 199, 133, 0.09);
+  overflow: hidden;
+}
+.snc-sj-etrack i { display: block; height: 100%; border-radius: 999px; opacity: 0.9; }
+.snc-sj-epct { font-style: normal; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; text-align: right; opacity: 0.82; }
+.snc-sj-dylist {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.snc-sj-dy {
+  padding: 6px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(229, 199, 133, 0.20);
+  background: rgba(255, 255, 255, 0.03);
+  color: #eef2fa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 140ms ease;
+}
+.snc-sj-dy:hover { border-color: rgba(229, 199, 133, 0.56); background: rgba(229, 199, 133, 0.10); }
+.snc-sj-dy.is-on { border-color: #e5c785; background: rgba(229, 199, 133, 0.20); box-shadow: inset 0 0 0 1px rgba(229, 199, 133, 0.4); }
+.snc-sj-dy.is-now small { color: #df7d63; font-weight: 700; }
+.snc-sj-dy small { font-size: 9.2px; opacity: 0.78; font-variant-numeric: tabular-nums; }
+.snc-sj-dy b { font-size: 13px; color: #ffe7ad; line-height: 1.15; }
+.snc-sj-dy em { font-style: normal; font-size: 9.2px; opacity: 0.76; }
+.snc-sj-dy i { font-style: normal; font-family: ui-monospace, Consolas, monospace; font-size: 8.8px; opacity: 0.56; }
+.snc-sj-dy-focus {
+  margin-top: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(229, 199, 133, 0.34);
+  background: rgba(229, 199, 133, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.snc-sj-dy-focus b { font-size: 11px; color: #ffe7ad; font-weight: 600; }
+.snc-sj-dy-focus span { font-size: 10px; color: rgba(238, 242, 250, 0.72); line-height: 1.4; word-break: keep-all; }
+
+/* ── Stage D：78 张 1909 韦特塔罗 & 凯尔特十字 · 380×610 左卡与右交互阵图 ── */
+.snc-ts-card {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 26px 26px 20px;
+  background: radial-gradient(circle at 50% 34%, rgba(216, 182, 115, 0.11), transparent 56%), linear-gradient(168deg, #131827 0%, #0b0e18 58%, #070911 100%);
+  color: #eef2fa;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+.snc-ts-card.is-celestial {
+  padding: 0;
+  background: transparent;
+  --cc-scale: 1;
+}
+.snc-ts-card.is-celestial::before,
+.snc-ts-card.is-celestial::after {
+  display: none !important;
+}
+.snc-ts-over-top {
+  position: absolute;
+  top: 18px;
+  right: 48px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  transition: right 220ms ease;
+}
+body.snc-ora-spread-open .snc-ts-over-top {
+  right: 24px;
+}
+.snc-ts-cur-btn {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--ora-ink-accent, #326ca8) 38%, transparent);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ora-ink-accent, #2c6096);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 160ms ease;
+}
+.snc-ts-card.is-dark .snc-ts-cur-btn {
+  background: rgba(14, 20, 36, 0.78);
+  color: #f4d6a8;
+  border-color: rgba(229, 199, 133, 0.42);
+}
+.snc-ts-cur-btn:hover {
+  background: var(--ora-btn-bg, #192130);
+  color: var(--ora-btn-fg, #fff);
+  border-color: transparent;
+}
+.snc-ts-nav.is-overlay {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: 20px;
+  width: auto;
+  z-index: 16;
+  padding: 4px 2px 0;
+  border-top: 0;
+}
+.snc-ts-card.is-light .snc-ts-nav.is-overlay button {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(36, 66, 108, 0.24);
+  color: #203756;
+  border-radius: 8px;
+}
+.snc-ts-card.is-light .snc-ts-nav.is-overlay button:hover {
+  background: #1b2436;
+  color: #f6f9ff;
+}
+.snc-ts-card.is-light .snc-ts-nav.is-overlay span {
+  color: #3f5573;
+  font-weight: 600;
+}
+.snc-ts-card.is-celestial .snc-cc-suit-tag {
+  justify-content: flex-start;
+  left: 28px;
+  right: 120px;
+  top: 23px;
+  font-size: 11.5px;
+}
+.snc-ts-mini.is-celestial {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #326ca8) 42%, transparent);
+}
+.snc-ora-loupe-card {
+  width: 166px;
+  height: 266.5px;
+  --cc-scale: 0.4368;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+.snc-ora-loupe.is-light {
+  background: rgba(252, 250, 246, 0.96);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #326ca8) 38%, transparent);
+  color: #1b2230;
+}
+/* 亮色模式（冰雾等 11 套昼仪）右侧塔罗牌阵详析适配 + 紧凑高览零裁切（100% 完整标准微缩卡，无混淆数字遮挡） */
+.snc-ts-right { gap: 7px !important; }
+.snc-ts-right .snc-ts-ccmap { padding: 7px 7px; gap: 6px; }
+.snc-ts-right .snc-ts-cc-cross { grid-template-rows: repeat(3, 61px); gap: 3px; }
+.snc-ts-right .snc-ts-cc-p.center { width: 42px; height: 61px; }
+.snc-ts-right .snc-ts-mini { width: 38px; height: 61px; --cc-scale: 0.1000; }
+.snc-ts-right .snc-ts-5map { grid-template-rows: repeat(3, 68px); }
+.snc-ts-right .snc-ts-5map .snc-ts-mini { width: 42px; height: 67.4px; --cc-scale: 0.1105; }
+.snc-ts-right .snc-ts-rowmap .snc-ts-mini { width: 64px; height: 102.7px; --cc-scale: 0.1684; }
+.snc-ts-right .snc-ts-cc-staff { gap: 4px; padding-left: 6px; }
+.snc-ts-right .snc-ts-cc-staff .snc-ts-mini { width: 30px; height: 48.2px; --cc-scale: 0.0789; }
+.snc-ts-right .snc-ts-mini.is-cross { width: 54.5px; height: 34px; }
+.snc-ts-right .snc-ts-elchip { padding: 4px 6px; gap: 2px; }
+.snc-ts-right .snc-ch-box { padding: 6px 9px; gap: 3px; }
+.snc-ts-right .snc-ch-box-rule { font-size: 10.4px; line-height: 1.44; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-ccmap,
+.snc-ora-panel[data-realm="surface"] .snc-ts-5map,
+.snc-ora-panel[data-realm="surface"] .snc-ts-rowmap,
+.snc-ora-panel[data-realm="surface"] .snc-ts-elchip,
+.snc-ora-panel[data-realm="surface"] .snc-ch-box {
+  background: rgba(255, 255, 255, 0.54);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #326ca8) 22%, transparent);
+  color: #1c2434;
+}
+.snc-ora-panel[data-realm="surface"] .snc-ts-elchip .el-fire { color: #a84232 !important; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-elchip .el-water { color: #285d92 !important; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-elchip .el-air { color: #466280 !important; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-elchip .el-earth { color: #8c6620 !important; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-eltr .el-fire { background: #b85343 !important; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-eltr .el-water { background: #366da6 !important; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-eltr .el-air { background: #5a7899 !important; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-eltr .el-earth { background: #a87f32 !important; }
+.snc-ora-panel[data-realm="surface"] .snc-ts-cc-staff {
+  border-left-color: color-mix(in srgb, var(--ora-ink-accent, #326ca8) 22%, transparent);
+}
+.snc-ora-panel[data-realm="surface"] .snc-ts-elchip b,
+.snc-ora-panel[data-realm="surface"] .snc-ch-box-hd {
+  color: var(--ora-ink-accent, #2c6096);
+}
+.snc-ora-panel[data-realm="surface"] .snc-ts-read-kw {
+  color: var(--ora-ink-accent, #2c6096);
+  font-weight: 600;
+}
+.snc-ora-panel[data-realm="surface"] .snc-ch-box-rule {
+  color: #2f3b4f;
+}
+.snc-ora-panel[data-realm="surface"] .snc-ts-eltr {
+  background: color-mix(in srgb, var(--ora-ink-accent, #326ca8) 12%, transparent);
+}
+.snc-ts-card.has-foil-frame::before,
+.snc-ts-card.has-foil-frame::after,
+.snc-saju-card.has-foil-frame::before,
+.snc-saju-card.has-foil-frame::after {
+  display: none !important;
+}
+.snc-ts-card::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(229, 199, 133, 0.42);
+  pointer-events: none;
+}
+.snc-ts-card::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(229, 199, 133, 0.18);
+  pointer-events: none;
+}
+.snc-ts-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.78;
+  z-index: 1;
+}
+.snc-ts-foil svg { width: 100%; height: 100%; display: block; }
+.snc-ts-top {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(229, 199, 133, 0.18);
+}
+.snc-ts-pos { font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; color: #ebd39a; }
+.snc-ts-ori {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 199, 133, 0.36);
+  background: rgba(229, 199, 133, 0.10);
+  color: #f3dc9f;
+}
+.snc-ts-ori.is-rev {
+  border-color: rgba(214, 134, 120, 0.48);
+  background: rgba(214, 134, 120, 0.14);
+  color: #e4a599;
+}
+.snc-ts-artframe {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 199, 133, 0.42);
+  background: #0a0d16;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.56), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.snc-ts-artframe::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 16px rgba(10, 12, 22, 0.42);
+  pointer-events: none;
+}
+.snc-ts-img {
+  display: block;
+  height: 362px;
+  width: auto;
+  max-width: 218px;
+  border-radius: 6px;
+  object-fit: cover;
+  filter: saturate(0.76) sepia(0.14) contrast(1.04) brightness(0.97);
+  transition: transform 320ms ease;
+}
+.snc-ts-img.is-rev { transform: rotate(180deg); }
+.snc-ts-meta {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.snc-ts-title { font-size: 17px; font-weight: 600; letter-spacing: 0.08em; color: #fff6e0; }
+.snc-ts-sub { font-size: 10.2px; letter-spacing: 0.06em; color: rgba(229, 199, 133, 0.80); }
+.snc-ts-kw { font-size: 11px; color: rgba(226, 232, 245, 0.78); margin-top: 2px; }
+.snc-ts-nav {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 0;
+  border-top: 1px solid rgba(229, 199, 133, 0.16);
+}
+.snc-ts-nav button {
+  appearance: none;
+  border: 1px solid rgba(229, 199, 133, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ebd39a;
+  font: inherit;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.snc-ts-nav button:hover { background: rgba(229, 199, 133, 0.16); color: #fff; }
+.snc-ts-nav span { font-size: 11px; font-variant-numeric: tabular-nums; color: rgba(226, 232, 245, 0.68); }
+
+/* 右页交互微缩牌阵（凯尔特十字 / 五牌十字 / 三牌） */
+.snc-ts-right { gap: 10px !important; }
+.snc-ts-ccmap {
+  display: grid;
+  grid-template-columns: 1.48fr 0.52fr;
+  gap: 8px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 199, 133, 0.22);
+  background: rgba(255, 255, 255, 0.025);
+  align-items: center;
+}
+.snc-ts-cc-cross {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 62px);
+  place-items: center;
+  gap: 4px;
+}
+.snc-ts-cc-p.top    { grid-column: 2; grid-row: 1; }
+.snc-ts-cc-p.left   { grid-column: 1; grid-row: 2; }
+.snc-ts-cc-p.center { grid-column: 2; grid-row: 2; position: relative; width: 42px; height: 60px; display: flex; align-items: center; justify-content: center; }
+.snc-ts-cc-p.right  { grid-column: 3; grid-row: 2; }
+.snc-ts-cc-p.bottom { grid-column: 2; grid-row: 3; }
+.snc-ts-cc-staff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  border-left: 1px dashed rgba(229, 199, 133, 0.22);
+  padding-left: 8px;
+}
+.snc-ts-5map {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 66px);
+  place-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 199, 133, 0.22);
+  background: rgba(255, 255, 255, 0.025);
+}
+.snc-ts-5p.top    { grid-column: 2; grid-row: 1; }
+.snc-ts-5p.left   { grid-column: 1; grid-row: 2; }
+.snc-ts-5p.center { grid-column: 2; grid-row: 2; }
+.snc-ts-5p.right  { grid-column: 3; grid-row: 2; }
+.snc-ts-5p.bottom { grid-column: 2; grid-row: 3; }
+.snc-ts-rowmap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 199, 133, 0.22);
+  background: rgba(255, 255, 255, 0.025);
+}
+.snc-ts-mini {
+  position: relative;
+  width: 38px;
+  height: 58px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1.5px solid rgba(229, 199, 133, 0.34);
+  background: #0d111e;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.snc-ts-cc-staff .snc-ts-mini { width: 32px; height: 48px; }
+.snc-ts-rowmap .snc-ts-mini { width: 64px; height: 106px; border-radius: 6px; }
+.snc-ts-mini img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.78) sepia(0.14) contrast(1.04); }
+.snc-ts-mini.is-rev img { transform: rotate(180deg); }
+.snc-ts-mini i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 6;
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 700;
+  padding: 0 3.5px;
+  border-radius: 3.5px;
+  line-height: 1.3;
+  background: rgba(12, 18, 32, 0.84);
+  color: var(--ora-ink-accent, #8bcaff);
+  border: 1px solid color-mix(in srgb, var(--ora-ink-accent, #8bcaff) 34%, transparent);
+}
+.snc-ora-panel[data-realm="surface"] .snc-ts-mini i {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ora-ink-accent, #2c6096);
+  border: 1px solid color-mix(in srgb, var(--ora-ink-accent, #2c6096) 32%, transparent);
+}
+.snc-ts-mini.is-core {
+  z-index: 2;
+}
+.snc-ts-mini.is-core.is-on {
+  z-index: 3;
+}
+.snc-ts-mini.is-cross {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 52px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  box-shadow: 0 4px 12px rgba(10, 18, 36, 0.34);
+}
+.snc-ts-mini.is-cross img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 32px;
+  height: 52px;
+  transform: translate(-50%, -50%) rotate(90deg);
+  object-fit: cover;
+}
+.snc-ts-mini.is-cross.is-rev img {
+  transform: translate(-50%, -50%) rotate(270deg);
+}
+.snc-ts-mini.is-cross i {
+  left: auto;
+  right: 2px;
+  top: 2px;
+  z-index: 6;
+}
+.snc-ts-mini:hover { border-color: var(--ora-ink-accent, #326ca8); z-index: 7; }
+.snc-ts-mini.is-on {
+  border-color: var(--ora-ink-accent, #326ca8);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ora-ink-accent, #326ca8) 38%, transparent), 0 0 14px color-mix(in srgb, var(--ora-ink-accent, #326ca8) 34%, transparent);
+  z-index: 4;
+}
+.snc-ts-mini.is-core.is-on { z-index: 3; }
+.snc-ts-mini.is-cross.is-on { z-index: 6; }
+.snc-ts-elgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.snc-ts-elchip {
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(229, 199, 133, 0.16);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+}
+.snc-ts-elchip b { font-size: 11px; color: #eef2fa; font-variant-numeric: tabular-nums; }
+.snc-ts-eltr { height: 4px; border-radius: 999px; background: rgba(229, 199, 133, 0.10); overflow: hidden; }
+.snc-ts-eltr i { display: block; height: 100%; border-radius: 999px; }
+.snc-ts-read-kw { font-size: 10.5px; color: #ebd39a; margin-bottom: 4px; }
 
 /* ── 1. 紧贴 380px 卡牌正下方的「展台底座铭牌」操作条 ──────────────────────── */
 .snc-ora-dock {
@@ -28,8 +972,8 @@ body.snc-ora-spread-open #card-detail-modal .cdm-stage {
   gap: 6px;
   padding: 6px;
   border-radius: 14px;
-  background: linear-gradient(180deg, rgba(19, 24, 39, 0.94), rgba(10, 14, 24, 0.96));
-  border: 1px solid rgba(229, 199, 133, 0.28);
+  background: var(--ora-card-bg, linear-gradient(180deg, rgba(19, 24, 39, 0.94), rgba(10, 14, 24, 0.96)));
+  border: 1px solid color-mix(in srgb, var(--ora-ink-accent, #e5c785) 36%, transparent);
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -48,9 +992,31 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   transform: translateX(calc(-50% - 198px)) translateY(0);
 }
 .snc-ora-dock[data-realm="surface"] {
-  background: linear-gradient(180deg, rgba(252, 251, 254, 0.95), rgba(242, 238, 247, 0.96));
-  border-color: rgba(154, 120, 53, 0.30);
+  background: var(--ora-card-bg, linear-gradient(180deg, rgba(252, 251, 254, 0.95), rgba(242, 238, 247, 0.96)));
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #9a7835) 34%, transparent);
   box-shadow: 0 14px 34px rgba(24, 30, 48, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.snc-ora-dock.has-chart {
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr) minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 4px;
+  max-width: 380px;
+  overflow: hidden;
+}
+.snc-ora-dock.has-chart .snc-ora-btn {
+  padding: 0 5px;
+  font-size: 10.4px;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+.snc-ora-dock.has-chart .snc-ora-btn > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.snc-ora-btn[hidden],
+.snc-ora-tab[hidden] {
+  display: none !important;
 }
 
 .snc-ora-btn {
@@ -61,8 +1027,8 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   height: 32px;
   padding: 0 8px;
   border-radius: 9px;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid color-mix(in srgb, var(--ora-ink-accent, #e5c785) 26%, transparent);
+  background: rgba(255, 255, 255, 0.045);
   color: rgba(238, 242, 250, 0.88);
   font-family: inherit;
   font-size: 11.5px;
@@ -73,21 +1039,21 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 150ms ease;
 }
 .snc-ora-btn:hover {
-  background: rgba(229, 199, 133, 0.14);
-  border-color: rgba(229, 199, 133, 0.44);
+  background: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 16%, transparent);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 48%, transparent);
   color: #ffffff;
 }
 .snc-ora-btn:active { transform: scale(0.97); }
 .snc-ora-btn:disabled { opacity: 0.56; cursor: wait; transform: none; }
 .snc-ora-btn.is-primary {
-  background: rgba(229, 199, 133, 0.16);
-  border-color: rgba(229, 199, 133, 0.46);
-  color: #f6e4bc;
+  background: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 18%, transparent);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 48%, transparent);
+  color: var(--foil-d, #f6e4bc);
 }
 .snc-ora-btn.is-on {
-  background: #e5c785;
-  border-color: #e5c785;
-  color: #131827;
+  background: var(--ora-btn-bg, #e5c785);
+  border-color: var(--ora-btn-bg, #e5c785);
+  color: var(--ora-btn-fg, #131827);
   font-weight: 600;
 }
 .snc-ora-btn svg {
@@ -119,34 +1085,35 @@ body.snc-ora-spread-open .snc-ora-dock.open {
 
 .snc-ora-dock[data-realm="surface"] .snc-ora-btn {
   background: rgba(20, 25, 35, 0.035);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 28%, transparent);
   color: #262d3d;
 }
 .snc-ora-dock[data-realm="surface"] .snc-ora-btn:hover {
-  background: rgba(154, 120, 53, 0.12);
-  border-color: rgba(154, 120, 53, 0.42);
+  background: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 12%, transparent);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 48%, transparent);
   color: #141923;
 }
 .snc-ora-dock[data-realm="surface"] .snc-ora-btn.is-primary {
-  background: #141923;
-  border-color: #141923;
-  color: #f6efe0;
+  background: var(--ora-btn-bg, #192130);
+  border-color: var(--ora-btn-bg, #192130);
+  color: var(--ora-btn-fg, #ffffff);
 }
 .snc-ora-dock[data-realm="surface"] .snc-ora-btn.is-primary:hover {
-  background: #232b3b;
-  border-color: #8c6f38;
+  filter: brightness(1.08);
+  border-color: var(--ora-ink-accent, #8c6f38);
   color: #ffffff;
 }
 .snc-ora-dock[data-realm="surface"] .snc-ora-btn.is-on {
-  background: #141923;
-  border-color: #8c6f38;
-  color: #f5e6c4;
+  background: var(--ora-btn-bg, #192130);
+  border-color: var(--ora-ink-accent, #8c6f38);
+  color: var(--ora-btn-fg, #ffffff);
 }
 .snc-ora-dock[data-realm="surface"] .snc-ora-count {
-  background: rgba(140, 111, 56, 0.16);
+  background: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 18%, transparent);
   color: inherit;
 }
 
-/* ── 2. 典籍对开右页（与左卡 100% 同高 610px、同宽 380px、同双细金框语言）── */
+/* ── 2. 典籍对开右页（与左卡 100% 同高 610px、同宽 380px、同源 11 色盘与 C1/C2/C3 烫金雕花外框）── */
 .snc-ora-panel {
   position: fixed;
   left: calc(50% + 8px);
@@ -158,9 +1125,13 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   z-index: 8915;
   display: flex;
   flex-direction: column;
-  padding: 20px 24px 20px;
+  padding: 28px 28px 22px;
   border-radius: 18px;
-  background: linear-gradient(168deg, #131827 0%, #0c101b 58%, #080b13 100%);
+  --foil-a: #7a5828;
+  --foil-b: #c89b52;
+  --foil-c: #f0d494;
+  --foil-d: #fff4d6;
+  background: var(--ora-card-bg, linear-gradient(168deg, #131827 0%, #0c101b 58%, #080b13 100%));
   box-shadow: 0 34px 86px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 255, 255, 0.10) inset, 0 0 0 1px rgba(220, 230, 250, 0.14);
   color: #eef2fa;
   opacity: 0;
@@ -176,18 +1147,42 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   transform: translateY(-50%) translateX(0) scale(1);
 }
 .snc-ora-panel[data-realm="surface"] {
-  background: linear-gradient(168deg, #fcfbfe 0%, #f4f1f8 58%, #ece8f4 100%);
+  --foil-a: #785923;
+  --foil-b: #a8823c;
+  --foil-c: #c9a65d;
+  --foil-d: #e5cb8d;
+  background: var(--ora-card-bg, linear-gradient(168deg, #fcfbfe 0%, #f4f1f8 58%, #ece8f4 100%));
   box-shadow: 0 30px 72px rgba(24, 30, 48, 0.24), 0 2px 0 rgba(255, 255, 255, 0.90) inset, 0 0 0 1px rgba(20, 25, 35, 0.10);
   color: #141923;
 }
+.snc-ora-panel-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.88;
+}
+.snc-ora-panel[data-realm="surface"] .snc-ora-panel-foil {
+  opacity: 0.86;
+}
+.snc-ora-panel-foil svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* 挂载 C1/C2/C3 烫金雕花外框后隐藏旧双矩形伪元素，彻底杜绝双框叠线 */
+.snc-ora-panel.has-foil-frame::before,
+.snc-ora-panel.has-foil-frame::after {
+  display: none !important;
+}
 
-/* 同源双层古青铜镌刻内框（完全复刻左侧 C3 圣殿卡的雕花细线基因） */
+/* 回退双层古青铜镌刻内框（御神签越前和纸或离线回退态） */
 .snc-ora-panel::before {
   content: "";
   position: absolute;
   inset: 10px;
   border-radius: 11px;
-  border: 1px solid rgba(229, 199, 133, 0.34);
+  border: 1px solid rgba(229, 199, 133, 0.44);
   pointer-events: none;
 }
 .snc-ora-panel::after {
@@ -195,69 +1190,71 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   position: absolute;
   inset: 14px;
   border-radius: 8px;
-  border: 1px solid rgba(229, 199, 133, 0.14);
+  border: 1px solid rgba(229, 199, 133, 0.22);
   pointer-events: none;
 }
 .snc-ora-panel[data-realm="surface"]::before {
-  border-color: rgba(154, 120, 53, 0.38);
+  border-color: rgba(154, 120, 53, 0.48);
 }
 .snc-ora-panel[data-realm="surface"]::after {
-  border-color: rgba(154, 120, 53, 0.16);
+  border-color: rgba(154, 120, 53, 0.24);
 }
 
-/* 对开右页顶栏：与左侧卡牌 21px 顶栏严格水平齐平 */
+/* 对开右页顶栏：留足 28px 顶部安全距，彻底避开外框雕花（y=8..16）永不重叠 */
 .snc-ora-hd {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  height: 30px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(229, 199, 133, 0.20);
+  gap: 6px;
+  min-height: 30px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ora-ink-accent, #e5c785) 26%, transparent);
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-hd {
-  border-bottom-color: rgba(154, 120, 53, 0.22);
+  border-bottom-color: color-mix(in srgb, var(--ora-ink-accent, #9a7835) 26%, transparent);
 }
 .snc-ora-tabs {
   display: inline-flex;
   align-items: center;
   padding: 2px;
   border-radius: 999px;
-  gap: 2px;
+  gap: 1px;
+  min-width: 0;
   border: 1px solid rgba(220, 230, 250, 0.18);
   background: rgba(255, 255, 255, 0.05);
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-tabs {
-  border-color: rgba(20, 25, 35, 0.14);
-  background: rgba(20, 25, 35, 0.045);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 28%, transparent);
+  background: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 6%, transparent);
 }
 .snc-ora-tab {
   height: 22px;
-  padding: 0 10px;
+  padding: 0 8.5px;
   border-radius: 999px;
   border: none;
   background: transparent;
   color: inherit;
   opacity: 0.68;
   font: inherit;
-  font-size: 11px;
+  font-size: 10.8px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 160ms ease, opacity 160ms ease, color 160ms ease;
 }
 .snc-ora-tab:hover { opacity: 1; }
 .snc-ora-tab.is-on {
   opacity: 1;
-  background: rgba(229, 199, 133, 0.24);
-  color: #f8e9c4;
+  background: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 24%, transparent);
+  color: var(--foil-d, #f8e9c4);
   font-weight: 600;
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-tab.is-on {
-  background: #141923;
-  color: #f6efe0;
+  background: var(--ora-btn-bg, #192130);
+  color: var(--ora-btn-fg, #ffffff);
 }
 .snc-ora-hd-acts {
   display: flex;
@@ -268,32 +1265,33 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   height: 24px;
   padding: 0 9px;
   border-radius: 999px;
-  border: 1px solid rgba(229, 199, 133, 0.28);
+  border: 1px solid color-mix(in srgb, var(--ora-ink-accent, #e5c785) 32%, transparent);
   background: transparent;
   color: inherit;
   font: inherit;
   font-size: 10.5px;
-  opacity: 0.78;
+  opacity: 0.84;
   cursor: pointer;
   transition: opacity 150ms ease, border-color 150ms ease, background 150ms ease;
 }
 .snc-ora-mini:hover {
   opacity: 1;
-  border-color: rgba(229, 199, 133, 0.65);
-  background: rgba(229, 199, 133, 0.12);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 68%, transparent);
+  background: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 14%, transparent);
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-mini {
-  border-color: rgba(20, 25, 35, 0.18);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 32%, transparent);
+  color: color-mix(in srgb, var(--ora-ink-accent, #262d3d) 65%, #141923);
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-mini:hover {
-  border-color: rgba(140, 111, 56, 0.56);
-  background: rgba(140, 111, 56, 0.10);
+  border-color: var(--ora-ink-accent, #8c6f38);
+  background: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 12%, transparent);
 }
 .snc-ora-x {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid rgba(220, 230, 250, 0.20);
+  border: 1px solid color-mix(in srgb, var(--ora-ink-accent, #dce6fa) 28%, transparent);
   background: rgba(255, 255, 255, 0.05);
   color: inherit;
   font-size: 15px;
@@ -305,15 +1303,15 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   transition: background 160ms ease, border-color 160ms ease;
 }
 .snc-ora-x:hover {
-  background: rgba(229, 199, 133, 0.18);
-  border-color: rgba(229, 199, 133, 0.56);
+  background: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 18%, transparent);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 56%, transparent);
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-x {
-  border-color: rgba(20, 25, 35, 0.16);
-  background: rgba(20, 25, 35, 0.04);
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 30%, transparent);
+  background: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 6%, transparent);
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-x:hover {
-  background: rgba(20, 25, 35, 0.10);
+  background: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 14%, transparent);
 }
 
 /* 典籍页眉题名区 */
@@ -322,21 +1320,21 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   z-index: 2;
   padding: 14px 0 12px;
   text-align: center;
-  border-bottom: 1px dashed rgba(229, 199, 133, 0.22);
+  border-bottom: 1px dashed color-mix(in srgb, var(--ora-ink-accent, #e5c785) 26%, transparent);
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-folio-head {
-  border-bottom-color: rgba(154, 120, 53, 0.24);
+  border-bottom-color: color-mix(in srgb, var(--ora-ink-accent, #9a7835) 28%, transparent);
 }
 .snc-ora-eyebrow {
   font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 10px;
   letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: #e5c785;
-  opacity: 0.86;
+  color: var(--ora-ink-accent, #e5c785);
+  opacity: 0.88;
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-eyebrow {
-  color: #8c6f38;
+  color: var(--ora-ink-accent, #8c6f38);
 }
 .snc-ora-title {
   margin: 4px 0 0;
@@ -352,12 +1350,61 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 2px;
+  overflow-x: hidden;
+  padding: 12px 4px 12px 2px;
   font-family: var(--serif-zh, "Songti SC", "Noto Serif SC", serif);
   font-size: 13px;
   line-height: 1.82;
   letter-spacing: 0.03em;
 }
+/* S1 Apple 悬停微胶囊滚动条（静默隐去，悬停柔雾浮现 4px，永不出现 17px 亮白轨道与箭头） */
+.snc-ora-body::-webkit-scrollbar { width: 4px; height: 4px; }
+.snc-ora-body::-webkit-scrollbar-button { display: none !important; width: 0 !important; height: 0 !important; }
+.snc-ora-body::-webkit-scrollbar-track { background: transparent; }
+.snc-ora-body::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; transition: background 180ms ease; }
+.snc-ora-body:hover::-webkit-scrollbar-thumb { background: rgba(229, 199, 133, 0.30); }
+.snc-ora-body::-webkit-scrollbar-thumb:hover { background: rgba(229, 199, 133, 0.56); }
+.snc-ora-panel[data-realm="surface"] .snc-ora-body:hover::-webkit-scrollbar-thumb { background: rgba(30, 35, 50, 0.22); }
+.snc-ora-panel[data-realm="surface"] .snc-ora-body::-webkit-scrollbar-thumb:hover { background: rgba(140, 111, 56, 0.48); }
+.snc-ora-body::-webkit-scrollbar-corner { background: transparent; }
+
+/* 塔罗微缩牌阵悬浮放大镜（#6 清晰观牌） */
+.snc-ora-loupe {
+  position: fixed;
+  z-index: 9500;
+  width: 176px;
+  padding: 10px 10px 9px;
+  border-radius: 13px;
+  border: 1px solid rgba(229, 199, 133, 0.48);
+  background: rgba(12, 16, 28, 0.94);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #f4efe3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.snc-ora-loupe.show {
+  opacity: 1;
+  transform: scale(1);
+}
+.snc-ora-loupe img {
+  width: 146px;
+  height: 242px;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid rgba(229, 199, 133, 0.34);
+  filter: saturate(0.78) sepia(0.14) contrast(1.04);
+}
+.snc-ora-loupe.is-rev img { transform: rotate(180deg); }
+.snc-ora-loupe b { font-size: 12px; color: #fff3d2; text-align: center; letter-spacing: 0.06em; }
+.snc-ora-loupe span { font-size: 10px; color: rgba(229, 199, 133, 0.86); text-align: center; line-height: 1.35; }
 .snc-ora-reading {
   white-space: pre-wrap;
   word-break: break-word;
@@ -365,7 +1412,7 @@ body.snc-ora-spread-open .snc-ora-dock.open {
 .snc-ora-meta {
   margin-top: 14px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(229, 199, 133, 0.22);
+  border-top: 1px dashed color-mix(in srgb, var(--ora-ink-accent, #e5c785) 26%, transparent);
   font-family: ui-monospace, Consolas, monospace;
   font-size: 10.5px;
   opacity: 0.62;
@@ -375,27 +1422,29 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   gap: 8px;
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-meta {
-  border-top-color: rgba(154, 120, 53, 0.22);
+  border-top-color: color-mix(in srgb, var(--ora-ink-accent, #9a7835) 26%, transparent);
 }
 
 .snc-ora-foot {
   position: relative;
   z-index: 2;
   padding-top: 10px;
-  border-top: 1px solid rgba(229, 199, 133, 0.18);
+  border-top: 1px solid color-mix(in srgb, var(--ora-ink-accent, #e5c785) 22%, transparent);
   text-align: center;
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-foot {
-  border-top-color: rgba(154, 120, 53, 0.20);
+  border-top-color: color-mix(in srgb, var(--ora-ink-accent, #9a7835) 24%, transparent);
 }
 .snc-ora-disc {
-  font-size: 10.5px;
+  font-size: 10px;
   line-height: 1.45;
   opacity: 0.58;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
-/* 历史签录典籍条 */
+/* 历史签录典籍条（#15 动态跟随当前 11 套色盘，杜绝冷蓝皮肤内混入暖棕底色） */
 .snc-ora-hlist {
   display: flex;
   flex-direction: column;
@@ -404,15 +1453,15 @@ body.snc-ora-spread-open .snc-ora-dock.open {
 .snc-ora-hitem {
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(229, 199, 133, 0.18);
+  background: color-mix(in srgb, var(--ora-ink-accent, #e5c785) 7%, rgba(255, 255, 255, 0.03));
+  border: 1px solid color-mix(in srgb, var(--ora-ink-accent, #e5c785) 24%, transparent);
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-hitem {
-  background: rgba(20, 25, 35, 0.035);
-  border-color: rgba(154, 120, 53, 0.20);
+  background: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 6%, rgba(255, 255, 255, 0.55));
+  border-color: color-mix(in srgb, var(--ora-ink-accent, #8c6f38) 28%, transparent);
 }
 .snc-ora-hitem-top {
   display: flex;
@@ -423,10 +1472,10 @@ body.snc-ora-spread-open .snc-ora-dock.open {
 .snc-ora-hitem-title {
   font-size: 12.5px;
   font-weight: 600;
-  color: #f0d79a;
+  color: var(--ora-ink-accent, #f0d79a);
 }
 .snc-ora-panel[data-realm="surface"] .snc-ora-hitem-title {
-  color: #5c4212;
+  color: color-mix(in srgb, var(--ora-ink-accent, #5c4212) 78%, #0f172a);
 }
 .snc-ora-hitem-time {
   font-family: ui-monospace, Consolas, monospace;
@@ -455,6 +1504,266 @@ body.snc-ora-spread-open .snc-ora-dock.open {
   font-size: 12.5px;
   line-height: 1.7;
 }
+
+/* ── Stage B：380×610 右页 · 六爻京房纳甲 & 梅花体用排盘 ────────────────── */
+.snc-ch-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.snc-ch-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.snc-ch-meta span {
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(229, 199, 133, 0.24);
+  background: rgba(229, 199, 133, 0.08);
+  font-size: 10.2px;
+  color: #ebd39a;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.snc-ch-meta .snc-ch-daily {
+  border-color: rgba(223, 125, 99, 0.52);
+  background: rgba(223, 125, 99, 0.16);
+  color: #f7b09d;
+  font-weight: 600;
+}
+.snc-ch-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(229, 199, 133, 0.22);
+  background: rgba(255, 255, 255, 0.025);
+}
+.snc-ch-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.24fr) 36px 16px minmax(0, 0.96fr);
+  align-items: center;
+  gap: 3px;
+  min-height: 25px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.snc-ch-row.is-mv {
+  background: rgba(229, 199, 133, 0.13);
+}
+.snc-ch-row.is-shi-row {
+  box-shadow: inset 2px 0 0 #e5c785;
+  padding-left: 7px;
+}
+.snc-ch-sp {
+  font-size: 9.8px;
+  color: rgba(226, 232, 245, 0.68);
+  white-space: nowrap;
+}
+.snc-ch-main {
+  font-size: 10.6px;
+  color: #eef2fa;
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.snc-ch-void {
+  font-style: normal;
+  font-size: 8.6px;
+  padding: 0 2.5px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  color: #cbd5e1;
+  flex: none;
+}
+.snc-ch-fu {
+  font-style: normal;
+  font-size: 8.6px;
+  padding: 0 2.5px;
+  border-radius: 3px;
+  background: rgba(147, 197, 253, 0.16);
+  color: #93c5fd;
+  flex: none;
+}
+.snc-ch-bar {
+  display: flex;
+  gap: 4px;
+  height: 5px;
+  width: 34px;
+}
+.snc-ch-bar i {
+  flex: 1;
+  border-radius: 1.5px;
+  background: rgba(229, 199, 133, 0.72);
+}
+.snc-ch-bar.is-mv i {
+  background: #ffe39c;
+  box-shadow: 0 0 8px rgba(229, 199, 133, 0.6);
+}
+.snc-ch-se {
+  font-size: 9.5px;
+  text-align: center;
+  line-height: 15px;
+  height: 15px;
+  border-radius: 3px;
+}
+.snc-ch-se.is-shi {
+  background: #e5c785;
+  color: #131827;
+  font-weight: 700;
+}
+.snc-ch-se.is-ying {
+  border: 1px solid rgba(229, 199, 133, 0.55);
+  color: #e5c785;
+}
+.snc-ch-chg {
+  font-size: 10.5px;
+  color: #f6e1ae;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.snc-ch-chg em { font-style: normal; font-weight: 700; color: #df7d63; }
+.snc-ch-chg b {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(229, 199, 133, 0.16);
+  color: #ffe39c;
+}
+.snc-ch-chg.is-dim { opacity: 0.34; }
+
+.snc-ch-sec-hd {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #e5c785;
+  opacity: 0.85;
+}
+.snc-ch-five {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 5px;
+}
+.snc-ch-fchip {
+  padding: 5px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(229, 199, 133, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+.snc-ch-fchip.is-hot {
+  border-color: rgba(229, 199, 133, 0.48);
+  background: rgba(229, 199, 133, 0.09);
+}
+.snc-ch-fchip > span { font-size: 9px; opacity: 0.72; }
+.snc-ch-fchip > b { font-size: 11px; color: #f6e7c4; white-space: nowrap; }
+.snc-ch-mglyph {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  width: 24px;
+}
+.snc-ch-mbar { display: flex; gap: 3px; height: 2px; }
+.snc-ch-mbar i { flex: 1; background: rgba(229, 199, 133, 0.75); border-radius: 1px; }
+.snc-ch-mbar.is-mv i { background: #df7d63; }
+
+.snc-ch-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(229, 199, 133, 0.24);
+  background: rgba(229, 199, 133, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.snc-ch-box-hd { font-size: 10.5px; font-weight: 600; color: #ebd39a; letter-spacing: 0.06em; }
+.snc-ch-box-rule { font-size: 10.8px; color: rgba(238, 242, 250, 0.84); line-height: 1.5; }
+.snc-ch-box-verse {
+  padding-top: 4px;
+  border-top: 1px dashed rgba(229, 199, 133, 0.22);
+  font-size: 11px;
+  color: #f8e9c4;
+  line-height: 1.55;
+}
+
+.snc-ch-tri {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.snc-ch-tcard {
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(229, 199, 133, 0.20);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.snc-ch-tcard.is-hot { border-color: rgba(229, 199, 133, 0.48); background: rgba(229, 199, 133, 0.09); }
+.snc-ch-tcard > span { font-size: 9.5px; color: #e5c785; opacity: 0.82; }
+.snc-ch-tcard > b { font-size: 12px; color: #fff6e0; }
+.snc-ch-tiyong {
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(229, 199, 133, 0.34);
+  background: rgba(229, 199, 133, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: center;
+}
+.snc-ch-tiyong.is-guard,
+.snc-ch-tiyong.is-caution {
+  border-color: rgba(223, 125, 99, 0.42);
+  background: rgba(223, 125, 99, 0.09);
+}
+.snc-ch-ty-pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 8px;
+}
+.snc-ch-ty-pair small { display: block; font-size: 9.5px; opacity: 0.72; }
+.snc-ch-ty-pair b { font-size: 13px; color: #ffe5a8; }
+.snc-ch-ty-pair i { font-style: normal; color: #e5c785; opacity: 0.7; }
+.snc-ch-ty-verd { font-size: 13px; font-weight: 700; color: #fff0c6; letter-spacing: 0.06em; }
+.snc-ch-ty-desc { font-size: 10.8px; color: rgba(238, 242, 250, 0.80); line-height: 1.5; }
+.snc-ch-kv2 {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr;
+  gap: 6px;
+}
+.snc-ch-box-sub {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(229, 199, 133, 0.18);
+}
+.snc-ch-kv2 > div {
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(229, 199, 133, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+}
+.snc-ch-kv2 span { display: block; font-size: 9.5px; color: #e5c785; opacity: 0.78; margin-bottom: 2px; }
+.snc-ch-kv2 b { display: block; font-size: 10.8px; color: #eef2fa; font-weight: 500; line-height: 1.4; }
 
 /* 窄屏 / 低矮视口安全适配（game-ui-ux 响应式栈规则） */
 @media (max-height: 720px) {

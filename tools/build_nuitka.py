@@ -110,19 +110,19 @@ def main() -> int:
         "--output-dir=dist_nuitka",
         "server.py",
     ]
-    # v3.11 · 离线双旗舰首页（proto/home/**）：逐文件显式声明，避免 Nuitka 跳过 .glb / .woff2 等二进制资源
+    # v3.17 · 离线星穹昼宵首页（proto/home/**）：
+    # 含 156 张古版塔罗原画后总计 300+ 文件，逐文件传 --include-data-files 会超 Windows 32KB CreateProcess 上限 (WinError 206)。
+    # 改用 --include-data-dir=home=home，并在编译完成后对 proto/home/** 做 100% 逐文件核对与缺失补齐（零遗漏且兼容 CI）。
     home_dir = PROTO / "home"
     if not home_dir.is_dir():
         raise SystemExit("缺少离线首页目录：%s" % home_dir)
+    if (home_dir / "tiangong").exists():
+        raise SystemExit("检测到已废弃的天工主题目录，请先清理：%s" % (home_dir / "tiangong"))
     home_files = sorted(p for p in home_dir.rglob("*") if p.is_file())
     if not home_files:
         raise SystemExit("离线首页目录为空：%s" % home_dir)
-    home_flags = [
-        "--include-data-files=%s=%s" % (hf.relative_to(PROTO).as_posix(), hf.relative_to(PROTO).as_posix())
-        for hf in home_files
-    ]
-    args = args[:-1] + home_flags + [args[-1]]
-    log("已挂载离线双旗舰首页资源：%d 个文件（含 .glb / .woff2 / 贴图）" % len(home_files))
+    args = args[:-1] + ["--include-data-dir=home=home"] + [args[-1]]
+    log("已挂载离线星穹昼宵首页目录：%d 个文件（含 156 张古版原画 / .woff2 / 贴图）" % len(home_files))
     # v3.12.12 · LICENSE / NOTICE.md 以根目录为准，编译前同步进 proto/，
     # 避免 proto 下的副本改着改着就和根目录分叉（include-data-files 的 cwd 是 proto）。
     for _name in ("LICENSE", "NOTICE.md", "PRIVACY.md"):
@@ -139,6 +139,17 @@ def main() -> int:
     built = OUT_DIR / "server.dist"
     if not (built / "无限画布.exe").is_file():
         raise SystemExit("没有找到编译产物：%s" % (built / "无限画布.exe"))
+
+    # 逐文件核对 proto/home/** 100% 落位到 built/home/**（防止 Nuitka 跳过任何特殊后缀资源）
+    synced = 0
+    for hf in home_files:
+        rel = hf.relative_to(PROTO)
+        dst = built / rel
+        if not dst.is_file() or dst.stat().st_size != hf.stat().st_size:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(str(hf), str(dst))
+            synced += 1
+    log("已核对离线首页资源：%d / %d 个文件完整就绪（补齐 %d 个）" % (len(home_files), len(home_files), synced))
 
     if DIST.exists():
         # 不删旧目录（78 个文件，删起来慢且容易误伤）：改名留档，人工定期清理

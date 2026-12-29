@@ -131,12 +131,54 @@
     return false;
   }
 
+  /* ── Apple Liquid Glass 全局通透度同步总线（56%–94%，默认 72%，WCAG AA 安全护栏） ── */
+  var LS_GLASS = 'snc.glassAlpha.v1';
+  function clampGlassPct(v) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n)) return 72;
+    return Math.max(56, Math.min(94, n));
+  }
+  function getGlassAlpha() {
+    try {
+      var raw = localStorage.getItem(LS_GLASS);
+      if (raw != null && raw !== '') return clampGlassPct(raw);
+    } catch (_) {}
+    return 72;
+  }
+  function applyGlassAlpha(pct, persist) {
+    var safe = clampGlassPct(pct);
+    var lightA = (safe / 100).toFixed(2);
+    var darkA = (Math.max(48, safe - 6) / 100).toFixed(2);
+    var blurPx = Math.round(22 + ((94 - safe) / 38) * 10); // 越通透，磨砂半径越高（22–32px），护航文字可读性
+    try {
+      var root = document.documentElement;
+      if (root) {
+        root.style.setProperty('--snc-glass-alpha', lightA);
+        root.style.setProperty('--snc-glass-alpha-dark', darkA);
+        root.style.setProperty('--snc-glass-blur', blurPx + 'px');
+      }
+      if (persist) localStorage.setItem(LS_GLASS, String(safe));
+    } catch (_) {}
+    return safe;
+  }
+  applyGlassAlpha(getGlassAlpha(), false);
+  global.addEventListener('storage', function (ev) {
+    if (ev && ev.key === LS_GLASS && ev.newValue != null) applyGlassAlpha(ev.newValue, false);
+  });
+  global.addEventListener('message', function (ev) {
+    if (ev && ev.origin === global.location.origin && ev.data && ev.data.type === 'snc:glass-alpha') {
+      applyGlassAlpha(ev.data.value, false);
+    }
+  });
+
   global.SNC_BRIDGE_CORE = {
     getHostBridgeParent: getHostBridgeParent,
     filesToDataUrls: filesToDataUrls,
     submitToHostCanvas: submitToHostCanvas,
     enterHostCanvas: enterHostCanvas,
     openHostAstro: openHostAstro,
-    bindImageDropZone: bindImageDropZone
+    bindImageDropZone: bindImageDropZone,
+    getGlassAlpha: getGlassAlpha,
+    applyGlassAlpha: applyGlassAlpha
   };
 })(typeof window !== 'undefined' ? window : this);

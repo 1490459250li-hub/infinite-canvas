@@ -4462,6 +4462,9 @@ async function initStage2v3() {
     st.setProperty('--btn-active-fg', isInner ? '#0b0e15' : '#ffffff');
     st.setProperty('--oracle-bg', isInner ? 'rgba(255,255,255,0.045)' : 'rgba(20,26,38,0.04)');
     st.setProperty('--mandorla-bg', t.mandorla);
+    if (window.SNC_ORACLE_CLOSURE && typeof window.SNC_ORACLE_CLOSURE.syncPalette === 'function') {
+      window.SNC_ORACLE_CLOSURE.syncPalette(paletteId, isInner);
+    }
   }
 
   function renderModalFrameLayer(isInner) {
@@ -4655,8 +4658,8 @@ async function initStage2v3() {
         const _locHex = YIJING_64_DATA.forLang(_lang);
         hex = _locHex[_hexBase.num - 1] || _hexBase;
       }
-      modalRealmTag.textContent = _zhUi ? ('宵 · 第' + hex.num + '卦 · ' + hex.palace)
-        : ('NIGHT · Hexagram ' + hex.num + ' · ' + (hex.palaceEn || hex.palace));
+      modalRealmTag.textContent = _zhUi ? ('第' + hex.num + '卦 · ' + hex.palace)
+        : ('HEX ' + hex.num + ' · ' + (hex.palaceEn || hex.palace));
       modalNumEl.textContent = hex.fullName;
       modalTitleEl.textContent = _zhUi ? (hex.fullName + ' · ' + hex.cnXiu) : hex.fullName;
       modalSubEl.textContent = _zhUi
@@ -4687,7 +4690,7 @@ async function initStage2v3() {
       const ringRec = cardSlotMap.get(sp.id);
       const customSvg = (ringRec && ringRec.emblemHandle && ringRec.emblemHandle.isCustomSvg) ? ringRec.emblemHandle.lastSvgStr : null;
 
-      modalRealmTag.textContent = (_zhUi ? '昼' : 'DAY') + ' · ARCANA ' + sp.numeral + ' (' + (activeTarotIdx + 1) + '/22)';
+      modalRealmTag.textContent = 'NO. ' + String(activeTarotIdx + 1).padStart(2, '0') + '/22';
       modalNumEl.textContent = sp.numeral;
       modalTitleEl.textContent = _names22[sp.id] || sp.title;
       modalSubEl.textContent = sp.frenchTarot + ' · ' + sp.frenchSub;
@@ -4724,7 +4727,7 @@ async function initStage2v3() {
         if (wantRealm === 'inner') {
           const hx = HEXAGRAM_DECK_64[activeHexIdx] || HEXAGRAM_DECK_64[0];
           cid = hx ? String(hx.binKey || hx.num || '') : '';
-          cardBits = hx && Array.isArray(hx.bits) ? hx.bits : null;
+          cardBits = hx ? (Array.isArray(hx.bits) ? hx.bits : (Array.isArray(hx.cnHexBits) ? hx.cnHexBits : null)) : null;
         } else {
           const sp0 = SURFACE_DECK_22[activeTarotIdx] || SURFACE_DECK_22[0];
           cid = sp0 ? String(sp0.id || '') : '';
@@ -5606,7 +5609,7 @@ async function initStage2v3() {
   // ============================================================================
   const s7Audio = (function createSpatialAudioAdapter() {
     function api() { return window.SNC_AUDIO || null; }
-    const BGM_SHORT = { 0: '静谧展厅', 1: '星穹钢琴', 2: '天工编磬', 3: '弦乐潮汐' };
+    const BGM_SHORT = { 0: '静谧展厅', 1: '星穹钢琴', 2: '古玉编磬', 3: '弦乐潮汐' };
     const BGM_SHORT_EN = { 0: 'Silent Hall', 1: 'Felt Piano', 2: 'Jade Chimes', 3: 'Warm Strings' };
     function updateAudioIcon() {
       const a = api();
@@ -6543,6 +6546,9 @@ async function initStage2v3() {
       ? modalBackdrop.classList.contains('inner-theme')
       : (state.mode === 'inner');
     renderModalFrameLayer(isModalInner);
+    if (window.SNC_ORACLE_CLOSURE && typeof window.SNC_ORACLE_CLOSURE.syncScheme === 'function') {
+      window.SNC_ORACLE_CLOSURE.syncScheme(next);
+    }
     if (!fromHost) {
       try {
         if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_CARD_FRAME === 'function') {
@@ -6552,6 +6558,47 @@ async function initStage2v3() {
     }
     return next;
   }
+
+  /* Apple Liquid Glass 通透度联动（星穹抽屉 ↔ 画布完整设置 ↔ 天工抽屉） */
+  function syncGlassAlphaUI(pct, fromHost) {
+    const bc = window.SNC_BRIDGE_CORE;
+    const safe = bc && typeof bc.applyGlassAlpha === 'function' ? bc.applyGlassAlpha(pct, !fromHost) : Math.max(56, Math.min(94, Math.round(Number(pct) || 72)));
+    const sl = document.getElementById('sl-glass-alpha');
+    const vl = document.getElementById('val-glass-alpha');
+    if (sl && String(sl.value) !== String(safe)) sl.value = String(safe);
+    if (vl) vl.textContent = safe + '%';
+    document.querySelectorAll('#tuning-panel [data-glass-preset]').forEach((b) => {
+      b.classList.toggle('on', Math.abs(Number(b.dataset.glassPreset) - safe) <= 2);
+    });
+    if (!fromHost) {
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_GLASS_ALPHA === 'function') {
+          window.parent.SNC_SYNC_GLASS_ALPHA(safe);
+        }
+      } catch (_e) {}
+    }
+    return safe;
+  }
+  const slGlassAlpha = document.getElementById('sl-glass-alpha');
+  if (slGlassAlpha) {
+    slGlassAlpha.addEventListener('input', () => syncGlassAlphaUI(slGlassAlpha.value, false));
+  }
+  document.querySelectorAll('#tuning-panel [data-glass-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      syncGlassAlphaUI(btn.dataset.glassPreset, false);
+      s7Audio.playCardHover(1, 0.0, state.mode === 'inner');
+    });
+  });
+  window.addEventListener('storage', (ev) => {
+    if (ev && ev.key === 'snc.glassAlpha.v1' && ev.newValue != null) syncGlassAlphaUI(ev.newValue, true);
+  });
+  window.addEventListener('message', (ev) => {
+    if (ev && ev.origin === window.location.origin && ev.data && ev.data.type === 'snc:glass-alpha') {
+      syncGlassAlphaUI(ev.data.value, true);
+    }
+  });
+  syncGlassAlphaUI(window.SNC_BRIDGE_CORE ? window.SNC_BRIDGE_CORE.getGlassAlpha() : 72, true);
+  window.AstralCardSlots.setGlassAlpha = (v) => syncGlassAlphaUI(v, true);
 
   document.querySelectorAll('[data-card-frame]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -6623,22 +6670,7 @@ async function initStage2v3() {
   window.AstralCardSlots.getState = () => ({ mode: state.mode, palette: palState.currentId, cardFrame: cardFrameScheme });
   window.AstralCardSlots.listPalettes = () => Object.keys(S8_PALETTES);
 
-  // 首页世界主题切换（星穹 ⇄ 天工）& 跳转画布完整设置
-  document.querySelectorAll('[data-home-theme]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.homeTheme === 'tiangong' ? 'tiangong' : 'astral';
-      try { localStorage.setItem('snc.home.theme', next); } catch (_e) {}
-      document.querySelectorAll('[data-home-theme]').forEach((b) => b.classList.toggle('on', b.dataset.homeTheme === next));
-      if (window.parent && window.parent !== window && typeof window.parent.SNC_SYNC_HOME_THEME === 'function') {
-        window.parent.SNC_SYNC_HOME_THEME(next);
-      } else if (next === 'tiangong') {
-        const pal = encodeURIComponent(palState.currentId || 'obsidian');
-        const rm = encodeURIComponent(state.mode === 'inner' ? 'inner' : 'surface');
-        const lg = encodeURIComponent((window.SNC_HOME_I18N && window.SNC_HOME_I18N.getLang()) || 'en-US');
-        window.location.href = './tiangong/index.html?palette=' + pal + '&realm=' + rm + '&lang=' + lg;
-      }
-    });
-  });
+  // 跳转画布完整设置（首页主题已统一为星穹昼宵）
   const btnOpenHostSet = document.getElementById('btn-open-host-settings');
   if (btnOpenHostSet) {
     if (window.parent === window) {

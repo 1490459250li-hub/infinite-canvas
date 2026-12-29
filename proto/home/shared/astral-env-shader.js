@@ -1,6 +1,6 @@
 /**
  * Shared Astral Dual-Realm GLSL Environment & 10-Palette Bus (Zero External Dependencies)
- * Unified visual universe for both 「星穹·表里」 and 「天工浑天玄仪」.
+ * Unified visual universe for 「星穹·表里」.
  */
 
 function createSeededRandom(seed) {
@@ -57,8 +57,8 @@ function resolvePalette(paletteId) {
 
 export function buildCleanPaperTexture(THREE, options = {}) {
   const size = options.size || 2048;
-  const watermarkChars = options.watermarkChars || ['天', '工'];
-  const watermarkSub = options.watermarkSub || 'TIANGONG';
+  const watermarkChars = options.watermarkChars || ['星', '穹'];
+  const watermarkSub = options.watermarkSub || 'ASTRAL';
   const zhFont = options.zhFont || '"Zhuque Fangsong", "FangSong", "STFangsong", "Songti SC", serif';
   const enFont = options.enFont || '"Cinzel", "Cormorant SC", Georgia, serif';
 
@@ -143,8 +143,8 @@ export function createAstralEnvPass(THREE, options = {}) {
   const initPal = resolvePalette(options.paletteId || 'obsidian');
 
   const paperTex = buildCleanPaperTexture(THREE, {
-    watermarkChars: options.watermarkChars || ['天', '工'],
-    watermarkSub: options.watermarkSub || 'TIANGONG',
+    watermarkChars: options.watermarkChars || ['星', '穹'],
+    watermarkSub: options.watermarkSub || 'ASTRAL',
   });
 
   let targetPalette = initPal;
@@ -171,6 +171,7 @@ export function createAstralEnvPass(THREE, options = {}) {
     uMistMaxAlpha:    { value: options.mistMaxAlpha ?? 0.98 },
     uMistCenterCarve:    { value: options.mistCenterCarve ?? 0.0 },
     uInnerDomeBoost:     { value: options.innerDomeBoost ?? 1.0 },
+    uDomeRingAlpha:      { value: options.domeRingAlpha ?? 1.0 },
     uTlCloudYOffset:     { value: options.tlCloudYOffset ?? 0.0 },
     uTlCloudRadiusScale: { value: options.tlCloudRadiusScale ?? 1.0 },
     uHudPaperClean:      { value: options.hudPaperClean ?? 0.0 },
@@ -205,6 +206,7 @@ export function createAstralEnvPass(THREE, options = {}) {
       uniform float uMistMaxAlpha;
       uniform float uMistCenterCarve;
       uniform float uInnerDomeBoost;
+      uniform float uDomeRingAlpha;
       uniform float uTlCloudYOffset;
       uniform float uTlCloudRadiusScale;
       uniform float uHudPaperClean;
@@ -373,8 +375,8 @@ export function createAstralEnvPass(THREE, options = {}) {
         innerSky += uInnerNebA * smoothstep(0.32, 0.84, iNeb1) * (0.28 + 0.30 * smoothstep(0.85, 0.15, rInner)) * uInnerDomeBoost;
         innerSky += uInnerNebB * smoothstep(0.56, 0.90, iNeb2) * 0.20 * uInnerDomeBoost;
 
-        float outerDomeHalo = exp(-pow((rInner - 0.56) * 5.8, 2.0)) * 0.15 * uInnerDomeBoost;
-        float outerDomeRim  = exp(-pow((rInner - 0.565) * 55.0, 2.0)) * 0.09 * uInnerDomeBoost;
+        float outerDomeHalo = exp(-pow((rInner - 0.56) * 5.8, 2.0)) * 0.15 * uInnerDomeBoost * uDomeRingAlpha;
+        float outerDomeRim  = exp(-pow((rInner - 0.565) * 55.0, 2.0)) * 0.09 * uInnerDomeBoost * uDomeRingAlpha;
         innerSky += uDomeHalo * outerDomeHalo + mix(uDomeHalo, vec3(1.0), 0.55) * outerDomeRim;
         innerSky += uInnerNebA * exp(-pow(rInner * 2.55, 2.0)) * 0.14 * uInnerDomeBoost;
         innerSky += sampleAstralStars(p, uParallax * 0.48, uTime, uDomeHalo, 1.02) * 1.06;
@@ -535,6 +537,7 @@ export function createAstralEnvPass(THREE, options = {}) {
     return {
       uMode: uniforms.uMode.value,
       uEclipse: uniforms.uEclipse.value,
+      uDomeRingAlpha: uniforms.uDomeRingAlpha.value,
       paperTint: uniforms.uPaperTint.value.toArray(),
       tlOuter: uniforms.uTlOuter.value.toArray(),
       cosmosGlow: uniforms.uCosmosGlow.value.toArray(),

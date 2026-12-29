@@ -1,5 +1,5 @@
 /* ============================================================================
-   ARCANA · 星穹昼宵 / 天工浑天玄仪 · 共享双仪星盘加载动效控制器
+   ARCANA · 星穹昼宵 · 共享双仪星盘加载动效控制器
    ============================================================================ */
 (function () {
   'use strict';
@@ -28,16 +28,6 @@
       'fr-FR': { brand: 'SPHÈRE ASTRALE', phases: ['CALIBRATION ASTROLABE', 'ÉVEIL DU STUDIO', 'TOUT EST PRÊT'] },
       'de-DE': { brand: 'ASTRAL-SPHÄRE', phases: ['ASTROLABIUM KALIBRIEREN', 'LEINWAND ERWECKEN', 'BEREIT ZUM START'] },
       'es-ES': { brand: 'ESFERA ASTRAL', phases: ['ALINEANDO ASTROLABIO', 'DESPERTANDO LIENZO', 'TODO LISTO'] }
-    },
-    tiangong: {
-      'zh-CN': { brand: '天工浑天玄仪', phases: ['铸环校准', '凝晶聚光', '万象启枢'] },
-      'zh-TW': { brand: '天工渾天玄儀', phases: ['鑄環校準', '凝晶聚光', '萬象啟樞'] },
-      'en-US': { brand: 'TIANGONG ARMILLARY', phases: ['FORGING RINGS', 'FOCUSING CRYSTALS', 'OBSERVATORY READY'] },
-      'ja-JP': { brand: '天工渾天玄儀', phases: ['渾天環を較正中', '結晶光学を凝集', '観測儀準備完了'] },
-      'ko-KR': { brand: '천공 혼천현의', phases: ['혼천환 보정 중', '결정 광학 응집', '천문대 준비 완료'] },
-      'fr-FR': { brand: 'ARMILLAIRE TIANGONG', phases: ['FORGE DES ANNEAUX', 'FOCALISATION CRISTAL', 'OBSERVATOIRE PRÊT'] },
-      'de-DE': { brand: 'TIANGONG ARMILLAR', phases: ['RINGE KALIBRIEREN', 'KRISTALLE FOKUSSIEREN', 'OBSERVATORIUM BEREIT'] },
-      'es-ES': { brand: 'ARMILAR TIANGONG', phases: ['CALIBRANDO ANILLOS', 'ENFOCANDO CRISTALES', 'OBSERVATORIO LISTO'] }
     }
   };
 
@@ -78,8 +68,7 @@
     if (!root) return null;
 
     var uid = 'al' + Math.random().toString(36).slice(2, 7);
-    var isTiangong = /tiangong|天工/i.test(String(opts.brandEn || '') + ' ' + String(opts.brandZh || ''));
-    var packSet = isTiangong ? LOADER_I18N.tiangong : LOADER_I18N.astral;
+    var packSet = LOADER_I18N.astral;
     var activeLang = detectLang();
     var loc = packSet[activeLang] || packSet['zh-CN'];
     var brandEn = opts.brandEn || 'ARCANA';

@@ -25,7 +25,7 @@ NEED = [
     "tokens.css",
     "audio.js",
     "home/shared/ui/tokens-v2.css",
-    "home/tiangong/index.html",
+    "home/index.html",
     "pack-zh-TW.json",
     "pack-i18n.json",
     "lab/i18n.js",
@@ -52,6 +52,9 @@ def main() -> int:
     missing = [n for n in NEED if not any(x.endswith(n) for x in names)]
     if missing:
         raise SystemExit("安装包缺少文件: " + ", ".join(missing))
+    forbidden = [x for x in names if "/home/tiangong/" in x.replace("\\", "/") or x.replace("\\", "/").endswith("tiangong-almanac-data.js")]
+    if forbidden:
+        raise SystemExit("安装包不应包含已剔除的天工文件: " + ", ".join(forbidden[:5]))
 
     # 顺手验一次不混淆：开源版 canvas.html 里应该能找到原始函数名
     canvas = next(x for x in names if x.endswith("canvas.html"))

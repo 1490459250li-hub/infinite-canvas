@@ -1,41 +1,79 @@
 /* ==========================================================================
- * 《无限画布》实时月相、极简星盘、天象倒计时与 24h 昼夜弧线 (celestial-astro.css)
+ * 《无限画布》实时月相 ×《旧时月》三环怀表星盘 × 偏心 31 日星盘样式表
+ * File   : celestial-astro.css
  * Design System: DESIGN.md 4px Grid · Concentric Radii · WCAG AA · Tabular Nums
  * Theme Harmony: 100% Token-Driven Palette across ALL 7 Skins × Light/Dark
  * ========================================================================== */
 
 :root {
-  --astro-moon-dark: #0b1b3a;
-  --astro-moon-dark-hi: #1b3664;
-  --astro-moon-lit: #f2f8ff;
-  --astro-moon-lit-hi: #ffffff;
-  --astro-moon-lit-edge: #c4dcf7;
-  --astro-moon-rim: rgba(143, 168, 207, 0.45);
+  --astro-moon-dark: #0e1729;
+  --astro-moon-dark-hi: #1d2d4a;
+  --astro-moon-lit: #f4eedf;
+  --astro-moon-lit-hi: #fffdf7;
+  --astro-moon-lit-edge: #ccb88d;
+  --astro-moon-rim: rgba(212, 186, 130, 0.56);
 
-  --astro-c-sun: var(--accent-bright, var(--accent));
-  --astro-c-moon: var(--inkStrong);
-  --astro-c-mercury: color-mix(in srgb, var(--accent-strong, var(--accent)) 56%, var(--ink2));
-  --astro-c-venus: color-mix(in srgb, var(--accent-bright, var(--accent)) 46%, var(--inkStrong));
-  --astro-c-mars: var(--accent-strong, var(--accent));
-  --astro-c-jupiter: color-mix(in srgb, var(--accent) 68%, var(--ink2));
-  --astro-c-saturn: var(--ink2);
+  --astro-gold: #cfb376;
+  --astro-gold-hi: #ebd39a;
+  --astro-gold-line: rgba(212, 186, 130, 0.36);
+  --astro-gold-line-soft: rgba(212, 186, 130, 0.17);
+  --astro-gold-wash: rgba(212, 186, 130, 0.14);
+  --astro-etch-dark: rgba(212, 186, 130, 0.28);
+  --astro-etch-lit: rgba(94, 70, 34, 0.36);
+  --astro-stamp: rgba(235, 211, 154, 0.80);
+  --astro-vermilion: #df7d63;
+  --astro-planet-bg: #171c2b;
+  --astro-meta: #a8b4cb;
+
+  --astro-c-sun: #f2d68d;
+  --astro-c-moon: #f4f7ff;
+  --astro-c-mercury: #93c5fd;
+  --astro-c-venus: #f7d098;
+  --astro-c-mars: #fca5a5;
+  --astro-c-jupiter: #c4b5fd;
+  --astro-c-saturn: #cbd5e1;
 }
 
 html[data-realm="surface"] {
-  --astro-moon-dark: #475b78;
-  --astro-moon-dark-hi: #647c9e;
-  --astro-moon-lit: #ffffff;
-  --astro-moon-lit-hi: #ffffff;
-  --astro-moon-lit-edge: #dceaf7;
-  --astro-moon-rim: rgba(51, 65, 85, 0.34);
+  --astro-moon-dark: #324159;
+  --astro-moon-dark-hi: #4b5e7c;
+  --astro-moon-lit: #f4e7c6;
+  --astro-moon-lit-hi: #fcf5e1;
+  --astro-moon-lit-edge: #d2b67c;
+  --astro-moon-rim: rgba(128, 96, 42, 0.68);
 
-  --astro-c-sun: var(--accent-strong, var(--accent));
-  --astro-c-moon: var(--inkStrong);
-  --astro-c-mercury: color-mix(in srgb, var(--accent) 64%, var(--ink2));
-  --astro-c-venus: color-mix(in srgb, var(--accent-strong, var(--accent)) 52%, var(--inkStrong));
-  --astro-c-mars: var(--accent);
-  --astro-c-jupiter: color-mix(in srgb, var(--accent) 44%, var(--ink2));
-  --astro-c-saturn: var(--muted);
+  --astro-gold: #8c6d35;
+  --astro-gold-hi: #694d1c;
+  --astro-gold-line: rgba(140, 109, 53, 0.40);
+  --astro-gold-line-soft: rgba(140, 109, 53, 0.18);
+  --astro-gold-wash: rgba(140, 109, 53, 0.12);
+  --astro-etch-dark: rgba(255, 250, 240, 0.28);
+  --astro-etch-lit: rgba(82, 58, 24, 0.42);
+  --astro-stamp: rgba(120, 76, 36, 0.86);
+  --astro-vermilion: #b84b36;
+  --astro-planet-bg: #faf6ee;
+  --astro-meta: #5a5144;
+
+  --astro-c-sun: #9a6b16;
+  --astro-c-moon: #1e293b;
+  --astro-c-mercury: #1d5fa7;
+  --astro-c-venus: #9a5a20;
+  --astro-c-mars: #b43b30;
+  --astro-c-jupiter: #5b3ea6;
+  --astro-c-saturn: #475569;
+}
+
+/* ── 0. 源点圆形日蚀换肤 View Transition 契约 ─────────────────────────── */
+html.snc-eclipse-vt::view-transition-old(root),
+html.snc-eclipse-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.snc-eclipse-vt::view-transition-old(root) {
+  z-index: 1;
+}
+html.snc-eclipse-vt::view-transition-new(root) {
+  z-index: 9999;
 }
 
 /* ── 1. 画布顶栏常驻实时月相徽标按钮 (#sncMoonBtn) ──────────────────────── */
@@ -63,14 +101,14 @@ html[data-realm="surface"] {
               transform var(--dur-fast, 180ms) var(--ease-apple);
 }
 #snc .snc-moon-btn:hover {
-  border-color: var(--accent-line);
-  background: var(--accent-wash);
+  border-color: var(--astro-gold-line);
+  background: var(--astro-gold-wash);
   box-shadow: 0 4px 14px -4px var(--accent-glow);
   transform: translateY(-0.5px);
 }
 #snc .snc-moon-btn[aria-expanded="true"] {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
+  border-color: var(--astro-gold);
+  background: var(--astro-gold-wash);
 }
 #snc .snc-moon-btn .snc-moon-ico {
   display: inline-flex;
@@ -117,37 +155,38 @@ html[data-realm="surface"] {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(900px, calc(100vw - 32px));
-  max-height: min(720px, calc(100vh - 28px));
+  width: min(960px, calc(100vw - 32px));
+  height: min(708px, calc(100vh - 28px));
+  max-height: calc(100vh - 28px);
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-modal, 22px);
   background: var(--glass-heavy, var(--panel));
   backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.12)) saturate(var(--glass-sat, 160%));
   -webkit-backdrop-filter: blur(calc(var(--glass-blur, 24px) * 1.12)) saturate(var(--glass-sat, 160%));
-  border: 1px solid var(--glass-border, var(--line2));
+  border: 1px solid color-mix(in srgb, var(--astro-gold-line) 75%, var(--glass-border, var(--line2)));
   box-shadow:
     inset 0 1px 0 var(--glass-rim-top, rgba(255,255,255,0.16)),
     inset 0 -1px 0 var(--glass-rim-bot, rgba(0,0,0,0.2)),
     var(--float-shadow);
   color: var(--ink);
   overflow: hidden;
-  animation: sncAstroPop 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sncAstroPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes sncAstroPop {
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.985); }
   to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
-/* 顶部标题、Tab、时间穿梭与城市胶囊 */
+/* 顶部标题、Tab、时间穿梭、城市胶囊与日蚀切换 */
 .snc-astro-hd {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-200, 8px);
-  min-height: 56px;
-  padding: var(--space-250, 10px) var(--space-400, 16px);
-  border-bottom: 1px solid var(--line);
+  min-height: 54px;
+  padding: 9px var(--space-400, 16px);
+  border-bottom: 1px solid color-mix(in srgb, var(--astro-gold-line) 60%, var(--line));
   flex: none;
   flex-wrap: wrap;
 }
@@ -161,6 +200,7 @@ html[data-realm="surface"] {
   margin: 0;
   font-size: var(--text-md, 14px);
   font-weight: 600;
+  letter-spacing: 0.03em;
   color: var(--inkStrong);
   white-space: nowrap;
 }
@@ -173,8 +213,8 @@ html[data-realm="surface"] {
   border: 1px solid var(--line2);
 }
 .snc-astro-tab {
-  height: var(--ctrl-sm, 28px);
-  padding: 0 var(--space-300, 12px);
+  height: 26px;
+  padding: 0 11px;
   border-radius: calc(var(--radius-ctrl, 10px) - 3px);
   border: 1px solid transparent;
   background: transparent;
@@ -189,7 +229,7 @@ html[data-realm="surface"] {
 #snc .snc-astro-tab.is-on,
 .snc-astro-tab.is-on {
   background: var(--raise);
-  border-color: var(--accent-line);
+  border-color: var(--astro-gold-line);
   color: var(--inkStrong);
   font-weight: 600;
   box-shadow: inset 0 1px 0 var(--glass-rim-top);
@@ -198,15 +238,15 @@ html[data-realm="surface"] {
 .snc-astro-hd-r {
   display: flex;
   align-items: center;
-  gap: var(--space-150, 6px);
+  gap: 5px;
   flex: none;
 }
 #snc .snc-astro-navbtn,
 .snc-astro-navbtn {
   height: var(--ctrl-sm, 28px);
   min-width: var(--ctrl-sm, 28px);
-  padding: 0 var(--space-200, 8px);
-  border-radius: var(--space-200, 8px);
+  padding: 0 8px;
+  border-radius: 8px;
   border: 1px solid var(--line2);
   background: color-mix(in srgb, var(--card) 75%, transparent);
   color: var(--ink2);
@@ -221,17 +261,22 @@ html[data-realm="surface"] {
 }
 .snc-astro-navbtn:hover,
 .snc-astro-navbtn.is-on {
-  border-color: var(--accent-line);
+  border-color: var(--astro-gold-line);
   color: var(--inkStrong);
-  background: var(--hover);
+  background: var(--astro-gold-wash);
 }
 .snc-astro-navbtn svg {
   width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none;
 }
+.snc-eclipse-btn {
+  padding: 0 !important;
+  color: var(--astro-gold-hi);
+  border-color: var(--astro-gold-line);
+}
 .snc-astro-datepick {
   height: var(--ctrl-sm, 28px);
   padding: 0 8px;
-  border-radius: var(--space-200, 8px);
+  border-radius: 8px;
   border: 1px solid var(--line2);
   background: color-mix(in srgb, var(--card) 78%, transparent);
   color: var(--inkStrong);
@@ -248,12 +293,12 @@ html[data-realm="surface"] .snc-astro-datepick {
 .snc-astro-datepick:hover,
 .snc-astro-datepick:focus {
   outline: none;
-  border-color: var(--accent-line);
+  border-color: var(--astro-gold-line);
 }
 .snc-astro-close {
   width: var(--ctrl-sm, 28px);
   height: var(--ctrl-sm, 28px);
-  border-radius: var(--space-200, 8px);
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
@@ -269,16 +314,16 @@ html[data-realm="surface"] .snc-astro-datepick {
   color: var(--inkStrong);
 }
 
-/* 城市定位浮动面板（在弹窗内部右上角展开，绝不遮挡全局） */
+/* 城市定位浮动面板 */
 .snc-loc-pop {
   position: absolute;
-  top: 58px;
+  top: 56px;
   right: 16px;
-  z-index: 20;
+  z-index: 25;
   width: min(312px, calc(100% - 32px));
   border-radius: var(--radius-card, 14px);
   background: var(--glass-heavy, var(--panel));
-  border: 1px solid var(--line2);
+  border: 1px solid var(--astro-gold-line);
   box-shadow: var(--float-shadow);
   padding: 12px;
   display: flex;
@@ -303,7 +348,7 @@ html[data-realm="surface"] .snc-astro-datepick {
   font-size: 12px;
   outline: none;
 }
-.snc-loc-search:focus { border-color: var(--accent-line); }
+.snc-loc-search:focus { border-color: var(--astro-gold-line); }
 .snc-loc-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -324,8 +369,8 @@ html[data-realm="surface"] .snc-astro-datepick {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.snc-loc-item:hover { border-color: var(--accent-line); color: var(--inkStrong); }
-.snc-loc-item.is-on { background: var(--raise); border-color: var(--accent-line); color: var(--inkStrong); font-weight: 600; }
+.snc-loc-item:hover { border-color: var(--astro-gold-line); color: var(--inkStrong); }
+.snc-loc-item.is-on { background: var(--raise); border-color: var(--astro-gold-line); color: var(--inkStrong); font-weight: 600; }
 .snc-loc-custom {
   display: flex;
   align-items: center;
@@ -350,7 +395,7 @@ html[data-realm="surface"] .snc-astro-datepick {
   height: 28px;
   padding: 0 10px;
   border-radius: 7px;
-  border: 1px solid var(--accent-line);
+  border: 1px solid var(--astro-gold-line);
   background: var(--raise);
   color: var(--inkStrong);
   font-size: 11px;
@@ -358,57 +403,375 @@ html[data-realm="surface"] .snc-astro-datepick {
   white-space: nowrap;
 }
 
-/* 主内容区：双栏布局 */
+/* ── 主内容双栏仪表盘 ──────────────────────────────────────────────────── */
 .snc-astro-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-350, 14px) var(--space-400, 16px) var(--space-400, 16px);
+  overflow-x: hidden;
+  padding: 12px 16px 14px;
   display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(276px, 0.98fr);
-  gap: var(--space-400, 16px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.24fr) minmax(308px, 0.96fr);
+  gap: 16px;
+  align-items: stretch;
 }
-@media (max-width: 760px) {
+.snc-astro-body::-webkit-scrollbar { width: 4px; height: 4px; }
+.snc-astro-body::-webkit-scrollbar-button { display: none !important; width: 0 !important; height: 0 !important; }
+.snc-astro-body::-webkit-scrollbar-track { background: transparent; }
+.snc-astro-body::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; transition: background 180ms ease; }
+.snc-astro-body:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink3, #8fa8cf) 28%, transparent); }
+.snc-astro-body::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--astro-gold, #e5c785) 56%, transparent); }
+.snc-astro-body::-webkit-scrollbar-corner { background: transparent; }
+@media (max-width: 780px) {
   .snc-astro-body { grid-template-columns: 1fr; }
 }
 .snc-astro-main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-250, 10px);
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  position: relative;
 }
 
-/* ── 3. Tab 1：月相月历网格 ─────────────────────────────────────────────── */
-.snc-cal-card {
-  border-radius: var(--radius-card, 14px);
-  background: color-mix(in srgb, var(--card) 82%, transparent);
-  border: 1px solid var(--line);
-  padding: var(--space-300, 12px);
+/* 左舞台顶部工具条（铭文标 + 模式/步进切换） */
+.snc-stage-tools {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+  z-index: 3;
 }
+.snc-stage-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--astro-gold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.snc-mode-pill {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--astro-gold-line-soft);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  flex: none;
+}
+#snc .snc-mode-btn,
+.snc-mode-btn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 140ms ease;
+}
+.snc-mode-btn:hover { color: var(--inkStrong); }
+#snc .snc-mode-btn.is-on,
+.snc-mode-btn.is-on {
+  background: var(--astro-gold-wash);
+  border-color: var(--astro-gold-line);
+  color: var(--astro-gold-hi);
+  font-weight: 600;
+}
+
+/* ── 3A. 偏心 31 日月相星盘 + 跨层指针钉卡 ────────────────────────────── */
+.snc-dial-stage,
+.snc-wheel-card,
+.snc-cal-card {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border-radius: var(--radius-card, 14px);
+  background:
+    radial-gradient(circle at 42% 46%, var(--astro-gold-wash), transparent 64%),
+    color-mix(in srgb, var(--card) 84%, transparent);
+  border: 1px solid var(--astro-gold-line-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--astro-gold-line-soft) 50%, transparent);
+  padding: 10px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+/* 双细内框刻线，呼应博物馆铜版手札 */
+.snc-dial-stage::before,
+.snc-wheel-card::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: calc(var(--radius-card, 14px) - 4px);
+  border: 1px solid var(--astro-gold-line-soft);
+  pointer-events: none;
+}
+
+.snc-dial31-svg {
+  width: 100%;
+  max-width: 462px;
+  max-height: 416px;
+  height: auto;
+  display: block;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  overflow: visible;
+  transition: max-height 220ms var(--ease-apple);
+}
+.snc-dial-stage.has-film-open .snc-dial31-svg {
+  max-height: 344px;
+}
+.snc-cal-card.has-film-open .snc-cal-cell {
+  min-height: 40px;
+  aspect-ratio: auto;
+  padding: 2px;
+}
+.snc-cal-card.has-film-open .snc-cal-grid {
+  gap: 4px;
+}
+.snc-dial31-svg:active,
+.snc-watch-svg:active {
+  cursor: grabbing;
+}
+
+/* 桌面端跨层指针“钉卡”：让 31 日星盘右侧菱形针尖轻压右侧手札卡左边线 */
+@media (min-width: 781px) {
+  .snc-astro-body.is-dial-pinned .snc-dial-stage {
+    overflow: visible;
+    z-index: 4;
+  }
+  .snc-astro-body.is-dial-pinned .snc-dial31-svg {
+    width: calc(100% + 26px);
+    max-width: calc(100% + 26px);
+    margin-right: -26px;
+    position: relative;
+    z-index: 6;
+  }
+}
+
+.snc-dial-rot {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.snc-dial-slot {
+  cursor: pointer;
+}
+.snc-dial-slot:hover .snc-dial-num {
+  fill: var(--inkStrong);
+}
+.snc-dial-num {
+  font-family: ui-monospace, "SFMono-Regular", "Consolas", var(--font-ui);
+  font-size: 9.2px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  fill: var(--astro-meta);
+  transition: fill 160ms ease;
+}
+.snc-dial-num.is-gold {
+  fill: var(--astro-gold);
+  font-weight: 600;
+}
+.snc-dial-num.is-sel {
+  fill: var(--astro-gold-hi);
+  font-size: 10.6px;
+  font-weight: 700;
+}
+
+.snc-dial-core,
+.snc-watch-core {
+  cursor: pointer;
+  outline: none !important;
+  transition: filter 180ms ease;
+}
+.snc-dial-core:focus,
+.snc-watch-core:focus,
+.snc-dial-slot:focus,
+.snc-watch-svg [data-astro-body]:focus {
+  outline: none !important;
+}
+.snc-dial-core:focus-visible > circle:nth-of-type(2),
+.snc-watch-core:focus-visible > circle:first-of-type {
+  stroke: var(--astro-gold-hi);
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 8px var(--astro-gold-wash));
+}
+.snc-dial-core:hover,
+.snc-watch-core:hover {
+  filter: drop-shadow(0 0 12px var(--astro-gold-wash));
+}
+.snc-core-eyebrow {
+  font-size: 9.2px;
+  letter-spacing: 0.16em;
+  fill: var(--astro-gold);
+  font-variant-numeric: tabular-nums;
+}
+.snc-core-month {
+  font-family: "Cormorant Garamond", "Cinzel", Georgia, serif;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  fill: var(--inkStrong);
+}
+.snc-core-sub {
+  font-size: 10.5px;
+  fill: var(--ink2);
+  letter-spacing: 0.04em;
+}
+.snc-core-pill {
+  font-size: 9.2px;
+  font-weight: 600;
+  fill: var(--astro-gold-hi);
+  letter-spacing: 0.04em;
+}
+.snc-dial-hint,
+.snc-wheel-tip {
+  font-size: 10.8px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.35;
+}
+
+/* ── 3B. 三环怀表星盘 + 实时走针 + 偏心轨缓转 + 机械解构 3D 散射转场 ──── */
+.snc-watch-svg {
+  width: 100%;
+  max-width: 424px;
+  max-height: 416px;
+  height: auto;
+  margin: auto 0;
+  display: block;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+.snc-watch-svg text,
+.snc-planet-chip span,
+.snc-astro-read-hd b {
+  font-family: "Segoe UI Symbol", "Cambria Math", var(--font-ui);
+}
+.snc-watch-roman {
+  font-family: "Cormorant Garamond", "Cinzel", Georgia, serif !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.snc-watch-date-tag {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace !important;
+  font-size: 8.6px;
+  fill: var(--astro-gold);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.snc-watch-month-slot,
+.snc-watch-phase-slot {
+  cursor: pointer;
+}
+.snc-watch-month-slot:hover circle,
+.snc-watch-phase-slot:hover circle {
+  stroke: var(--astro-gold-hi);
+}
+.snc-wheel-planet {
+  cursor: pointer;
+  transition: transform 180ms var(--ease-apple);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.snc-wheel-planet:hover { transform: scale(1.16); }
+
+/* 偏心星轨常驻缓转（纯 GPU 合成层） */
+.snc-orbit-a,
+.snc-orbit-b {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.snc-orbit-a {
+  animation: sncOrbitSlow 72s linear infinite;
+}
+.snc-orbit-b {
+  animation: sncOrbitSlowRev 96s linear infinite;
+}
+@keyframes sncOrbitSlow {
+  from { transform: rotate(-16deg); }
+  to   { transform: rotate(344deg); }
+}
+@keyframes sncOrbitSlowRev {
+  from { transform: rotate(24deg); }
+  to   { transform: rotate(-336deg); }
+}
+
+/* 机械解构 480ms 3D 椭圆轨道散射转场（严禁对带 SVG rotate(deg cx cy) 的旋转组加 transform-box: fill-box！） */
+.is-morph-to-dial .snc-ecc-orbits,
+.is-morph-to-watch .snc-ecc-orbits {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sncOrbitScatter 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.is-morph-to-dial .snc-dial31-rot {
+  animation: sncDialSettle 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.is-morph-to-watch .snc-watch-bezel-rot {
+  animation: sncWatchConverge 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.is-morph-to-dial .snc-pin-pointer {
+  animation: sncPointerFly 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes sncOrbitScatter {
+  0%   { opacity: 0.12; transform: perspective(680px) rotateX(56deg) scale(1.18); }
+  55%  { opacity: 0.92; transform: perspective(680px) rotateX(14deg) scale(1.03); }
+  100% { opacity: 1;    transform: perspective(680px) rotateX(0deg) scale(1); }
+}
+@keyframes sncDialSettle {
+  0%   { opacity: 0.25; }
+  100% { opacity: 1; }
+}
+@keyframes sncWatchConverge {
+  0%   { opacity: 0.2; }
+  100% { opacity: 1; }
+}
+@keyframes sncPointerFly {
+  0%   { opacity: 0; transform: translateX(-28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+/* ── 3C. 经典 7×6 网格月历（一键切回兼容态） ──────────────────────────── */
 .snc-cal-wds {
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-100, 4px);
-  margin-bottom: var(--space-150, 6px);
+  gap: 4px;
+  margin-top: 2px;
 }
 .snc-cal-wds span {
   text-align: center;
-  font-size: var(--text-2xs, 10px);
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 .snc-cal-grid {
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-150, 6px);
+  gap: 5px;
 }
 #snc .snc-cal-cell,
 .snc-cal-cell {
+  position: relative;
   aspect-ratio: 1 / 1.02;
-  min-height: 50px;
-  padding: var(--space-100, 4px);
-  border-radius: var(--radius-ctrl, 10px);
+  min-height: 48px;
+  padding: 4px;
+  border-radius: 9px;
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   background: color-mix(in srgb, var(--panel) 62%, transparent);
   display: flex;
@@ -418,26 +781,26 @@ html[data-realm="surface"] .snc-astro-datepick {
   gap: 3px;
   cursor: pointer;
   color: var(--ink);
-  transition: all 160ms var(--ease-apple);
+  transition: all 150ms var(--ease-apple);
 }
 .snc-cal-cell:hover {
-  border-color: var(--accent-line);
+  border-color: var(--astro-gold-line);
   background: var(--raise);
   transform: translateY(-1px);
 }
 .snc-cal-cell.is-out { opacity: 0.34; }
 .snc-cal-cell.is-today {
-  border-color: color-mix(in srgb, var(--accent-bright) 72%, transparent);
-  background: color-mix(in srgb, var(--raise) 82%, var(--accent-wash));
+  border-color: color-mix(in srgb, var(--astro-gold) 72%, transparent);
+  background: color-mix(in srgb, var(--raise) 82%, var(--astro-gold-wash));
 }
 #snc .snc-cal-cell.is-sel,
 .snc-cal-cell.is-sel {
-  border-color: var(--accent-strong);
+  border-color: var(--astro-gold-hi);
   background: var(--raise);
-  box-shadow: 0 0 0 1px var(--accent-line), 0 6px 18px -6px var(--accent-glow), inset 0 1px 0 var(--glass-rim-top);
+  box-shadow: 0 0 0 1px var(--astro-gold-line), 0 6px 16px -6px var(--accent-glow);
 }
 .snc-cal-day {
-  font-size: var(--text-xs, 11.5px);
+  font-size: 11px;
   font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -445,29 +808,234 @@ html[data-realm="surface"] .snc-astro-datepick {
 }
 .snc-cal-cell.is-sel .snc-cal-day,
 .snc-cal-cell.is-today .snc-cal-day { color: var(--inkStrong); font-weight: 650; }
+.snc-cal-anchor {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--astro-gold-hi);
+}
+.snc-cal-anchor.is-full-bead {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--astro-moon-lit);
+  border: 1.3px solid var(--astro-gold-hi);
+}
+.snc-cal-anchor.is-new-bead {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--astro-moon-dark);
+  border: 1.2px solid var(--astro-gold);
+}
+.snc-cal-anchor.is-term-bead {
+  width: 5.5px;
+  height: 5.5px;
+  background: var(--astro-gold);
+  transform: rotate(45deg);
+}
+.snc-cal-anchor.is-daian-bead {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--astro-vermilion);
+}
 
-/* 方案 A：未来关键天象倒计时条（满月 / 新月 / 下个节气，点一下直接跳转） */
+/* ── 3D. 底部星历片头 → 35mm 弧形天象快选带 ──────────────────────────── */
+.snc-film-dock {
+  width: 100%;
+  margin-top: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--astro-gold-line-soft);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  overflow: hidden;
+  transition: border-color 180ms ease;
+}
+.snc-film-dock.is-open {
+  border-color: var(--astro-gold-line);
+}
+#snc .snc-film-peek,
+.snc-film-peek {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 10.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.snc-film-peek:hover {
+  background: var(--astro-gold-wash);
+  color: var(--inkStrong);
+}
+.snc-film-perf {
+  font-size: 8px;
+  letter-spacing: 0.25em;
+  color: var(--astro-gold-line);
+  flex: none;
+}
+.snc-film-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--astro-gold-hi);
+  white-space: nowrap;
+}
+.snc-film-star { font-style: normal; font-size: 10px; }
+.snc-film-label em {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--astro-gold-wash);
+  border: 1px solid var(--astro-gold-line-soft);
+  font-variant-numeric: tabular-nums;
+}
+.snc-film-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.snc-film-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.snc-film-legend i { font-style: normal; display: inline-block; }
+.snc-film-legend .dot-full { width: 7px; height: 7px; border-radius: 50%; background: var(--astro-moon-lit); border: 1.3px solid var(--astro-gold-hi); }
+.snc-film-legend .dot-new  { width: 7px; height: 7px; border-radius: 50%; background: var(--astro-moon-dark); border: 1.2px solid var(--astro-gold); }
+.snc-film-legend .dot-term { width: 5.5px; height: 5.5px; background: var(--astro-gold); transform: rotate(45deg); }
+.snc-film-legend .dot-ora  { font-size: 9.5px; color: var(--astro-gold-hi); }
+.snc-film-chev {
+  font-size: 12px;
+  color: var(--astro-gold);
+  flex: none;
+}
+
+.snc-film-reel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 6px;
+  border-top: 1px dashed var(--astro-gold-line-soft);
+  background:
+    repeating-linear-gradient(90deg, var(--astro-gold-line-soft) 0 4px, transparent 4px 12px) top / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--astro-gold-line-soft) 0 4px, transparent 4px 12px) bottom / 100% 2px no-repeat,
+    color-mix(in srgb, var(--paper, var(--panel)) 58%, transparent);
+  animation: sncFade 180ms ease-out;
+}
+#snc .snc-film-arrow,
+.snc-film-arrow {
+  width: 20px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid var(--astro-gold-line-soft);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  color: var(--astro-gold-hi);
+  font-size: 13px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.snc-film-arrow:hover {
+  border-color: var(--astro-gold);
+  background: var(--astro-gold-wash);
+}
+.snc-film-pointer {
+  font-size: 10px;
+  color: var(--astro-gold-hi);
+  flex: none;
+}
+.snc-film-track {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 10px 2px 2px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+}
+.snc-film-track::-webkit-scrollbar { display: none; }
+#snc .snc-film-frame,
+.snc-film-frame {
+  flex: none;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--astro-gold-line-soft);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 140ms ease;
+}
+.snc-film-frame:hover,
+.snc-film-frame.is-sel {
+  border-color: var(--astro-gold-hi);
+  background: var(--astro-gold-wash);
+  color: var(--inkStrong);
+}
+.snc-film-frame.is-oracle {
+  border-color: var(--astro-gold);
+}
+.snc-film-day {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--astro-gold-hi);
+  font-variant-numeric: tabular-nums;
+}
+.snc-film-tag {
+  font-size: 10.8px;
+  color: var(--ink2);
+}
+.snc-film-frame.is-sel .snc-film-tag { color: var(--inkStrong); font-weight: 600; }
+
+/* 未来关键天象倒计时 3 联条 */
 .snc-astro-upcoming {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-200, 8px);
+  gap: 8px;
 }
 #snc .snc-up-chip,
 .snc-up-chip {
-  padding: 8px 10px;
-  border-radius: var(--radius-ctrl, 10px);
-  border: 1px solid var(--line2);
-  background: color-mix(in srgb, var(--card) 76%, transparent);
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--astro-gold-line-soft);
+  background: color-mix(in srgb, var(--card) 78%, transparent);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   transition: border-color 150ms, background 150ms, transform 150ms;
 }
 .snc-up-chip:hover {
-  border-color: var(--accent-line);
+  border-color: var(--astro-gold-line);
   background: var(--raise);
   transform: translateY(-1px);
 }
@@ -476,7 +1044,7 @@ html[data-realm="surface"] .snc-astro-datepick {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -484,11 +1052,11 @@ html[data-realm="surface"] .snc-astro-datepick {
   font-style: normal;
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--accent-strong, var(--accent));
+  color: var(--astro-gold-hi);
   font-variant-numeric: tabular-nums;
 }
 .snc-up-chip b {
-  font-size: 12px;
+  font-size: 11.8px;
   font-weight: 600;
   color: var(--inkStrong);
   font-variant-numeric: tabular-nums;
@@ -497,61 +1065,218 @@ html[data-realm="surface"] .snc-astro-datepick {
   text-overflow: ellipsis;
 }
 
-/* ── 4. Tab 2：极简双圈星盘 ─────────────────────────────────────────────── */
-.snc-wheel-card {
-  border-radius: var(--radius-card, 14px);
-  background: color-mix(in srgb, var(--card) 82%, transparent);
-  border: 1px solid var(--line);
-  padding: var(--space-300, 12px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-200, 8px);
-}
-.snc-wheel-svg { width: 100%; max-width: 368px; height: auto; display: block; }
-.snc-wheel-svg text,
-.snc-planet-chip span,
-.snc-astro-read-hd b {
-  font-family: "Segoe UI Symbol", "Cambria Math", var(--font-ui);
-}
-.snc-wheel-planet {
-  cursor: pointer;
-  transition: transform 180ms var(--ease-apple);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.snc-wheel-planet:hover { transform: scale(1.16); }
-.snc-wheel-tip { font-size: var(--text-xs, 11.5px); color: var(--muted); text-align: center; }
-
-/* ── 5. 右侧信息与 24h 昼夜弧线栏 ───────────────────────────────────────── */
+/* ── 4. 右侧：典籍双细框天文观测手札卡 + 邮戳落章 ─────────────────────── */
 .snc-astro-side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-250, 10px);
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
 }
-.snc-astro-hero {
-  border-radius: var(--radius-card, 14px);
-  background: color-mix(in srgb, var(--card) 86%, transparent);
-  border: 1px solid var(--line2);
-  padding: var(--space-300, 12px) var(--space-350, 14px);
-  display: flex;
-  align-items: center;
-  gap: var(--space-300, 12px);
-}
-.snc-astro-hero-moon { flex: none; width: 58px; height: 58px; display: grid; place-items: center; }
-.snc-astro-hero-info { min-width: 0; flex: 1; }
-.snc-astro-hero-info b { display: block; font-size: 15px; color: var(--inkStrong); margin-bottom: 3px; }
-.snc-astro-hero-info span { display: block; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.5; }
-
-/* 方案 B：24 小时昼夜光弧与日月升落卡片 */
-.snc-dayarc-card {
-  border-radius: var(--radius-card, 14px);
-  background: color-mix(in srgb, var(--card) 80%, transparent);
-  border: 1px solid var(--line);
-  padding: 10px 12px;
+.snc-folio-card {
+  position: relative;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 10px;
+  border-radius: 16px;
+  padding: 13px 14px 12px;
+  background:
+    linear-gradient(168deg, color-mix(in srgb, var(--card) 92%, var(--astro-gold-wash)) 0%, color-mix(in srgb, var(--panel) 88%, transparent) 100%);
+  border: 1px solid var(--astro-gold-line);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top, rgba(255,255,255,0.08));
+}
+/* 双细古青铜镌刻内框（与典籍双页对开 oracle-closure.css 同源！） */
+.snc-folio-card::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 11px;
+  border: 1px solid var(--astro-gold-line-soft);
+  pointer-events: none;
+}
+.snc-folio-star {
+  position: absolute;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--astro-gold);
+  opacity: 0.78;
+  pointer-events: none;
+  z-index: 2;
+}
+.snc-folio-star.tl { top: 8px; left: 9px; }
+.snc-folio-star.tr { top: 8px; right: 9px; }
+.snc-folio-star.bl { bottom: 8px; left: 9px; }
+.snc-folio-star.br { bottom: 8px; right: 9px; }
+
+.snc-astro-hero {
+  position: relative;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  border: 1px solid var(--astro-gold-line-soft);
+  min-height: 86px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+/* 暗房怀旧单色显影微仪式（380ms 从泛黄铜版回温至清晰） */
+.snc-astro-hero.is-developing {
+  animation: sncSepiaDevelop 420ms ease-out both;
+}
+@keyframes sncSepiaDevelop {
+  0%   { filter: sepia(0.58) contrast(0.92); opacity: 0.78; }
+  100% { filter: sepia(0) contrast(1); opacity: 1; }
+}
+.snc-astro-hero-moon {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+.snc-astro-hero-info {
+  min-width: 0;
+  flex: 1;
+  padding-right: 68px; /* 为右侧完整邮戳预留充足呼吸位，绝不遮字也不裁章 */
+}
+.snc-astro-hero-info b {
+  display: block;
+  font-size: 14px;
+  color: var(--inkStrong);
+  margin-bottom: 2px;
+  letter-spacing: 0.02em;
+}
+.snc-astro-hero-info span {
+  display: block;
+  font-size: 10.8px;
+  color: var(--astro-meta);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.44;
+}
+.snc-astro-almanac {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+.snc-astro-almanac span {
+  font-size: 10.2px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.snc-rk-tag {
+  font-style: normal;
+  font-size: 9.6px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--astro-gold-line-soft);
+  background: var(--astro-gold-wash);
+  color: var(--astro-gold-hi);
+  white-space: nowrap;
+}
+.snc-rk-tag.is-daian {
+  border-color: color-mix(in srgb, var(--astro-vermilion) 56%, transparent);
+  background: color-mix(in srgb, var(--astro-vermilion) 14%, transparent);
+  color: var(--astro-vermilion);
+}
+
+/* 圆形天文邮戳落章动画（完整垂直居中，四周留白 ≥6px 绝不裁切底部经纬度） */
+.snc-postmark {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  margin-top: -29px;
+  width: 58px;
+  height: 58px;
+  pointer-events: none;
+  opacity: 0.90;
+  transform: rotate(-11deg);
+  animation: sncStampDrop 240ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+@keyframes sncStampDrop {
+  0%   { opacity: 0; transform: rotate(-15deg) scale(1.14); }
+  70%  { opacity: 0.96; transform: rotate(-10deg) scale(0.97); }
+  100% { opacity: 0.90; transform: rotate(-11deg) scale(1); }
+}
+
+/* 当日启占历史签录联动条 */
+.snc-astro-ora {
+  border-radius: 10px;
+  border: 1px solid var(--astro-gold-line);
+  background: var(--astro-gold-wash);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.snc-astro-ora-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--astro-gold-hi);
+}
+.snc-astro-ora-hd em {
+  font-style: normal;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.82;
+}
+.snc-astro-ora-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#snc .snc-ora-pill,
+.snc-ora-pill {
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--astro-gold-line);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  color: var(--inkStrong);
+  font-size: 10.8px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+.snc-ora-pill:hover,
+.snc-ora-pill.is-on {
+  background: var(--astro-gold);
+  border-color: var(--astro-gold-hi);
+  color: #141923;
+  font-weight: 600;
+}
+.snc-astro-ora-slip {
+  padding-top: 5px;
+  border-top: 1px dashed var(--astro-gold-line-soft);
+  font-size: 10.6px;
+  line-height: 1.44;
+  color: var(--ink2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 68px;
+  overflow-y: auto;
+}
+.snc-astro-ora-q { color: var(--inkStrong); font-weight: 600; }
+.snc-astro-ora-v { font-style: italic; color: var(--astro-gold-hi); }
+
+/* 24 小时昼夜光弧卡片 */
+.snc-dayarc-card {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
+  border: 1px solid var(--astro-gold-line-soft);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .snc-dayarc-hd {
   display: flex;
@@ -560,20 +1285,20 @@ html[data-realm="surface"] .snc-astro-datepick {
   gap: 8px;
 }
 .snc-dayarc-hd b {
-  font-size: 11.5px;
+  font-size: 11.2px;
   color: var(--inkStrong);
   font-weight: 600;
   white-space: nowrap;
 }
 #snc .snc-dayarc-sync,
 .snc-dayarc-sync {
-  height: 24px;
+  height: 23px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid var(--line2);
-  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  border: 1px solid var(--astro-gold-line-soft);
+  background: color-mix(in srgb, var(--card) 72%, transparent);
   color: var(--ink2);
-  font-size: 10.5px;
+  font-size: 10.2px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -583,32 +1308,35 @@ html[data-realm="surface"] .snc-astro-datepick {
   transition: border-color 150ms, color 150ms, background 150ms;
 }
 .snc-dayarc-sync:hover {
-  border-color: var(--accent-line);
+  border-color: var(--astro-gold-line);
   color: var(--inkStrong);
-  background: var(--raise);
+  background: var(--astro-gold-wash);
 }
 .snc-dayarc-sync.is-busy { opacity: 0.6; pointer-events: none; }
 .snc-dayarc-sync svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.9; flex: none; }
 .snc-dayarc-svg {
   width: 100%;
-  height: 68px;
+  height: 62px;
   display: block;
+}
+.snc-dayarc-svg text {
+  fill: var(--astro-meta);
 }
 .snc-dayarc-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
+  gap: 5px 14px;
 }
 .snc-dayarc-kv {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
-  font-size: 11px;
+  font-size: 10.8px;
   padding-top: 4px;
   border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
 }
-.snc-dayarc-kv span { color: var(--muted); white-space: nowrap; }
+.snc-dayarc-kv span { color: var(--astro-meta); white-space: nowrap; }
 .snc-dayarc-kv b {
   color: var(--inkStrong);
   font-weight: 600;
@@ -620,52 +1348,73 @@ html[data-realm="surface"] .snc-astro-datepick {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10.5px;
-  color: var(--muted);
+  font-size: 10.2px;
+  color: var(--astro-meta);
   font-variant-numeric: tabular-nums;
 }
 
-/* 7 大行星速览与纯天文轨道读数 */
-.snc-planet-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+/* 七曜速览与轨道读数（7 格等宽单行展示七曜，永不折行留孤星） */
+.snc-planet-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 #snc .snc-planet-chip,
 .snc-planet-chip {
-  height: 26px;
-  padding: 0 8px;
+  height: 24px;
+  padding: 0 4px;
   border-radius: var(--radius-pill, 9999px);
   border: 1px solid var(--line2);
   background: color-mix(in srgb, var(--panel) 72%, transparent);
   color: var(--ink2);
-  font-size: 11px;
+  font-size: 9.8px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 3px;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 150ms;
+  overflow: hidden;
+  transition: all 140ms;
 }
-.snc-planet-chip:hover { border-color: var(--accent-line); color: var(--inkStrong); }
-.snc-planet-chip.is-on { background: var(--raise); border-color: var(--accent-line); color: var(--inkStrong); font-weight: 600; }
-.snc-planet-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.snc-planet-chip:hover { border-color: var(--astro-gold-line); color: var(--inkStrong); }
+#snc .snc-planet-chip.is-on,
+.snc-planet-chip.is-on {
+  background: rgba(214, 183, 118, 0.22);
+  border-color: var(--astro-gold-hi);
+  color: #fff5db;
+  font-weight: 650;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--astro-gold-hi) 30%, transparent);
+}
+html[data-realm="surface"] #snc .snc-planet-chip.is-on,
+html[data-realm="surface"] .snc-planet-chip.is-on {
+  background: #efe3c8;
+  border-color: var(--astro-gold);
+  color: #241a0c;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--astro-gold) 28%, transparent);
+}
+.snc-planet-dot { width: 5.5px; min-width: 5.5px; height: 5.5px; border-radius: 50%; flex: none; }
 
 .snc-astro-read {
-  border-radius: var(--radius-card, 14px);
-  background: color-mix(in srgb, var(--raise) 72%, transparent);
-  border: 1px solid var(--line2);
-  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
+  border: 1px solid var(--astro-gold-line-soft);
+  padding: 8px 11px;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
 }
-.snc-astro-read-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.snc-astro-read-hd b { font-size: 12px; color: var(--inkStrong); }
-.snc-astro-read-hd span { font-size: 11px; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
-.snc-astro-read p { margin: 0; font-size: 11px; color: var(--ink2); line-height: 1.55; font-variant-numeric: tabular-nums; }
+.snc-astro-read-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+.snc-astro-read-hd b { font-size: 11.8px; color: var(--inkStrong); }
+.snc-astro-read-hd span { font-size: 11px; color: var(--astro-gold-hi); font-variant-numeric: tabular-nums; }
+.snc-astro-read p { margin: 0; font-size: 10.6px; color: var(--ink2); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.snc-nowrap { white-space: nowrap; }
 
-.snc-astro-actions { display: flex; align-items: center; gap: 8px; }
+.snc-astro-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
 #snc .snc-astro-btn-sec,
 .snc-astro-btn-sec {
-  height: 34px;
+  height: 32px;
   padding: 0 12px;
-  border-radius: var(--radius-ctrl, 10px);
-  border: 1px solid var(--line2);
-  background: color-mix(in srgb, var(--card) 82%, transparent);
+  border-radius: 9px;
+  border: 1px solid var(--astro-gold-line);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
   color: var(--inkStrong);
   font-size: 11.5px;
   font-weight: 500;
@@ -678,8 +1427,29 @@ html[data-realm="surface"] .snc-astro-datepick {
   transition: background 150ms, border-color 150ms, color 150ms;
 }
 .snc-astro-copy-wide { flex: 1 1 auto; width: 100%; }
-.snc-astro-btn-sec:hover { border-color: var(--accent-line); background: var(--raise); }
+.snc-astro-btn-sec:hover { border-color: var(--astro-gold-hi); background: var(--astro-gold-wash); }
 .snc-astro-actions svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none; }
+
+/* ── 5. 节能模式 & 减少动态偏好自动静态降级 ──────────────────────────── */
+html[data-optics="off"] .snc-orbit-a,
+html[data-optics="off"] .snc-orbit-b,
+html[data-optics="off"] .snc-astro-hero.is-developing,
+html[data-optics="off"] .snc-postmark,
+html[data-optics="off"] .is-morph-to-dial *,
+html[data-optics="off"] .is-morph-to-watch * {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snc-orbit-a,
+  .snc-orbit-b,
+  .snc-astro-hero.is-developing,
+  .snc-postmark,
+  .is-morph-to-dial *,
+  .is-morph-to-watch * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
 /* ── 6. 7 套皮肤深度视觉融合 ─────────────────────────────────────────────── */
 html[data-skin="nothing"] {
@@ -704,8 +1474,10 @@ html[data-skin="nothing"] .snc-loc-pop {
   border-radius: 20px; border: 1px solid var(--nt-line);
 }
 html[data-skin="nothing"] .snc-astro-hd { border-bottom-style: dashed; }
+html[data-skin="nothing"] .snc-dial-stage,
 html[data-skin="nothing"] .snc-cal-card,
 html[data-skin="nothing"] .snc-wheel-card,
+html[data-skin="nothing"] .snc-folio-card,
 html[data-skin="nothing"] .snc-astro-hero,
 html[data-skin="nothing"] .snc-dayarc-card,
 html[data-skin="nothing"] .snc-astro-read,
@@ -718,8 +1490,10 @@ html[data-skin="nothing"] .snc-astro-datepick { border-radius: 999px; border-col
 
 html[data-skin="codex"] #snc .snc-moon-btn,
 html[data-skin="codex"] .snc-astro-dlg,
+html[data-skin="codex"] .snc-dial-stage,
 html[data-skin="codex"] .snc-cal-card,
 html[data-skin="codex"] .snc-wheel-card,
+html[data-skin="codex"] .snc-folio-card,
 html[data-skin="codex"] .snc-cal-cell,
 html[data-skin="codex"] .snc-astro-hero,
 html[data-skin="codex"] .snc-dayarc-card,
@@ -731,8 +1505,10 @@ html[data-skin="codex"] #snc .snc-moon-btn { height: 28px; background: transpare
 
 html[data-skin="editorial"] #snc .snc-moon-btn,
 html[data-skin="editorial"] .snc-astro-dlg,
+html[data-skin="editorial"] .snc-dial-stage,
 html[data-skin="editorial"] .snc-cal-card,
 html[data-skin="editorial"] .snc-wheel-card,
+html[data-skin="editorial"] .snc-folio-card,
 html[data-skin="editorial"] .snc-cal-cell,
 html[data-skin="editorial"] .snc-astro-hero,
 html[data-skin="editorial"] .snc-dayarc-card,
@@ -744,51 +1520,58 @@ html[data-skin="editorial"] #snc .snc-moon-btn { height: 28px; background: trans
 
 html[data-skin="industrial"] #snc .snc-moon-btn { height: 28px; border-radius: 4px; background: var(--ind-key); border-color: var(--ind-border); box-shadow: var(--ind-key-shadow); }
 html[data-skin="industrial"] .snc-astro-dlg,
+html[data-skin="industrial"] .snc-dial-stage,
 html[data-skin="industrial"] .snc-cal-card,
 html[data-skin="industrial"] .snc-wheel-card,
+html[data-skin="industrial"] .snc-folio-card,
 html[data-skin="industrial"] .snc-dayarc-card,
 html[data-skin="industrial"] .snc-up-chip,
 html[data-skin="industrial"] .snc-astro-btn-sec { border-radius: 5px; }
 
 html[data-skin="orbital"] #snc .snc-moon-btn { height: 28px; border-radius: 2px; background: transparent; border-color: var(--orb-line); }
 html[data-skin="orbital"] .snc-astro-dlg,
+html[data-skin="orbital"] .snc-dial-stage,
 html[data-skin="orbital"] .snc-cal-card,
 html[data-skin="orbital"] .snc-wheel-card,
+html[data-skin="orbital"] .snc-folio-card,
 html[data-skin="orbital"] .snc-dayarc-card,
 html[data-skin="orbital"] .snc-up-chip,
 html[data-skin="orbital"] .snc-astro-btn-sec { border-radius: 2px; }
 
-/* ── 7. 3D 首页右上角可点击实时月相微徽章 ─────────────────────────────────── */
+/* ── 7. 3D 首页右上角无框刊物式实时月相续行 (#12 去除孤立投影胶囊) ──────────── */
 .hud-moon-pill {
-  margin-top: 10px;
+  margin-top: 9px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 11px 5px 7px;
-  border-radius: 999px;
-  background: rgba(11, 14, 30, 0.78);
-  border: 1px solid rgba(164, 188, 224, 0.42);
-  box-shadow: 0 6px 18px rgba(4, 8, 22, 0.36);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  padding: 7px 3px 3px 6px;
+  border-radius: 0 0 6px 6px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(164, 188, 224, 0.24);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   font: inherit;
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 0.04em;
+  font-size: 11.5px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
   color: inherit;
+  opacity: 0.86;
   font-variant-numeric: tabular-nums;
   pointer-events: auto;
   cursor: pointer;
-  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  transition: opacity 180ms ease, color 180ms ease, border-color 180ms ease, background 180ms ease;
 }
 .hud-moon-pill:hover {
-  background: rgba(14, 38, 86, 0.68);
-  border-color: rgba(196, 220, 247, 0.72);
-  box-shadow: 0 6px 18px rgba(4, 12, 34, 0.36);
-  transform: translateY(-1px);
+  opacity: 1;
+  background: rgba(164, 188, 224, 0.09);
+  border-top-color: rgba(212, 188, 134, 0.65);
+  box-shadow: none;
+  transform: none;
 }
 .hud-moon-pill:active {
-  transform: translateY(0) scale(0.97);
+  transform: scale(0.985);
 }
 .hud-moon-pill .hud-moon-arr {
   font-size: 10px;
@@ -800,12 +1583,16 @@ html[data-skin="orbital"] .snc-astro-btn-sec { border-radius: 2px; }
   transform: translate(1.5px, -1.5px);
 }
 body:not(.dark-hud) .hud-moon-pill {
-  background: rgba(244, 247, 251, 0.78);
-  border-color: rgba(146, 167, 191, 0.46);
-  color: #334155;
+  background: transparent;
+  border-top-color: rgba(46, 62, 88, 0.18);
+  box-shadow: none;
+  color: #364760;
+  opacity: 0.88;
 }
 body:not(.dark-hud) .hud-moon-pill:hover {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: rgba(74, 120, 168, 0.68);
-  box-shadow: 0 6px 18px rgba(30, 50, 84, 0.14);
+  opacity: 1;
+  background: rgba(54, 71, 96, 0.055);
+  border-top-color: rgba(74, 120, 168, 0.52);
+  box-shadow: none;
+  color: #1c2b42;
 }
