@@ -1,6 +1,6 @@
 # Privacy Policy · 隐私声明
 
-*Last updated: 2026-12-26 · Applies to Infinite Canvas (`无限画布`)*
+*Last updated: 2026-12-29 · Applies to Infinite Canvas (`无限画布`)*
 
 ---
 

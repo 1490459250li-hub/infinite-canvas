@@ -1,6 +1,6 @@
 # 开源许可与第三方声明
 
-**无限画布 · SenseNova Canvas**
+**无限画布 · Infinite Canvas**
 Copyright (c) 2026 1490459250li-hub
 
 本软件以 **MIT + NO CLAUDE License (MITNC-1.0)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）源码公开许可发布，许可全文见仓库根目录 [`LICENSE`](LICENSE)。
@@ -11,22 +11,23 @@ Copyright (c) 2026 1490459250li-hub
 
 ## 一、第三方模型服务
 
-本软件的图像生成、视频生成与提示词润色功能**依赖第三方服务商提供的模型接口**，
-包括（以你在「设置 → 大模型调用」里填了密钥的那几家为准）：
+本软件的图像生成、视频生成、AI 助手与提示词润色功能**依赖第三方服务商或你自行配置的模型接口**，
+包括（以你在「设置 → 模型与密钥」里填写密钥的官方厂商或自定义供应商为准）：
 
 - SenseNova（商汤科技）
 - OpenAI
 - Google（Gemini）
-- 火山方舟
+- 火山方舟（Volcengine Ark）
 - 阿里云百炼（含可灵等模型）
 - MiniMax
+- 用户自行添加的自定义供应商 / 中转接口（`openai_compat` / `openai_responses` / `gemini_native` / `messages_v1` 协议）
 
 相关费用、用量与生成内容适用各家自己的服务条款。本软件不对第三方服务的
 可用性、准确性或内容负责，也与上述服务商无隶属或代理关系。
 
 ## 二、API 密钥与本地数据
 
-1. 你自行提供的 API 密钥（API Key）**仅在本机加密保存**（`%LOCALAPPDATA%\SenseNovaCanvas`），
+1. 你自行提供的 API 密钥（API Key）**仅在本机加密保存**（`%LOCALAPPDATA%\SenseNovaCanvas`，为兼容历史版本数据目录而沿用此内部路径名），
    用于调用第三方服务，不会随软件上传，也不会写入页面或浏览器存储。
 2. 画布存档、技能、日志同样只保存在本机。
 3. 密钥的使用、额度消耗及由此产生的费用由你自行承担，请妥善保管自己的密钥。
@@ -37,19 +38,20 @@ Copyright (c) 2026 1490459250li-hub
    请自行核实并确保后续使用合法合规。
 2. 你对使用本软件生成、编辑、传播的内容承担全部责任。
 
-## 四、第三方开源组件
+## 四、第三方开源组件与公版典籍素材
 
 本软件的「本地无损超分」功能使用 **Real-ESRGAN**（含 realesrgan-ncnn-vulkan 移植版，
 基于 Tencent ncnn）实现，其代码与 RealESRGAN_x4plus 模型按 **BSD 3-Clause** 许可发布，
 版权归原作者（Xintao Wang 等）与贡献者所有。本软件对该组件的使用符合其许可条款。
 
-随包分发的其他第三方组件及其许可：
+随包分发的其他第三方组件、典籍素材及其许可：
 
-| 组件 | 许可证 | 版权方 |
+| 组件 / 素材 | 许可证 | 版权方 / 来源 |
 |---|---|---|
 | Python 3.12 运行时 | PSF License | Python Software Foundation |
 | OpenSSL | Apache-2.0 | OpenSSL Project |
 | libffi | MIT | libffi 项目 |
+| Three.js（3D 首页渲染引擎） | MIT | Three.js Authors |
 | realesrgan-ncnn-vulkan / RealESRGAN_x4plus | BSD 3-Clause | Xintao Wang 等 / Tencent ncnn |
 | vtracer (offline bitmap-to-SVG) | MIT / Apache-2.0 | VisionCortex |
 | certifi（cacert.pem） | MPL-2.0 | Mozilla / certifi |
@@ -57,6 +59,7 @@ Copyright (c) 2026 1490459250li-hub
 | pythonnet + clr_loader | MIT | pythonnet 团队 |
 | pywebview | BSD 3-Clause | pywebview 项目 |
 | Microsoft VC 运行时 | Microsoft 可再分发许可 | Microsoft |
+| 1701 诺布莱马赛塔罗 & 1909 莱德-韦特塔罗古版原画（156 幅） | Public Domain（公版典籍） | 法国国家图书馆 BnF Gallica / 1909 历史公版出版物 |
 
 以上组件各自保留其原始版权声明与免责条款，详见各组件自带的 LICENSE 文件。
 
