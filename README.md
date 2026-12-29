@@ -1,16 +1,23 @@
 # 无限画布 · Infinite Canvas
 
-> **100% 本地优先的 Windows AI 图像创作无限画布桌面应用**（多模型聚合 · 自定义多协议 · 离线超分与分层矢量 · 星穹昼宵 3D 首页）  
-> **A 100% local-first Windows infinite-canvas desktop app for AI image creation & editing** (Multi-provider & custom protocols · Offline Real-ESRGAN & layered SVG editor · Astral Dual-Realm 3D Home)
+> **100% 本地优先的 Windows AI 图像与视频创作无限画布桌面应用**（多模型聚合 · AI 视频生成 · 自定义多协议 · 离线超分与分层矢量 · 实验区节点工作流 · 星穹昼宵 3D 首页）  
+> **A 100% local-first Windows infinite-canvas desktop app for AI image & video creation** (7 official providers + custom protocols · AI video generation · Offline Real-ESRGAN & layered SVG editor · 38-node Lab workflow · Astral 3D Home)
 
 [![Latest Release](https://img.shields.io/github/v/release/1490459250li-hub/infinite-canvas?label=Download&color=1f6feb)](https://github.com/1490459250li-hub/infinite-canvas/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078d4)](https://github.com/1490459250li-hub/infinite-canvas/releases/latest)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-0e8a16)](LICENSE)
 
-<p align="center">
-  <img src="docs/screenshots/astral-home-day.jpg" alt="无限画布 Infinite Canvas — 星穹昼宵 3D 首页" width="49%" />
-  <img src="docs/screenshots/tarot-hall-ritual.jpg" alt="无限画布 Infinite Canvas — 塔罗大殿与 156 张古版典籍原画志" width="49%" />
-</p>
+---
+
+### 界面预览 · Interface Previews
+
+| 星穹昼宵 3D 旗舰首页 · Astral 3D Home | 无限画布主工作区 · Infinite Canvas Workspace |
+| :---: | :---: |
+| ![星穹昼宵 3D 首页](docs/screenshots/astral-home-day.jpg) | ![无限画布主工作区](docs/screenshots/canvas-workspace.jpg) |
+| **实验区 · 节点工作流（38 项专业节点）· Node Workflow Lab** | **塔罗大殿与 156 张古版典籍原画志 · Tarot Hall & Archive** |
+| ![实验区节点工作流](docs/screenshots/lab-workspace.jpg) | ![塔罗大殿与古版典籍原画志](docs/screenshots/tarot-hall-ritual.jpg) |
+| **设置中心 · 外观与视效 · Theme & Liquid Glass** | **设置中心 · 模型与密钥（7 家官方 + 自定义多协议）· Providers & Keys** |
+| ![设置中心外观主题](docs/screenshots/settings-theme.jpg) | ![设置中心模型与密钥](docs/screenshots/settings-models-keys.jpg) |
 
 ---
 
@@ -18,9 +25,9 @@
 
 ### 简介
 
-**无限画布（Infinite Canvas）** 是一款面向 Windows 的本地优先 AI 图像创作桌面应用：左侧管理多张工程画布，中央自由排布笔记与图像节点并自动连线追踪母图派生关系，侧边**对话式 AI 创作助手**支持点图引用、任务规划、局部涂抹重绘与 **22 项快捷功能工坊**。
+**无限画布（Infinite Canvas）** 是一款面向 Windows 的 100% 本地优先 AI 图像与视频创作桌面应用：左侧管理多张工程画布，中央自由排布图像与衍生节点并自动以曲线追踪母图派生关系，右侧**对话式 AI 创作助手**支持点图引用、规划确认、局部涂抹重绘、图生视频与 **22 项快捷功能工坊**；另内置独立**节点工作流实验区**与 **Real-ESRGAN / VTracer 纯离线本地图像处理引擎**。
 
-软件**不设账号、不设云端同步、零埋点遥测**——你的所有画布、生成图片与技能均只保存在本机，API 密钥经 Windows 本机加密后存于本地 `.env`，绝不上传至软件作者或无关服务器。
+软件**不设账号、不设云端同步、零埋点遥测**——所有画布、生成结果与技能均仅保存在本机，API 密钥经 Windows 本机加密后存于本地 `.env`，绝不上传至软件作者或无关服务器。
 
 ### 下载与系统要求
 
@@ -28,16 +35,35 @@
 - **系统要求**：Windows 10 / 11（64 位），开箱即用，**无需预先安装 Python 或 Node.js**（依赖系统自带 Edge WebView2 运行时）。
 - **覆盖升级**：直接双击新版安装包覆盖安装即可，支持 `/S` 静默安装；已有画布存档、技能与加密密钥**全部保留不丢失**。
 
-### 核心功能
+### 核心功能一览
 
-- **无限画布与对话式 AI 助手** —— 多画布工程管理、母图派生连线、点图即引用、任务规划确认卡、物体画笔局部涂抹重绘与 **22 项快捷功能工坊**。
-- **官方 6 大厂商 + 自定义多协议供应商** —— 内置商汤 SenseNova、OpenAI、Google Gemini、火山方舟（Seedream）、阿里云百炼（Qwen-Image / 可灵）、MiniMax；支持自定义第三方供应商 / 套餐，完整覆盖 `openai_compat`（标准生图 + 对话流生图）、`openai_responses`、`gemini_native`、`messages_v1` 4 种协议、Base URL 末尾 `#` 原样直发，以及 **粘贴 `opencode.json` 一键导入**。
-- **纯离线本地图像处理引擎** ——
-  - **本地无损超分**：内置 Real-ESRGAN（`realesrgan-ncnn-vulkan`），图片不出本机即可离线放大；
-  - **离线位图转矢量 & 分层 SVG 编辑器**：内置 VTracer（保留透明底、原版精细 / 精细 / 均衡 / 轻量 4 档自选），配套分层拖拽、改字、图层显隐与 40 步撤销/重做。
-- **三轴视觉主题与 Apple Liquid Glass** —— 7 套工作区皮肤 × 11 套昼宵双仪色盘 × 玻璃通透度精细滑杆（清透 / 平衡 / 凝实），昼/宵一键联动切换。
-- **星穹昼宵 3D 旗舰首页** —— Three.js 实时星穹双仪星图与真实天文月相/极简星盘；内置塔罗 78/22 牌阵与 **156 张古版典籍原画志**（1701 诺布莱马赛 78 张 + 1909 莱德-韦特 78 张，支持牌内即时考据与全套档案室）、易经 64 卦、御神签、四柱万世历，配套 380×610 典籍双页对开 AI 解签与 1080×1520 离线 PNG 签卡导出。
-- **隐私可控的语音与多语言** —— 语音输入默认关闭（需在「设置 → 语音与音效」手动开启）；全站支持 **8 种界面语言**（简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Español）与整库存档导出/导入（`.sncbak`）。
+- **无限画布与对话式 AI 创作助手**
+  - 多画布工程管理、自动母图派生连线、小地图快速定位、一键整理画布与整板 4K / 批量 ZIP 导出；
+  - 侧边**对话式 AI 助手**支持点图即引用、任务规划确认卡、多轮修图与历史记录追踪；
+  - 内置 **22 项全栈快捷功能工坊**、**21 项创作技能（Skills）** 与 MCP 外部链接管理。
+- **AI 视频生成与影视级运镜控制**
+  - 主画布选中图像即可一键发起 **图生视频**，实验区提供独立的 **视频生成** 与 **视频高清放大** 节点；
+  - 完整接入 **5 大视频引擎**：**Google Gemini Omni 1.1 / 1.2**、**火山方舟 Seedance 2.0 / 2.5**、**快手可灵 Kling 4.0（支持 720P / 1080P / 4K、21:9、最长 30 秒）**、**阿里 HappyWan** 与 **MiniMax H3**；
+  - 支持自定义时长、分辨率、画幅比例、同步声音开关，实验区内置 **8 大影视场景 × 机位镜头套装 × 6 类运镜控制**（推拉 / 摇移 / 环绕 / 跟随 / 航拍 / 固定）。
+- **图像深度编辑工具链**
+  - 支持框选重绘（`<bbox>`）与**物体画笔涂抹局部重绘 / 移除物件**；
+  - 支持在图上打**静态金框标记**（指代精准修改区域）、自由裁剪 & 宫格切图、多版本历史条与**双图滑杆对比**、图生提示词反推与大模型提示词润色、画质增强与一键再生成。
+- **实验区 · 节点工作流（38 项专业节点工具）**
+  - 独立多项目可视化节点连线画布，覆盖图像生成、**拆图层**、**分层 SVG（可编辑活字图层）**、室外建筑/景观/城市渲染（10 项）、室内设计（5 项）、时尚穿搭、产品摄影、图像编辑（19 项：分镜生成、太阳方位控制、抠图透明底、精确改色、文字翻译、材质/物体替换与提取等）、视频节点（2 项）及基础对比/切割节点，支持节点分组与撤销/重做。
+- **纯离线本地图像处理引擎（零联网、零额度消耗）**
+  - **本地无损超分**：内置 **Real-ESRGAN**（`realesrgan-ncnn-vulkan`），图片不出本机离线放大；
+  - **离线位图转矢量 & 分层 SVG 编辑器**：内置 **VTracer**（保留透明底、原版精细 / 精细 / 均衡 / 轻量 4 档精度自选），配套分层拖拽、改字、图层显隐与 40 步撤销/重做。
+- **7 大官方厂商 + 自定义多协议供应商 & 智能分流**
+  - 原生内置 **7 家官方直连**：商汤 SenseNova、OpenAI、Google Gemini、火山方舟（Seedream / Seedance）、阿里云百炼（Qwen-Image / HappyWan）、MiniMax（H3）、快手可灵（Kling 4.0）；
+  - 支持多 Key 槽位、一键测活、「Key 贴错家」智能识别、按任务类型（文生图 / 改图 / 润色 / 规划 / 视频）独立**任务分流**、动态模型发现与直连优先/系统代理自动兜底；
+  - 支持自定义第三方供应商 / 中转套餐，完整覆盖 `openai_compat`（`/images/generations` 与对话流 `chat_image` 双模式）、`openai_responses`、`gemini_native`、`messages_v1` 4 种协议、Base URL 末尾 `#` 原样直发，以及 **粘贴 `opencode.json` 一键导入**。
+- **三轴视觉主题与 Apple Liquid Glass**
+  - 7 套工作区皮肤 × 11 套昼宵双仪色盘 × 玻璃通透度精细滑杆（清透 / 平衡 / 凝实），昼/宵一键联动切换。
+- **星穹昼宵 3D 旗舰首页**
+  - Three.js 实时星穹双仪星图与纯离线真实天文月相 / 极简星盘；
+  - 内置塔罗 78/22 牌阵与 **156 张古版典籍原画志**（1701 诺布莱马赛 78 张 + 1909 莱德-韦特 78 张，支持牌内即时考据与全套档案室）、易经 64 卦、御神签与四柱万世历，配套 380×610 典籍双页对开 AI 解签与 1080×1520 离线 PNG 签卡导出。
+- **隐私优先语音、8 语界面与整库备份**
+  - 语音输入默认关闭（需在「设置 → 语音与音效」手动开启）；全站支持 **8 种界面语言**（简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Español）与 `.sncbak` 整库存档导出/导入。
 
 ### 源码运行与本地构建
 
@@ -70,7 +96,7 @@ python tools/check_installer.py                 # 校验安装包完整性与开
 
 ### Overview
 
-**Infinite Canvas** (`无限画布`) is a 100% local-first Windows desktop application for AI image creation and editing: manage multiple projects on the left, organize notes and generated image nodes with automatic lineage links in the center, and collaborate with a **conversational AI assistant** featuring click-to-reference images, planning cards, brush-mask inpainting, and a **22-tool Quick Workflow Hub**.
+**Infinite Canvas** (`无限画布`) is a 100% local-first Windows desktop application for AI image & video creation: manage multiple projects on the left, organize visual nodes with automatic mother-child lineage curves in the center, and collaborate with a **conversational AI assistant** featuring click-to-reference images, planning cards, brush-mask inpainting, image-to-video generation, and a **22-tool Quick Workflow Hub** — complemented by a standalone **38-node Lab workflow** and **offline Real-ESRGAN / VTracer engines**.
 
 There are **no user accounts, no cloud sync servers, and zero telemetry**. All canvases, images, and skills stay exclusively on your machine, and API keys are encrypted locally via Windows machine protection.
 
@@ -82,12 +108,15 @@ There are **no user accounts, no cloud sync servers, and zero telemetry**. All c
 
 ### Key Features
 
-- **Infinite Canvas & Conversational AI Assistant** — Multi-canvas workspace, derived-image lineage links, click-to-reference images, brush inpainting, and 22 quick creative workflows.
-- **6 Built-In Providers + Custom Multi-Protocol APIs** — Direct support for SenseNova, OpenAI, Google Gemini, Volcengine Ark (Seedream), Alibaba DashScope (Qwen-Image / Kling), and MiniMax, plus custom providers supporting `openai_compat` (standard & chat-image), `openai_responses`, `gemini_native`, `messages_v1`, `#` verbatim Base URLs, and **one-click `opencode.json` import**.
-- **100% Offline Local Image Engines** — Built-in **Real-ESRGAN** (`realesrgan-ncnn-vulkan`) for local lossless upscaling, plus **VTracer** offline transparent bitmap-to-SVG conversion (4 selectable quality tiers) paired with a layered SVG editor (drag, edit text, toggle layers, 40-step undo/redo).
+- **Infinite Canvas & Conversational AI Assistant** — Multi-canvas workspace, derived-image lineage links, minimap, auto-arrange, 4K board & batch ZIP export, click-to-reference AI chat planning, **22 Quick Workflows**, **21 built-in Skills**, and MCP links.
+- **AI Video Generation & Cinematic Camera Controls** — One-click Image-to-Video from any canvas card plus dedicated Video Generation & Video Upscale nodes in Lab, powered by **5 video engines**: **Google Gemini Omni 1.1 / 1.2**, **Volcengine Seedance 2.0 / 2.5**, **Kling 4.0 (720P / 1080P / 4K, 21:9, up to 30s)**, **Alibaba HappyWan**, and **MiniMax H3**, with duration/resolution/aspect/audio controls and 8 film scene camera-lens & motion presets.
+- **Deep Image Editing Toolkit** — Bounding-box & brush-mask inpainting / object removal, precision golden region markers, crop & grid split, multi-version slider comparison, image-to-prompt reverse engineering, prompt polishing, and one-click regeneration.
+- **Node Workflow Lab (38 Specialized Tools)** — Multi-project visual node graph covering Image Gen, Layer Split, editable Layered SVG, 10 Architecture/Landscape/Urban renders, 5 Interior Design nodes, Fashion, Product Photography, 19 Image Editing nodes (storyboard, sun direction, transparent cutout, recolor, text translation, material/object swap), Video nodes, and Comparison/Slicing tools.
+- **100% Offline Local Engines** — Built-in **Real-ESRGAN** (`realesrgan-ncnn-vulkan`) lossless upscaling + **VTracer** transparent bitmap-to-SVG conversion (4 quality tiers) paired with an interactive layered SVG editor (drag, live text edit, toggle layers, 40-step undo/redo).
+- **7 Built-In Providers + Custom Multi-Protocol APIs** — Direct integration for SenseNova, OpenAI, Google Gemini, Volcengine Ark (Seedream / Seedance), Alibaba DashScope (Qwen-Image / HappyWan), MiniMax (H3), and Kling 4.0, with multi-key slots, per-task routing, model discovery, plus custom providers (`openai_compat` standard & chat-image, `openai_responses`, `gemini_native`, `messages_v1`, `#` verbatim Base URLs, and **one-click `opencode.json` import**).
 - **3-Axis Theming & Apple Liquid Glass** — 7 workspace skins × 11 Day/Night palettes × adjustable Liquid Glass opacity presets synced across the app.
 - **Flagship Astral Dual-Realm 3D Home** — Real-time Three.js Day/Night astrolabe with offline Moon Phase & Sky-Wheel ephemeris, unified 78/22-card Tarot spreads, a **156-plate Historic Tarot Archival Gallery** (78 × 1701 Noblet Marseille + 78 × 1909 Rider-Waite-Smith), 64-hexagram I-Ching, Omikuji, Saju almanac, AI Folio reading, and 1080×1520 offline PNG card export.
-- **Privacy-First Voice & 8 UI Languages** — Voice input is off by default (`Settings → Voice & Audio`); full UI parity across `zh-CN / zh-TW / en-US / ja-JP / ko-KR / fr-FR / de-DE / es-ES` and portable `.sncbak` archive backup/restore.
+- **Privacy-First Voice & 8 UI Languages** — Voice input is off by default (`Settings → Voice & Audio`); full UI parity across `zh-CN / zh-TW / en-US / ja-JP / ko-KR / fr-FR / de-DE / es-ES` and portable `.sncbak` backups.
 
 ### Run & Build from Source
 

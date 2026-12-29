@@ -16,10 +16,11 @@ Copyright (c) 2026 1490459250li-hub
 
 - SenseNova（商汤科技）
 - OpenAI
-- Google（Gemini）
-- 火山方舟（Volcengine Ark）
-- 阿里云百炼（含可灵等模型）
-- MiniMax
+- Google（Gemini / Omni）
+- 火山方舟（Volcengine Ark · Seedream / Seedance）
+- 阿里云百炼（DashScope · Qwen-Image / HappyWan）
+- MiniMax（H3）
+- 快手可灵（Kling 4.0）
 - 用户自行添加的自定义供应商 / 中转接口（`openai_compat` / `openai_responses` / `gemini_native` / `messages_v1` 协议）
 
 相关费用、用量与生成内容适用各家自己的服务条款。本软件不对第三方服务的
