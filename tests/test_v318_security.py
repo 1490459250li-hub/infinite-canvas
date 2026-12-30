@@ -1,0 +1,145 @@
+# -*- coding: utf-8 -*-
+"""v3.18.0 安全回归单测：P0-1 跨供应商密钥隔离 & /api/health 零外网请求 & API 守卫。"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from unittest.mock import patch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROTO = os.path.join(ROOT, "proto")
+if PROTO not in sys.path:
+    sys.path.insert(0, PROTO)
+
+import server  # noqa: E402
+
+
+class _ServerTestBase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.mkdtemp(prefix="snc-v318-sec-")
+        self._old_localapp = os.environ.get("LOCALAPPDATA")
+        self._old_sn_key = os.environ.pop("SENSENOVA_API_KEY", None)
+        os.environ["LOCALAPPDATA"] = self._tmp
+        self._old_env_path = server._ENV_PATH
+        server._ENV_PATH = None
+        server._ENV_CACHE["sig"] = None
+        server._ENV_CACHE["data"] = {}
+        server._CATALOG.update({
+            "at": 0.0, "image": [], "text": [], "raw": [], "error": "",
+        })
+        self._httpd = server.BridgeServer(("127.0.0.1", 0), server.Handler)
+        self.port = self._httpd.server_port
+        self.base = "http://127.0.0.1:%d" % self.port
+        self._th = threading.Thread(target=self._httpd.serve_forever, daemon=True)
+        self._th.start()
+
+    def tearDown(self):
+        self._httpd.shutdown()
+        self._httpd.server_close()
+        server._ENV_PATH = self._old_env_path
+        server._ENV_CACHE["sig"] = None
+        server._ENV_CACHE["data"] = {}
+        if self._old_localapp is None:
+            os.environ.pop("LOCALAPPDATA", None)
+        else:
+            os.environ["LOCALAPPDATA"] = self._old_localapp
+        if self._old_sn_key is not None:
+            os.environ["SENSENOVA_API_KEY"] = self._old_sn_key
+        shutil.rmtree(self._tmp, ignore_errors=True)
+
+    def _req(self, path, method="GET", body=None, headers=None):
+        hdrs = dict(headers or {})
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8") if isinstance(body, dict) else body
+            hdrs.setdefault("Content-Type", "application/json")
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers=hdrs)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8", "replace")
+            try:
+                return exc.code, json.loads(raw)
+            except ValueError:
+                return exc.code, {"raw": raw}
+
+
+class TestP0KeyIsolation(_ServerTestBase):
+    def test_sensenova_key_never_returns_third_party_key(self):
+        server.add_key("openai", "sk-openai-third-party-1234567890", "主OpenAI")
+        env = server.env_map()
+        env["SNC_ROUTE_TEXT2IMG"] = "openai:gpt-image-2"
+        server.env_write(env)
+        self.assertEqual(server.sensenova_key(), "")
+        self.assertEqual(server.primary_key(), "")
+
+    def test_health_makes_zero_outbound_requests_with_third_party_only(self):
+        server.add_key("openai", "sk-openai-secret-999999999999", "OpenAI")
+        env = server.env_map()
+        env["SNC_ROUTE_TEXT2IMG"] = "openai:gpt-image-2"
+        server.env_write(env)
+
+        def forbid_outbound(*args, **kwargs):
+            raise AssertionError("forbidden outbound request: %r %r" % (args, kwargs))
+
+        with patch.object(server.requests, "get", side_effect=forbid_outbound), \
+             patch.object(server.requests, "post", side_effect=forbid_outbound):
+            code, data = self._req("/api/health")
+
+        self.assertEqual(code, 200)
+        self.assertTrue(data["ok"])
+        self.assertTrue(data["keyPresent"])
+        self.assertIn("openai", data["providersReady"])
+        self.assertTrue(len(data["imageModels"]) >= 2)
+        self.assertTrue(len(data["textModels"]) >= 1)
+
+    def test_health_makes_zero_outbound_requests_even_with_sensenova_key(self):
+        server.add_key("sensenova", "sk-sensenova-key-12345678901234", "SenseNova")
+        server.add_key("google", "AIzaSyTestGoogleKey12345678901234", "Google")
+        env = server.env_map()
+        env["SNC_ROUTE_TEXT2IMG"] = "google:nb3"
+        server.env_write(env)
+
+        def forbid_outbound(*args, **kwargs):
+            raise AssertionError("health must not perform network I/O: %r" % (args,))
+
+        with patch.object(server.requests, "get", side_effect=forbid_outbound):
+            code, data = self._req("/api/health")
+
+        self.assertEqual(code, 200)
+        self.assertTrue(data["ok"])
+        self.assertIn("sensenova", data["providersReady"])
+        self.assertIn("google", data["providersReady"])
+
+    def test_models_and_verify_never_send_third_party_key_to_sensenova(self):
+        server.add_key("openai", "sk-openai-only-secret-1234567890", "OpenAI")
+        calls = []
+
+        def spy_get(url, *args, **kwargs):
+            calls.append((url, kwargs.get("headers") or {}))
+            raise AssertionError("must not call %s with non-SenseNova key" % url)
+
+        with patch.object(server.requests, "get", side_effect=spy_get), \
+             patch.object(server.requests, "post", side_effect=spy_get):
+            code_m, data_m = self._req("/api/models")
+            code_v, data_v = self._req("/api/verify", method="POST", body={})
+
+        self.assertEqual(calls, [])
+        self.assertEqual(code_m, 200)
+        self.assertTrue(data_m["ok"])
+        self.assertEqual(code_v, 200)
+        self.assertFalse(data_v["ok"])
+        self.assertEqual(data_v.get("code"), "missing")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1861,18 +1861,19 @@ def pick_target(body: dict, env=None):
     return pid, chosen, None
 
 
+def sensenova_key(env=None) -> str:
+    """只取 SenseNova 自身配置的密钥；绝不回落到其他第三方供应商 Key。"""
+    env = env_map() if env is None else env
+    ks = load_keys("sensenova", env)
+    if ks and ks[0].get("key"):
+        return ks[0]["key"]
+    legacy, _ = load_env()
+    return legacy or ""
+
+
 def primary_key() -> str:
-    """老接口（健康检查 / 润色 / 模型清单）用：按 供应商顺序 取第一把钥匙。"""
-    env = env_map()
-    routes = load_routes(env)
-    order = [routes.get("text2img", "").split(":")[0]] + all_provider_ids(env)
-    for pid in order:
-        if not provider_spec(pid):
-            continue
-        keys = load_keys(pid, env)
-        if keys and keys[0].get("key"):
-            return keys[0]["key"]
-    return ""
+    """兼容别名（v3.18.0 安全收敛）：仅返回 SenseNova 密钥，绝不跨供应商回落。"""
+    return sensenova_key()
 
 
 def migrate_legacy_keys() -> None:
@@ -3221,8 +3222,45 @@ def _text_label(model_id: str) -> str:
     return "%s · %s" % (_vendor_of(model_id), model_id)
 
 
+def _build_catalog_snapshot(raw: list, vision: set, error: str = "", at: float = 0.0) -> dict:
+    raw_list = list(raw) if raw else list(FALLBACK_TEXT_MODELS)
+    image_ids = set(MODELS.values())
+    text = [m for m in raw_list if m not in image_ids]
+    image = [
+        {
+            "key": k,
+            "id": v["id"],
+            "label": v["label"],
+            "note": v["note"],
+            "badge": v["badge"],
+        }
+        for k, v in IMAGE_MODELS.items()
+    ]
+
+    def text_key(m):
+        return TEXT_ORDER.index(m) if m in TEXT_ORDER else 99
+
+    text.sort(key=lambda m: (text_key(m), m))
+    return {
+        "at": at,
+        "image": image,
+        "text": [{"id": m, "label": _text_label(m), "vendor": _vendor_of(m),
+                  "vision": m in vision} for m in text],
+        "raw": raw_list,
+        "error": error,
+    }
+
+
+def cached_catalog() -> dict:
+    """纯本地模型清单快照（零出站网络请求），供 /api/health 启动探测使用。"""
+    with _STATE_LOCK:
+        if _CATALOG.get("at") and _CATALOG.get("image"):
+            return dict(_CATALOG)
+    return _build_catalog_snapshot(list(FALLBACK_TEXT_MODELS), set(), error="", at=0.0)
+
+
 def fetch_catalog(key: str, force: bool = False) -> dict:
-    """拉 /v1/models 并按能力分类。图片模型只认白名单里验证过的两个。"""
+    """仅限 SenseNova：拉 /v1/models 并按能力分类。无 SenseNova Key 时不发起任何网络请求。"""
     now = time.time()
     with _STATE_LOCK:
         ttl = CATALOG_TTL_ERR if _CATALOG["error"] else CATALOG_TTL
@@ -3247,36 +3285,9 @@ def fetch_catalog(key: str, force: bool = False) -> dict:
         except (requests.RequestException, ValueError) as exc:
             error = str(exc)
 
-    if not raw:
-        raw = list(FALLBACK_TEXT_MODELS)
-
-    image_ids = set(MODELS.values())
-    text = [m for m in raw if m not in image_ids]
-    # 账号里没列出 fast 也要保留：它确实能出图，只是没出现在 /models 里
-    image = [
-        {
-            "key": k,
-            "id": v["id"],
-            "label": v["label"],
-            "note": v["note"],
-            "badge": v["badge"],
-        }
-        for k, v in IMAGE_MODELS.items()
-    ]
-
-    def text_key(m):
-        return TEXT_ORDER.index(m) if m in TEXT_ORDER else 99
-
-    text.sort(key=lambda m: (text_key(m), m))
+    snap = _build_catalog_snapshot(raw, vision, error=error, at=now)
     with _STATE_LOCK:
-        _CATALOG.update({
-            "at": now,
-            "image": image,
-            "text": [{"id": m, "label": _text_label(m), "vendor": _vendor_of(m),
-                      "vision": m in vision} for m in text],
-            "raw": raw,
-            "error": error,
-        })
+        _CATALOG.update(snap)
         return dict(_CATALOG)
 
 
@@ -7266,9 +7277,9 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/health":
             env = env_map()
-            key, model = load_env()
+            _, model = load_env()
             resolved, _ = resolve_model(model)
-            catalog = fetch_catalog(key or primary_key())
+            catalog = cached_catalog()
             states = [provider_state(pid, env) for pid in all_provider_ids(env)]
             ready = [s for s in states if s["configured"]]
             routes = load_routes(env)
@@ -7354,8 +7365,7 @@ class Handler(BaseHTTPRequestHandler):
                     "error": "" if probe.get("ok") else (probe.get("message") or ""),
                 })
                 return
-            key, _ = load_env()
-            catalog = fetch_catalog(key or primary_key(), force=force)
+            catalog = fetch_catalog(sensenova_key(), force=force)
             self._json({
                 "ok": True,
                 "image": catalog["image"],
@@ -7539,14 +7549,13 @@ class Handler(BaseHTTPRequestHandler):
                 res["provider"] = want
                 self._json(res)
                 return
-            # 老接口只认 SenseNova：以前这里落到 primary_key()，而 primary_key() 会先看
-            # 「文生图分流」的供应商 —— 分流切到 Seedream 之后，这个接口就拿火山方舟的
-            # 钥匙去问 SenseNova，永远 401，看起来像「Key 全废了」。
-            key, _ = load_env()
+            # 老接口只认 SenseNova：绝不回落到第三方供应商 Key（防止把其他供应商 Key 发给 SenseNova）
+            key = sensenova_key()
             if not key:
-                ks = load_keys("sensenova")
-                key = ks[0]["key"] if ks else primary_key()
-            self._json(verify_key(key or ""))
+                self._json({"ok": False, "code": "missing",
+                            "message": "尚未配置 SenseNova 的密钥"}, 200)
+                return
+            self._json(verify_key(key))
             return
         if path == "/api/models/check":
             self._json(check_all_models())
