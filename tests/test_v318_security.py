@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import shutil
@@ -139,6 +140,82 @@ class TestP0KeyIsolation(_ServerTestBase):
         self.assertEqual(code_v, 200)
         self.assertFalse(data_v["ok"])
         self.assertEqual(data_v.get("code"), "missing")
+
+
+class TestApiGuardAndLimits(_ServerTestBase):
+    def _raw_http(self, method, path, headers=None, body=b""):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            conn.putrequest(method, path, skip_host=True)
+            hdrs = dict(headers or {})
+            if "Host" not in hdrs:
+                hdrs["Host"] = "127.0.0.1:%d" % self.port
+            if body:
+                hdrs.setdefault("Content-Length", str(len(body)))
+            for k, v in hdrs.items():
+                conn.putheader(k, v)
+            conn.endheaders()
+            if body:
+                conn.send(body)
+            resp = conn.getresponse()
+            raw = resp.read().decode("utf-8", "replace")
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                data = {"raw": raw}
+            return resp.status, data
+        finally:
+            conn.close()
+
+    def test_rejects_dns_rebinding_host_header_on_get_and_post(self):
+        code_g, _ = self._raw_http("GET", "/api/health",
+                                   headers={"Host": "evil.example:%d" % self.port})
+        self.assertEqual(code_g, 403)
+        code_p, _ = self._raw_http(
+            "POST", "/api/config/clear",
+            headers={"Host": "evil.example:%d" % self.port, "Content-Type": "application/json"},
+            body=b"{}",
+        )
+        self.assertEqual(code_p, 403)
+        # 正常本机 Host 放行
+        code_ok, data_ok = self._raw_http("GET", "/api/health",
+                                          headers={"Host": "localhost:%d" % self.port})
+        self.assertEqual(code_ok, 200)
+        self.assertTrue(data_ok["ok"])
+
+    def test_rejects_cross_port_localhost_origin_on_post(self):
+        other_port = self.port + 1 if self.port < 65000 else self.port - 1
+        code_bad, _ = self._raw_http(
+            "POST", "/api/verify",
+            headers={
+                "Origin": "http://127.0.0.1:%d" % other_port,
+                "Content-Type": "application/json",
+            },
+            body=b"{}",
+        )
+        self.assertEqual(code_bad, 403)
+        code_ok, _ = self._raw_http(
+            "POST", "/api/verify",
+            headers={
+                "Origin": "http://127.0.0.1:%d" % self.port,
+                "Content-Type": "application/json",
+            },
+            body=b"{}",
+        )
+        self.assertEqual(code_ok, 200)
+
+    def test_save_zip_allows_up_to_256mb_limit(self):
+        self.assertEqual(server._json_body_limit("/api/save-zip"), server.ESRGAN_BODY_LIMIT)
+        self.assertEqual(server._json_body_limit("/api/generate"), server.MAX_BODY_BYTES)
+        # 超过 256MB 返回 413
+        code_over, _ = self._raw_http(
+            "POST", "/api/save-zip",
+            headers={
+                "Content-Type": "application/json",
+                "Content-Length": str(server.ESRGAN_BODY_LIMIT + 1024),
+            },
+        )
+        self.assertEqual(code_over, 413)
 
 
 if __name__ == "__main__":

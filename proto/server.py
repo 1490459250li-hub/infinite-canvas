@@ -7231,6 +7231,12 @@ ESRGAN_BODY_LIMIT = 256 * 1024 * 1024
 EXPORT_RAW_LIMIT = 1 * 1024 * 1024 * 1024
 
 
+def _json_body_limit(req_path: str) -> int:
+    if req_path in ("/api/esrgan", "/api/vectorize", "/api/save-zip"):
+        return ESRGAN_BODY_LIMIT
+    return MAX_BODY_BYTES
+
+
 _ASTRO_SUN_CACHE: dict = {}
 _ASTRO_CACHE_TTL = 86400.0
 _ASTRO_CACHE_MAX = 256
@@ -7563,27 +7569,55 @@ class Handler(BaseHTTPRequestHandler):
         log("backup saved: %s (%d bytes)" % (target, written))
         self._json({"ok": True, "path": target, "bytes": written})
 
-    # ---- v3.5.1 本地接口防护 ----
-    def _api_guard(self) -> bool:
-        """挡住别的网页对本机 8000 端口发的跨站写请求。
+    def _check_host_header(self) -> bool:
+        """防御 DNS Rebinding：Host 头必须指向本机回环且端口匹配当前监听端口。"""
+        raw_host = (self.headers.get("Host") or "").strip()
+        if not raw_host:
+            return True
+        try:
+            parsed = urlparse("http://" + raw_host)
+            host = (parsed.hostname or "").strip().lower()
+            port = parsed.port or 80
+        except ValueError:
+            host, port = "", -1
+        want_port = getattr(self.server, "server_port", 0)
+        if host not in ("127.0.0.1", "localhost", "::1") or (want_port and port != want_port):
+            log("blocked invalid Host header %r on %s" % (raw_host, self.path))
+            self.close_connection = True
+            self._json({"ok": False, "code": "forbidden",
+                        "error": "拒绝非法 Host 请求"}, 403)
+            return False
+        return True
 
-        text/plain 属于 CORS「简单请求」，不触发预检，所以任意网页都能悄悄
-        POST /api/config/clear 清掉密钥、或 /api/generate 烧额度——读不到响应，
-        但副作用已经发生。两道闸：Origin 必须是本机（或没有 Origin，例如 curl、
-        原生壳），且带 body 的请求必须声明 application/json（非简单请求 →
-        浏览器会先发预检，而这里不回预检，请求就过不来）。
+    # ---- v3.5.1 + v3.18.0 本地接口防护 ----
+    def _api_guard(self) -> bool:
+        """挡住跨站、跨端口与 DNS Rebinding 写请求。
+
+        三道闸：Host 必须是本机+当前端口；Origin（若存在）必须是 http/https 本机+当前端口；
+        带 body 的请求必须声明允许的 Content-Type 且不超上限。
         """
+        if not self._check_host_header():
+            return False
         origin = (self.headers.get("Origin") or "").strip()
         if origin:
             try:
-                host = (urlparse(origin).hostname or "").strip().lower()
+                parsed = urlparse(origin)
+                scheme = (parsed.scheme or "").strip().lower()
+                host = (parsed.hostname or "").strip().lower()
+                port = parsed.port or (443 if scheme == "https" else 80)
             except ValueError:
-                host = ""
-            if host not in ("127.0.0.1", "localhost", "::1"):
-                log("blocked cross-site POST %s from %s" % (self.path, origin))
+                scheme, host, port = "", "", -1
+            want_port = getattr(self.server, "server_port", 0)
+            bad_origin = (
+                scheme not in ("http", "https")
+                or host not in ("127.0.0.1", "localhost", "::1")
+                or (want_port and port != want_port)
+            )
+            if bad_origin:
+                log("blocked cross-origin %s %s from %s" % (self.command, self.path, origin))
                 self.close_connection = True
                 self._json({"ok": False, "code": "forbidden",
-                            "error": "拒绝跨站请求"}, 403)
+                            "error": "拒绝跨站或跨端口请求"}, 403)
                 return False
         try:
             length = int(self.headers.get("Content-Length") or 0)
@@ -7619,11 +7653,11 @@ class Handler(BaseHTTPRequestHandler):
                             "error": "流式导出只接受二进制图像流"}, 415)
                 return False
             return True
-        body_limit = ESRGAN_BODY_LIMIT if req_path in ("/api/esrgan", "/api/vectorize") else MAX_BODY_BYTES
+        body_limit = _json_body_limit(req_path)
         if length > body_limit:
             self.close_connection = True
             self._json({"ok": False, "code": "too_large",
-                        "error": "请求体超过 %dMB，请减少参考图张数"
+                        "error": "请求体超过 %dMB，请减少参考图张数或图层数量"
                                  % (body_limit // 1048576)}, 413)
             return False
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
@@ -7637,6 +7671,8 @@ class Handler(BaseHTTPRequestHandler):
     # ---- GET ----
     def do_GET(self):
         global LAST_PAGE_PING
+        if not self._check_host_header():
+            return
         path = urlparse(self.path).path
 
         if path == "/api/health":
@@ -7838,7 +7874,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/save-raw":
             self._handle_save_raw()
             return
-        body = self._read_json(ESRGAN_BODY_LIMIT if path in ("/api/esrgan", "/api/vectorize") else MAX_BODY_BYTES)
+        body = self._read_json(_json_body_limit(path))
 
         # v2.7：导出走系统「另存为」，前端拿不到窗口就自动回退浏览器下载
         if path == "/api/save-file":

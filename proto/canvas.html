@@ -12077,10 +12077,15 @@ var root = document.getElementById("snc");
   /* v3.7.7 · 方案 C：分层素材包一次另存为，不弹 N 次窗口。
      files = [{name, b64}]，后端用 zipfile 打包后走系统「另存为」。 */
   function systemSaveZip(name, files){
+    var bodyStr = JSON.stringify({name: name, files: files});
+    if(bodyStr.length > 250 * 1024 * 1024){
+      toast(T("toast.zipSaveFailed", { err: "ZIP payload > 250MB" }));
+      return Promise.resolve(false);
+    }
     return fetch("/api/save-zip", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({name: name, files: files})
+      body: bodyStr
     }).then(function(r){
       if(!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
