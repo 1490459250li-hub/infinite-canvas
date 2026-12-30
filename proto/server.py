@@ -2150,13 +2150,13 @@ def update_info(check_remote: bool = False, force: bool = False) -> dict:
         info["size"] = int(remote.get("size") or 0)
     except (TypeError, ValueError):
         info["size"] = 0
-    if remote.get("notes"):
-        info["notes"] = str(remote.get("notes") or "").strip()
+    info["notes"] = str(remote.get("notes") or "").strip()
     r_nbl = remote.get("notesByLocale")
-    if isinstance(r_nbl, dict) and r_nbl:
-        info["notesByLocale"] = {
-            str(k): str(v).strip() for k, v in r_nbl.items() if isinstance(k, str) and v
-        }
+    info["notesByLocale"] = (
+        {str(k): str(v).strip() for k, v in r_nbl.items() if isinstance(k, str) and v}
+        if isinstance(r_nbl, dict) and r_nbl
+        else {}
+    )
     info["hasUpdate"] = _ver_key(r_latest) > _ver_key(APP_VERSION)
     return info
 
@@ -2581,10 +2581,30 @@ def _resolve_staged_update():
             data = json.load(fh)
         if not isinstance(data, dict):
             return None
+        ver = str(data.get("version") or "").strip()
+        if _ver_key(ver) <= _ver_key(APP_VERSION):
+            return None
+        upd_root = os.path.realpath(UPDATE_DIR)
         kind = data.get("kind")
-        if kind == "setup" and os.path.isfile(str(data.get("setup") or "")):
+        if kind == "setup":
+            target = str(data.get("setup") or "")
+            if not os.path.isfile(target):
+                return None
+            if os.path.commonpath([upd_root, os.path.realpath(target)]) != upd_root:
+                return None
+            sha = str(data.get("sha256") or "").strip().lower()
+            if sha and _verify_sha(target, sha, required=False):
+                return None
             return data
-        if kind == "zip" and os.path.isfile(str(data.get("exe") or "")) and os.path.isdir(str(data.get("dir") or "")):
+        if kind == "zip":
+            exe = str(data.get("exe") or "")
+            sdir = str(data.get("dir") or "")
+            if not (os.path.isfile(exe) and os.path.isdir(sdir)):
+                return None
+            if os.path.commonpath([upd_root, os.path.realpath(sdir)]) != upd_root:
+                return None
+            if os.path.commonpath([upd_root, os.path.realpath(exe)]) != upd_root:
+                return None
             return data
     except Exception:
         return None
@@ -2600,6 +2620,9 @@ def update_download() -> dict:
     """
     info = update_info(check_remote=True, force=True)
     if not info.get("hasUpdate"):
+        if info.get("remoteError"):
+            return {"ok": False, "code": "network",
+                    "error": "无法连接更新源：%s" % info["remoteError"]}
         return {"ok": False, "code": "latest",
                 "error": "已是最新版本 %s（清单里的 latest 不大于当前版本）" % APP_VERSION}
     url = str(info.get("url") or "").strip()
@@ -2708,6 +2731,7 @@ def _update_script(pid: int, stage: str, src_root: str, dst_root: str, exe_dst: 
         "if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory $dst; Note 'new exe started' } else { Note 'exe missing after copy' }",
         "Start-Sleep -Milliseconds 800",
         "Remove-Item -LiteralPath $stage -Recurse -Force",
+        "Remove-Item -LiteralPath (Join-Path (Split-Path $PSCommandPath -Parent) 'staged.json') -Force",
         # 脚本自己收尾（powershell 读完之后就不再占用这个文件了）
         "Remove-Item -LiteralPath $PSCommandPath -Force",
         "",
@@ -2743,6 +2767,7 @@ def _setup_script(pid: int, setup: str, exe_dst: str) -> str:
         "if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory $dst; Note 'restarted' } else { Note 'exe missing after setup' }",
         "Start-Sleep -Milliseconds 800",
         "Remove-Item -LiteralPath $setup -Force",
+        "Remove-Item -LiteralPath (Join-Path (Split-Path $PSCommandPath -Parent) 'staged.json') -Force",
         "Remove-Item -LiteralPath $PSCommandPath -Force",
         "",
     ])
@@ -2995,91 +3020,96 @@ def _stream_mask(key: bytes, nonce: bytes, length: int) -> bytes:
 DPAPI_PREFIX = "dpapi:v1:"
 _DPAPI_ENTROPY = b"infinite-canvas::dpapi::v1"
 _CRYPTPROTECT_UI_FORBIDDEN = 0x01
+_DPAPI_BIND = {"ready": False, "blob": None, "protect": None, "unprotect": None, "local_free": None}
+
+
+def _ensure_dpapi():
+    """线程安全、一次性绑定 Windows crypt32/kernel32 DPAPI 函数签名与 DATA_BLOB 类型。"""
+    if _DPAPI_BIND["ready"]:
+        return _DPAPI_BIND
+    with _STATE_LOCK:
+        if _DPAPI_BIND["ready"]:
+            return _DPAPI_BIND
+        import ctypes
+        from ctypes import wintypes
+
+        class _DPAPI_DATA_BLOB(ctypes.Structure):
+            _fields_ = [
+                ("cbData", wintypes.DWORD),
+                ("pbData", ctypes.POINTER(ctypes.c_ubyte)),
+            ]
+
+        crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        crypt32.CryptProtectData.argtypes = [
+            ctypes.POINTER(_DPAPI_DATA_BLOB), wintypes.LPCWSTR,
+            ctypes.POINTER(_DPAPI_DATA_BLOB), ctypes.c_void_p,
+            ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_DPAPI_DATA_BLOB),
+        ]
+        crypt32.CryptProtectData.restype = wintypes.BOOL
+        crypt32.CryptUnprotectData.argtypes = [
+            ctypes.POINTER(_DPAPI_DATA_BLOB), ctypes.c_void_p,
+            ctypes.POINTER(_DPAPI_DATA_BLOB), ctypes.c_void_p,
+            ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_DPAPI_DATA_BLOB),
+        ]
+        crypt32.CryptUnprotectData.restype = wintypes.BOOL
+        kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+        kernel32.LocalFree.restype = ctypes.c_void_p
+
+        _DPAPI_BIND["blob"] = _DPAPI_DATA_BLOB
+        _DPAPI_BIND["protect"] = crypt32.CryptProtectData
+        _DPAPI_BIND["unprotect"] = crypt32.CryptUnprotectData
+        _DPAPI_BIND["local_free"] = kernel32.LocalFree
+        _DPAPI_BIND["ready"] = True
+        return _DPAPI_BIND
 
 
 def _dpapi_protect(raw: bytes) -> bytes:
     """Windows 用户级 DPAPI 加密（CryptProtectData，按当前用户 SID 绑定）。"""
     import ctypes
-    from ctypes import wintypes
-
-    class DATA_BLOB(ctypes.Structure):
-        _fields_ = [
-            ("cbData", wintypes.DWORD),
-            ("pbData", ctypes.POINTER(ctypes.c_ubyte)),
-        ]
-
-    crypt32 = ctypes.windll.crypt32
-    kernel32 = ctypes.windll.kernel32
-    crypt32.CryptProtectData.argtypes = [
-        ctypes.POINTER(DATA_BLOB), wintypes.LPCWSTR,
-        ctypes.POINTER(DATA_BLOB), ctypes.c_void_p,
-        ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(DATA_BLOB),
-    ]
-    crypt32.CryptProtectData.restype = wintypes.BOOL
-    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
-    kernel32.LocalFree.restype = ctypes.c_void_p
-
+    b = _ensure_dpapi()
+    DATA_BLOB = b["blob"]
     in_buf = (ctypes.c_ubyte * max(1, len(raw))).from_buffer_copy(raw or b"\x00")
     ent_buf = (ctypes.c_ubyte * len(_DPAPI_ENTROPY)).from_buffer_copy(_DPAPI_ENTROPY)
     in_blob = DATA_BLOB(len(raw), in_buf)
     ent_blob = DATA_BLOB(len(_DPAPI_ENTROPY), ent_buf)
     out_blob = DATA_BLOB()
-    if not crypt32.CryptProtectData(
+    if not b["protect"](
         ctypes.byref(in_blob), "InfiniteCanvasSecret",
         ctypes.byref(ent_blob), None, None,
         _CRYPTPROTECT_UI_FORBIDDEN, ctypes.byref(out_blob),
     ):
-        raise ctypes.WinError()
+        raise ctypes.WinError(ctypes.get_last_error())
     try:
         return ctypes.string_at(out_blob.pbData, out_blob.cbData)
     finally:
         if out_blob.pbData:
-            kernel32.LocalFree(out_blob.pbData)
+            b["local_free"](out_blob.pbData)
 
 
 def _dpapi_unprotect(raw: bytes) -> bytes:
     """Windows 用户级 DPAPI 解密（CryptUnprotectData）。"""
     import ctypes
-    from ctypes import wintypes
-
-    class DATA_BLOB(ctypes.Structure):
-        _fields_ = [
-            ("cbData", wintypes.DWORD),
-            ("pbData", ctypes.POINTER(ctypes.c_ubyte)),
-        ]
-
-    crypt32 = ctypes.windll.crypt32
-    kernel32 = ctypes.windll.kernel32
-    crypt32.CryptUnprotectData.argtypes = [
-        ctypes.POINTER(DATA_BLOB), ctypes.POINTER(wintypes.LPWSTR),
-        ctypes.POINTER(DATA_BLOB), ctypes.c_void_p,
-        ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(DATA_BLOB),
-    ]
-    crypt32.CryptUnprotectData.restype = wintypes.BOOL
-    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
-    kernel32.LocalFree.restype = ctypes.c_void_p
-
     if not raw:
         raise ValueError("empty dpapi payload")
+    b = _ensure_dpapi()
+    DATA_BLOB = b["blob"]
     in_buf = (ctypes.c_ubyte * len(raw)).from_buffer_copy(raw)
     ent_buf = (ctypes.c_ubyte * len(_DPAPI_ENTROPY)).from_buffer_copy(_DPAPI_ENTROPY)
     in_blob = DATA_BLOB(len(raw), in_buf)
     ent_blob = DATA_BLOB(len(_DPAPI_ENTROPY), ent_buf)
     out_blob = DATA_BLOB()
-    desc = wintypes.LPWSTR()
-    if not crypt32.CryptUnprotectData(
-        ctypes.byref(in_blob), ctypes.byref(desc),
+    if not b["unprotect"](
+        ctypes.byref(in_blob), None,
         ctypes.byref(ent_blob), None, None,
         _CRYPTPROTECT_UI_FORBIDDEN, ctypes.byref(out_blob),
     ):
-        raise ctypes.WinError()
+        raise ctypes.WinError(ctypes.get_last_error())
     try:
         return ctypes.string_at(out_blob.pbData, out_blob.cbData)
     finally:
-        if desc:
-            kernel32.LocalFree(desc)
         if out_blob.pbData:
-            kernel32.LocalFree(out_blob.pbData)
+            b["local_free"](out_blob.pbData)
 
 
 def _encrypt_legacy_machine_secret(plaintext: str) -> str:
@@ -7295,24 +7325,40 @@ def canvas_store():
     return inst
 
 
-def _build_kv_boot_js(kv_map: dict, kv_migrated: bool) -> str:
+def _build_kv_boot_js(kv_map: dict, kv_migrated: bool, idb_migrated: bool = True) -> str:
     """生成 <head> 同步执行的 localStorage 水合 + 写回镜像脚本（<1ms 回环响应）。"""
     snap = json.dumps(kv_map or {}, ensure_ascii=False).replace("</", "<\\/")
     snap = snap.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     mig_flag = "true" if kv_migrated else "false"
+    idb_flag = "true" if idb_migrated else "false"
     return (
         "(function(){\n"
         "  if(window.__SNC_KV_BOOTED) return; window.__SNC_KV_BOOTED = true;\n"
         "  var SNAP = " + snap + ";\n"
         "  var KV_MIG = " + mig_flag + ";\n"
+        "  var IDB_MIG = " + idb_flag + ";\n"
         "  var origSet = Storage.prototype.setItem;\n"
         "  var origDel = Storage.prototype.removeItem;\n"
         "  var ls = null; try{ ls = window.localStorage; }catch(e){ return; }\n"
         "  if(!ls) return;\n"
         "  var keys = Object.keys(SNAP);\n"
-        "  if(keys.length){\n"
+        "  if(IDB_MIG && KV_MIG){\n"
         "    for(var i = 0; i < keys.length; i++){\n"
         "      try{ origSet.call(ls, keys[i], SNAP[keys[i]]); }catch(e){}\n"
+        "    }\n"
+        "    var stale = [];\n"
+        "    try{\n"
+        "      for(var s = 0; s < ls.length; s++){\n"
+        "        var sk = ls.key(s);\n"
+        "        if(sk && /^snc\\.[A-Za-z0-9._-]{1,120}$/.test(sk) && !Object.prototype.hasOwnProperty.call(SNAP, sk)) stale.push(sk);\n"
+        "      }\n"
+        "      for(var r = 0; r < stale.length; r++){ origDel.call(ls, stale[r]); }\n"
+        "    }catch(e){}\n"
+        "  } else if(keys.length){\n"
+        "    for(var k = 0; k < keys.length; k++){\n"
+        "      try{\n"
+        "        if(IDB_MIG || ls.getItem(keys[k]) === null) origSet.call(ls, keys[k], SNAP[keys[k]]);\n"
+        "      }catch(e){}\n"
         "    }\n"
         "  } else if(!KV_MIG){\n"
         "    var seed = {}, hasSeed = false;\n"
@@ -7332,8 +7378,9 @@ def _build_kv_boot_js(kv_map: dict, kv_migrated: bool) -> str:
         "      }catch(e){}\n"
         "    }\n"
         "  }\n"
-        "  var pendSet = {}, pendDel = {}, timer = 0;\n"
+        "  var pendSet = {}, pendDel = {}, timer = 0, paused = false;\n"
         "  function flush(syncKeep){\n"
+        "    if(paused) return Promise.resolve(false);\n"
         "    if(timer){ clearTimeout(timer); timer = 0; }\n"
         "    var sKeys = Object.keys(pendSet), dKeys = Object.keys(pendDel);\n"
         "    if(!sKeys.length && !dKeys.length) return Promise.resolve(true);\n"
@@ -7347,24 +7394,26 @@ def _build_kv_boot_js(kv_map: dict, kv_migrated: bool) -> str:
         "    }).then(function(){ return true; }, function(){ return false; });\n"
         "  }\n"
         "  function sched(){\n"
+        "    if(paused) return;\n"
         "    if(timer) clearTimeout(timer);\n"
         "    timer = setTimeout(function(){ flush(false); }, 250);\n"
         "  }\n"
         "  Storage.prototype.setItem = function(k, v){\n"
         "    origSet.apply(this, arguments);\n"
-        "    if(this === ls && typeof k === 'string' && /^snc\\.[A-Za-z0-9._-]{1,120}$/.test(k)){\n"
+        "    if(!paused && this === ls && typeof k === 'string' && /^snc\\.[A-Za-z0-9._-]{1,120}$/.test(k)){\n"
         "      delete pendDel[k]; pendSet[k] = String(v); sched();\n"
         "    }\n"
         "  };\n"
         "  Storage.prototype.removeItem = function(k){\n"
         "    origDel.apply(this, arguments);\n"
-        "    if(this === ls && typeof k === 'string' && /^snc\\.[A-Za-z0-9._-]{1,120}$/.test(k)){\n"
+        "    if(!paused && this === ls && typeof k === 'string' && /^snc\\.[A-Za-z0-9._-]{1,120}$/.test(k)){\n"
         "      delete pendSet[k]; pendDel[k] = 1; sched();\n"
         "    }\n"
         "  };\n"
         "  window.addEventListener('pagehide', function(){ flush(true); });\n"
         "  document.addEventListener('visibilitychange', function(){ if(document.hidden) flush(true); });\n"
         "  window.SNC_KV_FLUSH = function(){ return flush(true); };\n"
+        "  window.SNC_KV_CANCEL = function(){ paused = true; if(timer){ clearTimeout(timer); timer = 0; } pendSet = {}; pendDel = {}; };\n"
         "})();\n"
     )
 
@@ -7701,23 +7750,58 @@ class Handler(BaseHTTPRequestHandler):
         log("backup saved: %s (%d bytes)" % (target, written))
         self._json({"ok": True, "path": target, "bytes": written})
 
+    def _is_same_local_url(self, raw_url: str, allow_path: bool = False) -> bool:
+        try:
+            parsed = urlparse(raw_url)
+            scheme = (parsed.scheme or "").strip().lower()
+            host = (parsed.hostname or "").strip().lower()
+            port = parsed.port or (443 if scheme == "https" else 80)
+        except ValueError:
+            return False
+        if parsed.username or parsed.password:
+            return False
+        if not allow_path and (parsed.path or parsed.query or parsed.fragment):
+            return False
+        want_port = getattr(self.server, "server_port", 0)
+        return (
+            scheme in ("http", "https")
+            and host in ("127.0.0.1", "localhost", "::1")
+            and (not want_port or port == want_port)
+        )
+
     def _check_host_header(self) -> bool:
-        """防御 DNS Rebinding：Host 头必须指向本机回环且端口匹配当前监听端口。"""
+        """防御 DNS Rebinding：Host 头必须指向本机回环且端口匹配当前监听端口（禁 userinfo/路径）。"""
         raw_host = (self.headers.get("Host") or "").strip()
         if not raw_host:
+            if (getattr(self, "request_version", "") or "").startswith("HTTP/1.1"):
+                log("blocked missing Host header on HTTP/1.1 %s" % self.path)
+                self.close_connection = True
+                self._json({"ok": False, "code": "forbidden",
+                            "error": "缺少 Host 请求头"}, 403)
+                return False
             return True
-        try:
-            parsed = urlparse("http://" + raw_host)
-            host = (parsed.hostname or "").strip().lower()
-            port = parsed.port or 80
-        except ValueError:
-            host, port = "", -1
-        want_port = getattr(self.server, "server_port", 0)
-        if host not in ("127.0.0.1", "localhost", "::1") or (want_port and port != want_port):
+        if "@" in raw_host or "/" in raw_host or "?" in raw_host or "#" in raw_host:
+            ok = False
+        else:
+            ok = self._is_same_local_url("http://" + raw_host, allow_path=False)
+        if not ok:
             log("blocked invalid Host header %r on %s" % (raw_host, self.path))
             self.close_connection = True
             self._json({"ok": False, "code": "forbidden",
                         "error": "拒绝非法 Host 请求"}, 403)
+            return False
+        return True
+
+    def _check_origin_header(self) -> bool:
+        """校验 Origin（若存在）必须是本机同端口 http/https，无 userinfo/路径。"""
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return True
+        if not self._is_same_local_url(origin, allow_path=False):
+            log("blocked cross-origin %s %s from %s" % (self.command, self.path, origin))
+            self.close_connection = True
+            self._json({"ok": False, "code": "forbidden",
+                        "error": "拒绝跨站或跨端口请求"}, 403)
             return False
         return True
 
@@ -7730,27 +7814,8 @@ class Handler(BaseHTTPRequestHandler):
         """
         if not self._check_host_header():
             return False
-        origin = (self.headers.get("Origin") or "").strip()
-        if origin:
-            try:
-                parsed = urlparse(origin)
-                scheme = (parsed.scheme or "").strip().lower()
-                host = (parsed.hostname or "").strip().lower()
-                port = parsed.port or (443 if scheme == "https" else 80)
-            except ValueError:
-                scheme, host, port = "", "", -1
-            want_port = getattr(self.server, "server_port", 0)
-            bad_origin = (
-                scheme not in ("http", "https")
-                or host not in ("127.0.0.1", "localhost", "::1")
-                or (want_port and port != want_port)
-            )
-            if bad_origin:
-                log("blocked cross-origin %s %s from %s" % (self.command, self.path, origin))
-                self.close_connection = True
-                self._json({"ok": False, "code": "forbidden",
-                            "error": "拒绝跨站或跨端口请求"}, 403)
-                return False
+        if not self._check_origin_header():
+            return False
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except (TypeError, ValueError):
@@ -7806,6 +7871,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._check_host_header():
             return
         path = urlparse(self.path).path
+        if path.startswith("/api/") and not self._check_origin_header():
+            return
 
         if path == "/api/health":
             env = env_map()
@@ -7948,17 +8015,30 @@ class Handler(BaseHTTPRequestHandler):
             self._json(info)
             return
         if path == "/api/store/kv-boot.js":
+            sfs = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+            ref = (self.headers.get("Referer") or "").strip()
+            if (sfs and sfs not in ("same-origin", "none")) or (ref and not self._is_same_local_url(ref, allow_path=True)):
+                log("blocked cross-origin XSSI on /api/store/kv-boot.js (sfs=%r ref=%r)" % (sfs, ref))
+                self.close_connection = True
+                self._json({"ok": False, "code": "forbidden", "error": "拒绝跨站或跨端口读取 kv-boot.js"}, 403)
+                return
             st = canvas_store()
             if st is None:
                 js = "/* snc storage mode: idb */\n"
             else:
                 info = st.status()
-                js = _build_kv_boot_js(st.get_kv_all(), info.get("kvMigrated", False))
+                js = _build_kv_boot_js(
+                    st.get_kv_all(),
+                    info.get("kvMigrated", False),
+                    idb_migrated=info.get("idbMigrated", False),
+                )
             raw = js.encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/javascript; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             try:
                 self.wfile.write(raw)

@@ -249,6 +249,75 @@ class TestOnlineUpdate(unittest.TestCase):
         self.assertIn("zh-CN", data.get("notesByLocale") or {})
         self.assertEqual(res["latest"], "3.18.0")
 
+    def test_github_api_fallback_clears_stale_local_notes_by_locale(self):
+        with open(server.UPDATE_MANIFEST, "w", encoding="utf-8") as fh:
+            json.dump({
+                "latest": server.APP_VERSION,
+                "notes": "OLD LOCAL",
+                "notesByLocale": {"zh-CN": "旧版说明不应泄露", "en-US": "Old local notes"},
+            }, fh)
+        sha = "d" * 64
+        routes = {}
+        srv = _MockReleaseServer(routes)
+        try:
+            # /update.json 返回 404，触发回退 /api-latest
+            routes["/api-latest"] = (200, "application/json", json.dumps({
+                "tag_name": "v9.9.5",
+                "body": "Brand new v9.9.5 release notes",
+                "assets": [{
+                    "name": "Infinite-Canvas-Setup-9.9.5.exe",
+                    "browser_download_url": "https://github.com/1490459250li-hub/infinite-canvas/releases/download/v9.9.5/Infinite-Canvas-Setup-9.9.5.exe",
+                    "size": 70000000,
+                    "digest": "sha256:" + sha,
+                }],
+            }))
+            os.environ["SNC_UPDATE_URL"] = srv.base + "/missing-update.json"
+            os.environ["SNC_UPDATE_API_URL"] = srv.base + "/api-latest"
+            info = server.update_info(check_remote=True, force=True)
+            self.assertTrue(info["hasUpdate"])
+            self.assertEqual(info["source"], "remote")
+            self.assertEqual(info["notesByLocale"], {})
+            self.assertIn("Brand new v9.9.5", info["notes"])
+        finally:
+            srv.close()
+
+    def test_update_download_surfaces_remote_network_error_instead_of_latest(self):
+        with open(server.UPDATE_MANIFEST, "w", encoding="utf-8") as fh:
+            json.dump({"latest": server.APP_VERSION, "notes": "local"}, fh)
+        os.environ["SNC_UPDATE_URL"] = "http://127.0.0.1:1/unreachable.json"
+        os.environ["SNC_UPDATE_API_URL"] = "http://127.0.0.1:1/unreachable-api"
+        dl = server.update_download()
+        self.assertFalse(dl["ok"])
+        self.assertEqual(dl.get("code"), "network", dl)
+
+    def test_resolve_staged_update_rejects_stale_or_escaped_path_and_scripts_clean_meta(self):
+        os.makedirs(server.UPDATE_DIR, exist_ok=True)
+        stale_exe = os.path.join(server.UPDATE_DIR, "v%s-setup.exe" % server.APP_VERSION)
+        with open(stale_exe, "wb") as fh:
+            fh.write(b"MZ123")
+        # 版本号不大于当前版本应被忽略
+        server._write_staged_update({
+            "kind": "setup", "version": server.APP_VERSION,
+            "setup": stale_exe, "sha256": hashlib.sha256(b"MZ123").hexdigest(),
+        })
+        self.assertIsNone(server._resolve_staged_update())
+
+        # 越出 UPDATE_DIR 的路径应被忽略
+        outside_exe = os.path.join(self._tmp, "outside.exe")
+        with open(outside_exe, "wb") as fh:
+            fh.write(b"MZ999")
+        server._write_staged_update({
+            "kind": "setup", "version": "9.9.9",
+            "setup": outside_exe, "sha256": hashlib.sha256(b"MZ999").hexdigest(),
+        })
+        self.assertIsNone(server._resolve_staged_update())
+
+        # 安装/替换脚本执行完毕后应清理 staged.json
+        s1 = server._setup_script(1234, stale_exe, r"C:\app\无限画布.exe")
+        s2 = server._update_script(1234, server.UPDATE_DIR, r"C:\s", r"C:\d", r"C:\d\无限画布.exe")
+        self.assertIn("staged.json", s1)
+        self.assertIn("staged.json", s2)
+
 
 if __name__ == "__main__":
     unittest.main()

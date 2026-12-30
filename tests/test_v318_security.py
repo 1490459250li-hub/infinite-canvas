@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import types
 import unittest
 import urllib.error
 import urllib.request
@@ -92,8 +93,8 @@ class TestP0KeyIsolation(_ServerTestBase):
         def forbid_outbound(*args, **kwargs):
             raise AssertionError("forbidden outbound request: %r %r" % (args, kwargs))
 
-        with patch.object(server.requests, "get", side_effect=forbid_outbound), \
-             patch.object(server.requests, "post", side_effect=forbid_outbound):
+        fake_req = types.SimpleNamespace(get=forbid_outbound, post=forbid_outbound)
+        with patch.object(server, "requests", fake_req):
             code, data = self._req("/api/health")
 
         self.assertEqual(code, 200)
@@ -113,7 +114,8 @@ class TestP0KeyIsolation(_ServerTestBase):
         def forbid_outbound(*args, **kwargs):
             raise AssertionError("health must not perform network I/O: %r" % (args,))
 
-        with patch.object(server.requests, "get", side_effect=forbid_outbound):
+        fake_req = types.SimpleNamespace(get=forbid_outbound, post=forbid_outbound)
+        with patch.object(server, "requests", fake_req):
             code, data = self._req("/api/health")
 
         self.assertEqual(code, 200)
@@ -129,8 +131,8 @@ class TestP0KeyIsolation(_ServerTestBase):
             calls.append((url, kwargs.get("headers") or {}))
             raise AssertionError("must not call %s with non-SenseNova key" % url)
 
-        with patch.object(server.requests, "get", side_effect=spy_get), \
-             patch.object(server.requests, "post", side_effect=spy_get):
+        fake_req = types.SimpleNamespace(get=spy_get, post=spy_get)
+        with patch.object(server, "requests", fake_req):
             code_m, data_m = self._req("/api/models")
             code_v, data_v = self._req("/api/verify", method="POST", body={})
 
@@ -143,12 +145,12 @@ class TestP0KeyIsolation(_ServerTestBase):
 
 
 class TestApiGuardAndLimits(_ServerTestBase):
-    def _raw_http(self, method, path, headers=None, body=b""):
+    def _raw_http(self, method, path, headers=None, body=b"", include_host=True):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         try:
             conn.putrequest(method, path, skip_host=True)
             hdrs = dict(headers or {})
-            if "Host" not in hdrs:
+            if include_host and "Host" not in hdrs:
                 hdrs["Host"] = "127.0.0.1:%d" % self.port
             if body:
                 hdrs.setdefault("Content-Length", str(len(body)))
@@ -159,33 +161,40 @@ class TestApiGuardAndLimits(_ServerTestBase):
                 conn.send(body)
             resp = conn.getresponse()
             raw = resp.read().decode("utf-8", "replace")
+            resp_hdrs = {k.lower(): v for k, v in resp.getheaders()}
             try:
                 data = json.loads(raw)
             except ValueError:
                 data = {"raw": raw}
-            return resp.status, data
+            return resp.status, data, resp_hdrs
         finally:
             conn.close()
 
     def test_rejects_dns_rebinding_host_header_on_get_and_post(self):
-        code_g, _ = self._raw_http("GET", "/api/health",
-                                   headers={"Host": "evil.example:%d" % self.port})
+        code_g, _, _ = self._raw_http("GET", "/api/health",
+                                      headers={"Host": "evil.example:%d" % self.port})
         self.assertEqual(code_g, 403)
-        code_p, _ = self._raw_http(
+        code_p, _, _ = self._raw_http(
             "POST", "/api/config/clear",
             headers={"Host": "evil.example:%d" % self.port, "Content-Type": "application/json"},
             body=b"{}",
         )
         self.assertEqual(code_p, 403)
+        # userinfo 伪装与缺失 HTTP/1.1 Host 头也必须被拒
+        code_ui, _, _ = self._raw_http("GET", "/api/health",
+                                       headers={"Host": "evil.com@127.0.0.1:%d" % self.port})
+        self.assertEqual(code_ui, 403)
+        code_nohost, _, _ = self._raw_http("GET", "/api/health", include_host=False)
+        self.assertEqual(code_nohost, 403)
         # 正常本机 Host 放行
-        code_ok, data_ok = self._raw_http("GET", "/api/health",
-                                          headers={"Host": "localhost:%d" % self.port})
+        code_ok, data_ok, _ = self._raw_http("GET", "/api/health",
+                                             headers={"Host": "localhost:%d" % self.port})
         self.assertEqual(code_ok, 200)
         self.assertTrue(data_ok["ok"])
 
-    def test_rejects_cross_port_localhost_origin_on_post(self):
+    def test_rejects_cross_port_localhost_origin_on_get_and_post_and_kv_boot_xssi(self):
         other_port = self.port + 1 if self.port < 65000 else self.port - 1
-        code_bad, _ = self._raw_http(
+        code_bad, _, _ = self._raw_http(
             "POST", "/api/verify",
             headers={
                 "Origin": "http://127.0.0.1:%d" % other_port,
@@ -194,7 +203,50 @@ class TestApiGuardAndLimits(_ServerTestBase):
             body=b"{}",
         )
         self.assertEqual(code_bad, 403)
-        code_ok, _ = self._raw_http(
+        # userinfo Origin 必须拒绝
+        code_ui_o, _, _ = self._raw_http(
+            "POST", "/api/verify",
+            headers={
+                "Origin": "http://evil.com@127.0.0.1:%d" % self.port,
+                "Content-Type": "application/json",
+            },
+            body=b"{}",
+        )
+        self.assertEqual(code_ui_o, 403)
+        # GET /api/* 带跨端口 Origin 也必须返回 403
+        code_get_bad, _, _ = self._raw_http(
+            "GET", "/api/health",
+            headers={"Origin": "http://127.0.0.1:%d" % other_port},
+        )
+        self.assertEqual(code_get_bad, 403)
+        code_boards_bad, _, _ = self._raw_http(
+            "GET", "/api/store/boards",
+            headers={"Origin": "http://127.0.0.1:%d" % other_port},
+        )
+        self.assertEqual(code_boards_bad, 403)
+        # /api/store/kv-boot.js 阻断跨站/跨端口 XSSI，同源返回 CORP 与 nosniff
+        code_xssi1, _, _ = self._raw_http(
+            "GET", "/api/store/kv-boot.js",
+            headers={"Sec-Fetch-Site": "same-site"},
+        )
+        self.assertEqual(code_xssi1, 403)
+        code_xssi2, _, _ = self._raw_http(
+            "GET", "/api/store/kv-boot.js",
+            headers={"Referer": "http://127.0.0.1:%d/evil.html" % other_port},
+        )
+        self.assertEqual(code_xssi2, 403)
+        code_kv_ok, _, hdrs_kv = self._raw_http(
+            "GET", "/api/store/kv-boot.js",
+            headers={
+                "Sec-Fetch-Site": "same-origin",
+                "Referer": "http://127.0.0.1:%d/canvas.html" % self.port,
+            },
+        )
+        self.assertEqual(code_kv_ok, 200)
+        self.assertEqual(hdrs_kv.get("cross-origin-resource-policy"), "same-origin")
+        self.assertEqual(hdrs_kv.get("x-content-type-options"), "nosniff")
+
+        code_ok, _, _ = self._raw_http(
             "POST", "/api/verify",
             headers={
                 "Origin": "http://127.0.0.1:%d" % self.port,
@@ -208,7 +260,7 @@ class TestApiGuardAndLimits(_ServerTestBase):
         self.assertEqual(server._json_body_limit("/api/save-zip"), server.ESRGAN_BODY_LIMIT)
         self.assertEqual(server._json_body_limit("/api/generate"), server.MAX_BODY_BYTES)
         # 超过 256MB 返回 413
-        code_over, _ = self._raw_http(
+        code_over, _, _ = self._raw_http(
             "POST", "/api/save-zip",
             headers={
                 "Content-Type": "application/json",

@@ -31,6 +31,7 @@ vm.runInNewContext(
     extractFunc(html, 'chunkSig'),
     extractFunc(html, 'safeImgSrc'),
     extractFunc(html, 'sanitizeBackupObj'),
+    extractFunc(html, 'needsChunks'),
   ].join('\n'),
   sandbox
 );
@@ -113,5 +114,21 @@ const enUs = fs.readFileSync(
 );
 assert.ok(!enUs.includes('both 3D home'), 'canvas.en-US.js must not mention both 3D home');
 assert.ok(!enUs.includes('across both homes'), 'canvas.en-US.js must not mention across both homes');
+
+// 6. Review Fix: needsChunks 必须识别 __svgChunk（纯矢量画布不可漏水合）
+assert.equal(sandbox.needsChunks([{ id: 'n1', __svgChunk: 'b1::n1:svg' }]), true);
+assert.equal(sandbox.needsChunks([{ id: 'n1', versions: [{ __svgChunk: 'b1::n1:v0:svg' }] }]), true);
+assert.equal(sandbox.needsChunks([{ id: 'n1', text: 'plain' }]), false);
+
+// 7. Review Fix: 旧 IDB 迁移不可全表 getAll chunks 不可吞错标 complete；恢复前取消 kv 写回
+const migBlock = extractFunc(html, '_migrateLegacyIdbToStore');
+assert.ok(migBlock.includes('IDBKeyRange.bound'), 'migration must read chunks per board via IDBKeyRange.bound');
+assert.ok(!migBlock.includes('.catch(function(){})'), 'migration must not silently swallow upload failures');
+assert.ok(migBlock.includes('hadError'), 'migration must track hadError before calling migrate/complete');
+
+const impRawBlock = extractFunc(html, 'backupImportRawFile');
+const applyBlock = extractFunc(html, 'backupApply');
+assert.ok(impRawBlock.includes('SNC_KV_CANCEL'), 'backupImportRawFile must cancel pending kv mirror before reload');
+assert.ok(applyBlock.includes('SNC_KV_CANCEL'), 'backupApply must cancel pending kv mirror before reload');
 
 console.log('test_v318_frontend_safety: ALL PASS');

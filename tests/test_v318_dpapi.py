@@ -7,6 +7,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -85,6 +86,32 @@ class TestWindowsDPAPI(unittest.TestCase):
         self.assertEqual(server._decrypt_secret(env["SNC_CP_CUSTOM1_ENC"]), "sk-custom-valid-abcdef1234")
         # 幂等性：二次运行应迁移 0 条
         self.assertEqual(server.migrate_secrets_to_dpapi(), 0)
+
+    @unittest.skipUnless(os.name == "nt", "Windows DPAPI only")
+    def test_dpapi_multithreaded_concurrent_protect_and_unprotect(self):
+        errors = []
+
+        def worker(tid):
+            try:
+                for i in range(25):
+                    plain = "sk-concurrent-%d-%d-secret" % (tid, i)
+                    enc = server._encrypt_secret(plain)
+                    dec = server._decrypt_secret(enc)
+                    if dec != plain:
+                        errors.append("mismatch t%d/%d: %r != %r" % (tid, i, dec, plain))
+            except Exception as exc:
+                errors.append("exc t%d: %r" % (tid, exc))
+
+        threads = [threading.Thread(target=worker, args=(t,)) for t in range(8)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        self.assertEqual(errors, [])
+        # 确保 DPAPI 绑定只做一次且 DATA_BLOB 类型固定（不再每次调用重建）
+        b1 = server._ensure_dpapi()
+        b2 = server._ensure_dpapi()
+        self.assertIs(b1["blob"], b2["blob"])
 
 
 if __name__ == "__main__":

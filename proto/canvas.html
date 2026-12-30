@@ -7799,9 +7799,9 @@ var root = document.getElementById("snc");
     var hit = false;
     (nodes || []).forEach(function(n){
       if(!n || hit) return;
-      if(n.__imgChunk) hit = true;
+      if(n.__imgChunk || n.__svgChunk) hit = true;
       else if(Array.isArray(n.versions)){
-        n.versions.forEach(function(v){ if(v && v.__imgChunk) hit = true; });
+        n.versions.forEach(function(v){ if(v && (v.__imgChunk || v.__svgChunk)) hit = true; });
       }
     });
     return hit;
@@ -7823,31 +7823,26 @@ var root = document.getElementById("snc");
     });
   }
 
-  function _legacyIdbReadAll(){
-    if(!window.indexedDB) return Promise.resolve(null);
+  function _legacyIdbReadMeta(){
+    if(!window.indexedDB) return Promise.resolve({ ok: true, boards: [], skills: [], mcps: [] });
     return Promise.all([
-      idbTx(STORE, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; }),
-      idbTx(STORE_CHUNK, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; }),
-      idbTx(STORE_SKILL, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; }),
-      idbTx(STORE_MCP, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; })
+      idbTx(STORE, "readonly", function(s){ return s.getAll(); }),
+      idbTx(STORE_SKILL, "readonly", function(s){ return s.getAll(); }),
+      idbTx(STORE_MCP, "readonly", function(s){ return s.getAll(); })
     ]).then(function(pack){
       return {
-        boards: pack[0] || [], chunks: pack[1] || [],
-        skills: pack[2] || [], mcps: pack[3] || []
+        ok: true,
+        boards: pack[0] || [],
+        skills: pack[1] || [],
+        mcps: pack[2] || []
       };
-    }, function(){ return null; });
+    }, function(){ return { ok: false, boards: [], skills: [], mcps: [] }; });
   }
 
   function _migrateLegacyIdbToStore(){
-    return _legacyIdbReadAll().then(function(old){
-      if(!old) return true;
-      var byBoard = Object.create(null);
-      old.chunks.forEach(function(c){
-        if(!c || !c.id) return;
-        var bid = String(c.id).split("::")[0];
-        if(!byBoard[bid]) byBoard[bid] = [];
-        byBoard[bid].push({ id: String(c.id), data: String(c.data || "") });
-      });
+    return _legacyIdbReadMeta().then(function(old){
+      if(!old || !old.ok) return false;
+      var hadError = false;
       var seq = function(list, fn){
         return (list || []).reduce(function(p, item){
           return p.then(function(){ return fn(item); });
@@ -7855,23 +7850,32 @@ var root = document.getElementById("snc");
       };
       return seq(old.boards, function(b){
         if(!b || !b.id) return;
-        var extraChunks = [];
-        var meta = {}, k;
-        for(k in b) if(Object.prototype.hasOwnProperty.call(b, k)) meta[k] = b[k];
-        delete meta.__lazy;
-        meta.nodes = (b.nodes || []).map(function(n){
-          return chunkOut(n, b.id + "::" + n.id, extraChunks);
-        });
-        meta.__chunked = 1;
-        var merged = (byBoard[b.id] || []).slice();
-        var seen = Object.create(null);
-        merged.forEach(function(c){ seen[c.id] = 1; });
-        extraChunks.forEach(function(c){ if(!seen[c.id]) merged.push(c); });
-        return _storeJson("/api/store/migrate/board", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ meta: meta, chunks: merged })
-        }).catch(function(){});
+        var lo = b.id + "::", hi = b.id + "::\uffff";
+        return idbTx(STORE_CHUNK, "readonly", function(s){
+          return s.getAll(IDBKeyRange.bound(lo, hi));
+        }).then(function(rawChunks){
+          var extraChunks = [];
+          var meta = {}, k;
+          for(k in b) if(Object.prototype.hasOwnProperty.call(b, k)) meta[k] = b[k];
+          delete meta.__lazy;
+          meta.nodes = (b.nodes || []).map(function(n){
+            return chunkOut(n, b.id + "::" + n.id, extraChunks);
+          });
+          meta.__chunked = 1;
+          var merged = (rawChunks || []).map(function(c){
+            return { id: String(c.id), data: String(c.data || "") };
+          });
+          var seen = Object.create(null);
+          merged.forEach(function(c){ seen[c.id] = 1; });
+          extraChunks.forEach(function(c){ if(!seen[c.id]) merged.push(c); });
+          return _storeJson("/api/store/migrate/board", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ meta: meta, chunks: merged })
+          }).then(function(res){
+            if(!res || !res.ok) hadError = true;
+          });
+        }).catch(function(){ hadError = true; });
       }).then(function(){
         return seq(old.skills, function(s){
           if(!s || !s.id) return;
@@ -7879,7 +7883,9 @@ var root = document.getElementById("snc");
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(s)
-          }).catch(function(){});
+          }).then(function(res){
+            if(!res || !res.ok) hadError = true;
+          }).catch(function(){ hadError = true; });
         });
       }).then(function(){
         return seq(old.mcps, function(m){
@@ -7888,7 +7894,9 @@ var root = document.getElementById("snc");
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(m)
-          }).catch(function(){});
+          }).then(function(res){
+            if(!res || !res.ok) hadError = true;
+          }).catch(function(){ hadError = true; });
         });
       }).then(function(){
         var kv = {};
@@ -7906,14 +7914,20 @@ var root = document.getElementById("snc");
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ set: kv, del: [], markMigrated: true })
-          }).catch(function(){});
+          }).then(function(res){
+            if(!res || !res.ok) hadError = true;
+          }).catch(function(){ hadError = true; });
         }
       }).then(function(){
+        if(hadError) return false;
         return _storeJson("/api/store/migrate/complete", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ kind: "all" })
-        }).then(function(){ STORE_STATE.idbMigrated = true; }, function(){});
+        }).then(function(res){
+          if(res && res.ok) STORE_STATE.idbMigrated = true;
+          return !!(res && res.ok);
+        }, function(){ return false; });
       });
     });
   }
@@ -8356,6 +8370,7 @@ var root = document.getElementById("snc");
         }).then(function(j){
           if(!j || !j.ok) throw new Error((j && j.error) || T("p4b1.011"));
           idbChunkSig = Object.create(null);
+          if(typeof window.SNC_KV_CANCEL === "function") window.SNC_KV_CANCEL();
           try{
             var pref = "snc.agent.hist.v1.";
             var rm = [];
@@ -8442,6 +8457,7 @@ var root = document.getElementById("snc");
     }).then(function(r){ return r.json(); }).then(function(j){
       if(!j || !j.ok) throw new Error((j && j.error) || T("p4b1.011"));
       idbChunkSig = Object.create(null);
+      if(typeof window.SNC_KV_CANCEL === "function") window.SNC_KV_CANCEL();
       return j.boards || 0;
     });
   }
@@ -25271,7 +25287,7 @@ function v26AboutOut(text){
       var curLoc = (typeof window.SNC_LANG === "function") ? window.SNC_LANG() : "zh-CN";
       var isZhUp = /^zh/i.test(curLoc);
       var nbl = (j.notesByLocale && typeof j.notesByLocale === "object") ? j.notesByLocale : {};
-      var locNotes = nbl[curLoc] || (isZhUp ? (nbl["zh-CN"] || j.notes || "") : (nbl["en-US"] || ""));
+      var locNotes = nbl[curLoc] || (isZhUp ? (nbl["zh-CN"] || j.notes || "") : (nbl["en-US"] || j.notes || ""));
       if(j.manifestMissing){
         locNotes = T("p4b4.029") + (j.manifest || T("mod.notSet"));
       }

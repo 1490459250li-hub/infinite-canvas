@@ -626,6 +626,7 @@ class CanvasStore:
                             (now,),
                         )
                     self._set_meta("idb_migrated", "1")
+                    self._set_meta("kv_migrated", "1")
                 return {
                     "ok": True,
                     "boards": len(prepared_boards),

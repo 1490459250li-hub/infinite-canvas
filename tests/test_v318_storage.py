@@ -331,6 +331,24 @@ class TestStoreHttpApi(unittest.TestCase):
         self.assertFalse(st["ready"])
         self.assertEqual(st["mode"], "idb")
 
+    def test_import_backup_marks_kv_migrated_and_kv_boot_prunes_and_cancels(self):
+        # 导入恢复后 kvMigrated 必须为 True，防止旧 localStorage 反写覆盖
+        st = server.canvas_store()
+        res = st.import_backup_atomic({
+            "format": "snc-backup", "ver": 1,
+            "boards": [{"id": "b-kv1", "name": "B", "updatedAt": 1, "nodes": []}],
+            "skills": [], "mcps": [], "agentHist": {}, "kv": {"snc.skin.v1": "frost"},
+        })
+        self.assertTrue(res["ok"])
+        self.assertTrue(st.status()["kvMigrated"])
+
+        js_mig = server._build_kv_boot_js({"snc.skin.v1": "frost"}, kv_migrated=True, idb_migrated=True)
+        self.assertIn("SNC_KV_CANCEL", js_mig)
+        self.assertIn("origDel.call(ls", js_mig)
+
+        js_pre = server._build_kv_boot_js({"snc.skin.v1": "frost"}, kv_migrated=False, idb_migrated=False)
+        self.assertIn("IDB_MIG = false", js_pre)
+
 
 if __name__ == "__main__":
     unittest.main()
