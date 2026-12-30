@@ -49,7 +49,7 @@ jobs:
       - name: Python syntax & v3.18 unit tests
         shell: pwsh
         run: |
-          python -m py_compile proto/server.py tools/build_nuitka.py installer/make_setup.py tools/check_installer.py
+          python -m py_compile proto/server.py proto/storage.py tools/build_nuitka.py installer/make_setup.py tools/check_installer.py
           python -m unittest discover -s tests -p "test_v318_*.py" -v
 
   build-windows-setup:

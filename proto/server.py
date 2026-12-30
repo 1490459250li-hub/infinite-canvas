@@ -58,7 +58,7 @@ import urllib.request
 import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, quote as _url_quote, urlparse
+from urllib.parse import parse_qs, quote as _url_quote, unquote, urlparse
 
 # v3.7.4：requests 是启动链上最重的一块（本机实测 import 一次 612 ms，
 # 占 Python 侧启动时间的四分之一），而它只在真要发 HTTP 时才用得上。
@@ -7232,9 +7232,141 @@ EXPORT_RAW_LIMIT = 1 * 1024 * 1024 * 1024
 
 
 def _json_body_limit(req_path: str) -> int:
-    if req_path in ("/api/esrgan", "/api/vectorize", "/api/save-zip"):
+    if req_path in (
+        "/api/esrgan", "/api/vectorize", "/api/save-zip",
+        "/api/store/migrate/board", "/api/store/backup/apply-json",
+    ) or req_path.startswith("/api/store/boards/"):
         return ESRGAN_BODY_LIMIT
     return MAX_BODY_BYTES
+
+
+_CANVAS_STORE = {"path": "", "inst": None}
+
+
+def _storage_mode() -> str:
+    return (os.environ.get("SNC_STORAGE_MODE") or "sqlite").strip().lower()
+
+
+def _reset_canvas_store() -> None:
+    with _STATE_LOCK:
+        inst = _CANVAS_STORE.get("inst")
+        _CANVAS_STORE["inst"] = None
+        _CANVAS_STORE["path"] = ""
+    if inst is not None:
+        try:
+            inst.close()
+        except Exception:
+            pass
+
+
+def _has_legacy_8000_idb() -> bool:
+    wv = os.path.join(data_dir(), "webview", "EBWebView", "Default", "IndexedDB")
+    for name in ("http_127.0.0.1_8000.indexeddb.leveldb", "http_localhost_8000.indexeddb.leveldb"):
+        if os.path.isdir(os.path.join(wv, name)):
+            return True
+    return False
+
+
+def canvas_store():
+    """延迟初始化本地 SQLite WAL 存储；SNC_STORAGE_MODE=idb 时返回 None 走旧 IDB 回退。"""
+    if _storage_mode() == "idb":
+        return None
+    db_path = os.path.join(data_dir(), "storage", "canvas.db")
+    with _STATE_LOCK:
+        if _CANVAS_STORE["inst"] is not None and _CANVAS_STORE["path"] == db_path:
+            return _CANVAS_STORE["inst"]
+        old = _CANVAS_STORE.get("inst")
+        _CANVAS_STORE["inst"] = None
+        _CANVAS_STORE["path"] = ""
+    if old is not None:
+        try:
+            old.close()
+        except Exception:
+            pass
+    try:
+        import storage as _storage_mod
+        inst = _storage_mod.CanvasStore(db_path)
+    except Exception as exc:
+        log("sqlite canvas_store init failed (%s), fallback to idb" % exc)
+        return None
+    with _STATE_LOCK:
+        _CANVAS_STORE["inst"] = inst
+        _CANVAS_STORE["path"] = db_path
+    return inst
+
+
+def _build_kv_boot_js(kv_map: dict, kv_migrated: bool) -> str:
+    """生成 <head> 同步执行的 localStorage 水合 + 写回镜像脚本（<1ms 回环响应）。"""
+    snap = json.dumps(kv_map or {}, ensure_ascii=False).replace("</", "<\\/")
+    snap = snap.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    mig_flag = "true" if kv_migrated else "false"
+    return (
+        "(function(){\n"
+        "  if(window.__SNC_KV_BOOTED) return; window.__SNC_KV_BOOTED = true;\n"
+        "  var SNAP = " + snap + ";\n"
+        "  var KV_MIG = " + mig_flag + ";\n"
+        "  var origSet = Storage.prototype.setItem;\n"
+        "  var origDel = Storage.prototype.removeItem;\n"
+        "  var ls = null; try{ ls = window.localStorage; }catch(e){ return; }\n"
+        "  if(!ls) return;\n"
+        "  var keys = Object.keys(SNAP);\n"
+        "  if(keys.length){\n"
+        "    for(var i = 0; i < keys.length; i++){\n"
+        "      try{ origSet.call(ls, keys[i], SNAP[keys[i]]); }catch(e){}\n"
+        "    }\n"
+        "  } else if(!KV_MIG){\n"
+        "    var seed = {}, hasSeed = false;\n"
+        "    try{\n"
+        "      for(var j = 0; j < ls.length; j++){\n"
+        "        var lk = ls.key(j);\n"
+        "        if(lk && /^snc\\.[A-Za-z0-9._-]{1,120}$/.test(lk)){\n"
+        "          var lv = ls.getItem(lk);\n"
+        "          if(typeof lv === 'string'){ seed[lk] = lv; hasSeed = true; }\n"
+        "        }\n"
+        "      }\n"
+        "    }catch(e){}\n"
+        "    if(hasSeed){\n"
+        "      try{\n"
+        "        fetch('/api/store/kv', {method:'POST',headers:{'Content-Type':'application/json'},"
+        "body:JSON.stringify({set:seed,del:[],markMigrated:true}),keepalive:true}).catch(function(){});\n"
+        "      }catch(e){}\n"
+        "    }\n"
+        "  }\n"
+        "  var pendSet = {}, pendDel = {}, timer = 0;\n"
+        "  function flush(syncKeep){\n"
+        "    if(timer){ clearTimeout(timer); timer = 0; }\n"
+        "    var sKeys = Object.keys(pendSet), dKeys = Object.keys(pendDel);\n"
+        "    if(!sKeys.length && !dKeys.length) return Promise.resolve(true);\n"
+        "    var payload = {set: pendSet, del: dKeys};\n"
+        "    pendSet = {}; pendDel = {};\n"
+        "    return fetch('/api/store/kv', {\n"
+        "      method: 'POST',\n"
+        "      headers: {'Content-Type': 'application/json'},\n"
+        "      body: JSON.stringify(payload),\n"
+        "      keepalive: !!syncKeep\n"
+        "    }).then(function(){ return true; }, function(){ return false; });\n"
+        "  }\n"
+        "  function sched(){\n"
+        "    if(timer) clearTimeout(timer);\n"
+        "    timer = setTimeout(function(){ flush(false); }, 250);\n"
+        "  }\n"
+        "  Storage.prototype.setItem = function(k, v){\n"
+        "    origSet.apply(this, arguments);\n"
+        "    if(this === ls && typeof k === 'string' && /^snc\\.[A-Za-z0-9._-]{1,120}$/.test(k)){\n"
+        "      delete pendDel[k]; pendSet[k] = String(v); sched();\n"
+        "    }\n"
+        "  };\n"
+        "  Storage.prototype.removeItem = function(k){\n"
+        "    origDel.apply(this, arguments);\n"
+        "    if(this === ls && typeof k === 'string' && /^snc\\.[A-Za-z0-9._-]{1,120}$/.test(k)){\n"
+        "      delete pendSet[k]; pendDel[k] = 1; sched();\n"
+        "    }\n"
+        "  };\n"
+        "  window.addEventListener('pagehide', function(){ flush(true); });\n"
+        "  document.addEventListener('visibilitychange', function(){ if(document.hidden) flush(true); });\n"
+        "  window.SNC_KV_FLUSH = function(){ return flush(true); };\n"
+        "})();\n"
+    )
 
 
 _ASTRO_SUN_CACHE: dict = {}
@@ -7626,7 +7758,7 @@ class Handler(BaseHTTPRequestHandler):
         req_path = urlparse(self.path).path
         # v3.8.0 · 存档导出是二进制流（gzip），不能套用 JSON 那条 64MB / application/json 的规则。
         # 单独给一套上限与类型白名单，跨站防护（Origin 必须本机）仍然生效。
-        if req_path == "/api/backup/save":
+        if req_path in ("/api/backup/save", "/api/store/backup/inspect", "/api/store/backup/import-raw"):
             if length > BACKUP_LIMIT:
                 self.close_connection = True
                 self._json({"ok": False, "code": "too_large",
@@ -7634,10 +7766,10 @@ class Handler(BaseHTTPRequestHandler):
                                      % (BACKUP_LIMIT // (1024 ** 3))}, 413)
                 return False
             btype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            if length > 0 and btype not in ("application/gzip", "application/octet-stream"):
+            if length > 0 and btype not in ("application/gzip", "application/octet-stream", "application/json"):
                 self.close_connection = True
                 self._json({"ok": False, "code": "unsupported",
-                            "error": "存档导出只接受 gzip 二进制流"}, 415)
+                            "error": "存档接口只接受 gzip 或二进制流"}, 415)
                 return False
             return True
         if req_path == "/api/save-raw":
@@ -7802,6 +7934,61 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True, "path": LOG_PATH, "text": log_tail()})
             return
 
+        # ---- v3.18.0 · 本地 SQLite 权威存储（GET） ----
+        if path == "/api/store/status":
+            st = canvas_store()
+            if st is None:
+                self._json({"ok": True, "ready": False, "mode": "idb",
+                            "idbMigrated": False, "kvMigrated": False,
+                            "boardCount": 0, "hasLegacy8000Idb": False})
+                return
+            info = st.status(has_legacy_8000=_has_legacy_8000_idb())
+            info["wantPort"] = PORT_INFO.get("want") or int(os.environ.get("SNC_WANT_PORT") or 8000)
+            info["gotPort"] = PORT_INFO.get("got") or getattr(self.server, "server_port", 0)
+            self._json(info)
+            return
+        if path == "/api/store/kv-boot.js":
+            st = canvas_store()
+            if st is None:
+                js = "/* snc storage mode: idb */\n"
+            else:
+                info = st.status()
+                js = _build_kv_boot_js(st.get_kv_all(), info.get("kvMigrated", False))
+            raw = js.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                self.wfile.write(raw)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+        if path == "/api/store/boards":
+            st = canvas_store()
+            if st is None:
+                self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+                return
+            self._json({"ok": True, "boards": st.list_boards()})
+            return
+        if path.startswith("/api/store/boards/") and path.endswith("/chunks"):
+            st = canvas_store()
+            if st is None:
+                self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+                return
+            bid = unquote(path[len("/api/store/boards/"):-len("/chunks")]).strip("/")
+            self._json({"ok": True, "id": bid, "chunks": st.get_board_chunks(bid)})
+            return
+        if path in ("/api/store/items/skills", "/api/store/items/mcps"):
+            st = canvas_store()
+            if st is None:
+                self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+                return
+            kind = path.rsplit("/", 1)[-1]
+            self._json({"ok": True, "kind": kind, "items": st.list_items(kind)})
+            return
+
         if path in ("/", "/index.html"):
             path = "/canvas.html"
         if path == "/canvas.html":
@@ -7870,11 +8057,59 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/backup/save":
             self._handle_backup_save()
             return
+        if path == "/api/store/backup/inspect":
+            self._handle_store_backup_raw(import_mode=False)
+            return
+        if path == "/api/store/backup/import-raw":
+            self._handle_store_backup_raw(import_mode=True)
+            return
         # 原始图像二进制流式导出（支持 4× 本地超分 100MB+ 大图，零 JSON/Base64 拷贝）
         if path == "/api/save-raw":
             self._handle_save_raw()
             return
         body = self._read_json(_json_body_limit(path))
+
+        # ---- v3.18.0 · 本地 SQLite 权威存储（POST） ----
+        if path == "/api/store/kv":
+            st = canvas_store()
+            if st is None:
+                self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+                return
+            b = body if isinstance(body, dict) else {}
+            cnt = st.set_kv_batch(b.get("set") or {}, b.get("del") or [])
+            if b.get("markMigrated"):
+                st.mark_migrated("kv")
+            self._json({"ok": True, "updated": cnt})
+            return
+        if path == "/api/store/migrate/board":
+            st = canvas_store()
+            if st is None:
+                self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+                return
+            b = body if isinstance(body, dict) else {}
+            wrote = st.migrate_board(b.get("meta") or {}, b.get("chunks") or [])
+            self._json({"ok": True, "migrated": bool(wrote)})
+            return
+        if path == "/api/store/migrate/complete":
+            st = canvas_store()
+            if st is None:
+                self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+                return
+            b = body if isinstance(body, dict) else {}
+            st.mark_migrated(str(b.get("kind") or "all"))
+            self._json({"ok": True})
+            return
+        if path == "/api/store/backup/export":
+            self._handle_store_backup_export()
+            return
+        if path == "/api/store/backup/apply-json":
+            st = canvas_store()
+            if st is None:
+                self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+                return
+            res = st.import_backup_atomic(body if isinstance(body, dict) else {})
+            self._json(res, 200 if res.get("ok") else 400)
+            return
 
         # v2.7：导出走系统「另存为」，前端拿不到窗口就自动回退浏览器下载
         if path == "/api/save-file":
@@ -8027,6 +8262,124 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         self._json({"ok": False, "error": "not found"}, 404)
+
+    # ---- PUT / DELETE（v3.18.0 SQLite 存储） ----
+    def do_PUT(self):
+        path = urlparse(self.path).path
+        if not self._api_guard():
+            return
+        st = canvas_store()
+        if st is None:
+            self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+            return
+        body = self._read_json(_json_body_limit(path))
+        if path.startswith("/api/store/boards/"):
+            bid = unquote(path[len("/api/store/boards/"):]).strip("/")
+            b = body if isinstance(body, dict) else {}
+            try:
+                res = st.put_board(
+                    bid,
+                    b.get("meta") if isinstance(b.get("meta"), dict) else {},
+                    b.get("chunks") if isinstance(b.get("chunks"), list) else [],
+                    set(b.get("keep") or []),
+                )
+                self._json(res)
+            except Exception as exc:
+                self._json({"ok": False, "error": str(exc)}, 400)
+            return
+        if path in ("/api/store/items/skills", "/api/store/items/mcps"):
+            kind = path.rsplit("/", 1)[-1]
+            ok = st.save_item(kind, body if isinstance(body, dict) else {})
+            self._json({"ok": ok}, 200 if ok else 400)
+            return
+        self._json({"ok": False, "error": "not found"}, 404)
+
+    def do_DELETE(self):
+        path = urlparse(self.path).path
+        if not self._api_guard():
+            return
+        st = canvas_store()
+        if st is None:
+            self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+            return
+        if path.startswith("/api/store/boards/"):
+            bid = unquote(path[len("/api/store/boards/"):]).strip("/")
+            self._json({"ok": True, "deleted": st.delete_board(bid)})
+            return
+        for kind in ("skills", "mcps"):
+            prefix = "/api/store/items/%s/" % kind
+            if path.startswith(prefix):
+                iid = unquote(path[len(prefix):]).strip("/")
+                self._json({"ok": True, "deleted": st.delete_item(kind, iid)})
+                return
+        self._json({"ok": False, "error": "not found"}, 404)
+
+    def _handle_store_backup_export(self):
+        st = canvas_store()
+        if st is None:
+            self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+            return
+        qs = parse_qs(urlparse(self.path).query or "")
+        auto = (qs.get("auto") or ["0"])[0] in ("1", "true", "yes")
+        name = (qs.get("name") or ["无限画布存档.sncbak"])[0]
+        if auto:
+            target = backup_auto_target()
+            if not target:
+                self._json({"ok": False, "error": "无法创建自动备份目录"}, 500)
+                return
+        else:
+            ok, target = backup_dialog(name)
+            if not ok:
+                self._json({"ok": False, "fallback": True, "error": target}, 200)
+                return
+            if not target:
+                self._json({"ok": True, "canceled": True}, 200)
+                return
+        try:
+            res = st.export_backup_stream(target, APP_VERSION)
+            log("sqlite backup exported: %s (%d bytes, %d boards)"
+                % (res.get("path"), res.get("bytes", 0), res.get("boards", 0)))
+            self._json(res, 200)
+        except Exception as exc:
+            self._json({"ok": False, "error": "流式导出失败：%s" % exc}, 500)
+
+    def _handle_store_backup_raw(self, import_mode: bool):
+        st = canvas_store()
+        if st is None:
+            self._json({"ok": False, "error": "sqlite storage disabled"}, 503)
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except (TypeError, ValueError):
+            length = 0
+        if length <= 0 or length > BACKUP_LIMIT:
+            self._json({"ok": False, "error": "无效的存档体积"}, 400)
+            return
+        root = os.path.join(data_dir(), "backups")
+        os.makedirs(root, exist_ok=True)
+        tmp = os.path.join(root, ".import-%d-%d.tmp" % (os.getpid(), threading.get_ident()))
+        try:
+            left = length
+            with open(tmp, "wb") as fh:
+                while left > 0:
+                    chunk = self.rfile.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+                    left -= len(chunk)
+            if left > 0:
+                self._json({"ok": False, "error": "存档上传不完整"}, 400)
+                return
+            res = st.import_backup_file(tmp) if import_mode else st.inspect_backup_file(tmp)
+            self._json(res, 200 if res.get("ok") else 400)
+        except Exception as exc:
+            self._json({"ok": False, "error": "处理存档失败：%s" % exc}, 500)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
 
     # ---- 供应商与密钥（v3.0）----
     def _provider_of(self, body):

@@ -105,6 +105,7 @@ def main() -> int:
         "--include-package-data=pythonnet",
         "--include-package-data=clr_loader",
         "--include-package=vtracer",
+        "--include-module=storage",
         "--include-module=clr",
         "--output-filename=无限画布.exe",
         "--output-dir=dist_nuitka",
