@@ -2767,7 +2767,97 @@ def _stream_mask(key: bytes, nonce: bytes, length: int) -> bytes:
     return bytes(out[:length])
 
 
-def _encrypt_secret(plaintext: str) -> str:
+DPAPI_PREFIX = "dpapi:v1:"
+_DPAPI_ENTROPY = b"infinite-canvas::dpapi::v1"
+_CRYPTPROTECT_UI_FORBIDDEN = 0x01
+
+
+def _dpapi_protect(raw: bytes) -> bytes:
+    """Windows 用户级 DPAPI 加密（CryptProtectData，按当前用户 SID 绑定）。"""
+    import ctypes
+    from ctypes import wintypes
+
+    class DATA_BLOB(ctypes.Structure):
+        _fields_ = [
+            ("cbData", wintypes.DWORD),
+            ("pbData", ctypes.POINTER(ctypes.c_ubyte)),
+        ]
+
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
+    crypt32.CryptProtectData.argtypes = [
+        ctypes.POINTER(DATA_BLOB), wintypes.LPCWSTR,
+        ctypes.POINTER(DATA_BLOB), ctypes.c_void_p,
+        ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(DATA_BLOB),
+    ]
+    crypt32.CryptProtectData.restype = wintypes.BOOL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
+
+    in_buf = (ctypes.c_ubyte * max(1, len(raw))).from_buffer_copy(raw or b"\x00")
+    ent_buf = (ctypes.c_ubyte * len(_DPAPI_ENTROPY)).from_buffer_copy(_DPAPI_ENTROPY)
+    in_blob = DATA_BLOB(len(raw), in_buf)
+    ent_blob = DATA_BLOB(len(_DPAPI_ENTROPY), ent_buf)
+    out_blob = DATA_BLOB()
+    if not crypt32.CryptProtectData(
+        ctypes.byref(in_blob), "InfiniteCanvasSecret",
+        ctypes.byref(ent_blob), None, None,
+        _CRYPTPROTECT_UI_FORBIDDEN, ctypes.byref(out_blob),
+    ):
+        raise ctypes.WinError()
+    try:
+        return ctypes.string_at(out_blob.pbData, out_blob.cbData)
+    finally:
+        if out_blob.pbData:
+            kernel32.LocalFree(out_blob.pbData)
+
+
+def _dpapi_unprotect(raw: bytes) -> bytes:
+    """Windows 用户级 DPAPI 解密（CryptUnprotectData）。"""
+    import ctypes
+    from ctypes import wintypes
+
+    class DATA_BLOB(ctypes.Structure):
+        _fields_ = [
+            ("cbData", wintypes.DWORD),
+            ("pbData", ctypes.POINTER(ctypes.c_ubyte)),
+        ]
+
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
+    crypt32.CryptUnprotectData.argtypes = [
+        ctypes.POINTER(DATA_BLOB), ctypes.POINTER(wintypes.LPWSTR),
+        ctypes.POINTER(DATA_BLOB), ctypes.c_void_p,
+        ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(DATA_BLOB),
+    ]
+    crypt32.CryptUnprotectData.restype = wintypes.BOOL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
+
+    if not raw:
+        raise ValueError("empty dpapi payload")
+    in_buf = (ctypes.c_ubyte * len(raw)).from_buffer_copy(raw)
+    ent_buf = (ctypes.c_ubyte * len(_DPAPI_ENTROPY)).from_buffer_copy(_DPAPI_ENTROPY)
+    in_blob = DATA_BLOB(len(raw), in_buf)
+    ent_blob = DATA_BLOB(len(_DPAPI_ENTROPY), ent_buf)
+    out_blob = DATA_BLOB()
+    desc = wintypes.LPWSTR()
+    if not crypt32.CryptUnprotectData(
+        ctypes.byref(in_blob), ctypes.byref(desc),
+        ctypes.byref(ent_blob), None, None,
+        _CRYPTPROTECT_UI_FORBIDDEN, ctypes.byref(out_blob),
+    ):
+        raise ctypes.WinError()
+    try:
+        return ctypes.string_at(out_blob.pbData, out_blob.cbData)
+    finally:
+        if desc:
+            kernel32.LocalFree(desc)
+        if out_blob.pbData:
+            kernel32.LocalFree(out_blob.pbData)
+
+
+def _encrypt_legacy_machine_secret(plaintext: str) -> str:
     salt = secrets.token_bytes(16)
     nonce = secrets.token_bytes(16)
     key = _derive_key(salt)
@@ -2778,8 +2868,8 @@ def _encrypt_secret(plaintext: str) -> str:
     return base64.urlsafe_b64encode(salt + nonce + tag + body).decode("ascii")
 
 
-def _decrypt_secret(payload: str):
-    """返回解密后的明文；失败返回 None（机器码变了 / 数据损坏）。"""
+def _decrypt_legacy_machine_secret(payload: str):
+    """解密旧版（v3.17 及以前）机器码 PBKDF2 流密文；失败返回 None。"""
     try:
         raw = base64.urlsafe_b64decode(payload.encode("ascii"))
     except Exception:
@@ -2792,6 +2882,55 @@ def _decrypt_secret(payload: str):
         return None
     mask = _stream_mask(key, nonce, len(body))
     return bytes(a ^ b for a, b in zip(body, mask)).decode("utf-8", "replace")
+
+
+def _encrypt_secret(plaintext: str) -> str:
+    """优先使用 Windows 原生 DPAPI（dpapi:v1: 前缀）；非 Windows 回落旧算法。"""
+    if os.name == "nt":
+        blob = _dpapi_protect(plaintext.encode("utf-8"))
+        return DPAPI_PREFIX + base64.urlsafe_b64encode(blob).decode("ascii")
+    return _encrypt_legacy_machine_secret(plaintext)
+
+
+def _decrypt_secret(payload: str):
+    """返回解密后的明文；支持 dpapi:v1: 与旧版机器码密文；失败返回 None。"""
+    s = str(payload or "").strip()
+    if not s:
+        return None
+    if s.startswith(DPAPI_PREFIX):
+        if os.name != "nt":
+            return None
+        try:
+            raw = base64.urlsafe_b64decode(s[len(DPAPI_PREFIX):].encode("ascii"))
+            return _dpapi_unprotect(raw).decode("utf-8")
+        except Exception:
+            return None
+    return _decrypt_legacy_machine_secret(s)
+
+
+def migrate_secrets_to_dpapi() -> int:
+    """Windows 启动自动把旧版机器码加密的 *_ENC 槽位无感升级为原生 DPAPI。"""
+    if os.name != "nt":
+        return 0
+    env = env_map()
+    if not env:
+        return 0
+    changed = 0
+    for k, val in list(env.items()):
+        if not k.endswith("_ENC") or not val or val.startswith(DPAPI_PREFIX):
+            continue
+        plain = _decrypt_legacy_machine_secret(val)
+        if not plain:
+            continue
+        try:
+            env[k] = _encrypt_secret(plain)
+            changed += 1
+        except Exception as exc:
+            log("dpapi migrate skipped %s: %s" % (k, exc))
+    if changed:
+        env_write(env)
+        log("migrated %d secret slot(s) to Windows DPAPI" % changed)
+    return changed
 
 
 _ENV_PATH = None
@@ -10964,6 +11103,11 @@ def main(argv=None) -> int:
         migrate_legacy_keys()
     except Exception as exc:      # 迁移失败不影响启动，页面里还能重新填
         log("migrate legacy keys failed: %s" % exc)
+    # v3.18.0：旧版机器码密文无感升级为 Windows 原生 DPAPI（按用户 SID 绑定）
+    try:
+        migrate_secrets_to_dpapi()
+    except Exception as exc:
+        log("migrate secrets to DPAPI failed: %s" % exc)
 
     env = env_map()
     key, model = load_env()
