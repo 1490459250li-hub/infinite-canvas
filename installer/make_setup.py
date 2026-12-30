@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -163,6 +164,37 @@ def digest(path: str) -> tuple:
     return md5.hexdigest(), sha.hexdigest()
 
 
+RELEASE_REPO = "1490459250li-hub/infinite-canvas"
+
+
+def write_release_manifest(out_path: str, version: str, sha256_hex: str,
+                           size_bytes: int, src_manifest: str = "") -> dict:
+    """生成随 GitHub Release 一同上传的远端 update.json（规范 ASCII 安装包直链 + SHA-256）。"""
+    base = {}
+    if src_manifest and os.path.isfile(src_manifest):
+        try:
+            with open(src_manifest, "r", encoding="utf-8") as fh:
+                loaded = json.load(fh)
+            if isinstance(loaded, dict):
+                base = loaded
+        except Exception:
+            base = {}
+    payload = {
+        "latest": version,
+        "url": "https://github.com/%s/releases/download/v%s/Infinite-Canvas-Setup-%s.exe"
+               % (RELEASE_REPO, version, version),
+        "sha256": sha256_hex.lower(),
+        "size": int(size_bytes),
+        "notes": str(base.get("notes") or ("v%s 更新" % version)),
+        "notesByLocale": base.get("notesByLocale") if isinstance(base.get("notesByLocale"), dict) else {},
+    }
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    return payload
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="", help="含 无限画布.exe 的目录")
@@ -197,9 +229,12 @@ def main() -> int:
     assemble(stub, tmp_zip, version, out_exe)
     md5, sha = digest(out_exe)
     size = os.path.getsize(out_exe)
+    release_manifest = os.path.join(os.path.dirname(out_exe), "update.json")
+    write_release_manifest(release_manifest, version, sha, size, src_manifest=manifest)
 
     print("")
     print("安装包 : %s" % out_exe)
+    print("清单   : %s" % release_manifest)
     print("版本   : %s" % version)
     print("大小   : %d B (%.1f MB)" % (size, size / 1048576))
     print("md5    : %s" % md5)

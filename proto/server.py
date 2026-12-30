@@ -1942,6 +1942,21 @@ APP_VERSION = "3.17.0"
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
 PORT_INFO = {"want": 0, "got": 0}
 UPDATE_MANIFEST = os.path.join(app_dir(), "update.json")
+UPDATE_REPO = "1490459250li-hub/infinite-canvas"
+UPDATE_REMOTE_MANIFEST_URL = (
+    "https://github.com/%s/releases/latest/download/update.json" % UPDATE_REPO
+)
+UPDATE_REMOTE_API_URL = (
+    "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
+)
+_UPDATE_ALLOWED_HOSTS = (
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+    "raw.githubusercontent.com",
+)
+_REMOTE_UPDATE_CACHE = {"at": 0.0, "data": None}
+_REMOTE_UPDATE_TTL = 300.0
 
 
 def _ver_key(text) -> tuple:
@@ -1959,7 +1974,110 @@ def _ver_key(text) -> tuple:
     return tuple(out[:3])
 
 
-def update_info() -> dict:
+def _validate_remote_update_url(url: str) -> tuple:
+    """校验远端升级包地址：必须为受信任 HTTPS 域名且指向 .exe / .zip 资产（禁止网页 HTML）。"""
+    u = str(url or "").strip()
+    if not u:
+        return False, "版本清单缺少升级包地址"
+    try:
+        parsed = urlparse(u)
+    except ValueError:
+        return False, "升级包地址格式无效"
+    scheme = (parsed.scheme or "").lower()
+    host = (parsed.hostname or "").lower()
+    path_low = (parsed.path or "").lower()
+    test_override = bool(os.environ.get("SNC_UPDATE_URL"))
+    if test_override and scheme in ("http", "https") and host in ("127.0.0.1", "localhost"):
+        pass
+    elif scheme != "https" or host not in _UPDATE_ALLOWED_HOSTS:
+        return False, "远端升级包地址不在受信任的 GitHub HTTPS 白名单内：%s" % (host or u)
+    if not path_low.endswith((".exe", ".zip")):
+        return False, "远端升级地址必须直接指向 .exe 或 .zip 资产，不能是网页：%s" % u
+    return True, ""
+
+
+def _parse_github_release(rel: dict) -> dict:
+    """从 GitHub Releases API JSON 提取最新版本号、安装包直链与 SHA-256。"""
+    if not isinstance(rel, dict):
+        return {}
+    latest = str(rel.get("tag_name") or "").strip().lstrip("vV")
+    assets = rel.get("assets") or []
+    chosen = None
+    for a in assets:
+        if not isinstance(a, dict):
+            continue
+        nm = str(a.get("name") or "").lower()
+        if nm.endswith(".exe") and "setup" in nm:
+            chosen = a
+            break
+    if not chosen:
+        for a in assets:
+            if not isinstance(a, dict):
+                continue
+            nm = str(a.get("name") or "").lower()
+            if nm.endswith((".exe", ".zip")):
+                chosen = a
+                break
+    url = str((chosen or {}).get("browser_download_url") or "").strip()
+    size = int((chosen or {}).get("size") or 0) if chosen else 0
+    sha = ""
+    digest = str((chosen or {}).get("digest") or "").strip().lower()
+    if digest.startswith("sha256:"):
+        cand = digest.split(":", 1)[1].strip()
+        if re.fullmatch(r"[0-9a-f]{64}", cand):
+            sha = cand
+    body = str(rel.get("body") or "").strip()
+    if not sha and body:
+        m = re.search(r"SHA-?256[^\da-fA-F]{1,12}([0-9a-fA-F]{64})", body, re.I)
+        if m:
+            sha = m.group(1).lower()
+    return {
+        "latest": latest,
+        "url": url,
+        "sha256": sha,
+        "size": size,
+        "notes": body[:1600],
+        "notesByLocale": {},
+    }
+
+
+def _fetch_remote_manifest() -> tuple:
+    """按需拉取 GitHub Releases 最新清单（优先 CDN update.json，失败回退 Releases API）。"""
+    manifest_url = (os.environ.get("SNC_UPDATE_URL") or UPDATE_REMOTE_MANIFEST_URL).strip()
+    api_url = (os.environ.get("SNC_UPDATE_API_URL") or UPDATE_REMOTE_API_URL).strip()
+    hdrs = {
+        "User-Agent": "Infinite-Canvas/%s" % APP_VERSION,
+        "Accept": "application/json",
+    }
+    err1 = ""
+    try:
+        req = urllib.request.Request(manifest_url, headers=hdrs)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = resp.read(2 * 1024 * 1024).decode("utf-8", "replace")
+        data = json.loads(raw)
+        if isinstance(data, dict) and data.get("latest"):
+            return data, ""
+        err1 = "远端清单缺少 latest 字段"
+    except Exception as exc:
+        err1 = str(exc)
+
+    # 若显式指定了 SNC_UPDATE_URL 且未单独指定 SNC_UPDATE_API_URL，则不再去连公网 GitHub API
+    if os.environ.get("SNC_UPDATE_URL") and not os.environ.get("SNC_UPDATE_API_URL"):
+        return None, err1
+
+    try:
+        req = urllib.request.Request(api_url, headers=hdrs)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            rel = json.loads(resp.read(2 * 1024 * 1024).decode("utf-8", "replace"))
+        parsed = _parse_github_release(rel)
+        if parsed.get("latest"):
+            return parsed, ""
+        return None, err1 or "GitHub Releases 未返回有效版本"
+    except Exception as exc2:
+        return None, err1 or str(exc2)
+
+
+def update_info(check_remote: bool = False, force: bool = False) -> dict:
     info = {
         "ok": True,
         "current": APP_VERSION,
@@ -1969,6 +2087,9 @@ def update_info() -> dict:
         "notes": "",
         "notesByLocale": {},
         "url": "",
+        "sha256": "",
+        "size": 0,
+        "source": "local",
         "manifest": UPDATE_MANIFEST,
     }
     try:
@@ -1983,14 +2104,11 @@ def update_info() -> dict:
                 str(k): str(v).strip() for k, v in nbl.items() if isinstance(k, str) and v
             }
         info["url"] = str(data.get("url") or "").strip()
-        # v3.8.0：可选校验，填了就必须对得上，防止下到半个包或被人替换
         info["sha256"] = str(data.get("sha256") or "").strip().lower()
         try:
             info["size"] = int(data.get("size") or 0)
         except (TypeError, ValueError):
             info["size"] = 0
-        # 只比大小：以前用 != 判断，清单里写个旧版本号（比如回滚到 3.4.9）
-        # 也会提示「有新版本」，点进去下的还是老包。
         info["hasUpdate"] = _ver_key(latest) > _ver_key(APP_VERSION)
     except FileNotFoundError:
         info["manifestMissing"] = True
@@ -1998,6 +2116,48 @@ def update_info() -> dict:
     except Exception as exc:  # 清单写坏了也不该让「检查更新」崩
         info["code"] = "manifest_error"
         info["notes"] = "版本清单读取失败：%s" % exc
+
+    # 本地清单已指向更新版本（例如 tools/stage_update.py 局域网/离线投放）时直接采纳，不联网
+    if info["hasUpdate"] or not check_remote:
+        return info
+
+    now = time.time()
+    use_cache = (not force) and (not os.environ.get("SNC_UPDATE_URL"))
+    remote = None
+    remote_err = ""
+    if use_cache:
+        with _STATE_LOCK:
+            if _REMOTE_UPDATE_CACHE["data"] and (now - _REMOTE_UPDATE_CACHE["at"]) < _REMOTE_UPDATE_TTL:
+                remote = dict(_REMOTE_UPDATE_CACHE["data"])
+    if remote is None:
+        remote, remote_err = _fetch_remote_manifest()
+        if remote is not None and not os.environ.get("SNC_UPDATE_URL"):
+            with _STATE_LOCK:
+                _REMOTE_UPDATE_CACHE["at"] = now
+                _REMOTE_UPDATE_CACHE["data"] = dict(remote)
+
+    if remote is None:
+        info["remoteError"] = remote_err or "无法连接 GitHub 检查更新"
+        return info
+
+    r_latest = str(remote.get("latest") or APP_VERSION).strip().lstrip("vV")
+    info["source"] = "remote"
+    info["manifestMissing"] = False
+    info["latest"] = r_latest
+    info["url"] = str(remote.get("url") or "").strip()
+    info["sha256"] = str(remote.get("sha256") or "").strip().lower()
+    try:
+        info["size"] = int(remote.get("size") or 0)
+    except (TypeError, ValueError):
+        info["size"] = 0
+    if remote.get("notes"):
+        info["notes"] = str(remote.get("notes") or "").strip()
+    r_nbl = remote.get("notesByLocale")
+    if isinstance(r_nbl, dict) and r_nbl:
+        info["notesByLocale"] = {
+            str(k): str(v).strip() for k, v in r_nbl.items() if isinstance(k, str) and v
+        }
+    info["hasUpdate"] = _ver_key(r_latest) > _ver_key(APP_VERSION)
     return info
 
 
@@ -2322,7 +2482,13 @@ def _fetch_to(src, dest: str) -> tuple:
         if src[0] == "file":
             shutil.copyfile(src[1], dest)
         else:
-            with urllib.request.urlopen(src[1], timeout=30) as resp:
+            req = urllib.request.Request(
+                src[1], headers={"User-Agent": "Infinite-Canvas/%s" % APP_VERSION}
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                ctype = (resp.headers.get("Content-Type") or "").lower()
+                if "text/html" in ctype:
+                    return 0, "远端地址返回的是网页（HTML）而非安装包，已中止下载"
                 total = int(resp.headers.get("Content-Length") or 0)
                 if total > UPDATE_ZIP_LIMIT:
                     return 0, "升级包超过 2 GB，请手动下载"
@@ -2350,16 +2516,16 @@ def _fetch_to(src, dest: str) -> tuple:
 
 
 def _verify_sha(path: str, want: str, required: bool = False) -> str:
-    """校验升级包 sha256；远端下载强制要求清单提供 sha256，返回错误文本（空串=通过）。"""
+    """校验升级包 sha256；远端下载强制要求清单提供合法 64 位 sha256，返回错误文本（空串=通过）。"""
     want = str(want or "").strip().lower()
-    if not want:
+    if not want or (required and not re.fullmatch(r"[0-9a-f]{64}", want)):
         if required:
             try:
                 if os.path.exists(path):
                     os.remove(path)
             except OSError:
                 pass
-            return "远端升级清单缺少 sha256 校验值，已拒绝安装"
+            return "远端升级清单缺少有效 sha256 校验值，已拒绝安装"
         return ""
     h = hashlib.sha256()
     try:
@@ -2392,6 +2558,39 @@ def _safe_extract_zip(zf: zipfile.ZipFile, stage: str) -> None:
     zf.extractall(stage_real)
 
 
+def _staged_meta_path() -> str:
+    return os.path.join(UPDATE_DIR, "staged.json")
+
+
+def _write_staged_update(payload: dict) -> None:
+    os.makedirs(UPDATE_DIR, exist_ok=True)
+    path = _staged_meta_path()
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+
+def _resolve_staged_update():
+    """读取最近一次校验落盘的升级包元信息（断网时 apply 仍可离线定位正确版本）。"""
+    path = _staged_meta_path()
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            return None
+        kind = data.get("kind")
+        if kind == "setup" and os.path.isfile(str(data.get("setup") or "")):
+            return data
+        if kind == "zip" and os.path.isfile(str(data.get("exe") or "")) and os.path.isdir(str(data.get("dir") or "")):
+            return data
+    except Exception:
+        return None
+    return None
+
+
 def update_download() -> dict:
     """下载升级包。
 
@@ -2399,7 +2598,7 @@ def update_download() -> dict:
       · `*.exe` 安装包（推荐）—— 先落 .part，通过 sha256 校验后再原子替换为正式文件；
       · `*.zip` 绿色包 —— 同上校验后安全解压到 update\\v<版本>，apply 阶段 robocopy 覆盖。
     """
-    info = update_info()
+    info = update_info(check_remote=True, force=True)
     if not info.get("hasUpdate"):
         return {"ok": False, "code": "latest",
                 "error": "已是最新版本 %s（清单里的 latest 不大于当前版本）" % APP_VERSION}
@@ -2408,6 +2607,13 @@ def update_download() -> dict:
     if not src:
         return {"ok": False, "code": "url", "error": err}
     require_sha = src[0] != "file"
+    if require_sha:
+        ok_url, url_err = _validate_remote_update_url(url)
+        if not ok_url:
+            return {"ok": False, "code": "url", "error": url_err}
+        want_sha = str(info.get("sha256") or "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", want_sha):
+            return {"ok": False, "code": "sha", "error": "远端升级清单缺少有效 sha256 校验值，已拒绝下载"}
     ver = str(info.get("latest") or "").strip() or "next"
     kind = "setup" if url.lower().split("?")[0].endswith(".exe") else "zip"
     stage = os.path.join(UPDATE_DIR, "v" + ver)
@@ -2431,6 +2637,10 @@ def update_download() -> dict:
             return {"ok": False, "code": "sha", "error": bad}
         try:
             os.replace(part, dest)
+            _write_staged_update({
+                "kind": "setup", "version": ver, "setup": dest,
+                "sha256": info.get("sha256") or "", "at": time.time(),
+            })
         except OSError as exc:
             return {"ok": False, "error": "保存升级包失败：%s" % exc}
         log("update staged: v%s setup -> %s (%d bytes)" % (ver, dest, size))
@@ -2459,6 +2669,13 @@ def update_download() -> dict:
     exe = _find_packaged_exe(stage)
     if not exe:
         return {"ok": False, "error": "升级包里没有找到主程序，可能不是发布包"}
+    try:
+        _write_staged_update({
+            "kind": "zip", "version": ver, "dir": stage, "exe": exe,
+            "sha256": info.get("sha256") or "", "at": time.time(),
+        })
+    except OSError:
+        pass
     log("update staged: v%s zip -> %s (%d bytes)" % (ver, stage, size))
     return {"ok": True, "kind": "zip", "version": ver, "dir": stage,
             "exe": exe, "bytes": size}
@@ -2579,13 +2796,21 @@ def update_apply() -> dict:
                 "error": "当前是 python 直跑的开发模式，不做自替换"}
     if os.name != "nt":
         return {"ok": False, "code": "os", "error": "一键更新目前只支持 Windows"}
-    info = update_info()
-    ver = str(info.get("latest") or "").strip() or "next"
-    setup = os.path.join(UPDATE_DIR, "v%s-setup.exe" % ver)
-    if os.path.isfile(setup):
-        return _apply_setup(setup, ver)
-    stage = os.path.join(UPDATE_DIR, "v" + ver)
-    exe_new = _find_packaged_exe(stage)
+    staged = _resolve_staged_update()
+    if staged:
+        ver = str(staged.get("version") or "").strip() or "next"
+        if staged.get("kind") == "setup":
+            return _apply_setup(staged["setup"], ver)
+        stage = staged["dir"]
+        exe_new = staged["exe"]
+    else:
+        info = update_info()
+        ver = str(info.get("latest") or "").strip() or "next"
+        setup = os.path.join(UPDATE_DIR, "v%s-setup.exe" % ver)
+        if os.path.isfile(setup):
+            return _apply_setup(setup, ver)
+        stage = os.path.join(UPDATE_DIR, "v" + ver)
+        exe_new = _find_packaged_exe(stage)
     if not exe_new:
         return {"ok": False, "code": "stage", "error": "还没下载升级包，请先点「下载更新」"}
     src_root = os.path.dirname(exe_new)
@@ -7527,9 +7752,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(_astro_locate_ip())
             return
 
-        # v2.6 · B2 / B3：更新通道与排障入口
+        # v2.6 · B2 / B3：更新通道与排障入口（仅用户点击时主动联网检查 GitHub Releases）
         if path == "/api/update/check":
-            self._json(update_info())
+            force_upd = "refresh=1" in (self.path or "")
+            self._json(update_info(check_remote=True, force=force_upd))
             return
         if path == "/api/logs/open":
             # v3.8.6 安全修复：打开本地目录属于带副作用操作，禁止 GET（防止跨站 <img> 静默触发），请改用 POST

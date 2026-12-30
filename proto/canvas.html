@@ -24890,7 +24890,8 @@ function v26AboutOut(text){
         upShow(!!j.url);
         toast(T("toast.updateFound", { v: j.latest }));
       } else {
-        v26AboutOut(T("p2c.updLatest", {cur: j.current}) + (locNotes || T("p4b4.029") + (j.manifest || T("mod.notSet"))));
+        var extraErr = j.remoteError ? ("\n[GitHub] " + j.remoteError) : "";
+        v26AboutOut(T("p2c.updLatest", {cur: j.current}) + (locNotes || T("p4b4.029") + (j.manifest || T("mod.notSet"))) + extraErr);
         toast(T("toast.already_date"));
       }
     }).catch(function(e){ v26AboutOut(T("p4b4.030") + e.message + T("p2c.updLogTip")); });
