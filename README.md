@@ -31,7 +31,7 @@
 
 ### 下载与系统要求
 
-- **最新版安装包**：前往 [**GitHub Releases 下载页**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest) 下载 `Infinite-Canvas-Setup-3.17.0.exe`（显示名：`无限画布-Setup-3.17.0.exe`，约 `72.9 MB`）。
+- **最新版安装包**：前往 [**GitHub Releases 下载页**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest) 下载 `Infinite-Canvas-Setup-3.18.0.exe`（显示名：`无限画布-Setup-3.18.0.exe`，支持程序内「检查更新」SHA-256 校验一键升级）。
 - **系统要求**：Windows 10 / 11（64 位），开箱即用，**无需预先安装 Python 或 Node.js**（依赖系统自带 Edge WebView2 运行时）。
 - **覆盖升级**：直接双击新版安装包覆盖安装即可，支持 `/S` 静默安装；已有画布存档、技能与加密密钥**全部保留不丢失**。
 
@@ -83,8 +83,8 @@ python tools/check_installer.py                 # 校验安装包完整性与开
 
 ### 本地数据与安全说明
 
-- **加密 API 密钥与本地配置**：保存在 `%LOCALAPPDATA%\SenseNovaCanvas\.env`（采用 Windows DPAPI / 本机机器码加密，绝不写入 HTML 或浏览器存储；为兼容老版本覆盖升级保留此内部目录名）。
-- **画布、图片与技能数据**：全部保存在本机桌面容器存储中，覆盖升级程序目录不受影响；也可随时导出 `.sncbak` 整库备份。
+- **加密 API 密钥与本地配置**：保存在 `%LOCALAPPDATA%\SenseNovaCanvas\.env`（采用 Windows 原生 **DPAPI** `CryptProtectData` 用户级加密，自动无感迁移旧密文，绝不写入 HTML 或浏览器存储；为兼容老版本覆盖升级保留此内部目录名）。
+- **画布、图片与技能数据**：全部保存在本机 SQLite WAL 数据库（`%LOCALAPPDATA%\SenseNovaCanvas\storage\canvas.db`），脱离端口绑定、免疫端口漂移与浏览器缓存清理，覆盖升级自动静默迁入旧 IndexedDB 存档；亦可随时流式导出与原子导入 `.sncbak` 整库备份。
 
 ### 许可证与合规声明
 
@@ -102,7 +102,7 @@ There are **no user accounts, no cloud sync servers, and zero telemetry**. All c
 
 ### Download & Requirements
 
-- **Latest Installer**: Download `Infinite-Canvas-Setup-3.17.0.exe` (labeled `无限画布-Setup-3.17.0.exe`, ~`72.9 MB`) from [**GitHub Releases**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest).
+- **Latest Installer**: Download `Infinite-Canvas-Setup-3.18.0.exe` (labeled `无限画布-Setup-3.18.0.exe`) from [**GitHub Releases**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest), or use built-in SHA-256 verified in-app updates.
 - **Requirements**: Windows 10 / 11 (64-bit). Standalone — **no Python or Node.js installation required** (uses the built-in Edge WebView2 runtime).
 - **In-Place Upgrade**: Run the new installer directly (or silently with `/S`); existing canvases, skills, and encrypted API keys are preserved automatically.
 
@@ -136,8 +136,8 @@ python tools/check_installer.py                 # Verify bundle integrity & unmi
 
 ### Local Data & Security
 
-- **Encrypted API Keys & Config**: Stored locally in `%LOCALAPPDATA%\SenseNovaCanvas\.env` (Windows DPAPI / machine-key encrypted; internal folder name preserved for seamless upgrades from earlier versions).
-- **Canvases & Archives**: Stored locally inside the desktop container profile and preserved across upgrades; export full `.sncbak` backups anytime.
+- **Encrypted API Keys & Config**: Stored locally in `%LOCALAPPDATA%\SenseNovaCanvas\.env` using native **Windows DPAPI** (`CryptProtectData`, user-SID bound with automatic legacy migration; internal folder name preserved for seamless upgrades).
+- **Canvases & Archives**: Stored locally in a SQLite WAL database (`%LOCALAPPDATA%\SenseNovaCanvas\storage\canvas.db`), immune to port drift and WebView2 cache resets, with silent read-only migration from legacy IndexedDB and streaming atomic `.sncbak` backups.
 
 ### License & Privacy
 

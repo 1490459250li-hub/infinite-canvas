@@ -237,7 +237,8 @@ class TestOnlineUpdate(unittest.TestCase):
             src_manifest=os.path.join(ROOT, "proto", "update.json"),
         )
         self.assertTrue(os.path.isfile(out_manifest))
-        data = json.load(open(out_manifest, encoding="utf-8"))
+        with open(out_manifest, encoding="utf-8") as fh:
+            data = json.load(fh)
         self.assertEqual(data["latest"], "3.18.0")
         self.assertEqual(data["sha256"], fake_sha)
         self.assertEqual(data["size"], 76543210)

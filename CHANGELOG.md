@@ -3,9 +3,16 @@
 100% 本地优先的 Windows AI 图像创作无限画布：左侧多画布工程，中间画布节点（笔记 / 生成结果 / 派生连线），侧边对话式 AI 助手与 22 项快捷工坊，支持 6 大官方供应商与自定义多协议 API，所有 API 密钥经本机加密后只留在本机。
 
 **本软件以 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) 源码公开许可发布**（`LicenseRef-MITNC-1.0`，v3.13.0 起）：代码完全公开、不混淆、不加密；除 `LICENSE` 第 2 条列明的排除方（Anthropic, PBC 及其关联方、爬虫与 Claude 系列模型）外，拿去改、拿去商用都行，只需保留版权声明、许可声明与第 2 条约束。第三方组件与免责声明见 [NOTICE.md](NOTICE.md)。
-当前版 **v3.17.0**：聚焦「星穹昼宵」单旗舰 3D 首页（彻底移除天工主题与冗余资源）、塔罗 78/22 星图牌面统一 + 156 张 1701/1909 古版典籍原画志（牌内即时考据 + 全套档案室）、塔罗大殿扩容与盲扇零重叠、Apple Liquid Glass 玻璃通透度调节、全站悬浮微滚条、实验区纯色底、API Key 零明文泄露修复、月相月历与极简星盘等宽防抖、全 8 语词典严格零缺键。
+当前版 **v3.18.0**：安全隔离跨供应商 API Key 与零启动外联、ctypes 真 Windows DPAPI 与旧 `.env` 自动迁移、GitHub Releases 在线检测与 `.exe + SHA-256` 校验自动更新、本地 SQLite WAL 单源权威存储 + 旧 IndexedDB 静默迁移（永久免疫端口漂移）与流式原子 `.sncbak` 备份、XSS 清洗、Host/Origin 端口防护、全量分片哈希与 CI 快速门禁。
 
 > 发布渠道：**v3.13.0 起**每版都在 [GitHub Releases](https://github.com/1490459250li-hub/infinite-canvas/releases) 发布安装包；更早版本的说明见下方历史记录。
+
+> **v3.18.0（安全隐私全面加固 · 真 Windows DPAPI · GitHub Releases 自动校验升级 · SQLite 无感防端口漂移存储）**：
+> ① **跨供应商密钥隔离与启动零外网请求（P0-1）**：新增严格限域 `sensenova_key()` 与纯本地 `cached_catalog()`，彻底消除 `/api/health`、`/api/models`、`/api/verify` 回落第三方 Key 发往 `token.sensenova.cn` 的风险，启动健康检查实现零出站网络请求。
+> ② **真 Windows DPAPI（P1-3）**：通过标准库 `ctypes` 接入 `crypt32.dll` 用户级 `CryptProtectData` / `CryptUnprotectData`（`dpapi:v1:` 前缀），启动自动将 `.env` 中旧版机器码密文无感迁移为 DPAPI，改用户名/计算机名/换 CPU 均不丢密钥；损坏槽位安全跳过不影响其他 Key。
+> ③ **GitHub Releases 在线自动更新（P1-1）**：点击「检查更新」主动拉取 GitHub Releases `update.json`（失败回退 Releases API），强制校验 GitHub HTTPS 白名单、拦截 HTML 网页响应与 64 位 SHA-256 校验和，通过 `staged.json` 支持下载后离线应用；`installer/make_setup.py` 自动产出发布用 `update.json`；完整保留 `local:` 离线投放兼容。
+> ④ **本地 SQLite WAL 单源权威存储 + 静默无感迁移（P1-2 & P2-1）**：新增 `proto/storage.py` 将画布、分片（SHA-256 去重）、技能、MCP 与偏好/历史统一落盘 `%LOCALAPPDATA%\SenseNovaCanvas\storage\canvas.db`，首屏 `/api/store/kv-boot.js` 同步水合与镜像 `localStorage`；老用户升级首次启动自动只读静默迁入原 IndexedDB（原库保留不删），永久免疫端口漂移与 WebView2 缓存清理；支持 Python 端低内存流式 `.sncbak` 导出与单事务原子导入（兼容旧版 v1 备份且保留非 `agentHist` 偏好与 EULA 状态）。
+> ⑤ **全栈安全、性能与工程门禁（P2-2/3/5/6/8/9/10）**：`_api_guard` 新增 `Host` 防 DNS Rebinding 与 `Origin` 端口校验；助手历史图片与 `.sncbak` 导入接入 `safeImgSrc` XSS 清洗；升级全量双 32 位 FNV-1a `chunkSig` 消除 SVG/图片等长漏写；`/api/save-zip` 上限提至 256 MB；删除零引用的 `three-r170/`（1.55 MB）与 `proto/next/`（687 KB）；CI 新增 `fast-checks` 快速门禁，并统一 8 语单旗舰文案与内置 EULA 声明。
 
 > **v3.17.0（聚焦星穹昼宵单旗舰 · 塔罗 78/22 星图统一与 156 张古版原画志 · 全站 UI 与隐私精修）**：
 > ① **聚焦星穹昼宵单旗舰 3D 首页**：按发版聚焦决策彻底移除天工浑天玄仪主题目录、构建条目与切换入口，历史 `snc.home.theme` 缓存自动平滑迁移至 `astral`（星穹昼宵），同时大幅减轻离线安装包体积。

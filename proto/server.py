@@ -1936,7 +1936,7 @@ LOG_PATH = os.path.join(data_dir(), "app.log")
 # v2.6 · B2 自动更新通道：版本清单放在 exe 同目录的 update.json，
 # 结构 {"latest":"2.6.0","notes":"...","url":"https://..."}。没有清单也不报错，
 # 前端「检查更新」会明确提示"未配置版本清单"。
-APP_VERSION = "3.17.0"
+APP_VERSION = "3.18.0"
 
 # 本次进程实际拿到 / 想要的端口。端口是 IndexedDB 的 origin 的一部分，
 # 换了端口就等于换了"站点"，旧画布看不到。这两个数字只用于在页面上说清楚。
@@ -11737,12 +11737,11 @@ def main(argv=None) -> int:
             splash_close()
             if _focus_existing_window():
                 _notice("无限画布已经在运行（v%s），已切回那个窗口。\n\n"
-                        "画布存档与端口绑定：再开一个窗口会得到一份空白画布，"
-                        "所以这里只复用已经开着的那个。" % running)
+                        "为避免多实例同时写入本地画布库或重复占用本地超分显存，"
+                        "软件仅保持单一实例运行。" % running)
             else:
                 _notice("无限画布已经在运行（v%s）。\n\n"
-                        "请从任务栏或右下角托盘图标把它调出来。\n\n"
-                        "（程序不会另开新窗口：新窗口会换端口，等于换一份空白画布。）" % running)
+                        "请从任务栏或右下角托盘图标把它调出来。" % running)
             return 0
 
     port = free_port(args.port)
