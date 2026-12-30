@@ -17,7 +17,43 @@ permissions:
   contents: read          # 只上传 artifact，不需要写仓库
 
 jobs:
+  fast-checks:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+      SNC_MINIFY: "0"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check i18n, prompt pack, frontend safety & canvas.html parity
+        shell: pwsh
+        run: |
+          node tools/i18n-check.mjs --strict
+          node tools/test_pack_i18n.mjs
+          node tests/test_v318_frontend_safety.mjs
+          $h1 = (Get-FileHash "proto/canvas.src.html" -Algorithm SHA256).Hash
+          $h2 = (Get-FileHash "proto/canvas.html" -Algorithm SHA256).Hash
+          if ($h1 -ne $h2) { throw "proto/canvas.html out of sync with proto/canvas.src.html" }
+
+      - name: Python syntax & v3.18 unit tests
+        shell: pwsh
+        run: |
+          python -m py_compile proto/server.py tools/build_nuitka.py installer/make_setup.py tools/check_installer.py
+          python -m unittest discover -s tests -p "test_v318_*.py" -v
+
   build-windows-setup:
+    needs: fast-checks
     runs-on: windows-latest
     env:
       PYTHONUTF8: "1"
@@ -76,6 +112,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: infinite-canvas-setup-win64
-          path: proto/dist/installer/*.exe
+          path: |
+            proto/dist/installer/*.exe
+            proto/dist/installer/update.json
           if-no-files-found: error
           retention-days: 30

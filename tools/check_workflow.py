@@ -12,8 +12,9 @@ except ImportError:
     raise SystemExit("需要 PyYAML：python -m pip install pyyaml")
 
 d = yaml.safe_load(s)
-steps = d["jobs"]["build-windows-setup"]["steps"]
-print("YAML OK，%d 个 step" % len(steps))
+jobs = d.get("jobs") or {}
+total_steps = sum(len((j or {}).get("steps") or []) for j in jobs.values())
+print("YAML OK，%d 个 job，共 %d 个 step" % (len(jobs), total_steps))
 
 trig = d.get("on") or d.get(True) or {}
 print("触发:", list(trig.keys()) if isinstance(trig, dict) else trig)
