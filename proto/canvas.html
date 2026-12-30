@@ -7,6 +7,7 @@
 <title>无限画布 · 多模型</title>
 <link rel="stylesheet" href="/tokens.css" />
 <link rel="stylesheet" href="/home/css/fonts.css?v=20261218z" />
+<script src="/api/store/kv-boot.js"></script>
 <script>
 /* v3.16 · 轻量性能：画布 i18n 词典按需加载
    常驻 zh-CN + en-US 两份回退词典；其余语种仅在当前语言或切换时加载（首屏少解析约 6 份 / 600KB）。
@@ -7805,23 +7806,192 @@ var root = document.getElementById("snc");
     });
     return hit;
   }
+  /* ================= v3.18.0 · 后端 SQLite 权威存储适配与静默迁移 =================
+     正常运行时读写 %LOCALAPPDATA%\SenseNovaCanvas\storage\canvas.db（完全脱离端口/origin）；
+     首次从 v3.17 及以前升级时，静默只读迁入旧 IndexedDB（不删旧库作保险）；
+     若后端返回 ready=false（如 file:// 或 SNC_STORAGE_MODE=idb），无感回落原生 IndexedDB。 */
+  var STORE_STATE = {
+    initDone: false, ready: false, idbMigrated: false,
+    wantPort: 8000, hasLegacy8000: false
+  };
+  var storeInitP = null;
+
+  function _storeJson(url, opts){
+    return fetch(url, opts || { cache: "no-store" }).then(function(r){
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  function _legacyIdbReadAll(){
+    if(!window.indexedDB) return Promise.resolve(null);
+    return Promise.all([
+      idbTx(STORE, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; }),
+      idbTx(STORE_CHUNK, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; }),
+      idbTx(STORE_SKILL, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; }),
+      idbTx(STORE_MCP, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; })
+    ]).then(function(pack){
+      return {
+        boards: pack[0] || [], chunks: pack[1] || [],
+        skills: pack[2] || [], mcps: pack[3] || []
+      };
+    }, function(){ return null; });
+  }
+
+  function _migrateLegacyIdbToStore(){
+    return _legacyIdbReadAll().then(function(old){
+      if(!old) return true;
+      var byBoard = Object.create(null);
+      old.chunks.forEach(function(c){
+        if(!c || !c.id) return;
+        var bid = String(c.id).split("::")[0];
+        if(!byBoard[bid]) byBoard[bid] = [];
+        byBoard[bid].push({ id: String(c.id), data: String(c.data || "") });
+      });
+      var seq = function(list, fn){
+        return (list || []).reduce(function(p, item){
+          return p.then(function(){ return fn(item); });
+        }, Promise.resolve());
+      };
+      return seq(old.boards, function(b){
+        if(!b || !b.id) return;
+        var extraChunks = [];
+        var meta = {}, k;
+        for(k in b) if(Object.prototype.hasOwnProperty.call(b, k)) meta[k] = b[k];
+        delete meta.__lazy;
+        meta.nodes = (b.nodes || []).map(function(n){
+          return chunkOut(n, b.id + "::" + n.id, extraChunks);
+        });
+        meta.__chunked = 1;
+        var merged = (byBoard[b.id] || []).slice();
+        var seen = Object.create(null);
+        merged.forEach(function(c){ seen[c.id] = 1; });
+        extraChunks.forEach(function(c){ if(!seen[c.id]) merged.push(c); });
+        return _storeJson("/api/store/migrate/board", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ meta: meta, chunks: merged })
+        }).catch(function(){});
+      }).then(function(){
+        return seq(old.skills, function(s){
+          if(!s || !s.id) return;
+          return _storeJson("/api/store/items/skills", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(s)
+          }).catch(function(){});
+        });
+      }).then(function(){
+        return seq(old.mcps, function(m){
+          if(!m || !m.id) return;
+          return _storeJson("/api/store/items/mcps", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(m)
+          }).catch(function(){});
+        });
+      }).then(function(){
+        var kv = {};
+        try{
+          for(var li = 0; li < localStorage.length; li++){
+            var lk = localStorage.key(li);
+            if(lk && /^snc\.[A-Za-z0-9._-]{1,120}$/.test(lk)){
+              var lv = localStorage.getItem(lk);
+              if(typeof lv === "string") kv[lk] = lv;
+            }
+          }
+        }catch(e){}
+        if(Object.keys(kv).length){
+          return _storeJson("/api/store/kv", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ set: kv, del: [], markMigrated: true })
+          }).catch(function(){});
+        }
+      }).then(function(){
+        return _storeJson("/api/store/migrate/complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "all" })
+        }).then(function(){ STORE_STATE.idbMigrated = true; }, function(){});
+      });
+    });
+  }
+
+  function storeInit(){
+    if(storeInitP) return storeInitP;
+    if(!/^https?:$/.test(location.protocol)){
+      STORE_STATE.initDone = true; STORE_STATE.ready = false;
+      storeInitP = Promise.resolve(STORE_STATE);
+      return storeInitP;
+    }
+    storeInitP = _storeJson("/api/store/status").then(function(j){
+      STORE_STATE.initDone = true;
+      if(!j || !j.ready){
+        STORE_STATE.ready = false;
+        return STORE_STATE;
+      }
+      STORE_STATE.ready = true;
+      STORE_STATE.idbMigrated = !!j.idbMigrated;
+      STORE_STATE.wantPort = Number(j.wantPort || 8000);
+      STORE_STATE.hasLegacy8000 = !!j.hasLegacy8000Idb;
+      if(STORE_STATE.idbMigrated) return STORE_STATE;
+      var curPort = String(location.port || (location.protocol === "https:" ? "443" : "80"));
+      var onHomePort = curPort === String(STORE_STATE.wantPort);
+      if(onHomePort || !STORE_STATE.hasLegacy8000){
+        return _migrateLegacyIdbToStore().then(function(){ return STORE_STATE; });
+      }
+      /* 极少见边缘情况：升级后第一次打开就恰逢 8000 被第三方占用且尚未迁移。
+         不标已迁移，让用户当场正常作画落盘，下次 8000 空闲启动时自动幂等合并旧画布。 */
+      setTimeout(function(){
+        if(typeof toast === "function"){
+          var isZh = /^zh/i.test((typeof window.SNC_LANG === "function") ? window.SNC_LANG() : (localStorage.getItem("snc.lang") || "en-US"));
+          toast(isZh
+            ? "8000 端口正被其他程序占用：新画布已安全落盘，待 8000 空闲后下次启动将自动合并旧版画布。"
+            : "Port 8000 is busy: new work is safely saved to disk, and legacy port-8000 canvases will auto-merge once port 8000 is free.", 7000);
+        }
+      }, 2200);
+      return STORE_STATE;
+    }).catch(function(){
+      STORE_STATE.initDone = true; STORE_STATE.ready = false;
+      return STORE_STATE;
+    });
+    return storeInitP;
+  }
+
   /* 启动用：只读元信息，不碰 chunks */
   function idbMeta(){
-    return idbTx(STORE, "readonly", function(s){ return s.getAll(); }).then(function(list){
-      list = list || [];
-      list.forEach(function(b){
-        /* __chunked 是 idbPut 打的标：图确实被外置成了分片，还没读回来。
-           老工程（v2.6 之前）整块 base64 在 meta 里，没有这个标记，不算懒加载。 */
-        if(b && b.__chunked) b.__lazy = 1;
+    return storeInit().then(function(){
+      if(STORE_STATE.ready){
+        return _storeJson("/api/store/boards").then(function(j){
+          var list = (j && Array.isArray(j.boards)) ? j.boards : [];
+          list.forEach(function(b){ if(b && b.__chunked) b.__lazy = 1; });
+          return list;
+        });
+      }
+      return idbTx(STORE, "readonly", function(s){ return s.getAll(); }).then(function(list){
+        list = list || [];
+        list.forEach(function(b){
+          /* __chunked 是 idbPut 打的标：图确实被外置成了分片，还没读回来。
+             老工程（v2.6 之前）整块 base64 在 meta 里，没有这个标记，不算懒加载。 */
+          if(b && b.__chunked) b.__lazy = 1;
+        });
+        return list;
       });
-      return list;
     });
   }
   function idbBoardChunks(id){
-    var lo = id + "::", hi = id + "::\uffff";
-    return idbTx(STORE_CHUNK, "readonly", function(s){
-      return s.getAll(IDBKeyRange.bound(lo, hi));
-    }).then(null, function(){ return null; });   /* null = 读失败，别当成「没有分片」 */
+    return storeInit().then(function(){
+      if(STORE_STATE.ready){
+        return _storeJson("/api/store/boards/" + encodeURIComponent(id) + "/chunks")
+          .then(function(j){ return (j && Array.isArray(j.chunks)) ? j.chunks : []; },
+                function(){ return null; });
+      }
+      var lo = id + "::", hi = id + "::\uffff";
+      return idbTx(STORE_CHUNK, "readonly", function(s){
+        return s.getAll(IDBKeyRange.bound(lo, hi));
+      }).then(null, function(){ return null; });   /* null = 读失败，别当成「没有分片」 */
+    });
   }
   /* 把一块画布的原图分片读回来拼上。读失败时保持 __lazy=1 不动节点：
      下次再打开这块画布会重试。绝不能当成空图往外报 —— 一旦走到「数据丢失」
@@ -7838,21 +8008,42 @@ var root = document.getElementById("snc");
     });
   }
 
-  /* 全量读：只有导存档才走（.sncbak 必须把每张图都带上），启动不走这里 */
+  /* 全量读：导存档 / 测试用 */
   function idbAll(){
-    return Promise.all([
-      idbTx(STORE, "readonly", function(s){ return s.getAll(); }),
-      /* 分片表读失败不能当成「没有分片」：那样每张图都会变空图并被回写覆盖。
-         这里让它失败，交给 boot 的 catch 走 fallback，至少不会毁数据。 */
-      idbTx(STORE_CHUNK, "readonly", function(s){ return s.getAll(); })
-    ]).then(function(pair){
-      var list = pair[0] || [], map = chunkMapFrom(pair[1]), miss = 0;
-      list.forEach(function(b){
-        if(!b || !Array.isArray(b.nodes)) return;
-        miss += healNodes(b.nodes, map);
+    return storeInit().then(function(){
+      if(STORE_STATE.ready){
+        return idbMeta().then(function(list){
+          var miss = 0;
+          return list.reduce(function(p, b){
+            return p.then(function(){
+              if(!b || !Array.isArray(b.nodes)) return;
+              if(!needsChunks(b.nodes)){ b.__lazy = 0; return; }
+              return idbBoardChunks(b.id).then(function(chunks){
+                if(chunks === null) throw new Error("read chunks failed");
+                b.__lazy = 0;
+                miss += healNodes(b.nodes, chunkMapFrom(chunks));
+              });
+            });
+          }, Promise.resolve()).then(function(){
+            if(miss) warnMissingChunks(miss, 1200);
+            return list;
+          });
+        });
+      }
+      return Promise.all([
+        idbTx(STORE, "readonly", function(s){ return s.getAll(); }),
+        /* 分片表读失败不能当成「没有分片」：那样每张图都会变空图并被回写覆盖。
+           这里让它失败，交给 boot 的 catch 走 fallback，至少不会毁数据。 */
+        idbTx(STORE_CHUNK, "readonly", function(s){ return s.getAll(); })
+      ]).then(function(pair){
+        var list = pair[0] || [], map = chunkMapFrom(pair[1]), miss = 0;
+        list.forEach(function(b){
+          if(!b || !Array.isArray(b.nodes)) return;
+          miss += healNodes(b.nodes, map);
+        });
+        if(miss) warnMissingChunks(miss, 1200);
+        return list;
       });
-      if(miss) warnMissingChunks(miss, 1200);
-      return list;
     });
   }
   /* 分片与元信息必须同一个事务：以前是先写 meta（把图从 meta 里摘掉只留索引）、
@@ -7884,88 +8075,150 @@ var root = document.getElementById("snc");
     chunks.forEach(function(c){ want[c.id] = c; });
     var keep = Object.create(null);
     meta.nodes.forEach(function(n){ chunkRefsOf(n, keep); });
-    return idbOpen().then(function(db){
-      return new Promise(function(resolve, reject){
-        var tx;
-        try{
-          tx = db.transaction([STORE, STORE_CHUNK], "readwrite");
-        }catch(err){ reject(err); return; }
-        var boards = tx.objectStore(STORE), store = tx.objectStore(STORE_CHUNK);
-        var keysReq = store.getAllKeys(IDBKeyRange.bound(prefix, prefix + "\uffff"));
-        var putErr = null;                /* 同步阶段的真实异常，别被 abort 盖掉 */
-        var wrote = [], removed = [];
-        keysReq.onsuccess = function(){
-          try{
-            var existing = Object.create(null);
-            (keysReq.result || []).forEach(function(key){
-              var ks = String(key);
-              if(ks.indexOf(prefix) !== 0) return;
-              existing[ks] = true;
-              if(!want[ks] && !keep[ks]){
-                store.delete(key);
-                removed.push(ks);
-              }
-            });
-            chunks.forEach(function(c){
-              var sig = chunkSig(c.data);
-              if(!existing[c.id] || idbChunkSig[c.id] !== sig){
-                store.put(c);
-                wrote.push([c.id, sig]);
-              }
-            });
-            boards.put(meta);
-          }catch(err){
-            putErr = err;
-            try{ tx.abort(); }catch(e2){}
+    return storeInit().then(function(){
+      if(STORE_STATE.ready){
+        var delta = [], wrote = [];
+        chunks.forEach(function(c){
+          var sig = chunkSig(c.data);
+          if(idbChunkSig[c.id] !== sig){
+            delta.push(c);
+            wrote.push([c.id, sig]);
           }
-          keysReq.onerror = null;
-        };
-        tx.oncomplete = function(){
-          removed.forEach(function(ks){ delete idbChunkSig[ks]; });
+        });
+        return _storeJson("/api/store/boards/" + encodeURIComponent(b.id), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ meta: meta, chunks: delta, keep: Object.keys(keep) })
+        }).then(function(j){
+          if(!j || !j.ok) throw new Error((j && j.error) || T("p4b1.011"));
+          Object.keys(idbChunkSig).forEach(function(ks){
+            if(ks.indexOf(prefix) === 0 && !keep[ks] && !want[ks]) delete idbChunkSig[ks];
+          });
           wrote.forEach(function(pair){ idbChunkSig[pair[0]] = pair[1]; });
-          resolve(true);
-        };
-        tx.onerror = function(){ reject(putErr || tx.error || new Error(T("p4b1.011"))); };
-        tx.onabort = function(){ reject(putErr || tx.error || new Error(T("p4b1.012"))); };
+          return true;
+        });
+      }
+      return idbOpen().then(function(db){
+        return new Promise(function(resolve, reject){
+          var tx;
+          try{
+            tx = db.transaction([STORE, STORE_CHUNK], "readwrite");
+          }catch(err){ reject(err); return; }
+          var boards = tx.objectStore(STORE), store = tx.objectStore(STORE_CHUNK);
+          var keysReq = store.getAllKeys(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+          var putErr = null;                /* 同步阶段的真实异常，别被 abort 盖掉 */
+          var wrote = [], removed = [];
+          keysReq.onsuccess = function(){
+            try{
+              var existing = Object.create(null);
+              (keysReq.result || []).forEach(function(key){
+                var ks = String(key);
+                if(ks.indexOf(prefix) !== 0) return;
+                existing[ks] = true;
+                if(!want[ks] && !keep[ks]){
+                  store.delete(key);
+                  removed.push(ks);
+                }
+              });
+              chunks.forEach(function(c){
+                var sig = chunkSig(c.data);
+                if(!existing[c.id] || idbChunkSig[c.id] !== sig){
+                  store.put(c);
+                  wrote.push([c.id, sig]);
+                }
+              });
+              boards.put(meta);
+            }catch(err){
+              putErr = err;
+              try{ tx.abort(); }catch(e2){}
+            }
+            keysReq.onerror = null;
+          };
+          tx.oncomplete = function(){
+            removed.forEach(function(ks){ delete idbChunkSig[ks]; });
+            wrote.forEach(function(pair){ idbChunkSig[pair[0]] = pair[1]; });
+            resolve(true);
+          };
+          tx.onerror = function(){ reject(putErr || tx.error || new Error(T("p4b1.011"))); };
+          tx.onabort = function(){ reject(putErr || tx.error || new Error(T("p4b1.012"))); };
+        });
       });
     });
   }
   function idbDel(id){
     var prefix = id + "::";
-    return idbOpen().then(function(db){
-      return new Promise(function(resolve){
-        var tx;
-        try{ tx = db.transaction([STORE, STORE_CHUNK], "readwrite"); }
-        catch(err){ resolve(false); return; }
-        var boards = tx.objectStore(STORE), store = tx.objectStore(STORE_CHUNK);
-        boards.delete(id);
-        var keysReq = store.getAllKeys(IDBKeyRange.bound(prefix, prefix + "\uffff"));
-        keysReq.onsuccess = function(){
-          (keysReq.result || []).forEach(function(key){
-            if(String(key).indexOf(prefix) === 0) store.delete(key);
-          });
-        };
-        tx.oncomplete = function(){
-          Object.keys(idbChunkSig).forEach(function(ks){
-            if(ks.indexOf(prefix) === 0) delete idbChunkSig[ks];
-          });
-          resolve(true);
-        };
-        tx.onerror = function(){ resolve(false); };
-        tx.onabort = function(){ resolve(false); };
-      });
-    }).then(null, function(){ return false; });
+    return storeInit().then(function(){
+      if(STORE_STATE.ready){
+        return _storeJson("/api/store/boards/" + encodeURIComponent(id), { method: "DELETE" })
+          .then(function(){
+            Object.keys(idbChunkSig).forEach(function(ks){
+              if(ks.indexOf(prefix) === 0) delete idbChunkSig[ks];
+            });
+            return true;
+          }, function(){ return false; });
+      }
+      return idbOpen().then(function(db){
+        return new Promise(function(resolve){
+          var tx;
+          try{ tx = db.transaction([STORE, STORE_CHUNK], "readwrite"); }
+          catch(err){ resolve(false); return; }
+          var boards = tx.objectStore(STORE), store = tx.objectStore(STORE_CHUNK);
+          boards.delete(id);
+          var keysReq = store.getAllKeys(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+          keysReq.onsuccess = function(){
+            (keysReq.result || []).forEach(function(key){
+              if(String(key).indexOf(prefix) === 0) store.delete(key);
+            });
+          };
+          tx.oncomplete = function(){
+            Object.keys(idbChunkSig).forEach(function(ks){
+              if(ks.indexOf(prefix) === 0) delete idbChunkSig[ks];
+            });
+            resolve(true);
+          };
+          tx.onerror = function(){ resolve(false); };
+          tx.onabort = function(){ resolve(false); };
+        });
+      }).then(null, function(){ return false; });
+    });
   }
 
+  function _storeKind(store){
+    return store === STORE_SKILL ? "skills" : (store === STORE_MCP ? "mcps" : "");
+  }
   function idbList(store){
-    return idbTx(store, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; });
+    return storeInit().then(function(){
+      var kind = _storeKind(store);
+      if(STORE_STATE.ready && kind){
+        return _storeJson("/api/store/items/" + kind)
+          .then(function(j){ return (j && Array.isArray(j.items)) ? j.items : []; }, function(){ return []; });
+      }
+      return idbTx(store, "readonly", function(s){ return s.getAll(); }).then(null, function(){ return []; });
+    });
   }
   function idbSave(store, obj){
     var copy = JSON.parse(JSON.stringify(obj));
-    return idbTx(store, "readwrite", function(s){ return s.put(copy); }).then(null, function(){});
+    return storeInit().then(function(){
+      var kind = _storeKind(store);
+      if(STORE_STATE.ready && kind){
+        return _storeJson("/api/store/items/" + kind, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(copy)
+        }).then(function(){}, function(){});
+      }
+      return idbTx(store, "readwrite", function(s){ return s.put(copy); }).then(null, function(){});
+    });
   }
   function idbRemove(store, id){
-    return idbTx(store, "readwrite", function(s){ return s.delete(id); }).then(null, function(){});
+    return storeInit().then(function(){
+      var kind = _storeKind(store);
+      if(STORE_STATE.ready && kind){
+        return _storeJson("/api/store/items/" + kind + "/" + encodeURIComponent(id), { method: "DELETE" })
+          .then(function(){}, function(){});
+      }
+      return idbTx(store, "readwrite", function(s){ return s.delete(id); }).then(null, function(){});
+    });
   }
 
   /* ================= v3.8.0 · 存档备份 / 恢复 =================
@@ -8036,19 +8289,40 @@ var root = document.getElementById("snc");
 
   /* auto=true：不弹「另存为」，直接落到 %LOCALAPPDATA%\SenseNovaCanvas\backups */
   function backupExport(auto){
-    return backupGather().then(function(data){
-      var raw = new TextEncoder().encode(JSON.stringify(data));
-      return gzCompress(raw).then(function(gz){
-        var body = gz || raw;
-        var name = T("p2a.backupPrefix") + backupStamp() + ".sncbak";
-        var url = "/api/backup/save?name=" + encodeURIComponent(name) + (auto ? "&auto=1" : "");
-        return fetch(url, {
-          method: "POST",
-          headers: {"Content-Type": gz ? "application/gzip" : "application/octet-stream"},
-          body: body
-        }).then(function(r){ return r.json(); }).then(function(j){
-          return {res: j, bytes: body.byteLength,
-                  boards: data.boards.length, skills: data.skills.length, mcps: data.mcps.length};
+    var name = T("p2a.backupPrefix") + backupStamp() + ".sncbak";
+    return storeInit().then(function(){
+      if(STORE_STATE.ready){
+        var flushP = (typeof window.SNC_KV_FLUSH === "function") ? window.SNC_KV_FLUSH() : Promise.resolve(true);
+        return flushP.then(function(){
+          var url = "/api/store/backup/export?name=" + encodeURIComponent(name) + (auto ? "&auto=1" : "");
+          return fetch(url, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: "{}"
+          }).then(function(r){ return r.json(); }).then(function(j){
+            return {
+              res: j,
+              bytes: (j && j.bytes) || 0,
+              boards: (j && j.boards) || 0,
+              skills: (j && j.skills) || 0,
+              mcps: (j && j.mcps) || 0
+            };
+          });
+        });
+      }
+      return backupGather().then(function(data){
+        var raw = new TextEncoder().encode(JSON.stringify(data));
+        return gzCompress(raw).then(function(gz){
+          var body = gz || raw;
+          var url = "/api/backup/save?name=" + encodeURIComponent(name) + (auto ? "&auto=1" : "");
+          return fetch(url, {
+            method: "POST",
+            headers: {"Content-Type": gz ? "application/gzip" : "application/octet-stream"},
+            body: body
+          }).then(function(r){ return r.json(); }).then(function(j){
+            return {res: j, bytes: body.byteLength,
+                    boards: data.boards.length, skills: data.skills.length, mcps: data.mcps.length};
+          });
         });
       });
     });
@@ -8073,44 +8347,109 @@ var root = document.getElementById("snc");
     obj = sanitizeBackupObj(obj);
     var boards = (obj && obj.boards) || [];
     if(!boards.length) return Promise.reject(new Error(T("p4b1.015")));
-    var each = function(list, fn){
-      return (list || []).reduce(function(p, item){
-        return p.then(function(){ return fn(item); });
-      }, Promise.resolve());
-    };
-    return idbTx(STORE, "readwrite", function(s){ return s.clear(); })
-      .then(function(){ return idbTx(STORE_CHUNK, "readwrite", function(s){ return s.clear(); }); })
-      .then(function(){ return idbTx(STORE_SKILL, "readwrite", function(s){ return s.clear(); }); })
-      .then(function(){ return idbTx(STORE_MCP, "readwrite", function(s){ return s.clear(); }); })
-      /* 画布必须一张张过 idbPut：它负责把大图重新切片进 chunks，
-         直接把整块 boards 塞回去会让 meta 里留着几十 MB 的 base64。 */
-      .then(function(){ return each(boards, function(b){ return idbPut(b); }); })
-      .then(function(){ return each(obj.skills, function(s){ return idbSave(STORE_SKILL, s); }); })
-      .then(function(){ return each(obj.mcps, function(s){ return idbSave(STORE_MCP, s); }); })
-      .then(function(){
-        /* 同步恢复每块画布的助手对话记忆，先清本机旧 key 防止孤儿数据残留 */
-        try{
-          var pref = "snc.agent.hist.v1.";
-          var rm = [];
-          for(var li = 0; li < localStorage.length; li++){
-            var lk = localStorage.key(li);
-            if(lk && lk.indexOf(pref) === 0) rm.push(lk);
-          }
-          rm.forEach(function(k){ localStorage.removeItem(k); });
-          var ah = obj && obj.agentHist;
-          if(ah && typeof ah === "object"){
-            Object.keys(ah).forEach(function(bid){
-              if(typeof ah[bid] === "string") localStorage.setItem(pref + bid, ah[bid]);
-            });
-          }
-        }catch(e){}
-        return boards.length;
+    return storeInit().then(function(){
+      if(STORE_STATE.ready){
+        return _storeJson("/api/store/backup/apply-json", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(obj)
+        }).then(function(j){
+          if(!j || !j.ok) throw new Error((j && j.error) || T("p4b1.011"));
+          idbChunkSig = Object.create(null);
+          try{
+            var pref = "snc.agent.hist.v1.";
+            var rm = [];
+            for(var li = 0; li < localStorage.length; li++){
+              var lk = localStorage.key(li);
+              if(lk && lk.indexOf(pref) === 0) rm.push(lk);
+            }
+            rm.forEach(function(k){ localStorage.removeItem(k); });
+            var ah = obj && obj.agentHist;
+            if(ah && typeof ah === "object"){
+              Object.keys(ah).forEach(function(bid){
+                if(typeof ah[bid] === "string") localStorage.setItem(pref + bid, ah[bid]);
+              });
+            }
+          }catch(e){}
+          return j.boards || boards.length;
+        });
+      }
+      var each = function(list, fn){
+        return (list || []).reduce(function(p, item){
+          return p.then(function(){ return fn(item); });
+        }, Promise.resolve());
+      };
+      return idbTx(STORE, "readwrite", function(s){ return s.clear(); })
+        .then(function(){ return idbTx(STORE_CHUNK, "readwrite", function(s){ return s.clear(); }); })
+        .then(function(){ return idbTx(STORE_SKILL, "readwrite", function(s){ return s.clear(); }); })
+        .then(function(){ return idbTx(STORE_MCP, "readwrite", function(s){ return s.clear(); }); })
+        /* 画布必须一张张过 idbPut：它负责把大图重新切片进 chunks，
+           直接把整块 boards 塞回去会让 meta 里留着几十 MB 的 base64。 */
+        .then(function(){ return each(boards, function(b){ return idbPut(b); }); })
+        .then(function(){ return each(obj.skills, function(s){ return idbSave(STORE_SKILL, s); }); })
+        .then(function(){ return each(obj.mcps, function(s){ return idbSave(STORE_MCP, s); }); })
+        .then(function(){
+          /* 同步恢复每块画布的助手对话记忆，先清本机旧 key 防止孤儿数据残留 */
+          try{
+            var pref = "snc.agent.hist.v1.";
+            var rm = [];
+            for(var li = 0; li < localStorage.length; li++){
+              var lk = localStorage.key(li);
+              if(lk && lk.indexOf(pref) === 0) rm.push(lk);
+            }
+            rm.forEach(function(k){ localStorage.removeItem(k); });
+            var ah = obj && obj.agentHist;
+            if(ah && typeof ah === "object"){
+              Object.keys(ah).forEach(function(bid){
+                if(typeof ah[bid] === "string") localStorage.setItem(pref + bid, ah[bid]);
+              });
+            }
+          }catch(e){}
+          return boards.length;
+        });
+    });
+  }
+
+  function backupInspectFile(file){
+    return storeInit().then(function(){
+      if(STORE_STATE.ready){
+        return fetch("/api/store/backup/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: file
+        }).then(function(r){ return r.json(); }).then(function(j){
+          if(!j || !j.ok) throw new Error((j && j.error) || T("p4b1.014"));
+          return { stream: true, created: j.created || "", boards: j.boards || 0,
+                   skills: j.skills || 0, mcps: j.mcps || 0 };
+        });
+      }
+      return backupReadFile(file).then(function(obj){
+        return {
+          stream: false, obj: obj, created: obj.created || "",
+          boards: (obj.boards || []).length,
+          skills: (obj.skills || []).length,
+          mcps: (obj.mcps || []).length
+        };
       });
+    });
+  }
+
+  function backupImportRawFile(file){
+    return fetch("/api/store/backup/import-raw", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file
+    }).then(function(r){ return r.json(); }).then(function(j){
+      if(!j || !j.ok) throw new Error((j && j.error) || T("p4b1.011"));
+      idbChunkSig = Object.create(null);
+      return j.boards || 0;
+    });
   }
 
   window.SNC_BACKUP = {
     gather: backupGather, export: backupExport,
     readFile: backupReadFile, apply: backupApply,
+    inspectFile: backupInspectFile, importRawFile: backupImportRawFile,
     FMT: BACKUP_FMT
   };
 
@@ -25030,9 +25369,9 @@ function v26AboutOut(text){
       try{ document.body.removeChild(pick); }catch(e){}
       if(!f) return;
       v26AboutOut(T("p2c.bkReading", {name: f.name}));
-      window.SNC_BACKUP.readFile(f).then(function(obj){
-        var info = T("p2c.bkFrom", {created: obj.created ? String(obj.created).replace("T", " ").slice(0, 16) : T("p4b4.046")}) +
-                   T("p2c.bkCounts", {boards: (obj.boards || []).length, skills: (obj.skills || []).length, mcps: (obj.mcps || []).length});
+      window.SNC_BACKUP.inspectFile(f).then(function(meta){
+        var info = T("p2c.bkFrom", {created: meta.created ? String(meta.created).replace("T", " ").slice(0, 16) : T("p4b4.046")}) +
+                   T("p2c.bkCounts", {boards: meta.boards || 0, skills: meta.skills || 0, mcps: meta.mcps || 0});
         if(!window.confirm(info + T("p2c.bkOverwriteAsk"))){
           v26AboutOut(T("p4b4.047"));
           return;
@@ -25041,7 +25380,10 @@ function v26AboutOut(text){
         return window.SNC_BACKUP.export(true).then(function(bk){
           var saved = (bk.res && bk.res.ok && !bk.res.canceled) ? bk.res.path : "";
           v26AboutOut(T("p4b4.049") + (saved ? T("p2c.bkBackedUp", {path: saved}) : ""));
-          return window.SNC_BACKUP.apply(obj).then(function(n){
+          var applyP = meta.stream
+            ? window.SNC_BACKUP.importRawFile(f)
+            : window.SNC_BACKUP.apply(meta.obj);
+          return applyP.then(function(n){
             v26AboutOut(T("p2c.bkImported", {n: n}));
             setTimeout(function(){ location.reload(); }, 800);
           });
@@ -25066,12 +25408,16 @@ function v26AboutOut(text){
     }).catch(function(e){ v26AboutOut(T("p4b4.055") + e.message); });
   });
   /* 启动层已撤（v3.8.2 起由 Win32 视频启动窗负责），健康检查留在这里：
-     端口漂移必须当场说清楚，否则用户会以为画布存档丢了。 */
+     v3.18.0 启用 SQLite 本地权威存储后，端口漂移已彻底无感，仅在回落旧 IDB 模式时提示。 */
   fetch("/api/health").then(function(r){ return r.json(); }).then(function(j){
     if(j.portDrift && typeof toast === "function"){
-      setTimeout(function(){
-        toast(T("toast.portBusy", { want: j.portWant, port: j.port }), 7000);
-      }, 1800);
+      storeInit().then(function(st){
+        if(st && st.ready && st.idbMigrated) return;
+        if(st && st.ready) return;
+        setTimeout(function(){
+          toast(T("toast.portBusy", { want: j.portWant, port: j.port }), 7000);
+        }, 1800);
+      });
     }
   }).catch(function(){
     if(typeof toast === "function") toast(T("toast.local_service_responding_check"));
