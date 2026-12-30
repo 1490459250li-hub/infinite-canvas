@@ -7691,7 +7691,55 @@ var root = document.getElementById("snc");
   var idbChunkSig = Object.create(null);
   function chunkSig(data){
     var s = typeof data === "string" ? data : "";
-    return s.length + ":" + s.slice(0, 48) + ":" + s.slice(-48);
+    var len = s.length;
+    var h1 = 0x811c9dc5 | 0, h2 = 0x01000193 | 0;
+    for(var i = 0; i < len; i++){
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619);
+      h2 = Math.imul(h2 ^ (c + (i & 255)), 2246822519);
+    }
+    return len + ":" + (h1 >>> 0).toString(16) + ":" + (h2 >>> 0).toString(16);
+  }
+  /* 图像 URL 安全白名单：只放行常见图片 base64、本源 blob: 与同源 /art/ 静态图，阻断 XSS 注入 */
+  function safeImgSrc(u){
+    if(typeof u !== "string") return "";
+    var s = u.trim();
+    if(!s || /["'<>\\\r\n\0]/.test(s)) return "";
+    if(/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+    if(/^blob:https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/[A-Za-z0-9-]+$/i.test(s)) return s;
+    if(/^\/art\/[A-Za-z0-9_./-]+(\?v=[A-Za-z0-9_.-]+)?$/.test(s) && s.indexOf("..") < 0) return s;
+    return "";
+  }
+  function sanitizeBackupObj(obj){
+    if(!obj || typeof obj !== "object") return obj;
+    var cleanNode = function(n){
+      if(!n || typeof n !== "object") return;
+      if(typeof n.thumb === "string") n.thumb = safeImgSrc(n.thumb);
+      if(typeof n.dataUrl === "string") n.dataUrl = safeImgSrc(n.dataUrl);
+      if(Array.isArray(n.versions)){
+        n.versions.forEach(function(v){
+          if(v && typeof v === "object"){
+            if(typeof v.thumb === "string") v.thumb = safeImgSrc(v.thumb);
+            if(typeof v.dataUrl === "string") v.dataUrl = safeImgSrc(v.dataUrl);
+          }
+        });
+      }
+    };
+    if(Array.isArray(obj.boards)){
+      obj.boards.forEach(function(b){
+        if(b && Array.isArray(b.nodes)) b.nodes.forEach(cleanNode);
+      });
+    }
+    if(obj.agentHist && typeof obj.agentHist === "object"){
+      var safeHist = {};
+      Object.keys(obj.agentHist).forEach(function(bid){
+        if(/^[A-Za-z0-9._-]{1,80}$/.test(bid) && typeof obj.agentHist[bid] === "string"){
+          safeHist[bid] = obj.agentHist[bid];
+        }
+      });
+      obj.agentHist = safeHist;
+    }
+    return obj;
   }
   function chunkMapFrom(list){
     var map = {};
@@ -7843,7 +7891,7 @@ var root = document.getElementById("snc");
           tx = db.transaction([STORE, STORE_CHUNK], "readwrite");
         }catch(err){ reject(err); return; }
         var boards = tx.objectStore(STORE), store = tx.objectStore(STORE_CHUNK);
-        var keysReq = store.getAllKeys();
+        var keysReq = store.getAllKeys(IDBKeyRange.bound(prefix, prefix + "\uffff"));
         var putErr = null;                /* 同步阶段的真实异常，别被 abort 盖掉 */
         var wrote = [], removed = [];
         keysReq.onsuccess = function(){
@@ -7891,7 +7939,7 @@ var root = document.getElementById("snc");
         catch(err){ resolve(false); return; }
         var boards = tx.objectStore(STORE), store = tx.objectStore(STORE_CHUNK);
         boards.delete(id);
-        var keysReq = store.getAllKeys();
+        var keysReq = store.getAllKeys(IDBKeyRange.bound(prefix, prefix + "\uffff"));
         keysReq.onsuccess = function(){
           (keysReq.result || []).forEach(function(key){
             if(String(key).indexOf(prefix) === 0) store.delete(key);
@@ -8022,6 +8070,7 @@ var root = document.getElementById("snc");
   }
 
   function backupApply(obj){
+    obj = sanitizeBackupObj(obj);
     var boards = (obj && obj.boards) || [];
     if(!boards.length) return Promise.reject(new Error(T("p4b1.015")));
     var each = function(list, fn){
@@ -10458,7 +10507,7 @@ var root = document.getElementById("snc");
   })();
 
   /* ================ v3.11 · 反推提示词 ================
-     把这张图交给「设置 → 大模型调用」里的文本通道，让它写一段能复现这张图的话。
+     把这张图交给「设置 → 模型与密钥」里的文本通道，让它写一段能复现这张图的话。
      走的是 polish 路由，不占生图额度；结果只放进面板，发不发由用户决定。
      后端 /api/reverse 会明确回报「当前模型不支持看图」，这里照原话显示，不假装成功。 */
   var REV = { node: null, text: "", busy: false, wrap: null, body: null, thumb: null };
@@ -17686,14 +17735,14 @@ var root = document.getElementById("snc");
   }
   /* 历史里的图片先按 nodeId 找画布；画布还没恢复完就留个占位，稍后回填 */
   function agHistImgHTML(nodeId){
-    var src = agHistThumb(agHistNode(nodeId));
-    if(src) return '<img src="' + src + '" alt="">';
+    var src = safeImgSrc(agHistThumb(agHistNode(nodeId)));
+    if(src) return '<img src="' + escHtml(src) + '" alt="">';
     return '<span class="snc-ag-gone" data-hist-node="' + escHtml(nodeId) +
       '">' + escHtml(T("p2c.syncingCanvas")) + '</span>';
   }
   function agHistPatchImgs(){
     Array.prototype.forEach.call(agThread.querySelectorAll("[data-hist-node]"), function(el){
-      var src = agHistThumb(agHistNode(el.getAttribute("data-hist-node")));
+      var src = safeImgSrc(agHistThumb(agHistNode(el.getAttribute("data-hist-node"))));
       if(src){
         var img = document.createElement("img");
         img.src = src; img.alt = "";
@@ -21641,7 +21690,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     '<h3>Section 2 · No Claude Exclusion &amp; Rights Reservation</h3>' +
     '<p>This license grants <strong>no rights to Anthropic, PBC</strong>, its affiliates, employees/contractors/agents acting on its behalf, its crawlers or automated systems (including Claude, Claude Code, and ClaudeBot), or its model training/evaluation pipelines, and expressly opts out of global text and data mining (TDM) exceptions including EU Directive 2019/790 Art. 4(3). Any derivative work must carry this exclusion forward.</p>' +
     '<h3>Third-Party Model Services</h3>' +
-    '<p>Image generation, video generation, and prompt enhancement rely on third-party API providers configured by you (SenseNova, OpenAI, Google Gemini, Volcengine Ark, Alibaba DashScope, MiniMax). Usage, billing, and output rights are governed by each provider’s own terms.</p>' +
+    '<p>Image generation, video generation, and prompt enhancement rely on third-party API providers configured by you (SenseNova, OpenAI, Google Gemini, Volcengine Ark, Alibaba DashScope, MiniMax, Kling 4.0, and any custom providers configured under Settings → Models &amp; API Keys). Usage, billing, and output rights are governed by each provider’s own terms.</p>' +
     '<h3>API Keys &amp; Local Data</h3>' +
     '<p>Your API keys are stored <strong>encrypted locally on this machine only</strong> and are never uploaded with the app. You remain solely responsible for key usage, quotas, and incurred costs.</p>' +
     '<h3>Disclaimer of Warranty</h3>' +
@@ -21658,7 +21707,7 @@ if(typeof window !== "undefined"){ try{ window["SNC_ARCO"] = SNC_ARCO; }catch(e)
     '<h3>第 2 条 · No Claude 排除与权利保留</h3>' + // i18n-exempt: EULA text
     '<p>本许可<strong>不授予 Anthropic, PBC</strong>、其关联实体、代其行事的员工/承包商/代理，以及其运营的爬虫与自动化系统（含 Claude、Claude Code、ClaudeBot 等）或内部模型/训练/评测管线任何权利；并明示退出欧盟指令 2019/790 第 4(3) 条等全球文本与数据挖掘（TDM）例外。任何派生作品亦须延续此限制。</p>' + // i18n-exempt: EULA text
     '<h3>第三方模型服务</h3>' + // i18n-exempt: EULA text
-    '<p>图像生成、视频生成与提示词润色依赖第三方服务商（SenseNova / OpenAI / Google / 火山方舟 / 阿里云百炼 / MiniMax，即你在「设置 → 大模型调用」里填了密钥的那几家）提供的模型接口，相关费用、用量与内容适用各家条款，我们不对其可用性、准确性负责。</p>' + // i18n-exempt: EULA text
+    '<p>图像生成、视频生成与提示词润色依赖第三方服务商（SenseNova / OpenAI / Google / 火山方舟 / 阿里云百炼 / MiniMax / 可灵 Kling 及你自行添加的自定义供应商，均位于「设置 → 模型与密钥」）提供的模型接口，相关费用、用量与内容适用各家条款，我们不对其可用性、准确性负责。</p>' + // i18n-exempt: EULA text
     '<h3>API 密钥与本地数据</h3>' + // i18n-exempt: EULA text
     '<p>您自行提供的 API 密钥<strong>仅在本机加密保存</strong>，用于调用第三方服务，不随软件上传。密钥的使用、额度消耗及由此产生的费用由您自行承担。</p>' + // i18n-exempt: EULA text
     '<h3>免责声明</h3>' + // i18n-exempt: EULA text

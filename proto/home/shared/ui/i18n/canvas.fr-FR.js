@@ -2344,7 +2344,7 @@
     "theme.palDesc": "Synchronise les couleurs du canevas et de l’accueil.",
     "theme.palTitle": "Palettes jour / nuit",
     "theme.realmDay": "Jour · Clair",
-    "theme.realmDesc": "Synchronisé avec les 2 accueils 3D et le badge.",
+    "theme.realmDesc": "Synchronisé avec l’accueil 3D et le badge.",
     "theme.realmNight": "Nuit · Sombre",
     "theme.realmTitle": "Mode Jour / Nuit",
     "theme.sensoryTitle": "Audio & mouvement",

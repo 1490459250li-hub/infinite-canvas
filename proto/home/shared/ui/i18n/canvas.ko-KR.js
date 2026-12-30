@@ -2336,7 +2336,7 @@
     "theme.frameTitle": "카드 프레임 조각",
     "theme.glassBalanced": "균형 72%",
     "theme.glassClear": "투명 58%",
-    "theme.glassDesc": "두 3D 홈 화면 패널의 리퀴드 글래스 투명도를 조절합니다.",
+    "theme.glassDesc": "3D 홈 화면 패널의 리퀴드 글래스 투명도를 조절합니다.",
     "theme.glassSolid": "선명 88%",
     "theme.glassTitle": "패널 글래스 투명도",
     "theme.opticsDesc": "드래그 시 자동으로 프레임을 보호합니다.",
