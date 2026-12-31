@@ -24,7 +24,7 @@
     "about.skills": "内蔵スキル",
     "about.skillsVal": "21 件（汎用 14 / 専門 7）、追加・インポート可能",
     "about.storage": "データ保存先",
-    "about.storageVal": "キャンバス / スキル / リンク / キーは %LOCALAPPDATA%\\SenseNovaCanvas に保存（プログラムフォルダはいつでも上書き可）",
+    "about.storageVal": "キャンバス / スキル / リンク / キーは %LOCALAPPDATA%\\InfiniteCanvas に保存（プログラムフォルダはいつでも上書き可）",
     "about.tailLogs": "最新ログ表示",
     "about.textCap": "テキスト AI",
     "about.textCapVal": "プロンプト推敲（テキスト＋参考画像を読み込み、画像生成枠を消費しません）",

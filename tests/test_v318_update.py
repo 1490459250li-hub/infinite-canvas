@@ -68,7 +68,7 @@ class TestOnlineUpdate(unittest.TestCase):
         self._old_manifest = server.UPDATE_MANIFEST
         self._old_upd_dir = server.UPDATE_DIR
         server.UPDATE_MANIFEST = os.path.join(self._tmp, "app_update.json")
-        server.UPDATE_DIR = os.path.join(self._tmp, "SenseNovaCanvas", "update")
+        server.UPDATE_DIR = os.path.join(self._tmp, "InfiniteCanvas", "update")
         if hasattr(server, "_REMOTE_UPDATE_CACHE"):
             server._REMOTE_UPDATE_CACHE["at"] = 0.0
             server._REMOTE_UPDATE_CACHE["data"] = None

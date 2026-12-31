@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>无限画布 · 安装程序</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+      background: transparent;
+    }
+
+    /* Light Palette Tokens */
+    html[data-mode="light"] {
+      color-scheme: light;
+      --ic-paper: #e9eef5;
+      --ic-panel: #eef3f8;
+      --ic-card: rgba(244, 247, 251, 0.90);
+      --ic-card-solid: #f4f7fb;
+      --ic-hover: rgba(50, 108, 168, 0.08);
+      --ic-line: rgba(146, 167, 191, 0.30);
+      --ic-line2: rgba(146, 167, 191, 0.50);
+      --ic-ink: #334155;
+      --ic-inkStrong: #1e293b;
+      --ic-muted: #64748b;
+      --ic-glass: rgba(244, 247, 251, 0.94);
+      --ic-glass-heavy: rgba(248, 251, 255, 0.98);
+      --ic-rim-top: rgba(255, 255, 255, 0.96);
+      --ic-border: rgba(255, 255, 255, 0.80);
+      --ic-outer-stroke: rgba(120, 145, 175, 0.38);
+      --ic-accent: #326ca8;
+      --ic-accent-strong: #245282;
+      --ic-accent-fg: #f8fbff;
+      --ic-accent-soft: rgba(50, 108, 168, 0.13);
+      --ic-accent-line: rgba(50, 108, 168, 0.40);
+      --ic-ok-fg: #0d6e52; --ic-ok-bg: rgba(16, 152, 108, 0.11); --ic-ok-line: rgba(16, 152, 108, 0.30);
+      --ic-warn-fg: #99580b; --ic-warn-bg: rgba(217, 130, 24, 0.12); --ic-warn-line: rgba(217, 130, 24, 0.34);
+      --ic-err-fg: #b8253b; --ic-err-bg: rgba(204, 45, 68, 0.10); --ic-err-line: rgba(204, 45, 68, 0.30);
+      --ic-err-btn: #c83349; --ic-err-btn-hover: #ad253a;
+      --ic-scrim: rgba(30, 41, 59, 0.36);
+      --ic-shadow: 0 18px 44px -10px rgba(84, 106, 134, 0.32);
+    }
+
+    /* Dark Palette Tokens */
+    html[data-mode="dark"] {
+      color-scheme: dark;
+      --ic-paper: #04102e;
+      --ic-panel: #06183d;
+      --ic-card: rgba(11, 33, 70, 0.84);
+      --ic-card-solid: #0b2146;
+      --ic-hover: rgba(124, 196, 250, 0.10);
+      --ic-line: rgba(53, 80, 122, 0.50);
+      --ic-line2: rgba(96, 138, 194, 0.58);
+      --ic-ink: #e6effc;
+      --ic-inkStrong: #f7fefe;
+      --ic-muted: #8fa8cf;
+      --ic-glass: rgba(6, 24, 61, 0.95);
+      --ic-glass-heavy: rgba(7, 25, 62, 0.98);
+      --ic-rim-top: rgba(230, 239, 252, 0.18);
+      --ic-border: rgba(84, 122, 178, 0.44);
+      --ic-outer-stroke: rgba(124, 196, 250, 0.24);
+      --ic-accent: #3b82d6;
+      --ic-accent-strong: #5aa0ef;
+      --ic-accent-fg: #f7fefe;
+      --ic-accent-soft: rgba(124, 196, 250, 0.16);
+      --ic-accent-line: rgba(124, 196, 250, 0.44);
+      --ic-ok-fg: #5eead4; --ic-ok-bg: rgba(45, 212, 191, 0.14); --ic-ok-line: rgba(94, 234, 212, 0.34);
+      --ic-warn-fg: #fbbf24; --ic-warn-bg: rgba(245, 158, 11, 0.15); --ic-warn-line: rgba(251, 191, 36, 0.36);
+      --ic-err-fg: #fb7185; --ic-err-bg: rgba(244, 63, 94, 0.15); --ic-err-line: rgba(251, 113, 133, 0.36);
+      --ic-err-btn: #e11d48; --ic-err-btn-hover: #f43f5e;
+      --ic-scrim: rgba(1, 7, 32, 0.72);
+      --ic-shadow: 0 20px 52px -10px rgba(1, 7, 32, 0.85);
+    }
+
+    body.standalone-browser {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(120% 95% at 15% 10%, #ffffff 0%, #dde6f2 45%, #c5d4e6 100%);
+    }
+    html[data-mode="dark"] body.standalone-browser {
+      background: radial-gradient(115% 95% at 20% 10%, #102a5c 0%, #061433 48%, #02081b 100%);
+    }
+    body.standalone-browser .ic-window {
+      width: 760px;
+      height: 500px;
+      box-shadow: inset 0 1px 0 var(--ic-rim-top), inset 0 0 0 1px var(--ic-border), var(--ic-shadow);
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace; }
+
+    .ic-window {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      background: var(--ic-glass);
+      border: 1px solid var(--ic-outer-stroke);
+      box-shadow: inset 0 1px 0 var(--ic-rim-top), inset 0 0 0 1px var(--ic-border);
+      color: var(--ic-ink);
+      display: flex;
+      overflow: hidden;
+      position: relative;
+      transition: background 240ms ease, color 200ms ease, border-color 240ms ease;
+    }
+
+    .ic-rail {
+      width: 232px;
+      flex: 0 0 232px;
+      background: var(--ic-panel);
+      border-right: 1px solid var(--ic-line);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ic-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .ic-winbar {
+      height: 42px;
+      padding: 0 12px 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      border-bottom: 1px solid var(--ic-line);
+      flex-shrink: 0;
+    }
+
+    .pywebview-drag-region {
+      -webkit-app-region: drag;
+    }
+    .no-drag, button, input, label, a, [data-action] {
+      -webkit-app-region: no-drag;
+    }
+
+    .ic-body {
+      flex: 1;
+      padding: 18px 24px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .ic-body::-webkit-scrollbar { width: 6px; }
+    .ic-body::-webkit-scrollbar-track { background: transparent; }
+    .ic-body::-webkit-scrollbar-thumb {
+      background: var(--ic-line2);
+      border-radius: 999px;
+    }
+
+    .ic-footer {
+      padding: 14px 24px 18px;
+      border-top: 1px solid var(--ic-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: linear-gradient(180deg, transparent 0%, rgba(127, 148, 178, 0.04) 100%);
+      flex-shrink: 0;
+    }
+
+    .ic-card {
+      background: var(--ic-card);
+      border: 1px solid var(--ic-line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: inset 0 1px 0 var(--ic-rim-top);
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+
+    .ic-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ic-inkStrong);
+      letter-spacing: -0.01em;
+    }
+    .ic-sub {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--ic-muted);
+    }
+
+    .ic-btn-primary {
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 9999px;
+      background: var(--ic-accent);
+      color: var(--ic-accent-fg);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px -3px var(--ic-accent-line), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: transform 140ms cubic-bezier(0.22, 1.18, 0.36, 1), background 180ms ease, opacity 180ms ease;
+    }
+    .ic-btn-primary:hover:not(:disabled) {
+      background: var(--ic-accent-strong);
+      transform: translateY(-1px);
+    }
+    .ic-btn-primary:active:not(:disabled) { transform: scale(0.985); }
+    .ic-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .ic-btn-danger {
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 9999px;
+      background: var(--ic-err-btn);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px -3px var(--ic-err-line), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 140ms ease, background 180ms ease;
+    }
+    .ic-btn-danger:hover { background: var(--ic-err-btn-hover); transform: translateY(-1px); }
+
+    .ic-btn-ghost {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ic-ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      border: 1px solid var(--ic-line2);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 160ms ease, border-color 160ms ease;
+    }
+    .ic-btn-ghost:hover { background: var(--ic-hover); border-color: var(--ic-accent-line); }
+
+    .ic-btn-sm {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--ic-card-solid);
+      color: var(--ic-inkStrong);
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--ic-line2);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      transition: background 160ms ease, border-color 160ms ease;
+    }
+    .ic-btn-sm:hover { background: var(--ic-hover); border-color: var(--ic-accent-line); }
+
+    .ic-icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ic-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .ic-icon-btn:hover { background: var(--ic-hover); color: var(--ic-inkStrong); }
+    .ic-icon-btn.close-btn:hover { background: var(--ic-err-bg); color: var(--ic-err-fg); }
+
+    .ic-input-box {
+      height: 32px;
+      flex: 1;
+      min-width: 0;
+      border-radius: 10px;
+      background: var(--ic-paper);
+      border: 1px solid var(--ic-line2);
+      color: var(--ic-inkStrong);
+      padding: 0 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .ic-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .ic-check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .ic-check-box {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1.5px solid var(--ic-line2);
+      background: var(--ic-paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 150ms ease;
+    }
+    .ic-check-box.checked {
+      background: var(--ic-accent);
+      border-color: var(--ic-accent);
+      color: var(--ic-accent-fg);
+    }
+    .ic-check-box.danger-checked {
+      background: var(--ic-err-btn);
+      border-color: var(--ic-err-btn);
+      color: #ffffff;
+    }
+
+    .ic-progress-track {
+      height: 7px;
+      border-radius: 9999px;
+      background: var(--ic-line);
+      overflow: hidden;
+      position: relative;
+    }
+    .ic-progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, var(--ic-accent) 0%, var(--ic-accent-strong) 100%);
+      transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .ic-progress-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.34) 50%, transparent 100%);
+      transform: translateX(-100%);
+      animation: icSheen 1.8s ease-in-out infinite;
+    }
+    @keyframes icSheen {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ic-progress-fill::after { animation: none; }
+    }
+
+    .ic-step-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid var(--ic-line2);
+      color: var(--ic-muted);
+      background: var(--ic-card-solid);
+      transition: all 220ms ease;
+    }
+    .ic-step-dot.active {
+      background: var(--ic-accent);
+      border-color: var(--ic-accent);
+      color: var(--ic-accent-fg);
+      box-shadow: 0 0 0 4px var(--ic-accent-soft);
+    }
+    .ic-step-dot.done {
+      background: var(--ic-ok-bg);
+      border-color: var(--ic-ok-line);
+      color: var(--ic-ok-fg);
+    }
+    .ic-step-dot.error {
+      background: var(--ic-err-bg);
+      border-color: var(--ic-err-line);
+      color: var(--ic-err-fg);
+    }
+
+    .ic-modal-scrim {
+      position: absolute;
+      inset: 0;
+      background: var(--ic-scrim);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+    }
+    .ic-modal-card {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 18px;
+      background: var(--ic-glass-heavy);
+      border: 1px solid var(--ic-line2);
+      box-shadow: var(--ic-shadow);
+      padding: 18px 20px;
+      color: var(--ic-ink);
+    }
+
+    .ic-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 68px;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: var(--ic-inkStrong);
+      color: var(--ic-paper);
+      font-size: 12px;
+      font-weight: 500;
+      z-index: 40;
+      pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--ic-accent);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <section id="icWindow" class="ic-window" aria-label="无限画布安装与卸载向导"></section>
+
+  <script>
+    const STATE = {
+      screen: "install-welcome",
+      mode: "light",
+      lang: "zh",
+      flowMode: "install",     // install | upgrade | uninstall
+      version: "3.18.0",
+      installedVersion: "",
+      targetDir: "C:\\Users\\User\\AppData\\Local\\Programs\\无限画布",
+      dataDir: "C:\\Users\\User\\AppData\\Local\\InfiniteCanvas",
+      dataSizeText: "",
+      dataExists: false,
+      payloadSizeText: "约 186 MB",
+      needsAdmin: false,
+      freeSpaceText: "",
+      running: false,
+      notesZh: [],
+      notesEn: [],
+      licenseText: "",
+      desktopShortcut: true,
+      startMenuShortcut: true,
+      agreeLicense: true,
+      launchAfter: true,
+      deepCleanData: false,
+      showLogs: false,
+      modal: null,
+      progress: {
+        phase: "idle",
+        percent: 0,
+        stepIndex: 0,
+        statusZh: "",
+        statusEn: "",
+        filesDone: 0,
+        filesTotal: 0,
+        logs: [],
+        errorCode: "",
+        errorDetail: "",
+        removedUserData: false
+      },
+      toast: "",
+      pollTimer: null,
+      preview: false
+    };
+
+    const COPY = {
+      zh: {
+        appName: "无限画布",
+        arch: "Windows x64",
+        modeBadge: { install: "安装向导", upgrade: "版本升级", uninstall: "卸载向导" },
+        railFoot1: "程序与用户数据分离",
+        railFoot2: "升级自动保留现有存档",
+        stepsInstall: ["准备安装", "写入文件", "完成"],
+        stepsUninstall: ["确认卸载", "移除文件", "完成"],
+
+        instTitle: "安装 无限画布",
+        instSub: "选择安装位置与快捷方式",
+        pathLabel: "安装位置",
+        noAdmin: "免管理员权限",
+        needAdmin: "需要管理员权限",
+        browse: "浏览…",
+        spaceNeeded: "所需空间",
+        spaceAvail: "可用空间",
+        optDesktop: "创建桌面快捷方式",
+        optStart: "添加到「开始」菜单",
+        dataSafeNote: "画布存档与配置独立保存在数据目录中，与程序目录分离。",
+        agreePrefix: "已阅读并同意",
+        licenseLink: "许可协议 (MITNC-1.0)",
+        btnInstall: "立即安装",
+
+        upgTitle: "升级 无限画布",
+        upgSub: "检测到已安装版本，将在原目录覆盖升级",
+        runningWarn: "检测到「无限画布」正在运行，继续升级时将先关闭程序（请确认内容已保存）。",
+        upgNotesTitle: "本次更新说明",
+        upgPreserve: "覆盖升级至原目录，现有画布、自定义技能与配置将完整保留。",
+        btnChangePath: "修改位置",
+        btnUpgrade: "立即升级",
+
+        progTitleInst: "正在安装 无限画布",
+        progTitleUpg: "正在升级 无限画布",
+        progSub: "正在写入程序文件，不会改动现有用户数据",
+        progSteps: [
+          "校验安装包完整性",
+          "检测并关闭运行中的程序",
+          "解压并写入程序文件",
+          "创建快捷方式与卸载入口"
+        ],
+        toggleLogShow: "查看详细日志",
+        toggleLogHide: "收起详细日志",
+        busyHint: "正在安全写入…",
+
+        doneTitleInst: "安装完成",
+        doneTitleUpg: "升级完成",
+        doneSub: "已准备就绪，可以开始使用",
+        metaDir: "安装目录",
+        metaData: "数据目录",
+        metaStatus: "状态",
+        metaStatusVal: "已完成校验",
+        openDir: "打开目录",
+        chkLaunch: "完成后立即启动 无限画布",
+        btnFinishLaunch: "启动无限画布",
+        btnFinishClose: "完成",
+
+        errTitleLocked: "文件正被占用，无法覆盖写入",
+        errTitlePerm: "目标目录写入权限不足",
+        errTitleGeneric: "安装未能完成",
+        errSub: "原有程序与用户数据未受影响。",
+        errHintsLocked: [
+          "请先从任务栏右下角托盘退出「无限画布」；",
+          "退出后点击下方「重试安装」，无需重新下载安装包。"
+        ],
+        errHintsPerm: [
+          "建议换回无需管理员权限的用户目录；",
+          "或右键安装包选择「以管理员身份运行」。"
+        ],
+        errHintsGeneric: [
+          "确认目标磁盘空间充足且未被安全软件拦截；",
+          "点击「重试安装」或复制错误日志用于排查。"
+        ],
+        btnBackPath: "修改位置",
+        btnCopyLog: "复制错误日志",
+        btnRetry: "重试安装",
+
+        uninstTitle: "卸载 无限画布",
+        uninstSubPrefix: "当前安装目录：",
+        willRemoveTitle: "将要移除",
+        willRemoveItems: [
+          "程序文件与安装目录",
+          "桌面快捷方式、开始菜单项与系统卸载记录"
+        ],
+        willKeepTitle: "默认保留（不删除）",
+        willKeepItems: [
+          "画布存档、图片与历史记录",
+          "个人配置、加密 API 密钥与自定义技能"
+        ],
+        btnOpenBackup: "打开数据目录",
+        chkDeepClean: "同时彻底清除本地用户数据与缓存（不可恢复）",
+        deepCleanWarn: "注意：勾选后将永久删除数据目录内的全部画布与配置，建议先打开目录备份。",
+        btnCancel: "取消",
+        btnUninstall: "卸载程序",
+        btnUninstallDeep: "卸载并清空数据",
+
+        unProgTitle: "正在卸载 无限画布",
+        unProgSubKeep: "正在清理程序文件，用户数据将完整保留",
+        unProgSubDeep: "正在清理程序文件与本地用户数据",
+        unProgStepsKeep: [
+          "停止正在运行的无限画布进程",
+          "移除桌面与开始菜单快捷方式",
+          "清理程序安装目录",
+          "注销系统应用卸载记录"
+        ],
+        unProgStepsDeep: [
+          "停止正在运行的无限画布进程",
+          "移除桌面与开始菜单快捷方式",
+          "清理程序安装目录",
+          "清除本地数据目录并注销卸载记录"
+        ],
+
+        unDoneTitle: "卸载完成",
+        unDoneSubKeep: "程序文件、快捷方式与系统卸载记录已清理完毕。",
+        unDoneCardKeepTitle: "用户数据已保留",
+        unDoneCardKeepDesc: "画布存档与个人配置仍保留在下方数据目录中，日后重新安装可自动恢复。",
+        unDoneSubDeep: "程序文件、快捷方式、系统卸载记录及本地用户数据均已彻底清除。",
+        unDoneCardDeepTitle: "已彻底清理",
+        unDoneCardDeepDesc: "安装目录与本地数据目录均已删除。",
+        btnOpenKeptDir: "打开保留的数据目录",
+        btnClose: "关闭",
+
+        licModalTitle: "许可协议 · MITNC-1.0",
+        licModalDefault: [
+          "无限画布（Infinite Canvas）源码公开，遵循 MIT + NO CLAUDE License (MITNC-1.0) 发布。",
+          "除 LICENSE 第 2 条列明的排除方外，你可以自由使用、复制、修改、合并、发布与分发本软件，只需保留版权与许可声明。",
+          "画布存档与个人配置仅保存在你的本机数据目录中。"
+        ],
+        licModalBtn: "我已了解",
+
+        dcModalTitle: "确认永久删除本地画布与配置？",
+        dcModalDesc: "此操作不可撤销，以下数据将被永久清除：",
+        dcModalList: [
+          "画布数据库与历史记录（storage\\canvas.db）",
+          "加密 API 密钥文件（.env）与自定义技能",
+          "本地组件缓存"
+        ],
+        dcModalCancel: "保留数据，仅卸载程序",
+        dcModalConfirm: "确认清空并卸载"
+      },
+      en: {
+        appName: "Infinite Canvas",
+        arch: "Windows x64",
+        modeBadge: { install: "Setup", upgrade: "Upgrade", uninstall: "Uninstall" },
+        railFoot1: "App & user data stored separately",
+        railFoot2: "Upgrades preserve existing data",
+        stepsInstall: ["Prepare", "Install Files", "Done"],
+        stepsUninstall: ["Confirm", "Remove Files", "Done"],
+
+        instTitle: "Install Infinite Canvas",
+        instSub: "Choose an install folder and shortcut options",
+        pathLabel: "Install Location",
+        noAdmin: "No Admin Needed",
+        needAdmin: "Requires Admin",
+        browse: "Browse…",
+        spaceNeeded: "Required",
+        spaceAvail: "Available",
+        optDesktop: "Create Desktop shortcut",
+        optStart: "Add to Start Menu",
+        dataSafeNote: "Canvases and settings are stored separately in your user data directory.",
+        agreePrefix: "I accept the",
+        licenseLink: "License Agreement (MITNC-1.0)",
+        btnInstall: "Install",
+
+        upgTitle: "Upgrade Infinite Canvas",
+        upgSub: "Existing installation detected — upgrading in place",
+        runningWarn: "Infinite Canvas is currently running and will be closed before updating (please save your work first).",
+        upgNotesTitle: "Release Notes",
+        upgPreserve: "Upgrading in the existing folder. Your canvases, skills, and settings stay intact.",
+        btnChangePath: "Change Path",
+        btnUpgrade: "Upgrade Now",
+
+        progTitleInst: "Installing Infinite Canvas",
+        progTitleUpg: "Upgrading Infinite Canvas",
+        progSub: "Writing application files without modifying your user data",
+        progSteps: [
+          "Verify installer package integrity",
+          "Check and close running instances",
+          "Extract and write application files",
+          "Create shortcuts and uninstaller"
+        ],
+        toggleLogShow: "Show log",
+        toggleLogHide: "Hide log",
+        busyHint: "Writing files safely…",
+
+        doneTitleInst: "Installation Complete",
+        doneTitleUpg: "Upgrade Complete",
+        doneSub: "Ready to launch",
+        metaDir: "Install Folder",
+        metaData: "Data Folder",
+        metaStatus: "Status",
+        metaStatusVal: "Integrity verified",
+        openDir: "Open Folder",
+        chkLaunch: "Launch Infinite Canvas when closing",
+        btnFinishLaunch: "Launch App",
+        btnFinishClose: "Finish",
+
+        errTitleLocked: "Program file is currently in use",
+        errTitlePerm: "Cannot write to target folder",
+        errTitleGeneric: "Installation could not complete",
+        errSub: "Your existing installation and user data remain untouched.",
+        errHintsLocked: [
+          "Quit Infinite Canvas from the Windows system tray;",
+          "Click Retry below without re-downloading the installer."
+        ],
+        errHintsPerm: [
+          "Switch to the per-user folder that requires no admin rights;",
+          "Or right-click the installer and run as administrator."
+        ],
+        errHintsGeneric: [
+          "Check available disk space and security software alerts;",
+          "Click Retry or copy the error log for troubleshooting."
+        ],
+        btnBackPath: "Change Folder",
+        btnCopyLog: "Copy Error Log",
+        btnRetry: "Retry",
+
+        uninstTitle: "Uninstall Infinite Canvas",
+        uninstSubPrefix: "Install folder: ",
+        willRemoveTitle: "Will Be Removed",
+        willRemoveItems: [
+          "Application binaries and install folder",
+          "Desktop shortcut, Start Menu entry, and uninstall registration"
+        ],
+        willKeepTitle: "Kept by Default",
+        willKeepItems: [
+          "Canvases, images, and history",
+          "Settings, encrypted API keys, and custom skills"
+        ],
+        btnOpenBackup: "Open Data Folder",
+        chkDeepClean: "Also permanently delete local user data & cache (irreversible)",
+        deepCleanWarn: "Warning: This permanently deletes all canvases and settings in your data folder.",
+        btnCancel: "Cancel",
+        btnUninstall: "Uninstall",
+        btnUninstallDeep: "Uninstall & Wipe Data",
+
+        unProgTitle: "Uninstalling Infinite Canvas",
+        unProgSubKeep: "Removing application files while keeping your user data",
+        unProgSubDeep: "Removing application files and local user data",
+        unProgStepsKeep: [
+          "Stop running Infinite Canvas instances",
+          "Remove Desktop and Start Menu shortcuts",
+          "Remove application install folder",
+          "Unregister Windows uninstall entry"
+        ],
+        unProgStepsDeep: [
+          "Stop running Infinite Canvas instances",
+          "Remove Desktop and Start Menu shortcuts",
+          "Remove application install folder",
+          "Delete local user data and unregister app"
+        ],
+
+        unDoneTitle: "Uninstall Complete",
+        unDoneSubKeep: "Application files, shortcuts, and system entries have been removed.",
+        unDoneCardKeepTitle: "User Data Preserved",
+        unDoneCardKeepDesc: "Your canvases and settings remain in the folder below and will be restored if you reinstall.",
+        unDoneSubDeep: "Application files, shortcuts, registry entries, and local user data have been removed.",
+        unDoneCardDeepTitle: "Completely Removed",
+        unDoneCardDeepDesc: "Both the install folder and local user data folder have been deleted.",
+        btnOpenKeptDir: "Open Preserved Folder",
+        btnClose: "Close",
+
+        licModalTitle: "License · MITNC-1.0",
+        licModalDefault: [
+          "Infinite Canvas is source-available under the MIT + NO CLAUDE License (MITNC-1.0).",
+          "Except for Excluded Parties in Section 2 of LICENSE, you may freely use, copy, modify, publish, and distribute this software while retaining copyright and license notices.",
+          "Your canvases and settings remain in your local user data directory."
+        ],
+        licModalBtn: "Got it",
+
+        dcModalTitle: "Permanently delete local canvases & settings?",
+        dcModalDesc: "This cannot be undone and will permanently delete:",
+        dcModalList: [
+          "Canvas database and history (storage\\canvas.db)",
+          "Encrypted API keys (.env) and custom skills",
+          "Local component cache"
+        ],
+        dcModalCancel: "Keep Data, Uninstall App Only",
+        dcModalConfirm: "Wipe Data & Uninstall"
+      }
+    };
+
+    function L() { return COPY[STATE.lang]; }
+
+    function escHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function api() {
+      return (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+    }
+
+    function showToast(msg) {
+      STATE.toast = msg;
+      render();
+      clearTimeout(showToast._tm);
+      showToast._tm = setTimeout(() => { STATE.toast = ""; render(); }, 2200);
+    }
+
+    function markSvg(size) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="flex-shrink:0;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.22);" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="#121620" stroke="#373b43" stroke-width="2.5"/>
+          <path d="M14 24 C14 17 17 14 24 14 L29.5 14 L29.5 29.5 L14 29.5 Z" fill="#f5f7fc"/>
+          <rect x="34.5" y="14" width="15.5" height="15.5" rx="4.5" fill="#6684ff"/>
+          <rect x="14" y="34.5" width="15.5" height="15.5" rx="4.5" fill="#727a8b"/>
+          <path d="M34.5 34.5 L50 34.5 L50 40 C50 47 47 50 40 50 L34.5 50 Z" fill="#d9dbe0"/>
+        </svg>`;
+    }
+
+    function checkIcon(size) {
+      const sz = size || 11;
+      return `<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
+    }
+
+    function getFlowMeta() {
+      const c = L();
+      const s = STATE.screen;
+      if (s.startsWith("uninstall")) {
+        const idx = s === "uninstall-confirm" ? 0 : s === "uninstall-progress" ? 1 : 2;
+        return { flow: "uninstall", badge: c.modeBadge.uninstall, steps: c.stepsUninstall, activeStep: idx, isError: false };
+      }
+      const isUpg = STATE.flowMode === "upgrade";
+      const idx = (s === "install-welcome" || s === "upgrade-welcome") ? 0 : (s === "install-progress" || s === "install-error") ? 1 : 2;
+      return {
+        flow: isUpg ? "upgrade" : "install",
+        badge: isUpg ? c.modeBadge.upgrade : c.modeBadge.install,
+        steps: c.stepsInstall,
+        activeStep: idx,
+        isError: s === "install-error"
+      };
+    }
+
+    function renderRail(meta) {
+      const c = L();
+      const badgeStyle = meta.flow === "uninstall"
+        ? "background:var(--ic-err-bg);color:var(--ic-err-fg);border:1px solid var(--ic-err-line);"
+        : meta.flow === "upgrade"
+        ? "background:var(--ic-ok-bg);color:var(--ic-ok-fg);border:1px solid var(--ic-ok-line);"
+        : "background:var(--ic-accent-soft);color:var(--ic-accent-strong);border:1px solid var(--ic-accent-line);";
+
+      const stepsHtml = meta.steps.map((label, i) => {
+        let dotCls = "";
+        let dotTxt = String(i + 1);
+        if (meta.isError && i === 1) {
+          dotCls = "error"; dotTxt = "!";
+        } else if (i < meta.activeStep || (meta.activeStep === 2 && i === 2)) {
+          dotCls = "done"; dotTxt = checkIcon(12);
+        } else if (i === meta.activeStep) {
+          dotCls = "active";
+        }
+        const activeLabel = i === meta.activeStep ? "color:var(--ic-inkStrong);font-weight:600;" : "color:var(--ic-muted);";
+        const connector = i < meta.steps.length - 1
+          ? `<div style="width:1.5px;height:18px;margin-left:10px;background:${i < meta.activeStep ? 'var(--ic-ok-line)' : 'var(--ic-line2)'};"></div>`
+          : "";
+        return `
+          <div style="display:flex;flex-direction:column;">
+            <div style="display:flex;align-items:center;gap:10px;white-space:nowrap;">
+              <span class="ic-step-dot ${dotCls} tabular">${dotTxt}</span>
+              <span style="font-size:12.5px;${activeLabel}">${escHtml(label)}</span>
+            </div>
+            ${connector}
+          </div>`;
+      }).join("");
+
+      return `
+        <aside class="ic-rail">
+          <svg aria-hidden="true" viewBox="0 0 220 220" style="position:absolute;bottom:-58px;left:-46px;width:220px;height:220px;opacity:0.07;pointer-events:none;color:var(--ic-inkStrong);">
+            <circle cx="110" cy="110" r="88" fill="none" stroke="currentColor" stroke-width="1"/>
+            <circle cx="110" cy="110" r="64" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="3 5"/>
+            <circle cx="110" cy="110" r="38" fill="none" stroke="currentColor" stroke-width="0.8"/>
+            <path d="M110 12 V208 M12 110 H208" stroke="currentColor" stroke-width="0.6"/>
+            <circle cx="174" cy="64" r="3.5" fill="currentColor"/>
+          </svg>
+
+          <div class="pywebview-drag-region" style="display:flex;align-items:center;gap:11px;">
+            ${markSvg(36)}
+            <div style="min-width:0;">
+              <div style="font-size:15px;font-weight:700;color:var(--ic-inkStrong);letter-spacing:0.02em;line-height:1.2;">${escHtml(c.appName)}</div>
+              <div class="tabular" style="font-size:11px;color:var(--ic-muted);letter-spacing:0.04em;margin-top:2px;">v${escHtml(STATE.version)} · ${escHtml(c.arch)}</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <span class="ic-pill" style="${badgeStyle}">
+              <span style="width:6px;height:6px;border-radius:50%;background:currentColor;"></span>
+              ${escHtml(meta.badge)}
+            </span>
+          </div>
+
+          <div style="margin-top:22px;display:flex;flex-direction:column;gap:4px;">
+            ${stepsHtml}
+          </div>
+
+          <div style="margin-top:auto;padding-top:16px;border-top:1px solid var(--ic-line);display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--ic-muted);">
+            <div style="color:var(--ic-ink);font-weight:500;">${escHtml(c.railFoot1)}</div>
+            <div>${escHtml(c.railFoot2)}</div>
+          </div>
+        </aside>`;
+    }
+
+    function renderWinbar() {
+      const isLight = STATE.mode === "light";
+      const busy = STATE.progress.phase === "running";
+      return `
+        <div class="ic-winbar pywebview-drag-region">
+          <div class="no-drag" style="display:flex;align-items:center;gap:4px;">
+            <button type="button" class="ic-icon-btn" data-action="toggle-mode" title="${STATE.lang === 'zh' ? '切换深浅外观' : 'Toggle appearance'}">
+              ${isLight
+                ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`
+                : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`}
+            </button>
+            <button type="button" class="ic-icon-btn" data-action="toggle-lang" title="Switch language" style="font-size:11px;font-weight:600;width:auto;padding:0 7px;">
+              ${STATE.lang === 'zh' ? 'EN' : '中'}
+            </button>
+            <span style="width:1px;height:14px;background:var(--ic-line);margin:0 2px;"></span>
+            <button type="button" class="ic-icon-btn" data-action="win-min" title="Minimize">
+              <svg width="12" height="12" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10"/></svg>
+            </button>
+            <button type="button" class="ic-icon-btn close-btn" data-action="win-close" ${busy ? 'disabled style="opacity:0.35;cursor:not-allowed;"' : ''} title="Close">
+              <svg width="12" height="12" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function renderBodyAndFooter() {
+      const c = L();
+      const s = STATE.screen;
+
+      /* 1. FRESH INSTALL */
+      if (s === "install-welcome") {
+        const badgeStyle = STATE.needsAdmin
+          ? "background:var(--ic-warn-bg);color:var(--ic-warn-fg);border:1px solid var(--ic-warn-line);"
+          : "background:var(--ic-ok-bg);color:var(--ic-ok-fg);border:1px solid var(--ic-ok-line);";
+        return {
+          body: `
+            <div>
+              <h2 class="ic-title">${escHtml(c.instTitle)}</h2>
+              <p class="ic-sub">${escHtml(c.instSub)}</p>
+            </div>
+
+            <div class="ic-card" style="display:flex;flex-direction:column;gap:9px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:600;color:var(--ic-inkStrong);">${escHtml(c.pathLabel)}</span>
+                <span class="ic-pill" style="height:22px;font-size:11.5px;${badgeStyle}">${escHtml(STATE.needsAdmin ? c.needAdmin : c.noAdmin)}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="ic-input-box mono" title="${escHtml(STATE.targetDir)}">${escHtml(STATE.targetDir)}</div>
+                <button type="button" class="ic-btn-sm" data-action="browse-dir">${escHtml(c.browse)}</button>
+              </div>
+              <div class="tabular" style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--ic-muted);">
+                <span>${escHtml(c.spaceNeeded)} ${escHtml(STATE.payloadSizeText)}</span>
+                ${STATE.freeSpaceText ? `<span>${escHtml(c.spaceAvail)} <strong style="color:var(--ic-ink);">${escHtml(STATE.freeSpaceText)}</strong></span>` : ""}
+              </div>
+            </div>
+
+            <div class="ic-card" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="ic-check-row" data-action="toggle-desktop">
+                <span class="ic-check-box ${STATE.desktopShortcut ? 'checked' : ''}">${STATE.desktopShortcut ? checkIcon() : ''}</span>
+                <span style="font-size:12.5px;color:var(--ic-ink);">${escHtml(c.optDesktop)}</span>
+              </div>
+              <div class="ic-check-row" data-action="toggle-start">
+                <span class="ic-check-box ${STATE.startMenuShortcut ? 'checked' : ''}">${STATE.startMenuShortcut ? checkIcon() : ''}</span>
+                <span style="font-size:12.5px;color:var(--ic-ink);">${escHtml(c.optStart)}</span>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--ic-hover);border:1px solid var(--ic-line);font-size:12px;color:var(--ic-muted);line-height:1.5;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px;color:var(--ic-accent-strong);"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              <span>${escHtml(c.dataSafeNote)} <span class="mono" style="color:var(--ic-ink);">${escHtml(STATE.dataDir)}</span></span>
+            </div>
+          `,
+          footer: `
+            <div class="ic-check-row" style="align-items:center;" data-action="toggle-license">
+              <span class="ic-check-box ${STATE.agreeLicense ? 'checked' : ''}" style="margin-top:0;">${STATE.agreeLicense ? checkIcon() : ''}</span>
+              <span style="font-size:12px;color:var(--ic-muted);">
+                ${escHtml(c.agreePrefix)}
+                <button type="button" data-action="open-license" style="background:none;border:none;padding:0;color:var(--ic-accent-strong);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;">${escHtml(c.licenseLink)}</button>
+              </span>
+            </div>
+            <button type="button" class="ic-btn-primary" data-action="start-install" ${STATE.agreeLicense ? '' : 'disabled'}>
+              ${escHtml(c.btnInstall)}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+          `
+        };
+      }
+
+      /* 2. IN-PLACE UPGRADE */
+      if (s === "upgrade-welcome") {
+        const notes = STATE.lang === "zh" ? STATE.notesZh : STATE.notesEn;
+        const deltaText = STATE.installedVersion
+          ? `v${STATE.installedVersion} → v${STATE.version}`
+          : `v${STATE.version}`;
+        return {
+          body: `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+              <div>
+                <h2 class="ic-title">${escHtml(c.upgTitle)}</h2>
+                <p class="ic-sub">${escHtml(c.upgSub)}</p>
+              </div>
+              <span class="ic-pill tabular" style="background:var(--ic-accent-soft);color:var(--ic-accent-strong);border:1px solid var(--ic-accent-line);font-weight:600;flex-shrink:0;">
+                ${escHtml(deltaText)}
+              </span>
+            </div>
+
+            ${STATE.running ? `
+              <div style="display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:12px;background:var(--ic-warn-bg);border:1px solid var(--ic-warn-line);font-size:12px;color:var(--ic-warn-fg);line-height:1.45;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px;"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>${escHtml(c.runningWarn)}</span>
+              </div>
+            ` : ""}
+
+            ${notes.length ? `
+              <div class="ic-card" style="display:flex;flex-direction:column;gap:7px;">
+                <div style="font-size:12px;font-weight:600;color:var(--ic-inkStrong);">${escHtml(c.upgNotesTitle)}</div>
+                <ul style="margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ic-ink);line-height:1.45;">
+                  ${notes.map(n => `<li>${escHtml(n)}</li>`).join("")}
+                </ul>
+              </div>
+            ` : `
+              <div class="ic-card" style="display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:12px;font-weight:600;color:var(--ic-inkStrong);">${escHtml(c.pathLabel)}</div>
+                <div class="mono" style="font-size:12px;color:var(--ic-ink);word-break:break-all;">${escHtml(STATE.targetDir)}</div>
+              </div>
+            `}
+
+            <div style="display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:12px;background:var(--ic-ok-bg);border:1px solid var(--ic-ok-line);font-size:12px;color:var(--ic-ok-fg);line-height:1.45;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;margin-top:1px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>${escHtml(c.upgPreserve)}</span>
+            </div>
+          `,
+          footer: `
+            <button type="button" class="ic-btn-ghost" data-action="goto-install">${escHtml(c.btnChangePath)}</button>
+            <button type="button" class="ic-btn-primary" data-action="start-install">
+              ${escHtml(c.btnUpgrade)}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+          `
+        };
+      }
+
+      /* 3. INSTALL PROGRESS */
+      if (s === "install-progress") {
+        const pr = STATE.progress;
+        const pct = Math.max(0, Math.min(100, Math.round(pr.percent || 0)));
+        const curStep = pr.stepIndex || 0;
+        const statusText = (STATE.lang === "zh" ? pr.statusZh : pr.statusEn) || c.progSteps[Math.min(curStep, c.progSteps.length - 1)];
+
+        const stepsMarkup = c.progSteps.map((st, idx) => {
+          const isDone = idx < curStep || pct >= 100;
+          const isCur = idx === curStep && pct < 100;
+          const icon = isDone
+            ? `<span style="color:var(--ic-ok-fg);display:inline-flex;">${checkIcon(13)}</span>`
+            : isCur
+            ? `<span style="width:8px;height:8px;border-radius:50%;background:var(--ic-accent-strong);box-shadow:0 0 0 3px var(--ic-accent-soft);display:inline-block;"></span>`
+            : `<span style="width:7px;height:7px;border-radius:50%;border:1.5px solid var(--ic-line2);display:inline-block;"></span>`;
+          return `
+            <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;color:${isDone || isCur ? 'var(--ic-inkStrong)' : 'var(--ic-muted)'};font-weight:${isCur ? '600' : '400'};">
+              <span style="width:16px;display:inline-flex;justify-content:center;">${icon}</span>
+              <span>${escHtml(st)}</span>
+            </div>`;
+        }).join("");
+
+        return {
+          body: `
+            <div>
+              <h2 class="ic-title">${escHtml(STATE.flowMode === "upgrade" ? c.progTitleUpg : c.progTitleInst)} ${escHtml(STATE.version)}</h2>
+              <p class="ic-sub">${escHtml(c.progSub)}</p>
+            </div>
+
+            <div class="ic-card" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">
+                <span style="font-size:12.5px;font-weight:500;color:var(--ic-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(statusText)}</span>
+                <span class="tabular" style="font-size:20px;font-weight:700;color:var(--ic-accent-strong);flex-shrink:0;">${pct}%</span>
+              </div>
+              <div class="ic-progress-track">
+                <div class="ic-progress-fill" style="width:${pct}%;"></div>
+              </div>
+              <div class="tabular" style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ic-muted);">
+                <span>${pr.filesTotal ? `${pr.filesDone} / ${pr.filesTotal} ${STATE.lang === 'zh' ? '个文件' : 'files'}` : ''}</span>
+                <span>${escHtml(c.busyHint)}</span>
+              </div>
+            </div>
+
+            <div class="ic-card" style="display:flex;flex-direction:column;gap:9px;">
+              ${stepsMarkup}
+            </div>
+
+            ${STATE.showLogs ? `
+              <div class="mono" style="background:var(--ic-paper);border:1px solid var(--ic-line);border-radius:10px;padding:10px 12px;font-size:11px;line-height:1.55;color:var(--ic-muted);max-height:92px;overflow-y:auto;user-select:text;-webkit-user-select:text;">
+                ${(pr.logs || []).map(line => `<div>${escHtml(line)}</div>`).join("")}
+              </div>
+            ` : ""}
+          `,
+          footer: `
+            <button type="button" class="ic-btn-ghost" data-action="toggle-logs" style="height:32px;font-size:12px;">
+              ${escHtml(STATE.showLogs ? c.toggleLogHide : c.toggleLogShow)} ${STATE.showLogs ? '▴' : '▾'}
+            </button>
+            <span style="font-size:12px;color:var(--ic-muted);">${escHtml(c.busyHint)}</span>
+          `
+        };
+      }
+
+      /* 4. INSTALL DONE */
+      if (s === "install-done") {
+        return {
+          body: `
+            <div style="display:flex;align-items:center;gap:14px;padding-top:4px;">
+              <div style="width:48px;height:48px;border-radius:16px;background:var(--ic-ok-bg);border:1px solid var(--ic-ok-line);color:var(--ic-ok-fg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                ${checkIcon(22)}
+              </div>
+              <div>
+                <h2 class="ic-title">${escHtml(STATE.flowMode === "upgrade" ? c.doneTitleUpg : c.doneTitleInst)}</h2>
+                <p class="ic-sub">${escHtml(c.appName)} ${escHtml(STATE.version)} · ${escHtml(c.doneSub)}</p>
+              </div>
+            </div>
+
+            <div class="ic-card" style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--ic-line);">
+                <div style="min-width:0;">
+                  <div style="font-size:11.5px;color:var(--ic-muted);">${escHtml(c.metaDir)}</div>
+                  <div class="mono" style="font-size:12px;color:var(--ic-inkStrong);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(STATE.targetDir)}">${escHtml(STATE.targetDir)}</div>
+                </div>
+                <button type="button" class="ic-btn-sm" data-action="open-target-dir">${escHtml(c.openDir)}</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;">
+                <div style="min-width:0;">
+                  <div style="font-size:11.5px;color:var(--ic-muted);">${escHtml(c.metaData)}</div>
+                  <div class="mono" style="font-size:12px;color:var(--ic-ink);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(STATE.dataDir)}">${escHtml(STATE.dataDir)}</div>
+                </div>
+                <div>
+                  <div style="font-size:11.5px;color:var(--ic-muted);">${escHtml(c.metaStatus)}</div>
+                  <div style="font-size:12px;color:var(--ic-ok-fg);font-weight:600;margin-top:2px;">${escHtml(c.metaStatusVal)}</div>
+                </div>
+              </div>
+            </div>
+          `,
+          footer: `
+            <div class="ic-check-row" style="align-items:center;" data-action="toggle-launch">
+              <span class="ic-check-box ${STATE.launchAfter ? 'checked' : ''}" style="margin-top:0;">${STATE.launchAfter ? checkIcon() : ''}</span>
+              <span style="font-size:12.5px;color:var(--ic-ink);">${escHtml(c.chkLaunch)}</span>
+            </div>
+            <button type="button" class="ic-btn-primary" data-action="finish-launch">
+              ${escHtml(STATE.launchAfter ? c.btnFinishLaunch : c.btnFinishClose)}
+            </button>
+          `
+        };
+      }
+
+      /* 5. INSTALL ERROR */
+      if (s === "install-error") {
+        const ec = STATE.progress.errorCode || "generic";
+        const title = ec === "locked" ? c.errTitleLocked : ec === "permission" ? c.errTitlePerm : c.errTitleGeneric;
+        const hints = ec === "locked" ? c.errHintsLocked : ec === "permission" ? c.errHintsPerm : c.errHintsGeneric;
+        return {
+          body: `
+            <div style="display:flex;align-items:flex-start;gap:12px;">
+              <div style="width:42px;height:42px;border-radius:14px;background:var(--ic-err-bg);border:1px solid var(--ic-err-line);color:var(--ic-err-fg);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;font-weight:700;">!</div>
+              <div>
+                <h2 class="ic-title" style="font-size:17px;">${escHtml(title)}</h2>
+                <p class="ic-sub">${escHtml(c.errSub)}</p>
+              </div>
+            </div>
+
+            <div class="mono" style="padding:10px 12px;border-radius:12px;background:var(--ic-err-bg);border:1px solid var(--ic-err-line);color:var(--ic-err-fg);font-size:11.5px;line-height:1.5;word-break:break-word;max-height:84px;overflow-y:auto;user-select:text;-webkit-user-select:text;">
+              ${escHtml(STATE.progress.errorDetail || "")}
+            </div>
+
+            <div class="ic-card" style="display:flex;flex-direction:column;gap:6px;">
+              <div style="font-size:12px;font-weight:600;color:var(--ic-inkStrong);">${STATE.lang === 'zh' ? '建议处理步骤' : 'Suggested Resolution'}</div>
+              <ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ic-ink);line-height:1.45;">
+                ${hints.map(h => `<li>${escHtml(h)}</li>`).join("")}
+              </ol>
+            </div>
+          `,
+          footer: `
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="ic-btn-ghost" data-action="goto-install">${escHtml(c.btnBackPath)}</button>
+              <button type="button" class="ic-btn-ghost" data-action="copy-error">${escHtml(c.btnCopyLog)}</button>
+            </div>
+            <button type="button" class="ic-btn-primary" data-action="start-install">${escHtml(c.btnRetry)}</button>
+          `
+        };
+      }
+
+      /* 6. UNINSTALL CONFIRM */
+      if (s === "uninstall-confirm") {
+        const sizeBadge = STATE.dataSizeText ? `（${STATE.dataSizeText}）` : "";
+        return {
+          body: `
+            <div>
+              <h2 class="ic-title">${escHtml(c.uninstTitle)}</h2>
+              <p class="ic-sub mono" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(STATE.targetDir)}">${escHtml(c.uninstSubPrefix)}${escHtml(STATE.targetDir)}</p>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="ic-card" style="display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ic-inkStrong);">
+                  <span style="width:7px;height:7px;border-radius:50%;background:var(--ic-err-fg);"></span>
+                  ${escHtml(c.willRemoveTitle)}
+                </div>
+                <ul style="margin:0;padding-left:15px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ic-muted);line-height:1.45;">
+                  ${c.willRemoveItems.map(x => `<li>${escHtml(x)}</li>`).join("")}
+                </ul>
+              </div>
+
+              <div class="ic-card" style="background:var(--ic-ok-bg);border-color:var(--ic-ok-line);display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ic-ok-fg);">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  ${escHtml(c.willKeepTitle)}
+                </div>
+                <ul style="margin:0;padding-left:15px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ic-ink);line-height:1.45;">
+                  <li>${escHtml(c.willKeepItems[0])}${escHtml(sizeBadge)}</li>
+                  <li>${escHtml(c.willKeepItems[1])}</li>
+                </ul>
+                ${STATE.dataExists ? `
+                  <button type="button" class="ic-btn-sm" data-action="open-data-dir" style="align-self:flex-start;height:26px;font-size:11.5px;margin-top:2px;">
+                    ${escHtml(c.btnOpenBackup)} ↗
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+
+            <div class="ic-card" style="${STATE.deepCleanData ? 'background:var(--ic-err-bg);border-color:var(--ic-err-line);' : ''}">
+              <div class="ic-check-row" data-action="toggle-deep-clean">
+                <span class="ic-check-box ${STATE.deepCleanData ? 'danger-checked' : ''}">${STATE.deepCleanData ? checkIcon() : ''}</span>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <span style="font-size:12.5px;font-weight:500;color:${STATE.deepCleanData ? 'var(--ic-err-fg)' : 'var(--ic-ink)'};">${escHtml(c.chkDeepClean)}</span>
+                  ${STATE.deepCleanData ? `<span style="font-size:11.5px;color:var(--ic-err-fg);line-height:1.45;">${escHtml(c.deepCleanWarn)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+          `,
+          footer: `
+            <button type="button" class="ic-btn-ghost" data-action="win-close">${escHtml(c.btnCancel)}</button>
+            <button type="button" class="ic-btn-danger" data-action="trigger-uninstall">
+              ${escHtml(STATE.deepCleanData ? c.btnUninstallDeep : c.btnUninstall)}
+            </button>
+          `
+        };
+      }
+
+      /* 7. UNINSTALL PROGRESS */
+      if (s === "uninstall-progress") {
+        const pr = STATE.progress;
+        const pct = Math.max(0, Math.min(100, Math.round(pr.percent || 0)));
+        const curStep = pr.stepIndex || 0;
+        const steps = STATE.deepCleanData ? c.unProgStepsDeep : c.unProgStepsKeep;
+        const statusText = (STATE.lang === "zh" ? pr.statusZh : pr.statusEn) || steps[Math.min(curStep, steps.length - 1)];
+
+        const stepsMarkup = steps.map((st, idx) => {
+          const isDone = idx < curStep || pct >= 100;
+          const isCur = idx === curStep && pct < 100;
+          const icon = isDone
+            ? `<span style="color:var(--ic-ok-fg);display:inline-flex;">${checkIcon(13)}</span>`
+            : isCur
+            ? `<span style="width:8px;height:8px;border-radius:50%;background:var(--ic-err-fg);box-shadow:0 0 0 3px var(--ic-err-bg);display:inline-block;"></span>`
+            : `<span style="width:7px;height:7px;border-radius:50%;border:1.5px solid var(--ic-line2);display:inline-block;"></span>`;
+          return `
+            <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;color:${isDone || isCur ? 'var(--ic-inkStrong)' : 'var(--ic-muted)'};font-weight:${isCur ? '600' : '400'};">
+              <span style="width:16px;display:inline-flex;justify-content:center;">${icon}</span>
+              <span>${escHtml(st)}</span>
+            </div>`;
+        }).join("");
+
+        return {
+          body: `
+            <div>
+              <h2 class="ic-title">${escHtml(c.unProgTitle)}</h2>
+              <p class="ic-sub">${escHtml(STATE.deepCleanData ? c.unProgSubDeep : c.unProgSubKeep)}</p>
+            </div>
+
+            <div class="ic-card" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">
+                <span style="font-size:12.5px;color:var(--ic-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(statusText)}</span>
+                <span class="tabular" style="font-size:20px;font-weight:700;color:var(--ic-inkStrong);flex-shrink:0;">${pct}%</span>
+              </div>
+              <div class="ic-progress-track">
+                <div class="ic-progress-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--ic-err-btn),var(--ic-err-btn-hover));"></div>
+              </div>
+            </div>
+
+            <div class="ic-card" style="display:flex;flex-direction:column;gap:9px;">
+              ${stepsMarkup}
+            </div>
+          `,
+          footer: `
+            <span style="font-size:12px;color:var(--ic-muted);">${STATE.lang === 'zh' ? '请稍候，清理完成后将自动跳转' : 'Please wait while cleanup finishes'}</span>
+            <span></span>
+          `
+        };
+      }
+
+      /* 8. UNINSTALL DONE */
+      const removedData = !!STATE.progress.removedUserData;
+      return {
+        body: `
+          <div style="display:flex;align-items:center;gap:14px;padding-top:4px;">
+            <div style="width:48px;height:48px;border-radius:16px;background:var(--ic-ok-bg);border:1px solid var(--ic-ok-line);color:var(--ic-ok-fg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              ${checkIcon(22)}
+            </div>
+            <div>
+              <h2 class="ic-title">${escHtml(c.unDoneTitle)}</h2>
+              <p class="ic-sub">${escHtml(removedData ? c.unDoneSubDeep : c.unDoneSubKeep)}</p>
+            </div>
+          </div>
+
+          <div class="ic-card" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;${removedData ? '' : 'background:var(--ic-ok-bg);border-color:var(--ic-ok-line);'}">
+            <div style="font-size:13px;font-weight:600;color:${removedData ? 'var(--ic-inkStrong)' : 'var(--ic-ok-fg)'};">
+              ${escHtml(removedData ? c.unDoneCardDeepTitle : c.unDoneCardKeepTitle)}
+            </div>
+            <p style="margin:0;font-size:12.5px;color:var(--ic-ink);line-height:1.55;">
+              ${escHtml(removedData ? c.unDoneCardDeepDesc : c.unDoneCardKeepDesc)}
+            </p>
+            ${!removedData ? `
+              <div class="mono" style="font-size:11.5px;color:var(--ic-inkStrong);opacity:0.85;">${escHtml(STATE.dataDir)}</div>
+              <div style="padding-top:2px;">
+                <button type="button" class="ic-btn-sm" data-action="open-data-dir">${escHtml(c.btnOpenKeptDir)} ↗</button>
+              </div>
+            ` : ""}
+          </div>
+        `,
+        footer: `
+          <span></span>
+          <button type="button" class="ic-btn-primary" data-action="win-close">${escHtml(c.btnClose)}</button>
+        `
+      };
+    }
+
+    function renderModal() {
+      const c = L();
+      if (STATE.modal === "license") {
+        const paragraphs = STATE.licenseText
+          ? [STATE.licenseText]
+          : c.licModalDefault;
+        return `
+          <div class="ic-modal-scrim" data-action="close-modal">
+            <div class="ic-modal-card" onclick="event.stopPropagation()">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <h3 style="margin:0;font-size:15px;font-weight:700;color:var(--ic-inkStrong);">${escHtml(c.licModalTitle)}</h3>
+                <button type="button" class="ic-icon-btn" data-action="close-modal">✕</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--ic-ink);line-height:1.6;max-height:220px;overflow-y:auto;padding-right:4px;white-space:pre-wrap;user-select:text;-webkit-user-select:text;">
+                ${paragraphs.map(p => `<p style="margin:0;">${escHtml(p)}</p>`).join("")}
+              </div>
+              <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+                <button type="button" class="ic-btn-primary" style="height:34px;font-size:12.5px;" data-action="close-modal">${escHtml(c.licModalBtn)}</button>
+              </div>
+            </div>
+          </div>`;
+      }
+      if (STATE.modal === "deep-clean-confirm") {
+        return `
+          <div class="ic-modal-scrim" data-action="close-modal">
+            <div class="ic-modal-card" onclick="event.stopPropagation()" style="border-color:var(--ic-err-line);">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                <span style="width:28px;height:28px;border-radius:9px;background:var(--ic-err-bg);color:var(--ic-err-fg);display:inline-flex;align-items:center;justify-content:center;font-weight:700;">!</span>
+                <h3 style="margin:0;font-size:15px;font-weight:700;color:var(--ic-inkStrong);">${escHtml(c.dcModalTitle)}</h3>
+              </div>
+              <p style="margin:0 0 8px;font-size:12.5px;color:var(--ic-muted);line-height:1.5;">${escHtml(c.dcModalDesc)}</p>
+              <ul style="margin:0 0 14px;padding:10px 14px 10px 26px;border-radius:10px;background:var(--ic-err-bg);border:1px solid var(--ic-err-line);font-size:12px;color:var(--ic-err-fg);display:flex;flex-direction:column;gap:4px;">
+                ${c.dcModalList.map(x => `<li>${escHtml(x)}</li>`).join("")}
+              </ul>
+              <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;">
+                <button type="button" class="ic-btn-ghost" data-action="uninstall-keep-instead">${escHtml(c.dcModalCancel)}</button>
+                <button type="button" class="ic-btn-danger" style="height:36px;font-size:12.5px;" data-action="confirm-deep-uninstall">${escHtml(c.dcModalConfirm)}</button>
+              </div>
+            </div>
+          </div>`;
+      }
+      return "";
+    }
+
+    function render() {
+      document.documentElement.setAttribute("data-mode", STATE.mode);
+      document.documentElement.setAttribute("lang", STATE.lang === "zh" ? "zh-CN" : "en-US");
+      const win = document.getElementById("icWindow");
+      const meta = getFlowMeta();
+      const bf = renderBodyAndFooter();
+      win.innerHTML = `
+        ${renderRail(meta)}
+        <div class="ic-main">
+          ${renderWinbar()}
+          <div class="ic-body">${bf.body}</div>
+          <footer class="ic-footer">${bf.footer}</footer>
+        </div>
+        ${renderModal()}
+        ${STATE.toast ? `<div class="ic-toast">${escHtml(STATE.toast)}</div>` : ""}
+      `;
+    }
+
+    function stopPolling() {
+      if (STATE.pollTimer) {
+        clearInterval(STATE.pollTimer);
+        STATE.pollTimer = null;
+      }
+    }
+
+    function beginPolling(kind) {
+      stopPolling();
+      STATE.pollTimer = setInterval(async () => {
+        const bridge = api();
+        if (!bridge) return;
+        try {
+          const snap = await bridge.poll_progress();
+          if (!snap) return;
+          STATE.progress = snap;
+          if (snap.targetDir) STATE.targetDir = snap.targetDir;
+          if (snap.phase === "done") {
+            stopPolling();
+            STATE.screen = kind === "uninstall" ? "uninstall-done" : "install-done";
+          } else if (snap.phase === "error") {
+            stopPolling();
+            STATE.screen = "install-error";
+          }
+          render();
+        } catch (_err) {
+          /* ignore transient poll error */
+        }
+      }, 120);
+    }
+
+    async function triggerInstall() {
+      const bridge = api();
+      STATE.screen = "install-progress";
+      STATE.progress = {
+        phase: "running", percent: 4, stepIndex: 0,
+        statusZh: "正在准备安装…", statusEn: "Preparing installation…",
+        filesDone: 0, filesTotal: 0, logs: [], errorCode: "", errorDetail: ""
+      };
+      render();
+      if (!bridge) {
+        // Standalone browser preview simulation
+        let p = 10;
+        STATE.pollTimer = setInterval(() => {
+          p = Math.min(100, p + 15);
+          STATE.progress.percent = p;
+          STATE.progress.stepIndex = p < 30 ? 0 : p < 55 ? 1 : p < 88 ? 2 : 3;
+          render();
+          if (p >= 100) {
+            stopPolling();
+            STATE.progress.phase = "done";
+            STATE.screen = "install-done";
+            render();
+          }
+        }, 260);
+        return;
+      }
+      await bridge.start_install({
+        targetDir: STATE.targetDir,
+        desktopShortcut: STATE.desktopShortcut,
+        startMenuShortcut: STATE.startMenuShortcut
+      });
+      beginPolling("install");
+    }
+
+    async function triggerUninstall(removeUserData) {
+      const bridge = api();
+      STATE.modal = null;
+      STATE.deepCleanData = !!removeUserData;
+      STATE.screen = "uninstall-progress";
+      STATE.progress = {
+        phase: "running", percent: 6, stepIndex: 0,
+        statusZh: "正在准备卸载…", statusEn: "Preparing uninstall…",
+        logs: [], errorCode: "", errorDetail: "", removedUserData: !!removeUserData
+      };
+      render();
+      if (!bridge) {
+        let p = 12;
+        STATE.pollTimer = setInterval(() => {
+          p = Math.min(100, p + 18);
+          STATE.progress.percent = p;
+          STATE.progress.stepIndex = p < 30 ? 0 : p < 55 ? 1 : p < 85 ? 2 : 3;
+          render();
+          if (p >= 100) {
+            stopPolling();
+            STATE.progress.phase = "done";
+            STATE.screen = "uninstall-done";
+            render();
+          }
+        }, 240);
+        return;
+      }
+      await bridge.start_uninstall({ removeUserData: !!removeUserData });
+      beginPolling("uninstall");
+    }
+
+    document.getElementById("icWindow").addEventListener("click", async (e) => {
+      const el = e.target.closest("[data-action]");
+      if (!el) return;
+      const act = el.getAttribute("data-action");
+      const bridge = api();
+
+      switch (act) {
+        case "toggle-mode":
+          STATE.mode = STATE.mode === "light" ? "dark" : "light";
+          render();
+          break;
+        case "toggle-lang":
+          STATE.lang = STATE.lang === "zh" ? "en" : "zh";
+          render();
+          break;
+        case "browse-dir":
+          if (bridge) {
+            const res = await bridge.browse_dir(STATE.targetDir);
+            if (res && res.ok && res.path) {
+              STATE.targetDir = res.path;
+              STATE.needsAdmin = !!res.needsAdmin;
+              if (res.freeSpaceText) STATE.freeSpaceText = res.freeSpaceText;
+              render();
+            }
+          } else {
+            showToast(STATE.lang === "zh" ? "请在 Windows 安装器中选择目录" : "Folder picker available in Windows app");
+          }
+          break;
+        case "toggle-desktop":
+          STATE.desktopShortcut = !STATE.desktopShortcut;
+          render();
+          break;
+        case "toggle-start":
+          STATE.startMenuShortcut = !STATE.startMenuShortcut;
+          render();
+          break;
+        case "toggle-license":
+          if (e.target.closest('[data-action="open-license"]')) return;
+          STATE.agreeLicense = !STATE.agreeLicense;
+          render();
+          break;
+        case "open-license":
+          e.stopPropagation();
+          STATE.modal = "license";
+          render();
+          break;
+        case "close-modal":
+          STATE.modal = null;
+          render();
+          break;
+        case "goto-install":
+          STATE.screen = "install-welcome";
+          render();
+          break;
+        case "start-install":
+          await triggerInstall();
+          break;
+        case "toggle-logs":
+          STATE.showLogs = !STATE.showLogs;
+          render();
+          break;
+        case "toggle-launch":
+          STATE.launchAfter = !STATE.launchAfter;
+          render();
+          break;
+        case "finish-launch":
+          if (bridge) {
+            await bridge.launch_and_close(STATE.launchAfter);
+          } else {
+            showToast(STATE.lang === "zh" ? "预览模式：完成" : "Preview mode: done");
+          }
+          break;
+        case "open-target-dir":
+          if (bridge) await bridge.open_dir("target");
+          else showToast(STATE.targetDir);
+          break;
+        case "open-data-dir":
+          if (bridge) await bridge.open_dir("data");
+          else showToast(STATE.dataDir);
+          break;
+        case "copy-error": {
+          const text = (STATE.progress.errorDetail || "") + "\n" + (STATE.progress.logs || []).join("\n");
+          if (bridge) {
+            await bridge.copy_text(text.trim());
+          } else if (navigator.clipboard) {
+            try { await navigator.clipboard.writeText(text.trim()); } catch (_) {}
+          }
+          showToast(STATE.lang === "zh" ? "已复制错误日志" : "Error log copied");
+          break;
+        }
+        case "toggle-deep-clean":
+          STATE.deepCleanData = !STATE.deepCleanData;
+          render();
+          break;
+        case "trigger-uninstall":
+          if (STATE.deepCleanData) {
+            STATE.modal = "deep-clean-confirm";
+            render();
+          } else {
+            await triggerUninstall(false);
+          }
+          break;
+        case "uninstall-keep-instead":
+          await triggerUninstall(false);
+          break;
+        case "confirm-deep-uninstall":
+          await triggerUninstall(true);
+          break;
+        case "win-min":
+          if (bridge) await bridge.minimize();
+          break;
+        case "win-close":
+          if (STATE.progress.phase === "running") return;
+          if (bridge) await bridge.close();
+          else showToast(STATE.lang === "zh" ? "已关闭窗口" : "Window closed");
+          break;
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && STATE.modal) {
+        STATE.modal = null;
+        render();
+      }
+    });
+
+    async function hydrate() {
+      const bridge = api();
+      if (!bridge) {
+        document.body.classList.add("standalone-browser");
+        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          STATE.mode = "dark";
+        }
+        render();
+        return;
+      }
+      try {
+        const init = await bridge.get_init_state();
+        if (init) {
+          STATE.flowMode = init.mode || "install";
+          STATE.version = init.version || STATE.version;
+          STATE.installedVersion = init.installedVersion || "";
+          STATE.targetDir = init.targetDir || STATE.targetDir;
+          STATE.dataDir = init.dataDir || STATE.dataDir;
+          STATE.dataSizeText = init.dataSizeText || "";
+          STATE.dataExists = !!init.dataExists;
+          STATE.payloadSizeText = init.payloadSizeText || STATE.payloadSizeText;
+          STATE.needsAdmin = !!init.needsAdmin;
+          STATE.freeSpaceText = init.freeSpaceText || "";
+          STATE.running = !!init.running;
+          STATE.mode = init.theme === "dark" ? "dark" : "light";
+          STATE.lang = init.lang === "en" ? "en" : "zh";
+          STATE.notesZh = Array.isArray(init.notesZh) ? init.notesZh : [];
+          STATE.notesEn = Array.isArray(init.notesEn) ? init.notesEn : [];
+          STATE.licenseText = init.licenseText || "";
+          STATE.preview = !!init.preview;
+          if (STATE.flowMode === "uninstall") {
+            STATE.screen = "uninstall-confirm";
+          } else if (STATE.flowMode === "upgrade") {
+            STATE.screen = "upgrade-welcome";
+          } else {
+            STATE.screen = "install-welcome";
+          }
+        }
+      } catch (_err) {
+        /* fallback to defaults */
+      }
+      render();
+    }
+
+    if (window.pywebview && window.pywebview.api) {
+      hydrate();
+    } else {
+      window.addEventListener("pywebviewready", hydrate, { once: true });
+      setTimeout(() => {
+        if (!window.pywebview || !window.pywebview.api) hydrate();
+      }, 260);
+    }
+  </script>
+</body>
+</html>

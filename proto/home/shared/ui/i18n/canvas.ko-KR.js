@@ -24,7 +24,7 @@
     "about.skills": "내장 스킬",
     "about.skillsVal": "21개(범용 14 / 전문 7), 직접 추가 및 가져오기 가능",
     "about.storage": "데이터 폴더",
-    "about.storageVal": "캔버스/스킬/링크/키는 %LOCALAPPDATA%\\SenseNovaCanvas에 저장(프로그램 폴더는 언제든 덮어쓰기 가능)",
+    "about.storageVal": "캔버스/스킬/링크/키는 %LOCALAPPDATA%\\InfiniteCanvas에 저장(프로그램 폴더는 언제든 덮어쓰기 가능)",
     "about.tailLogs": "최근 로그 보기",
     "about.textCap": "텍스트 AI",
     "about.textCapVal": "프롬프트 다듬기(텍스트 + 참조 이미지 읽기, 이미지 생성 할당량 미소모)",

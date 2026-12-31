@@ -98,23 +98,69 @@ def guard_freshness(src: str) -> None:
             % (packed, built))
 
 
+def _has_pywebview() -> bool:
+    try:
+        import importlib.util
+        return importlib.util.find_spec("webview") is not None
+    except Exception:
+        return False
+
+
+def stub_pyinstaller_cmd(out_dir: str, include_webview=None) -> list:
+    """构造打包安装器 stub 的 PyInstaller 命令（含 ui.html、更新说明与 pywebview 依赖）。"""
+    src = os.path.join(HERE, "setup_stub.py")
+    icon = os.path.join(ROOT, "proto", "app.ico")
+    sep = ";" if os.name == "nt" else ":"
+    cmd = [
+        sys.executable, "-m", "PyInstaller",
+        "--onefile", "--noconsole", "--noupx",
+        "--name", "snc_setup",
+        "--distpath", out_dir,
+        "--workpath", os.path.join(out_dir, "work"),
+        "--specpath", out_dir,
+        "--noconfirm", "--clean",
+    ]
+    if os.path.isfile(icon):
+        cmd += ["--icon", icon]
+
+    for data_file in (
+        os.path.join(HERE, "ui.html"),
+        os.path.join(ROOT, "proto", "update.json"),
+        os.path.join(ROOT, "LICENSE"),
+    ):
+        if os.path.isfile(data_file):
+            cmd += ["--add-data", "%s%s." % (data_file, sep)]
+
+    use_wv = _has_pywebview() if include_webview is None else bool(include_webview)
+    if use_wv:
+        cmd += [
+            "--collect-all", "webview",
+            "--collect-all", "clr_loader",
+            "--collect-all", "pythonnet",
+            "--hidden-import", "webview.platforms.edgechromium",
+            "--hidden-import", "webview.platforms.winforms",
+        ]
+
+    cmd.append(src)
+    return cmd
+
+
 def build_stub(force: bool) -> str:
-    """把 setup_stub.py 打成单文件 exe；源码没变就复用。"""
+    """把 setup_stub.py + ui.html 打成单文件 exe；源码与资源均未变才复用。"""
     out_dir = os.path.join(HERE, "build")
     stub = os.path.join(out_dir, "snc_setup.exe")
-    src = os.path.join(HERE, "setup_stub.py")
-    if not force and os.path.isfile(stub) and os.path.getmtime(stub) >= os.path.getmtime(src):
+    deps = [
+        os.path.join(HERE, "setup_stub.py"),
+        os.path.join(HERE, "ui.html"),
+        os.path.join(ROOT, "proto", "update.json"),
+        os.path.join(ROOT, "LICENSE"),
+    ]
+    newest_dep = max((os.path.getmtime(p) for p in deps if os.path.isfile(p)), default=0.0)
+    if not force and os.path.isfile(stub) and os.path.getmtime(stub) >= newest_dep:
         print("复用安装器 stub：%s" % stub)
         return stub
     os.makedirs(out_dir, exist_ok=True)
-    icon = os.path.join(ROOT, "proto", "app.ico")
-    cmd = [sys.executable, "-m", "PyInstaller", "--onefile", "--noconsole",
-           "--name", "snc_setup", "--distpath", out_dir,
-           "--workpath", os.path.join(out_dir, "work"),
-           "--specpath", out_dir, "--noconfirm", "--clean"]
-    if os.path.isfile(icon):
-        cmd += ["--icon", icon]
-    cmd.append(src)
+    cmd = stub_pyinstaller_cmd(out_dir)
     print("正在打包安装器 stub …")
     res = subprocess.run(cmd, capture_output=True, text=True)
     if not os.path.isfile(stub):

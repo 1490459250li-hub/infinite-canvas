@@ -24,7 +24,7 @@
     "about.skills": "內建技能",
     "about.skillsVal": "21 條（通用 14 / 專項 7），可自行新增與匯入",
     "about.storage": "資料存放",
-    "about.storageVal": "畫布 / 技能 / 連結 / 金鑰皆存放於 %LOCALAPPDATA%\\SenseNovaCanvas（程式目錄可隨時覆蓋）",
+    "about.storageVal": "畫布 / 技能 / 連結 / 金鑰皆存放於 %LOCALAPPDATA%\\InfiniteCanvas（程式目錄可隨時覆蓋）",
     "about.tailLogs": "查看最近日誌",
     "about.textCap": "文字能力",
     "about.textCapVal": "提示詞潤色（讀文字 + 參考圖，不消耗出圖額度）",

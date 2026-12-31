@@ -1920,11 +1920,50 @@ def asset_dir() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
 
-def data_dir() -> str:
-    """per-user 可写目录：日志与 WebView2 profile 都在这里。"""
-    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    target = os.path.join(base, "SenseNovaCanvas")
+DATA_DIR_NAME = "InfiniteCanvas"
+_LEGACY_DATA_DIR_NAME = "SenseNovaCanvas"
+
+
+def _migrate_legacy_data_dir(base: str, target: str) -> None:
+    """将历史数据目录（SenseNovaCanvas）平滑迁入 InfiniteCanvas，不覆盖新目录已有文件。"""
+    legacy = os.path.join(base, _LEGACY_DATA_DIR_NAME)
+    if not os.path.isdir(legacy):
+        return
+    if not os.path.exists(target):
+        try:
+            os.rename(legacy, target)
+            return
+        except OSError:
+            pass
     try:
+        os.makedirs(target, exist_ok=True)
+    except OSError:
+        return
+    # 若新旧目录并存（例如旧目录有文件被占用或新目录先被创建），按文件补齐缺失数据，绝不覆盖新文件
+    for root, dirs, files in os.walk(legacy):
+        rel = os.path.relpath(root, legacy)
+        dst_root = target if rel == "." else os.path.join(target, rel)
+        try:
+            os.makedirs(dst_root, exist_ok=True)
+        except OSError:
+            continue
+        for fn in files:
+            src_f = os.path.join(root, fn)
+            dst_f = os.path.join(dst_root, fn)
+            if os.path.exists(dst_f):
+                continue
+            try:
+                shutil.copy2(src_f, dst_f)
+            except OSError:
+                pass
+
+
+def data_dir() -> str:
+    """per-user 可写目录：画布数据库、加密密钥、日志与 WebView2 profile 都在这里。"""
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    target = os.path.join(base, DATA_DIR_NAME)
+    try:
+        _migrate_legacy_data_dir(base, target)
         os.makedirs(target, exist_ok=True)
     except OSError:
         target = os.path.expanduser("~")
@@ -2717,7 +2756,8 @@ def _update_script(pid: int, stage: str, src_root: str, dst_root: str, exe_dst: 
         "$src = %s" % _ps_quote(src_root),
         "$dst = %s" % _ps_quote(dst_root),
         "$exe = %s" % _ps_quote(exe_dst),
-        "$log = Join-Path $env:LOCALAPPDATA 'SenseNovaCanvas\\update.log'",
+        "$log = Join-Path $env:LOCALAPPDATA 'InfiniteCanvas\\update.log'",
+        "$logDir = Split-Path -Parent $log; if ($logDir) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }",
         "function Note($m){ Add-Content -LiteralPath $log -Value ((Get-Date).ToString('s') + ' ' + $m) -Encoding UTF8 }",
         "Note ('wait pid ' + $pid0)",
         # 等旧进程退出：最多 120 秒，避免异常情况下无限挂着
@@ -2752,7 +2792,8 @@ def _setup_script(pid: int, setup: str, exe_dst: str) -> str:
         "$setup = %s" % _ps_quote(setup),
         "$dst = %s" % _ps_quote(dst_root),
         "$exe = %s" % _ps_quote(exe_dst),
-        "$log = Join-Path $env:LOCALAPPDATA 'SenseNovaCanvas\\update.log'",
+        "$log = Join-Path $env:LOCALAPPDATA 'InfiniteCanvas\\update.log'",
+        "$logDir = Split-Path -Parent $log; if ($logDir) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }",
         "function Note($m){ Add-Content -LiteralPath $log -Value ((Get-Date).ToString('s') + ' ' + $m) -Encoding UTF8 }",
         "Note ('wait pid ' + $pid0)",
         "$n = 0",

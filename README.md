@@ -83,8 +83,8 @@ python tools/check_installer.py                 # 校验安装包完整性与开
 
 ### 本地数据与安全说明
 
-- **加密 API 密钥与本地配置**：保存在 `%LOCALAPPDATA%\SenseNovaCanvas\.env`（采用 Windows 原生 **DPAPI** `CryptProtectData` 用户级加密，自动无感迁移旧密文，绝不写入 HTML 或浏览器存储；为兼容老版本覆盖升级保留此内部目录名）。
-- **画布、图片与技能数据**：全部保存在本机 SQLite WAL 数据库（`%LOCALAPPDATA%\SenseNovaCanvas\storage\canvas.db`），脱离端口绑定、免疫端口漂移与浏览器缓存清理，覆盖升级自动静默迁入旧 IndexedDB 存档；亦可随时流式导出与原子导入 `.sncbak` 整库备份。
+- **加密 API 密钥与本地配置**：保存在 `%LOCALAPPDATA%\InfiniteCanvas\.env`（采用 Windows 原生 **DPAPI** `CryptProtectData` 用户级加密，自动无感迁移旧密文与历史数据目录，绝不写入 HTML 或浏览器存储）。
+- **画布、图片与技能数据**：全部保存在本机 SQLite WAL 数据库（`%LOCALAPPDATA%\InfiniteCanvas\storage\canvas.db`），脱离端口绑定、免疫端口漂移与浏览器缓存清理，覆盖升级自动静默迁入旧存档；亦可随时流式导出与原子导入 `.sncbak` 整库备份。
 
 ### 许可证与合规声明
 
@@ -136,8 +136,8 @@ python tools/check_installer.py                 # Verify bundle integrity & unmi
 
 ### Local Data & Security
 
-- **Encrypted API Keys & Config**: Stored locally in `%LOCALAPPDATA%\SenseNovaCanvas\.env` using native **Windows DPAPI** (`CryptProtectData`, user-SID bound with automatic legacy migration; internal folder name preserved for seamless upgrades).
-- **Canvases & Archives**: Stored locally in a SQLite WAL database (`%LOCALAPPDATA%\SenseNovaCanvas\storage\canvas.db`), immune to port drift and WebView2 cache resets, with silent read-only migration from legacy IndexedDB and streaming atomic `.sncbak` backups.
+- **Encrypted API Keys & Config**: Stored locally in `%LOCALAPPDATA%\InfiniteCanvas\.env` using native **Windows DPAPI** (`CryptProtectData`, user-SID bound with automatic migration from legacy folders and ciphertexts).
+- **Canvases & Archives**: Stored locally in a SQLite WAL database (`%LOCALAPPDATA%\InfiniteCanvas\storage\canvas.db`), immune to port drift and WebView2 cache resets, with silent read-only migration from legacy IndexedDB and streaming atomic `.sncbak` backups.
 
 ### License & Privacy
 
