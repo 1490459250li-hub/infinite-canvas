@@ -24,7 +24,7 @@
     "about.skills": "Habilidades",
     "about.skillsVal": "21 integradas (14 generales / 7 especializadas), personalizables e importables",
     "about.storage": "Datos",
-    "about.storageVal": "Lienzo / habilidades / enlaces / claves se guardan en %LOCALAPPDATA%\\SenseNovaCanvas (la carpeta del programa se puede sobrescribir en cualquier momento)",
+    "about.storageVal": "Lienzo / habilidades / enlaces / claves se guardan en %LOCALAPPDATA%\\InfiniteCanvas (la carpeta del programa se puede sobrescribir en cualquier momento)",
     "about.tailLogs": "Ver registros",
     "about.textCap": "Texto IA",
     "about.textCapVal": "Pulido de prompt (lee texto + imágenes de referencia, sin consumir cuota de imagen)",

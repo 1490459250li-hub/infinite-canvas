@@ -24,7 +24,7 @@
     "about.skills": "Compétences",
     "about.skillsVal": "21 intégrées (14 générales / 7 spécialisées), personnalisables et importables",
     "about.storage": "Données",
-    "about.storageVal": "Canvas / compétences / liens / clés sont stockés dans %LOCALAPPDATA%\\SenseNovaCanvas (le dossier du programme peut être écrasé à tout moment)",
+    "about.storageVal": "Canvas / compétences / liens / clés sont stockés dans %LOCALAPPDATA%\\InfiniteCanvas (le dossier du programme peut être écrasé à tout moment)",
     "about.tailLogs": "Voir journaux",
     "about.textCap": "Texte IA",
     "about.textCapVal": "Peaufinage du prompt (lit le texte + les images de référence, sans consommer de quota d'image)",

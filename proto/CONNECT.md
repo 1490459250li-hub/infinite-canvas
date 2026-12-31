@@ -22,7 +22,7 @@ python server.py --window native    # 内嵌窗口；--window app / browser 可�
 ```
 
 窗口没起来时按 native → 无边框 Edge → 浏览器 的顺序退让，日志在
-`%LOCALAPPDATA%\SenseNovaCanvas\app.log`。
+`%LOCALAPPDATA%\InfiniteCanvas\app.log`。
 
 ## 它是怎么工作的
 

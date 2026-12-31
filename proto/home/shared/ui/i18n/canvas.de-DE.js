@@ -24,7 +24,7 @@
     "about.skills": "Skills",
     "about.skillsVal": "21 integriert (14 allgemein / 7 speziell), anpassbar und importierbar",
     "about.storage": "Datenordner",
-    "about.storageVal": "Canvas / Skills / Links / Schlüssel liegen in %LOCALAPPDATA%\\SenseNovaCanvas (Programmordner jederzeit überschreibbar)",
+    "about.storageVal": "Canvas / Skills / Links / Schlüssel liegen in %LOCALAPPDATA%\\InfiniteCanvas (Programmordner jederzeit überschreibbar)",
     "about.tailLogs": "Logs ansehen",
     "about.textCap": "Text-KI",
     "about.textCapVal": "Prompt-Veredelung (liest Text + Referenzbilder, verbraucht kein Bildkontingent)",

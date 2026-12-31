@@ -24,7 +24,7 @@
     "about.skills": "Built-in Skills",
     "about.skillsVal": "21 built-in (14 general / 7 specialized), customizable & importable",
     "about.storage": "Data Folder",
-    "about.storageVal": "Boards, skills, links & keys stay in %LOCALAPPDATA%\\SenseNovaCanvas",
+    "about.storageVal": "Boards, skills, links & keys stay in %LOCALAPPDATA%\\InfiniteCanvas",
     "about.tailLogs": "View Recent Logs",
     "about.textCap": "Text AI",
     "about.textCapVal": "Prompt polish (reads text + reference images, zero image quota)",
