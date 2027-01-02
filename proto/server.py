@@ -8127,6 +8127,8 @@ class Handler(BaseHTTPRequestHandler):
                 "providers": states,
                 "providersReady": [s["id"] for s in ready],
                 "vtracer": _vtracer_available(),
+                "platform": platform_os.platform_id(),
+                "nativeDialog": bool(NATIVE_DIALOG),
                 "routes": routes,
                 "capabilities": {
                     "textToImage": True,
@@ -10400,12 +10402,16 @@ def _asset_path(name: str) -> str:
 
 
 def _icon_path() -> str:
-    """app.ico 的位置。
+    """应用图标路径：Windows 用 app.ico，macOS 用 app.icns（回退 mark.png），Linux 用 mark.png。
 
-    打包后 PyInstaller 把它解到 sys._MEIPASS；开发时就在 server.py 旁边。
     找不到就返回空串，调用方退回系统默认图标（总比不显示强）。
     """
-    return _asset_path("app.ico")
+    plat = platform_os.platform_id()
+    if plat == "win":
+        return _asset_path("app.ico")
+    if plat == "darwin":
+        return _asset_path("app.icns") or _asset_path("mark.png")
+    return _asset_path("mark.png")
 
 
 # --------------------------------------------------------------------------
@@ -11571,9 +11577,11 @@ class WindowApi:
     # ---- 给前端 ----
     def win_state(self):
         hwnd = self._hwnd()
-        return {"ok": bool(hwnd),
+        is_win = (os.name == "nt")
+        return {"ok": bool(hwnd) if is_win else True,
                 "frameless": bool(_WIN["frameless"]),
-                "maximized": _is_zoomed(hwnd),
+                "platform": platform_os.platform_id(),
+                "maximized": _is_zoomed(hwnd) if is_win else False,
                 "hwnd": hwnd,
                 "tray": bool(self._tray and self._tray.alive())}
 
@@ -11694,13 +11702,15 @@ _SNC_MIC_HOOK = {"handler": None, "patched": False}
 
 
 def _patch_webview_mic_permission():
-    """WebView2 麦克风放行（语音输入用）。
+    """WebView2 麦克风放行（语音输入用，仅 Windows 生效）。
 
     pywebview 不处理 CoreWebView2.PermissionRequested，默认每次都会弹「是否允许
     使用麦克风」。这里包一层 EdgeChrome.on_webview_ready：它本来就是 WebView2 初始化
     完成事件（UI 线程）—— 之前试过在 loaded 事件 / 后台线程里碰 CoreWebView2，
     会跨线程卡死整个进程，所以必须挂在这个事件里。只放行 Microphone，其余权限不动。
     """
+    if os.name != "nt":
+        return
     if _SNC_MIC_HOOK["patched"]:
         return
     try:
@@ -11737,17 +11747,70 @@ def _patch_webview_mic_permission():
         log("webview2 mic hook patch import failed: %s" % exc)
 
 
+def _install_macos_edit_menu() -> bool:
+    """macOS Cocoa 主菜单补齐标准 Edit 菜单，确保 WKWebView 内 Cmd+C/V/X/A/Z 正常工作。"""
+    if sys.platform != "darwin":
+        return False
+    try:
+        import AppKit  # type: ignore[import-not-found]
+        app = AppKit.NSApplication.sharedApplication()
+        main_menu = app.mainMenu()
+        if main_menu is None:
+            main_menu = AppKit.NSMenu.alloc().initWithTitle_("")
+            app.setMainMenu_(main_menu)
+        for item in list(main_menu.itemArray() or []):
+            title = str(item.title() or "").strip().lower()
+            sub = item.submenu()
+            sub_title = str(sub.title() or "").strip().lower() if sub else ""
+            if title in ("edit", "编辑") or sub_title in ("edit", "编辑"):
+                return True
+
+        edit_item = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("Edit", None, "")
+        edit_menu = AppKit.NSMenu.alloc().initWithTitle_("Edit")
+        specs = (
+            ("Undo", "undo:", "z", AppKit.NSEventModifierFlagCommand),
+            ("Redo", "redo:", "Z", AppKit.NSEventModifierFlagCommand | AppKit.NSEventModifierFlagShift),
+            None,
+            ("Cut", "cut:", "x", AppKit.NSEventModifierFlagCommand),
+            ("Copy", "copy:", "c", AppKit.NSEventModifierFlagCommand),
+            ("Paste", "paste:", "v", AppKit.NSEventModifierFlagCommand),
+            ("Select All", "selectAll:", "a", AppKit.NSEventModifierFlagCommand),
+        )
+        for entry in specs:
+            if entry is None:
+                edit_menu.addItem_(AppKit.NSMenuItem.separatorItem())
+                continue
+            label, action, key_eq, mask = entry
+            mi = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(label, action, key_eq)
+            mi.setKeyEquivalentModifierMask_(mask)
+            edit_menu.addItem_(mi)
+        edit_item.setSubmenu_(edit_menu)
+        main_menu.addItem_(edit_item)
+        log("macos cocoa Edit menu installed")
+        return True
+    except Exception as exc:
+        log("macos cocoa Edit menu skipped: %s" % exc)
+        return False
+
+
 def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
                frameless: bool = True) -> bool:
-    """内嵌 WebView2 窗口。返回 False 表示这个模式没起来（调用方继续退让）。"""
+    """内嵌原生 WebView 窗口（Windows WebView2 / macOS WKWebView / Linux 源码 WebKitGTK）。"""
     try:
         import webview
     except Exception as exc:
         log("pywebview unavailable: %s" % exc)
         return False
 
-    # v3.15 · 语音输入：给 EdgeChrome 打麦克风放行补丁（须在 create_window 前）
+    plat = platform_os.platform_id()
+    if plat != "win":
+        frameless = False
+
+    # v3.15 · 语音输入：给 Windows EdgeChrome 打麦克风放行补丁（须在 create_window 前）
     _patch_webview_mic_permission()
+
+    if plat == "linux":
+        os.environ.setdefault("WEBKIT_DISABLE_COMPOSITING_MODE", "0")
 
     store = os.path.join(data_dir(), "webview")
     try:
@@ -11768,13 +11831,13 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
                 APP_NAME, url, js_api=api,
                 frameless=True, transparent=True, easy_drag=False, shadow=True, **base)
         else:
-            window = webview.create_window(APP_NAME, url, **base)
+            window = webview.create_window(APP_NAME, url, js_api=api, **base)
     except Exception as exc:
         # 老版本 pywebview 不认这些参数，或透明窗口创建失败 → 老老实实用系统边框
         log("frameless window unavailable (%s), falling back to native frame" % exc)
         url = url.replace("?shell=1", "").replace("&shell=1", "")
         try:
-            window = webview.create_window(APP_NAME, url, **base)
+            window = webview.create_window(APP_NAME, url, js_api=api, **base)
             frameless = False
         except Exception as exc2:
             log("create_window failed: %s" % exc2)
@@ -11783,6 +11846,9 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
     api._window = window
     _WIN["frame"] = window
     _WIN["frameless"] = bool(frameless)
+
+    global NATIVE_DIALOG
+    NATIVE_DIALOG = (not _SAVE_DIALOG_DISABLED) and platform_os.native_dialog_available(window)
 
     def on_tray_show():
         log("show window from tray")
@@ -11851,15 +11917,31 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
         except Exception:
             pass
 
+    def on_closing():
+        """macOS / Linux 点原生关闭按钮或 Cmd+Q 时尽力触发一次保存落盘，避免丢失未保存修改。"""
+        if plat == "win":
+            return True
+        try:
+            window.evaluate_js("window.__sncFlushSave && window.__sncFlushSave()")
+        except Exception:
+            pass
+        return True
+
     def on_loaded():
         # 页面第一帧到了，启动画面的使命结束 —— 立刻让位给真窗口
         splash_close()
         _WIN["hwnd"] = _native_hwnd(window)
-        log("window loaded: frameless=%s hwnd=%s" % (_WIN["frameless"],
-                                                     hex(_WIN["hwnd"]) if _WIN["hwnd"] else "?"))
+        log("window loaded: platform=%s frameless=%s hwnd=%s" % (
+            plat, _WIN["frameless"], hex(_WIN["hwnd"]) if _WIN["hwnd"] else "?"))
         # 无边框窗口的圆角只能自己裁（Win10 没有 DWM 圆角偏好）
-        if _WIN["frameless"] and _WIN["hwnd"]:
+        if _WIN["frameless"] and _WIN["hwnd"] and plat == "win":
             _start_region_watcher(_WIN["hwnd"])
+        if plat == "darwin":
+            try:
+                from PyObjCTools import AppHelper  # type: ignore[import-not-found]
+                AppHelper.callAfter(_install_macos_edit_menu)
+            except Exception:
+                _install_macos_edit_menu()
         try:
             if not _WIN["frameless"]:
                 # 退回系统边框时把 URL 里带来的 shell 样式摘掉，否则会出现两条标题栏
@@ -11868,8 +11950,8 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
         except Exception:
             pass
 
-        # 托盘：点 × 收起来之后得有地方把它叫回来。self-test 不建，免得测试留图标。
-        if not auto_close:
+        # 托盘（仅 Windows）：点 × 收起来之后得有地方把它叫回来。self-test 不建，免得测试留图标。
+        if os.name == "nt" and not auto_close:
             def setup_tray():
                 try:
                     tray = TrayIcon(APP_NAME, on_tray_show, on_tray_exit,
@@ -11903,6 +11985,11 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
         window.events.loaded += on_loaded
     except Exception:
         pass
+    if plat != "win":
+        try:
+            window.events.closing += on_closing
+        except Exception:
+            pass
 
     def watchdog():
         deadline = time.time() + wait_page
@@ -11931,15 +12018,25 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
 
         threading.Thread(target=closer, daemon=True).start()
 
-    # 窗口 / 任务栏图标统一用 app.ico，跟打包进 exe 的是同一张图
+    gui = "edgechromium" if plat == "win" else ("cocoa" if plat == "darwin" else "gtk")
     ico = _icon_path() or None
+    start_kw = {"gui": gui}
+    if store:
+        start_kw["storage_path"] = store
+        start_kw["private_mode"] = False
+    if ico and gui != "cocoa":
+        start_kw["icon"] = ico
     try:
-        if store:
-            webview.start(gui="edgechromium", storage_path=store, private_mode=False, icon=ico)
-        else:
-            webview.start(gui="edgechromium", icon=ico)
+        webview.start(**start_kw)
+    except TypeError:
+        start_kw.pop("icon", None)
+        try:
+            webview.start(**start_kw)
+        except Exception as exc:
+            log("webview.start failed (%s): %s" % (gui, exc))
+            return False
     except Exception as exc:
-        log("webview.start failed: %s" % exc)
+        log("webview.start failed (%s): %s" % (gui, exc))
         return False
     finally:
         # 窗口已经没了还挂着 loaded 回调，pywebview 的 events 线程会在销毁后
@@ -11948,6 +12045,12 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
             window.events.loaded -= on_loaded
         except Exception:
             pass
+        if plat != "win":
+            try:
+                window.events.closing -= on_closing
+            except Exception:
+                pass
+        _WIN["frame"] = None
 
     tray = _WIN.get("tray")
     if tray:
@@ -12055,6 +12158,170 @@ def run_edge_app(url: str) -> bool:
     return True
 
 
+def _is_packaged_runtime() -> bool:
+    """判断当前是否运行在冻结/Nuitka 编译产物中（非源码 python 直跑）。"""
+    return bool(getattr(sys, "frozen", False) or ("__compiled__" in globals()))
+
+
+def _default_frameless(classic_window: bool = False, plat: str | None = None) -> bool:
+    """Windows 默认无边框（除非 --classic-window），macOS / Linux 始终使用原生系统窗口栏。"""
+    p = (plat or platform_os.platform_id()).strip().lower()
+    return p.startswith("win") and (not classic_window)
+
+
+def _linux_gtk_webview_available() -> bool:
+    """探测源码运行的 Linux 宿主机是否具备图形会话与 PyGObject + WebKit2。"""
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return False
+    try:
+        import webview  # noqa: F401
+        import gi  # type: ignore[import-not-found]
+        for ver in ("4.1", "4.0"):
+            try:
+                gi.require_version("WebKit2", ver)
+                from gi.repository import WebKit2  # type: ignore[import-not-found] # noqa: F401
+                return True
+            except Exception:
+                continue
+        return False
+    except Exception:
+        return False
+
+
+def _resolve_linux_backend(
+    env_val: str | None = None,
+    packaged: bool | None = None,
+    gtk_ok: bool | None = None,
+) -> list[str]:
+    """解析 Linux 窗口后端优先级列表：支持 SNC_LINUX_BACKEND=auto|chromium|gtk|browser。"""
+    raw = os.environ.get("SNC_LINUX_BACKEND", "auto") if env_val is None else env_val
+    mode = str(raw or "auto").strip().lower() or "auto"
+    is_pkg = _is_packaged_runtime() if packaged is None else bool(packaged)
+
+    if mode == "browser":
+        return ["browser"]
+    if mode == "chromium":
+        return ["chromium", "browser"]
+    if mode == "gtk":
+        return ["gtk", "chromium", "browser"]
+    if is_pkg:
+        return ["chromium", "browser"]
+    has_gtk = _linux_gtk_webview_available() if gtk_ok is None else bool(gtk_ok)
+    if has_gtk:
+        return ["gtk", "chromium", "browser"]
+    return ["chromium", "browser"]
+
+
+def _build_chromium_app_cmd(
+    exe: str,
+    url: str,
+    is_snap: bool,
+    data_dir_path: str,
+    home: str | None = None,
+) -> tuple[list[str], bool]:
+    """构造 Chromium/Chrome/Edge/Brave --app= 独立窗口命令行，规避 Ubuntu Snap 隐藏目录沙箱。"""
+    cmd = [
+        exe,
+        "--app=" + url,
+        "--window-size=1440,920",
+        "--class=infinite-canvas",
+        "--no-first-run",
+        "--no-default-browser-check",
+    ]
+    if not is_snap:
+        profile = os.path.join(data_dir_path, "chromium_app")
+        try:
+            os.makedirs(profile, exist_ok=True)
+            cmd.append("--user-data-dir=" + profile)
+            return cmd, True
+        except OSError:
+            return cmd, False
+
+    home_dir = home if home is not None else os.path.expanduser("~")
+    snap_common = os.path.join(home_dir, "snap", "chromium", "common")
+    if os.path.isdir(snap_common) and os.access(snap_common, os.W_OK):
+        profile = os.path.join(snap_common, "infinite-canvas")
+        try:
+            os.makedirs(profile, exist_ok=True)
+            cmd.append("--user-data-dir=" + profile)
+            return cmd, True
+        except OSError:
+            pass
+    return cmd, False
+
+
+def _wait_until_shutdown() -> None:
+    """保持本地 HTTP 服务存活直到收到中断信号（用于浏览器托管/无头模式）。"""
+    try:
+        while True:
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+
+
+def run_chromium_app(url: str, wait_page: float = 20.0) -> bool:
+    """使用系统 Chrome/Chromium/Edge/Brave 的 --app 独立窗口运行（macOS / Linux 主/备用壳）。"""
+    exe, is_snap = platform_os.find_chromium_binary()
+    if not exe:
+        log("chromium-family browser not found; cannot use app mode")
+        return False
+
+    cmd, isolated = _build_chromium_app_cmd(exe, url, is_snap, data_dir())
+    started = time.monotonic()
+    try:
+        proc = subprocess.Popen(cmd)
+    except OSError as exc:
+        log("chromium app failed: %s" % exc)
+        return False
+
+    log("chromium app window opened (pid %d, snap=%s, isolated=%s)" % (proc.pid, is_snap, isolated))
+
+    deadline = time.time() + wait_page
+    while time.time() < deadline and not LAST_PAGE_PING:
+        rc = proc.poll()
+        if rc is not None and rc != 0:
+            log("chromium app exited early with rc=%s before page loaded" % rc)
+            return False
+        time.sleep(0.25)
+
+    if not LAST_PAGE_PING:
+        log("chromium app window never appeared")
+        try:
+            proc.terminate()
+        except Exception:
+            pass
+        return False
+
+    splash_close()
+    rc = proc.poll()
+    if rc is None:
+        try:
+            rc = proc.wait()
+        except KeyboardInterrupt:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+            return True
+
+    elapsed = time.monotonic() - started
+    # 若启动器在 < 3 秒内以 0 退出，说明窗口被既有浏览器进程接管（常见于 Snap/共享 profile）：
+    # 绝不能立刻关掉本地服务，改为常驻托管直到用户中断退出。
+    if rc == 0 and elapsed < 3.0:
+        log("chromium app delegated to existing browser instance (%.2fs); keeping server alive" % elapsed)
+        _wait_until_shutdown()
+    else:
+        log("chromium app window closed (rc=%s)" % rc)
+    return True
+
+
+def _run_browser_fallback(url: str, no_open: bool = False) -> None:
+    if not no_open:
+        webbrowser.open(url)
+    splash_close()
+    _wait_until_shutdown()
+
+
 # --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
@@ -12063,20 +12330,19 @@ def main(argv=None) -> int:
     parser.add_argument("--port", type=int, default=8000, help="首选端口，被占用时自动换")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--window", choices=["native", "app", "browser"], default="native",
-                        help="native = 内嵌窗口 / app = 无边框 Edge / browser = 默认浏览器")
+                        help="native = 原生/推荐窗口 / app = 独立 Chromium/Edge 应用窗 / browser = 默认浏览器")
     parser.add_argument("--open", action="store_true", help="用默认浏览器打开")
     parser.add_argument("--no-open", action="store_true", help="不自动打开窗口")
     parser.add_argument("--classic-window", action="store_true",
-                        help="用系统原生边框开窗（无边框在某些远程桌面/老显卡下会闪黑时的退路）")
+                        help="用系统原生边框开窗（Windows 无边框在远程桌面/老显卡下闪黑时的退路）")
     parser.add_argument("--self-test", action="store_true", help="起窗即关，验证链路")
     args = parser.parse_args(argv)
 
     # 最先做的一件事：让屏幕上有反应。后面读配置、起服务、等 WebView 都在这块框后面进行。
     splash_show()
 
-
     global NATIVE_DIALOG
-    NATIVE_DIALOG = not _SAVE_DIALOG_DISABLED
+    NATIVE_DIALOG = (not _SAVE_DIALOG_DISABLED) and platform_os.native_dialog_available()
 
     # v3.0：老版本的单把密钥搬到多密钥槽位，别让老用户升级后变成"未配置"
     try:
@@ -12106,7 +12372,7 @@ def main(argv=None) -> int:
                         "软件仅保持单一实例运行。" % running)
             else:
                 _notice("无限画布已经在运行（v%s）。\n\n"
-                        "请从任务栏或右下角托盘图标把它调出来。" % running)
+                        "请从任务栏或系统托盘/Dock 把它调出来。" % running)
             return 0
 
     port = free_port(args.port)
@@ -12120,8 +12386,12 @@ def main(argv=None) -> int:
     server = BridgeServer((args.host, port), Handler)
     url = "http://127.0.0.1:%d/canvas.html" % port
 
+    plat = platform_os.platform_id()
+    default_frameless = _default_frameless(args.classic_window, plat=plat)
+
     log("=" * 54)
-    log("%s   port=%d  window=%s" % (APP_NAME, port, "self-test" if args.self_test else args.window))
+    log("%s   port=%d  window=%s  platform=%s" % (
+        APP_NAME, port, "self-test" if args.self_test else args.window, plat))
     log("配置 %s（%s）" % (env_path(),
                           ("已配置：" + " / ".join(ready)) if ready else "尚未填写密钥"))
     log("服务 %s" % url)
@@ -12131,46 +12401,53 @@ def main(argv=None) -> int:
     splash_text("正在启动渲染内核…")
 
     if args.self_test:
-        ok = run_native(url, auto_close=True, frameless=not args.classic_window)
+        ok = run_native(url, auto_close=True, frameless=default_frameless)
         splash_close()
         log("self-test native window: %s" % ("OK" if ok else "FAILED"))
         server.shutdown()
         return 0 if ok else 1
 
     if args.window == "browser" or args.open:
-        webbrowser.open(url)
-        splash_close()                       # 浏览器已经接管，启动画面没意义了
-        log("window mode: browser")
-        try:
-            while True:
-                time.sleep(3600)
-        except KeyboardInterrupt:
-            pass
+        log("window mode: browser (no_open=%s)" % args.no_open)
+        _run_browser_fallback(url, no_open=args.no_open)
     elif args.window == "app":
-        if run_edge_app(url):
+        opened = run_edge_app(url) if plat == "win" else run_chromium_app(url)
+        if opened:
             splash_close()
             log("window mode: app")
         else:
             log("#falling back to the default browser")
-            webbrowser.open(url)
-            splash_close()
-            try:
-                while True:
-                    time.sleep(3600)
-            except KeyboardInterrupt:
-                pass
+            _run_browser_fallback(url, no_open=args.no_open)
     else:
         log("window mode: native")
-        if not run_native(url, frameless=not args.classic_window):
-            if not run_edge_app(url):
-                log("#falling back to the default browser")
-                webbrowser.open(url)
-                splash_close()
-                try:
-                    while True:
-                        time.sleep(3600)
-                except KeyboardInterrupt:
-                    pass
+        if plat == "win":
+            if not run_native(url, frameless=default_frameless):
+                if not run_edge_app(url):
+                    log("#falling back to the default browser")
+                    _run_browser_fallback(url, no_open=args.no_open)
+        elif plat == "darwin":
+            if not run_native(url, frameless=False):
+                if not run_chromium_app(url):
+                    log("#falling back to the default browser")
+                    _run_browser_fallback(url, no_open=args.no_open)
+        else:
+            opened = False
+            for backend in _resolve_linux_backend():
+                if backend == "gtk":
+                    if run_native(url, frameless=False):
+                        opened = True
+                        break
+                elif backend == "chromium":
+                    if run_chromium_app(url):
+                        opened = True
+                        break
+                elif backend == "browser":
+                    log("#falling back to the default browser")
+                    _run_browser_fallback(url, no_open=args.no_open)
+                    opened = True
+                    break
+            if not opened:
+                _run_browser_fallback(url, no_open=args.no_open)
         splash_close()
 
     server.shutdown()

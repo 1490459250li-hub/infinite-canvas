@@ -404,5 +404,140 @@ class TestPlatformOsPrimitives(unittest.TestCase):
             platform_os._MACHINE_ID_CACHE.update(saved_cache)
 
 
+class TestCrossPlatformWindowShell(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.mkdtemp(prefix="ic-v319-shell-")
+        self._old_win = dict(server._WIN)
+        self._old_ping = server.LAST_PAGE_PING
+
+    def tearDown(self):
+        server._WIN.clear()
+        server._WIN.update(self._old_win)
+        server.LAST_PAGE_PING = self._old_ping
+        shutil.rmtree(self._tmp, ignore_errors=True)
+
+    def test_window_api_win_state_non_windows_returns_ok_and_frameless_false(self):
+        server._WIN["frameless"] = False
+        server._WIN["hwnd"] = 0
+        api = server.WindowApi()
+        with mock.patch.object(platform_os, "platform_id", return_value="darwin"), \
+             mock.patch("os.name", "posix"):
+            st = api.win_state()
+        self.assertTrue(st["ok"])
+        self.assertFalse(st["frameless"])
+        self.assertEqual(st["platform"], "darwin")
+        self.assertEqual(st["hwnd"], 0)
+        self.assertFalse(st["maximized"])
+
+    def test_build_chromium_app_cmd_isolates_native_and_avoids_dotdir_for_snap(self):
+        ddir = os.path.join(self._tmp, "home", ".local", "share", "InfiniteCanvas")
+        home = os.path.join(self._tmp, "home")
+        os.makedirs(ddir, exist_ok=True)
+        url = "http://127.0.0.1:8000/canvas.html"
+
+        # 1. Native (non-Snap) Chromium uses isolated profile under data_dir
+        cmd, isolated = server._build_chromium_app_cmd(
+            "/usr/bin/google-chrome", url, False, ddir, home=home
+        )
+        self.assertTrue(isolated)
+        self.assertIn("--app=" + url, cmd)
+        self.assertIn("--class=infinite-canvas", cmd)
+        self.assertIn("--user-data-dir=" + os.path.join(ddir, "chromium_app"), cmd)
+
+        # 2. Snap Chromium with writable ~/snap/chromium/common uses non-hidden Snap path
+        snap_common = os.path.join(home, "snap", "chromium", "common")
+        os.makedirs(snap_common, exist_ok=True)
+        snap_cmd, snap_iso = server._build_chromium_app_cmd(
+            "/snap/bin/chromium", url, True, ddir, home=home
+        )
+        self.assertTrue(snap_iso)
+        self.assertIn("--app=" + url, snap_cmd)
+        self.assertFalse(any("/.local/" in a for a in snap_cmd), snap_cmd)
+        self.assertIn("--user-data-dir=" + os.path.join(snap_common, "infinite-canvas"), snap_cmd)
+
+        # 3. Snap Chromium without writable snap common dir omits --user-data-dir cleanly
+        home_no_snap = os.path.join(self._tmp, "home_nosnap")
+        os.makedirs(home_no_snap, exist_ok=True)
+        snap_cmd2, snap_iso2 = server._build_chromium_app_cmd(
+            "/snap/bin/chromium", url, True, ddir, home=home_no_snap
+        )
+        self.assertFalse(snap_iso2)
+        self.assertIn("--app=" + url, snap_cmd2)
+        self.assertFalse(any(a.startswith("--user-data-dir=") for a in snap_cmd2), snap_cmd2)
+
+    def test_run_chromium_app_fast_exit_delegation_keeps_server_alive(self):
+        import threading
+
+        stop_evt = threading.Event()
+        waited = {"entered": False}
+
+        class _FastExitProc:
+            pid = 42424
+
+            def __init__(self):
+                self._started = 0.0
+
+            def poll(self):
+                # Simulates Chromium delegating tab/window to existing instance and exiting rc=0 immediately
+                return 0
+
+            def wait(self, timeout=None):
+                return 0
+
+            def terminate(self):
+                pass
+
+        def fake_wait_forever(evt):
+            waited["entered"] = True
+            evt.wait(0.05)
+
+        def fake_popen(_cmd, **_kw):
+            server.LAST_PAGE_PING = 123456.0
+            return _FastExitProc()
+
+        server.LAST_PAGE_PING = 0.0
+        with mock.patch.object(platform_os, "find_chromium_binary", return_value=("/snap/bin/chromium", True)), \
+             mock.patch("subprocess.Popen", side_effect=fake_popen), \
+             mock.patch.object(server, "_wait_until_shutdown", side_effect=lambda: fake_wait_forever(stop_evt)):
+            ok = server.run_chromium_app("http://127.0.0.1:8000/canvas.html", wait_page=2.0)
+
+        self.assertTrue(ok)
+        self.assertTrue(waited["entered"], "fast-exit delegation must enter alive-wait loop instead of returning early")
+
+    def test_default_frameless_and_linux_backend_resolution(self):
+        self.assertTrue(server._default_frameless(classic_window=False, plat="win"))
+        self.assertFalse(server._default_frameless(classic_window=True, plat="win"))
+        self.assertFalse(server._default_frameless(classic_window=False, plat="darwin"))
+        self.assertFalse(server._default_frameless(classic_window=False, plat="linux"))
+
+        # Packaged Linux auto mode chooses chromium directly (skipping pywebview GTK)
+        self.assertEqual(
+            server._resolve_linux_backend(env_val="auto", packaged=True, gtk_ok=True),
+            ["chromium", "browser"],
+        )
+        # Source Linux auto mode tries gtk first when gi+WebKit2 available, else chromium
+        self.assertEqual(
+            server._resolve_linux_backend(env_val="auto", packaged=False, gtk_ok=True),
+            ["gtk", "chromium", "browser"],
+        )
+        self.assertEqual(
+            server._resolve_linux_backend(env_val="auto", packaged=False, gtk_ok=False),
+            ["chromium", "browser"],
+        )
+        # Explicit env overrides honored
+        self.assertEqual(
+            server._resolve_linux_backend(env_val="gtk", packaged=False, gtk_ok=True),
+            ["gtk", "chromium", "browser"],
+        )
+        self.assertEqual(
+            server._resolve_linux_backend(env_val="chromium", packaged=False, gtk_ok=True),
+            ["chromium", "browser"],
+        )
+        self.assertEqual(
+            server._resolve_linux_backend(env_val="browser", packaged=False, gtk_ok=True),
+            ["browser"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

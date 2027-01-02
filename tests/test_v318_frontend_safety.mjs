@@ -185,4 +185,22 @@ assert.equal(S.detectSeasonT1(new Date(2027, 3, 15)), 'autumn');
 assert.equal(S.detectSeasonT1(new Date(2027, 6, 15)), 'winter');
 assert.equal(S.detectSeasonT1(new Date(2027, 9, 15)), 'spring');
 
+// 10. v3.19.0 跨平台窗口壳：snc-shell 仅允许在 win_state().frameless === true 时挂载，杜绝 macOS/Linux 双标题栏
+const winFrameStart = html.indexOf('var bar = document.getElementById("sncWinbar");');
+assert.ok(winFrameStart >= 0, 'missing sncWinFrame shell script');
+const winFrameBlock = html.slice(winFrameStart, winFrameStart + 7000);
+const bindBlock = extractFunc(winFrameBlock, 'bind');
+assert.ok(
+  bindBlock.includes('win_state'),
+  'sncWinFrame bind() must query win_state() before enabling custom snc-shell chrome'
+);
+assert.ok(
+  bindBlock.includes('frameless'),
+  'sncWinFrame bind() must gate snc-shell strictly on frameless === true'
+);
+assert.ok(
+  !bindBlock.includes('classList.add("snc-shell")'),
+  'sncWinFrame bind() must not unconditionally add snc-shell before checking frameless'
+);
+
 console.log('test_v318_frontend_safety: ALL PASS');
