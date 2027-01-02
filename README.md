@@ -31,7 +31,7 @@
 
 ### 下载与系统要求
 
-- **最新版安装包**：前往 [**GitHub Releases 下载页**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest) 下载 `Infinite-Canvas-Setup-3.18.0.exe`（显示名：`无限画布-Setup-3.18.0.exe`，支持程序内「检查更新」SHA-256 校验一键升级）。
+- **最新版安装包**：前往 [**GitHub Releases 下载页**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest) 下载 `Infinite-Canvas-Setup-3.18.1.exe`（显示名：`无限画布-Setup-3.18.1.exe`，支持程序内「检查更新」SHA-256 校验一键升级）。
 - **系统要求**：Windows 10 / 11（64 位），开箱即用，**无需预先安装 Python 或 Node.js**（依赖系统自带 Edge WebView2 运行时）。
 - **覆盖升级**：直接双击新版安装包覆盖安装即可，支持 `/S` 静默安装；已有画布存档、技能与加密密钥**全部保留不丢失**。
 
@@ -102,7 +102,7 @@ There are **no user accounts, no cloud sync servers, and zero telemetry**. All c
 
 ### Download & Requirements
 
-- **Latest Installer**: Download `Infinite-Canvas-Setup-3.18.0.exe` (labeled `无限画布-Setup-3.18.0.exe`) from [**GitHub Releases**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest), or use built-in SHA-256 verified in-app updates.
+- **Latest Installer**: Download `Infinite-Canvas-Setup-3.18.1.exe` (labeled `无限画布-Setup-3.18.1.exe`) from [**GitHub Releases**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest), or use built-in SHA-256 verified in-app updates.
 - **Requirements**: Windows 10 / 11 (64-bit). Standalone — **no Python or Node.js installation required** (uses the built-in Edge WebView2 runtime).
 - **In-Place Upgrade**: Run the new installer directly (or silently with `/S`); existing canvases, skills, and encrypted API keys are preserved automatically.
 
