@@ -1938,18 +1938,23 @@ LAST_PAGE_PING = 0.0
 # --------------------------------------------------------------------------
 # 路径与日志
 # --------------------------------------------------------------------------
+def _is_packaged_runtime() -> bool:
+    """判断当前是否运行在冻结/Nuitka 编译产物中（非源码 python 直跑）。"""
+    return bool(getattr(sys, "frozen", False) or ("__compiled__" in globals()))
+
+
 def app_dir() -> str:
-    """打包后是 exe 所在目录，否则是源码目录。"""
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(os.path.abspath(sys.executable))
-    return os.path.dirname(os.path.abspath(__file__))
+    """打包后是可执行文件真实所在目录（解开 .deb 软链），否则是源码目录。"""
+    if _is_packaged_runtime():
+        return os.path.dirname(os.path.realpath(sys.executable))
+    return os.path.dirname(os.path.realpath(__file__))
 
 
 def asset_dir() -> str:
     """canvas.html 的位置：onefile 时在 PyInstaller 的临时解包目录。"""
-    if getattr(sys, "frozen", False):
+    if _is_packaged_runtime():
         return getattr(sys, "_MEIPASS", app_dir())
-    return os.path.dirname(os.path.abspath(__file__))
+    return os.path.dirname(os.path.realpath(__file__))
 
 
 DATA_DIR_NAME = "InfiniteCanvas"
@@ -2931,7 +2936,7 @@ def _setup_script(pid: int, setup: str, exe_dst: str) -> str:
 
 
 def _appimage_update_script(pid: int, staged_path: str, target_appimage: str) -> str:
-    """生成 Linux AppImage 原子替换并重启脚本（纯 POSIX /bin/sh）。"""
+    """生成 Linux AppImage 跨文件系统原子替换并重启脚本（纯 POSIX /bin/sh）。"""
     q_staged = shlex.quote(staged_path)
     q_target = shlex.quote(target_appimage)
     q_meta = shlex.quote(_staged_meta_path())
@@ -2947,10 +2952,13 @@ def _appimage_update_script(pid: int, staged_path: str, target_appimage: str) ->
         "  N=$((N + 1))",
         "done",
         "sleep 0.4",
-        'chmod +x "$STAGED"',
-        'mv -f "$STAGED" "$TARGET"',
-        'rm -f "$META" "$0"',
-        'nohup "$TARGET" >/dev/null 2>&1 &',
+        'TMP_DST="${TARGET}.new.$$"',
+        'if cp -f "$STAGED" "$TMP_DST" && chmod +x "$TMP_DST" && mv -f "$TMP_DST" "$TARGET"; then',
+        '  rm -f "$STAGED" "$META" "$0"',
+        '  nohup "$TARGET" >/dev/null 2>&1 &',
+        "else",
+        '  rm -f "$TMP_DST" "$0"',
+        "fi",
         "",
     ])
 
@@ -3099,6 +3107,9 @@ def update_apply() -> dict:
         except Exception as exc:
             return {"ok": False, "error": "拉起 AppImage 升级进程失败：%s" % exc}
         log("update apply (linux appimage) launched: v%s pid=%d -> %s" % (ver, pid, target_appimg))
+        t = threading.Timer(1.2, _SHUTDOWN_EVENT.set)
+        t.daemon = True
+        t.start()
         return {
             "ok": True,
             "kind": "appimage",
@@ -10644,14 +10655,24 @@ def _bring_to_front(hwnd: int):
 
 
 def _asset_roots() -> list:
-    """静态资源可能落在的三个地方：打包临时目录、源码目录、exe 目录。"""
+    """静态资源可能落在的几个地方：打包临时目录、源码目录、exe 真实目录（解开 .deb 软链）。"""
     roots = []
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         roots.append(meipass)
-    roots.append(os.path.dirname(os.path.abspath(__file__)))
+    for cand in (
+        os.path.dirname(os.path.realpath(__file__)),
+        os.path.dirname(os.path.abspath(__file__)),
+    ):
+        if cand and cand not in roots:
+            roots.append(cand)
     try:
-        roots.append(os.path.dirname(os.path.abspath(sys.executable)))
+        for cand in (
+            os.path.dirname(os.path.realpath(sys.executable)),
+            os.path.dirname(os.path.abspath(sys.executable)),
+        ):
+            if cand and cand not in roots:
+                roots.append(cand)
     except Exception:
         pass
     return roots
@@ -12422,11 +12443,6 @@ def run_edge_app(url: str) -> bool:
     return True
 
 
-def _is_packaged_runtime() -> bool:
-    """判断当前是否运行在冻结/Nuitka 编译产物中（非源码 python 直跑）。"""
-    return bool(getattr(sys, "frozen", False) or ("__compiled__" in globals()))
-
-
 def _default_frameless(classic_window: bool = False, plat: str | None = None) -> bool:
     """Windows 默认无边框（除非 --classic-window），macOS / Linux 始终使用原生系统窗口栏。"""
     p = (plat or platform_os.platform_id()).strip().lower()
@@ -12514,11 +12530,14 @@ def _build_chromium_app_cmd(
     return cmd, False
 
 
+_SHUTDOWN_EVENT = threading.Event()
+
+
 def _wait_until_shutdown() -> None:
-    """保持本地 HTTP 服务存活直到收到中断信号（用于浏览器托管/无头模式）。"""
+    """保持本地 HTTP 服务存活直到收到中断信号或主动退出事件（用于浏览器托管/无头模式）。"""
     try:
-        while True:
-            time.sleep(0.5)
+        while not _SHUTDOWN_EVENT.wait(0.5):
+            pass
     except KeyboardInterrupt:
         pass
 

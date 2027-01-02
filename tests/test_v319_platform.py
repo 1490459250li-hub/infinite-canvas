@@ -9,6 +9,8 @@ import shutil
 import stat
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -790,6 +792,7 @@ class TestMultiPlatformUpdates(unittest.TestCase):
                 sh_body = server._appimage_update_script(4321, staged_app["path"], "/opt/app/IC.AppImage")
                 self.assertIn("4321", sh_body)
                 self.assertIn("chmod +x", sh_body)
+                self.assertIn(".new.$$", sh_body)
                 self.assertIn("mv -f", sh_body)
                 self.assertIn("staged.json", sh_body)
                 self.assertIn("/opt/app/IC.AppImage", sh_body)
@@ -811,6 +814,38 @@ class TestMultiPlatformUpdates(unittest.TestCase):
                 open_mock.assert_called_once_with(os.path.dirname(staged_app["path"]))
         finally:
             srv.close()
+
+    def test_symlinked_deb_app_dir_and_shutdown_event_wakeup(self):
+        if os.name != "nt":
+            opt_dir = os.path.join(self._tmp, "opt_ic")
+            bin_dir = os.path.join(self._tmp, "usr_bin")
+            os.makedirs(opt_dir, exist_ok=True)
+            os.makedirs(bin_dir, exist_ok=True)
+            real_exe = os.path.join(opt_dir, "infinite-canvas")
+            with open(real_exe, "wb") as fh:
+                fh.write(b"#!/bin/sh\n")
+            sym_exe = os.path.join(bin_dir, "infinite-canvas")
+            os.symlink(real_exe, sym_exe)
+
+            with mock.patch.object(server, "_is_packaged_runtime", return_value=True), \
+                 mock.patch.object(sys, "executable", sym_exe):
+                self.assertEqual(os.path.realpath(server.app_dir()), os.path.realpath(opt_dir))
+                roots = [os.path.realpath(r) for r in server._asset_roots()]
+                self.assertIn(os.path.realpath(opt_dir), roots)
+
+        # Verify _SHUTDOWN_EVENT wakes _wait_until_shutdown immediately
+        self.assertTrue(hasattr(server, "_SHUTDOWN_EVENT"))
+        server._SHUTDOWN_EVENT.clear()
+        t = threading.Timer(0.05, server._SHUTDOWN_EVENT.set)
+        t.daemon = True
+        t.start()
+        try:
+            t0 = time.monotonic()
+            server._wait_until_shutdown()
+            self.assertLess(time.monotonic() - t0, 1.0)
+        finally:
+            t.cancel()
+            server._SHUTDOWN_EVENT.clear()
 
 
 if __name__ == "__main__":
