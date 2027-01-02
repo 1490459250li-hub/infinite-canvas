@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import errno
 import hashlib
 import hmac
 import io
@@ -59,6 +60,11 @@ import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote as _url_quote, unquote, urlparse
+
+try:
+    import platform_os
+except ImportError:  # pragma: no cover
+    from . import platform_os  # type: ignore[no-redef]
 
 # v3.7.4：requests 是启动链上最重的一块（本机实测 import 一次 612 ms，
 # 占 Python 侧启动时间的四分之一），而它只在真要发 HTTP 时才用得上。
@@ -1588,6 +1594,11 @@ def env_write(data: dict) -> None:
         try:
             with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write("\n".join("%s=%s" % (k, v) for k, v in data.items()) + "\n")
+            if os.name != "nt":
+                try:
+                    os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
+                except OSError:
+                    pass
             os.replace(tmp, target)
         finally:
             if os.path.exists(tmp):
@@ -1944,50 +1955,9 @@ DATA_DIR_NAME = "InfiniteCanvas"
 _LEGACY_DATA_DIR_NAME = "SenseNovaCanvas"
 
 
-def _migrate_legacy_data_dir(base: str, target: str) -> None:
-    """将历史数据目录（SenseNovaCanvas）平滑迁入 InfiniteCanvas，不覆盖新目录已有文件。"""
-    legacy = os.path.join(base, _LEGACY_DATA_DIR_NAME)
-    if not os.path.isdir(legacy):
-        return
-    if not os.path.exists(target):
-        try:
-            os.rename(legacy, target)
-            return
-        except OSError:
-            pass
-    try:
-        os.makedirs(target, exist_ok=True)
-    except OSError:
-        return
-    # 若新旧目录并存（例如旧目录有文件被占用或新目录先被创建），按文件补齐缺失数据，绝不覆盖新文件
-    for root, dirs, files in os.walk(legacy):
-        rel = os.path.relpath(root, legacy)
-        dst_root = target if rel == "." else os.path.join(target, rel)
-        try:
-            os.makedirs(dst_root, exist_ok=True)
-        except OSError:
-            continue
-        for fn in files:
-            src_f = os.path.join(root, fn)
-            dst_f = os.path.join(dst_root, fn)
-            if os.path.exists(dst_f):
-                continue
-            try:
-                shutil.copy2(src_f, dst_f)
-            except OSError:
-                pass
-
-
 def data_dir() -> str:
-    """per-user 可写目录：画布数据库、加密密钥、日志与 WebView2 profile 都在这里。"""
-    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    target = os.path.join(base, DATA_DIR_NAME)
-    try:
-        _migrate_legacy_data_dir(base, target)
-        os.makedirs(target, exist_ok=True)
-    except OSError:
-        target = os.path.expanduser("~")
-    return target
+    """per-user 可写目录：画布数据库、加密密钥、日志与浏览器 profile 都在这里。"""
+    return platform_os.resolve_data_dir(DATA_DIR_NAME, (_LEGACY_DATA_DIR_NAME,))
 
 
 LOG_PATH = os.path.join(data_dir(), "app.log")
@@ -2234,12 +2204,7 @@ def log_tail(limit: int = 180) -> str:
 def open_logs_dir() -> dict:
     target = data_dir()
     try:
-        if sys.platform.startswith("win"):
-            os.startfile(target)  # type: ignore[attr-defined]
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", target])
-        else:
-            subprocess.Popen(["xdg-open", target])
+        platform_os.open_path(target)
         return {"ok": True, "path": target, "file": LOG_PATH}
     except Exception as exc:
         return {"ok": False, "error": str(exc), "path": target, "file": LOG_PATH}
@@ -2261,12 +2226,15 @@ else:
 
 
 def _save_dialog(default_name: str, ext: str, label: str = "文件"):
-    """弹 Win32 另存为对话框。
+    """弹系统另存为对话框（Windows 走 Win32 GetSaveFileNameW；POSIX 委托 platform_os）。
 
     返回：用户选好的完整路径；空串表示用户取消；None 表示当前环境不支持。
     """
     if os.name != "nt":
-        return None
+        res = platform_os.save_file_dialog(_WIN.get("frame"), default_name, ext, label)
+        if res is platform_os.DIALOG_UNAVAILABLE:
+            return None
+        return res
     try:
         import ctypes
         from ctypes import wintypes
@@ -2339,11 +2307,11 @@ def save_export(payload: dict) -> dict:
     if not isinstance(data, str) or not data:
         return {"ok": False, "error": "没有收到文件内容"}
     if not NATIVE_DIALOG:
-        return {"ok": False, "error": "当前运行方式不支持系统另存为窗口"}
+        return {"ok": False, "fallback": True, "error": "当前运行方式不支持系统另存为窗口"}
     # 先弹「另存为」再解码写盘：避免大图在弹窗前阻塞数秒，且用户取消时零解码开销
     target = _save_dialog(name, ext, payload.get("label") or "文件")
     if target is None:
-        return {"ok": False, "error": "系统对话框不可用"}
+        return {"ok": False, "fallback": True, "error": "系统对话框不可用"}
     if target == "":
         return {"ok": True, "canceled": True}
     try:
@@ -2390,10 +2358,10 @@ def save_zip(payload: dict) -> dict:
     if not raw:
         return {"ok": False, "error": "文件内容是空的"}
     if not NATIVE_DIALOG:
-        return {"ok": False, "error": "当前运行方式不支持系统另存为窗口"}
+        return {"ok": False, "fallback": True, "error": "当前运行方式不支持系统另存为窗口"}
     target = _save_dialog(name, "zip", "分层素材包")
     if target is None:
-        return {"ok": False, "error": "系统对话框不可用"}
+        return {"ok": False, "fallback": True, "error": "系统对话框不可用"}
     if target == "":
         return {"ok": True, "canceled": True}
     try:
@@ -3200,16 +3168,19 @@ def _decrypt_legacy_machine_secret(payload: str):
     return bytes(a ^ b for a, b in zip(body, mask)).decode("utf-8", "replace")
 
 
+OSKEY_PREFIX = platform_os.OSKEY_PREFIX
+
+
 def _encrypt_secret(plaintext: str) -> str:
-    """优先使用 Windows 原生 DPAPI（dpapi:v1: 前缀）；非 Windows 回落旧算法。"""
+    """优先使用平台原生密钥保护：Windows 走 DPAPI（dpapi:v1:），POSIX 走 oskey:v1:。"""
     if os.name == "nt":
         blob = _dpapi_protect(plaintext.encode("utf-8"))
         return DPAPI_PREFIX + base64.urlsafe_b64encode(blob).decode("ascii")
-    return _encrypt_legacy_machine_secret(plaintext)
+    return platform_os.encrypt_oskey_secret(plaintext, data_dir())
 
 
 def _decrypt_secret(payload: str):
-    """返回解密后的明文；支持 dpapi:v1: 与旧版机器码密文；失败返回 None。"""
+    """返回解密后的明文；支持 dpapi:v1:、oskey:v1: 与旧版机器码密文；失败返回 None。"""
     s = str(payload or "").strip()
     if not s:
         return None
@@ -3221,19 +3192,29 @@ def _decrypt_secret(payload: str):
             return _dpapi_unprotect(raw).decode("utf-8")
         except Exception:
             return None
+    if s.startswith(OSKEY_PREFIX):
+        if os.name == "nt":
+            return None
+        try:
+            return platform_os.decrypt_oskey_secret(s, data_dir())
+        except Exception:
+            return None
     return _decrypt_legacy_machine_secret(s)
 
 
-def migrate_secrets_to_dpapi() -> int:
-    """Windows 启动自动把旧版机器码加密的 *_ENC 槽位无感升级为原生 DPAPI。"""
-    if os.name != "nt":
-        return 0
+def migrate_secrets_to_native() -> int:
+    """启动自动把旧版机器码加密的 *_ENC 槽位无感升级为平台原生密文（dpapi:v1: / oskey:v1:）。"""
+    target_prefix = DPAPI_PREFIX if os.name == "nt" else OSKEY_PREFIX
     env = env_map()
     if not env:
         return 0
     changed = 0
     for k, val in list(env.items()):
-        if not k.endswith("_ENC") or not val or val.startswith(DPAPI_PREFIX):
+        if not k.endswith("_ENC") or not val:
+            continue
+        if val.startswith(target_prefix):
+            continue
+        if val.startswith(DPAPI_PREFIX) or val.startswith(OSKEY_PREFIX):
             continue
         plain = _decrypt_legacy_machine_secret(val)
         if not plain:
@@ -3242,11 +3223,19 @@ def migrate_secrets_to_dpapi() -> int:
             env[k] = _encrypt_secret(plain)
             changed += 1
         except Exception as exc:
-            log("dpapi migrate skipped %s: %s" % (k, exc))
+            log("native secret migrate skipped %s: %s" % (k, exc))
     if changed:
         env_write(env)
-        log("migrated %d secret slot(s) to Windows DPAPI" % changed)
+        label = "Windows DPAPI" if os.name == "nt" else "POSIX oskey:v1"
+        log("migrated %d secret slot(s) to %s" % (changed, label))
     return changed
+
+
+def migrate_secrets_to_dpapi() -> int:
+    """兼容旧接口：Windows 上委托 migrate_secrets_to_native()，非 Windows 返回 0。"""
+    if os.name != "nt":
+        return 0
+    return migrate_secrets_to_native()
 
 
 _ENV_PATH = None
@@ -7884,12 +7873,12 @@ class Handler(BaseHTTPRequestHandler):
         label = ((qs.get("label") or ["PNG 图片"])[0] or "文件").strip()
         if not NATIVE_DIALOG:
             self._drain(length)
-            self._json({"ok": False, "error": "当前运行方式不支持系统另存为窗口"})
+            self._json({"ok": False, "fallback": True, "error": "当前运行方式不支持系统另存为窗口"})
             return
         target = _save_dialog(name, ext, label)
         if target is None:
             self._drain(length)
-            self._json({"ok": False, "error": "系统对话框不可用"})
+            self._json({"ok": False, "fallback": True, "error": "系统对话框不可用"})
             return
         if target == "":
             self._drain(length)
@@ -7955,7 +7944,7 @@ class Handler(BaseHTTPRequestHandler):
             ok, target = backup_dialog(name)
             if not ok:
                 self._drain(length)
-                self._json({"ok": False, "error": target})
+                self._json({"ok": False, "fallback": True, "error": target})
                 return
             if target == "":
                 self._drain(length)
@@ -10565,8 +10554,9 @@ def run_vtracer(data_url: str, mode: str = "color", tier: str = "original"):
 
 
 def _esrgan_exe() -> str:
-    """realesrgan-ncnn-vulkan 的位置：打包后在 exe 同目录 esrgan\\ 下，开发在源码 esrgan\\ 下。"""
-    return _asset_path(os.path.join("esrgan", "realesrgan-ncnn-vulkan.exe"))
+    """realesrgan-ncnn-vulkan 的位置：打包后在程序目录 esrgan/ 下，开发在源码 esrgan/ 下。"""
+    exe, _models_dir = platform_os.find_esrgan_binary(_asset_path)
+    return exe
 
 
 def run_esrgan(data_url: str, scale: int):
@@ -10575,7 +10565,7 @@ def run_esrgan(data_url: str, scale: int):
     返回 {"ok": True, "b64":..., "format":"png", "w":..., "h":...}
       或 {"ok": False, "error":...}。exe 找不到 / 跑挂 / 超时都落在 error 里。
     """
-    exe = _esrgan_exe()
+    exe, models_dir = platform_os.find_esrgan_binary(_asset_path)
     if not exe:
         return {"ok": False, "error": "本地超分组件未安装（缺 esrgan）"}
     if scale not in (2, 4):
@@ -10597,6 +10587,8 @@ def run_esrgan(data_url: str, scale: int):
             fh.write(raw)
         cmd = [exe, "-i", in_path, "-o", out_path,
                "-n", "realesrgan-x4plus", "-s", str(scale), "-f", "png"]
+        if models_dir and os.path.isdir(models_dir):
+            cmd.extend(["-m", models_dir])
         cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         with _ESRGAN_LOCK:      # GPU 上串行，别让两张图同时抢显存
             proc = subprocess.run(
@@ -10609,8 +10601,8 @@ def run_esrgan(data_url: str, scale: int):
             if detail:
                 log("esrgan failed (rc=%s): %s" % (proc.returncode, detail))
             msg = "本地超分执行失败（返回码 %s）" % proc.returncode
-            if detail and ("vk" in detail.lower() or "vulkan" in detail.lower() or "gpu" in detail.lower()):
-                msg += " · 显卡 Vulkan 初始化异常：" + detail
+            if detail and ("vk" in detail.lower() or "vulkan" in detail.lower() or "gpu" in detail.lower() or "metal" in detail.lower()):
+                msg += " · 显卡 Vulkan/Metal 初始化异常：" + detail
             return {"ok": False, "error": msg}
         with open(out_path, "rb") as fh:
             out_raw = fh.read()
@@ -10625,6 +10617,10 @@ def run_esrgan(data_url: str, scale: int):
         return {"ok": True, "b64": b64, "format": "png", "w": w, "h": h}
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "本地超分超时，换小一点的图或降为 2× 再试"}
+    except OSError as exc:
+        if exc.errno in (errno.ENOEXEC, 86):
+            return {"ok": False, "error": "本地超分组件与当前 CPU 架构不兼容（Errno %s），请重新安装对应架构版本" % exc.errno}
+        return {"ok": False, "error": "本地超分启动失败：" + str(exc)}
     except Exception as exc:
         return {"ok": False, "error": "本地超分失败：" + str(exc)}
     finally:
@@ -11140,7 +11136,13 @@ def splash_close() -> None:
 
 def _notice(text: str, title: str = "") -> None:
     """一个朴素的信息框。只在"第二次双击"这种场景用，别处不要弹。"""
-    if os.name != "nt" or os.environ.get("SNC_NO_MSG"):
+    if os.environ.get("SNC_NO_MSG"):
+        return
+    if os.name != "nt":
+        try:
+            platform_os.notify_dialog(title or APP_NAME, text)
+        except Exception:
+            pass
         return
     try:
         import ctypes
@@ -11157,7 +11159,10 @@ def _focus_existing_window() -> bool:
     找不到窗口就老实说"请从任务栏/托盘打开"。
     """
     if os.name != "nt":
-        return False
+        try:
+            return bool(platform_os.focus_existing_instance(APP_NAME))
+        except Exception:
+            return False
     try:
         import ctypes
         u = ctypes.windll.user32
@@ -12078,11 +12083,11 @@ def main(argv=None) -> int:
         migrate_legacy_keys()
     except Exception as exc:      # 迁移失败不影响启动，页面里还能重新填
         log("migrate legacy keys failed: %s" % exc)
-    # v3.18.0：旧版机器码密文无感升级为 Windows 原生 DPAPI（按用户 SID 绑定）
+    # v3.18.0 / v3.19.0：旧版机器码密文无感升级为平台原生保护（Windows DPAPI / POSIX oskey:v1）
     try:
-        migrate_secrets_to_dpapi()
+        migrate_secrets_to_native()
     except Exception as exc:
-        log("migrate secrets to DPAPI failed: %s" % exc)
+        log("migrate secrets to native failed: %s" % exc)
 
     env = env_map()
     key, model = load_env()
@@ -12258,8 +12263,11 @@ if __name__ == "__main__":
     except Exception as exc:  # noqa: BLE001
         log("fatal: %r" % exc)
         try:
-            import ctypes
-            ctypes.windll.user32.MessageBoxW(0, str(exc), APP_NAME, 0x10)
+            if os.name == "nt":
+                import ctypes
+                ctypes.windll.user32.MessageBoxW(0, str(exc), APP_NAME, 0x10)
+            else:
+                platform_os.notify_dialog(APP_NAME, str(exc))
         except Exception:
             pass
         raise

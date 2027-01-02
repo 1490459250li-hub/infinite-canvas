@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """《无限画布》本地 SQLite WAL 单源权威存储（v3.18.0 · 方案 A）。
 
-存放位置：%LOCALAPPDATA%\\InfiniteCanvas\\storage\\canvas.db
+存放位置（由 platform_os.resolve_data_dir() 决定）：
+  - Windows：%LOCALAPPDATA%\\InfiniteCanvas\\storage\\canvas.db
+  - macOS：~/Library/Application Support/InfiniteCanvas/storage/canvas.db
+  - Linux：${XDG_DATA_HOME:-~/.local/share}/InfiniteCanvas/storage/canvas.db
 职责：
   1. 脱离浏览器 origin/端口 限制保存 boards / chunks / skills / mcps / kv；
   2. 支持从旧版 IndexedDB 幂等静默迁入（按 updatedAt 不覆盖新作）；
