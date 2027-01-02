@@ -47,6 +47,7 @@ import mimetypes
 import os
 import re
 import secrets
+import shlex
 import shutil
 import socket
 import stat
@@ -2003,8 +2004,27 @@ def _ver_key(text) -> tuple:
     return tuple(out[:3])
 
 
+_UPDATE_ALLOWED_EXTS = (".exe", ".zip", ".dmg", ".appimage", ".deb")
+
+
+def _infer_update_kind(url: str, explicit_kind: str = "") -> str:
+    k = str(explicit_kind or "").strip().lower()
+    if k in ("setup", "zip", "dmg", "appimage", "deb"):
+        return k
+    path_low = str(url or "").strip().lower().split("?", 1)[0]
+    if path_low.endswith(".exe"):
+        return "setup"
+    if path_low.endswith(".dmg"):
+        return "dmg"
+    if path_low.endswith(".appimage"):
+        return "appimage"
+    if path_low.endswith(".deb"):
+        return "deb"
+    return "zip"
+
+
 def _validate_remote_update_url(url: str) -> tuple:
-    """校验远端升级包地址：必须为受信任 HTTPS 域名且指向 .exe / .zip 资产（禁止网页 HTML）。"""
+    """校验远端升级包地址：必须为受信任 HTTPS 域名且指向受支持的安装包资产（禁止网页 HTML）。"""
     u = str(url or "").strip()
     if not u:
         return False, "版本清单缺少升级包地址"
@@ -2020,53 +2040,133 @@ def _validate_remote_update_url(url: str) -> tuple:
         pass
     elif scheme != "https" or host not in _UPDATE_ALLOWED_HOSTS:
         return False, "远端升级包地址不在受信任的 GitHub HTTPS 白名单内：%s" % (host or u)
-    if not path_low.endswith((".exe", ".zip")):
-        return False, "远端升级地址必须直接指向 .exe 或 .zip 资产，不能是网页：%s" % u
+    if not path_low.endswith(_UPDATE_ALLOWED_EXTS):
+        return False, "远端升级地址必须直接指向安装包资产（.exe/.zip/.dmg/.AppImage/.deb），不能是网页：%s" % u
     return True, ""
 
 
-def _parse_github_release(rel: dict) -> dict:
-    """从 GitHub Releases API JSON 提取最新版本号、安装包直链与 SHA-256。"""
+def _select_update_asset(manifest: dict, asset_key: str | None = None) -> dict:
+    """从多平台或旧版 update.json 中按当前平台选择资产（兼容无 assets 字段的旧清单）。"""
+    if not isinstance(manifest, dict):
+        return {"url": "", "sha256": "", "size": 0, "kind": "zip"}
+    key = (asset_key or platform_os.update_asset_key()).strip().lower()
+    assets = manifest.get("assets")
+    chosen = None
+    if isinstance(assets, dict) and assets:
+        cand = assets.get(key)
+        if not (isinstance(cand, dict) and str(cand.get("url") or "").strip()):
+            if key == "linux-x64-deb":
+                cand = assets.get("linux-x64")
+        if isinstance(cand, dict) and str(cand.get("url") or "").strip():
+            chosen = cand
+        elif key == "win-x64" and str(manifest.get("url") or "").strip():
+            chosen = manifest
+    elif str(manifest.get("url") or "").strip():
+        # 旧版仅含顶层 url/sha256 的清单：全平台兼容回退
+        chosen = manifest
+
+    if not isinstance(chosen, dict):
+        return {"url": "", "sha256": "", "size": 0, "kind": "zip"}
+    url = str(chosen.get("url") or "").strip()
+    sha = str(chosen.get("sha256") or "").strip().lower()
+    try:
+        size = int(chosen.get("size") or 0)
+    except (TypeError, ValueError):
+        size = 0
+    kind = _infer_update_kind(url, str(chosen.get("kind") or ""))
+    return {"url": url, "sha256": sha, "size": size, "kind": kind}
+
+
+def _classify_release_asset(name: str) -> tuple[str, str] | None:
+    nm = str(name or "").strip().lower()
+    if nm.endswith(".exe") and "setup" in nm:
+        return "win-x64", "setup"
+    if nm.endswith(".dmg"):
+        if "arm64" in nm or "aarch64" in nm:
+            return "darwin-arm64", "dmg"
+        if "x64" in nm or "x86_64" in nm or "intel" in nm:
+            return "darwin-x64", "dmg"
+    if nm.endswith(".appimage"):
+        return "linux-x64", "appimage"
+    if nm.endswith(".deb"):
+        return "linux-x64-deb", "deb"
+    return None
+
+
+def _extract_asset_sha(asset: dict) -> str:
+    digest = str((asset or {}).get("digest") or "").strip().lower()
+    if digest.startswith("sha256:"):
+        cand = digest.split(":", 1)[1].strip()
+        if re.fullmatch(r"[0-9a-f]{64}", cand):
+            return cand
+    return ""
+
+
+def _parse_github_release(rel: dict, asset_key: str | None = None) -> dict:
+    """从 GitHub Releases API JSON 提取最新版本号、多平台资产映射、当前平台安装包直链与 SHA-256。"""
     if not isinstance(rel, dict):
         return {}
     latest = str(rel.get("tag_name") or "").strip().lstrip("vV")
     assets = rel.get("assets") or []
-    chosen = None
+    body = str(rel.get("body") or "").strip()
+    body_sha = ""
+    if body:
+        m = re.search(r"SHA-?256[^\da-fA-F]{1,12}([0-9a-fA-F]{64})", body, re.I)
+        if m:
+            body_sha = m.group(1).lower()
+
+    assets_map: dict[str, dict] = {}
+    legacy_fallback = None
     for a in assets:
         if not isinstance(a, dict):
             continue
-        nm = str(a.get("name") or "").lower()
-        if nm.endswith(".exe") and "setup" in nm:
-            chosen = a
-            break
+        nm = str(a.get("name") or "")
+        url = str(a.get("browser_download_url") or "").strip()
+        if not url:
+            continue
+        size = int(a.get("size") or 0)
+        sha = _extract_asset_sha(a)
+        classified = _classify_release_asset(nm)
+        if classified:
+            akey, akind = classified
+            if akey not in assets_map:
+                assets_map[akey] = {
+                    "url": url,
+                    "sha256": sha,
+                    "size": size,
+                    "kind": akind,
+                }
+        if legacy_fallback is None and nm.lower().endswith((".exe", ".zip")):
+            legacy_fallback = {
+                "url": url,
+                "sha256": sha,
+                "size": size,
+                "kind": _infer_update_kind(url),
+            }
+
+    want_key = (asset_key or platform_os.update_asset_key()).strip().lower()
+    chosen = assets_map.get(want_key)
+    if not chosen and want_key == "linux-x64-deb":
+        chosen = assets_map.get("linux-x64")
     if not chosen:
-        for a in assets:
-            if not isinstance(a, dict):
-                continue
-            nm = str(a.get("name") or "").lower()
-            if nm.endswith((".exe", ".zip")):
-                chosen = a
-                break
-    url = str((chosen or {}).get("browser_download_url") or "").strip()
-    size = int((chosen or {}).get("size") or 0) if chosen else 0
-    sha = ""
-    digest = str((chosen or {}).get("digest") or "").strip().lower()
-    if digest.startswith("sha256:"):
-        cand = digest.split(":", 1)[1].strip()
-        if re.fullmatch(r"[0-9a-f]{64}", cand):
-            sha = cand
-    body = str(rel.get("body") or "").strip()
-    if not sha and body:
-        m = re.search(r"SHA-?256[^\da-fA-F]{1,12}([0-9a-fA-F]{64})", body, re.I)
-        if m:
-            sha = m.group(1).lower()
+        # 旧版仅含 Windows 安装包的 Release：回退到 win-x64 或首个 .exe/.zip
+        chosen = assets_map.get("win-x64") or legacy_fallback or {}
+
+    chosen_sha = str(chosen.get("sha256") or "")
+    if not chosen_sha and body_sha:
+        chosen_sha = body_sha
+        if want_key in assets_map and not assets_map[want_key].get("sha256"):
+            assets_map[want_key]["sha256"] = body_sha
+
     return {
         "latest": latest,
-        "url": url,
-        "sha256": sha,
-        "size": size,
+        "url": str(chosen.get("url") or "").strip(),
+        "sha256": chosen_sha,
+        "size": int(chosen.get("size") or 0),
+        "kind": str(chosen.get("kind") or _infer_update_kind(str(chosen.get("url") or ""))),
         "notes": body[:1600],
         "notesByLocale": {},
+        "assets": assets_map,
     }
 
 
@@ -2107,6 +2207,7 @@ def _fetch_remote_manifest() -> tuple:
 
 
 def update_info(check_remote: bool = False, force: bool = False) -> dict:
+    asset_key = platform_os.update_asset_key()
     info = {
         "ok": True,
         "current": APP_VERSION,
@@ -2118,6 +2219,8 @@ def update_info(check_remote: bool = False, force: bool = False) -> dict:
         "url": "",
         "sha256": "",
         "size": 0,
+        "kind": "",
+        "assetKey": asset_key,
         "source": "local",
         "manifest": UPDATE_MANIFEST,
     }
@@ -2132,12 +2235,11 @@ def update_info(check_remote: bool = False, force: bool = False) -> dict:
             info["notesByLocale"] = {
                 str(k): str(v).strip() for k, v in nbl.items() if isinstance(k, str) and v
             }
-        info["url"] = str(data.get("url") or "").strip()
-        info["sha256"] = str(data.get("sha256") or "").strip().lower()
-        try:
-            info["size"] = int(data.get("size") or 0)
-        except (TypeError, ValueError):
-            info["size"] = 0
+        picked = _select_update_asset(data, asset_key=asset_key)
+        info["url"] = picked["url"]
+        info["sha256"] = picked["sha256"]
+        info["size"] = picked["size"]
+        info["kind"] = picked["kind"]
         info["hasUpdate"] = _ver_key(latest) > _ver_key(APP_VERSION)
     except FileNotFoundError:
         info["manifestMissing"] = True
@@ -2173,12 +2275,11 @@ def update_info(check_remote: bool = False, force: bool = False) -> dict:
     info["source"] = "remote"
     info["manifestMissing"] = False
     info["latest"] = r_latest
-    info["url"] = str(remote.get("url") or "").strip()
-    info["sha256"] = str(remote.get("sha256") or "").strip().lower()
-    try:
-        info["size"] = int(remote.get("size") or 0)
-    except (TypeError, ValueError):
-        info["size"] = 0
+    picked = _select_update_asset(remote, asset_key=asset_key)
+    info["url"] = picked["url"]
+    info["sha256"] = picked["sha256"]
+    info["size"] = picked["size"]
+    info["kind"] = picked["kind"]
     info["notes"] = str(remote.get("notes") or "").strip()
     r_nbl = remote.get("notesByLocale")
     info["notesByLocale"] = (
@@ -2598,6 +2699,9 @@ def _write_staged_update(payload: dict) -> None:
     os.replace(tmp, path)
 
 
+_SINGLE_FILE_UPDATE_KINDS = ("setup", "dmg", "appimage", "deb")
+
+
 def _resolve_staged_update():
     """读取最近一次校验落盘的升级包元信息（断网时 apply 仍可离线定位正确版本）。"""
     path = _staged_meta_path()
@@ -2612,9 +2716,9 @@ def _resolve_staged_update():
         if _ver_key(ver) <= _ver_key(APP_VERSION):
             return None
         upd_root = os.path.realpath(UPDATE_DIR)
-        kind = data.get("kind")
-        if kind == "setup":
-            target = str(data.get("setup") or "")
+        kind = str(data.get("kind") or "").strip().lower()
+        if kind in _SINGLE_FILE_UPDATE_KINDS:
+            target = str(data.get("path") or data.get("setup") or "")
             if not os.path.isfile(target):
                 return None
             if os.path.commonpath([upd_root, os.path.realpath(target)]) != upd_root:
@@ -2622,6 +2726,8 @@ def _resolve_staged_update():
             sha = str(data.get("sha256") or "").strip().lower()
             if sha and _verify_sha(target, sha, required=False):
                 return None
+            if not data.get("path"):
+                data["path"] = target
             return data
         if kind == "zip":
             exe = str(data.get("exe") or "")
@@ -2641,9 +2747,10 @@ def _resolve_staged_update():
 def update_download() -> dict:
     """下载升级包。
 
-    两种分发物都认：
-      · `*.exe` 安装包（推荐）—— 先落 .part，通过 sha256 校验后再原子替换为正式文件；
-      · `*.zip` 绿色包 —— 同上校验后安全解压到 update\\v<版本>，apply 阶段 robocopy 覆盖。
+    全平台分发物统一先落 `.part` 并校验 SHA-256，通过后再原子替换为正式文件：
+      · Windows: `*.exe`（setup）/ `*.zip`（绿色包）
+      · macOS: `*.dmg`（dmg）
+      · Linux: `*.AppImage`（appimage）/ `*.deb`（deb）
     """
     info = update_info(check_remote=True, force=True)
     if not info.get("hasUpdate"):
@@ -2665,18 +2772,25 @@ def update_download() -> dict:
         if not re.fullmatch(r"[0-9a-f]{64}", want_sha):
             return {"ok": False, "code": "sha", "error": "远端升级清单缺少有效 sha256 校验值，已拒绝下载"}
     ver = str(info.get("latest") or "").strip() or "next"
-    kind = "setup" if url.lower().split("?")[0].endswith(".exe") else "zip"
+    kind = _infer_update_kind(url, str(info.get("kind") or ""))
     stage = os.path.join(UPDATE_DIR, "v" + ver)
     try:
         os.makedirs(UPDATE_DIR, exist_ok=True)
         if os.path.isdir(stage):
             shutil.rmtree(stage, ignore_errors=True)
-        os.makedirs(stage, exist_ok=True)
+        if kind == "zip":
+            os.makedirs(stage, exist_ok=True)
     except OSError as exc:
         return {"ok": False, "error": "创建升级目录失败：%s" % exc}
 
-    if kind == "setup":
-        dest = os.path.join(UPDATE_DIR, "v%s-setup.exe" % ver)
+    if kind in _SINGLE_FILE_UPDATE_KINDS:
+        fname_map = {
+            "setup": "v%s-setup.exe" % ver,
+            "dmg": "v%s.dmg" % ver,
+            "appimage": "v%s.AppImage" % ver,
+            "deb": "infinite-canvas_%s_amd64.deb" % ver,
+        }
+        dest = os.path.join(UPDATE_DIR, fname_map[kind])
         part = dest + ".part"
         _clean_update_dir(dest)
         size, err = _fetch_to(src, part)
@@ -2687,15 +2801,29 @@ def update_download() -> dict:
             return {"ok": False, "code": "sha", "error": bad}
         try:
             os.replace(part, dest)
-            _write_staged_update({
-                "kind": "setup", "version": ver, "setup": dest,
-                "sha256": info.get("sha256") or "", "at": time.time(),
-            })
+            if kind == "appimage" and os.name != "nt":
+                try:
+                    os.chmod(dest, 0o755)
+                except OSError:
+                    pass
+            meta = {
+                "kind": kind,
+                "version": ver,
+                "path": dest,
+                "sha256": info.get("sha256") or "",
+                "at": time.time(),
+            }
+            if kind == "setup":
+                meta["setup"] = dest
+            _write_staged_update(meta)
         except OSError as exc:
             return {"ok": False, "error": "保存升级包失败：%s" % exc}
-        log("update staged: v%s setup -> %s (%d bytes)" % (ver, dest, size))
-        return {"ok": True, "kind": "setup", "version": ver, "dir": dest,
-                "bytes": size, "setup": dest}
+        log("update staged: v%s %s -> %s (%d bytes)" % (ver, kind, dest, size))
+        out = {"ok": True, "kind": kind, "version": ver, "dir": dest,
+               "path": dest, "bytes": size}
+        if kind == "setup":
+            out["setup"] = dest
+        return out
 
     zip_path = os.path.join(UPDATE_DIR, "v%s.zip" % ver)
     part = zip_path + ".part"
@@ -2802,6 +2930,31 @@ def _setup_script(pid: int, setup: str, exe_dst: str) -> str:
     ])
 
 
+def _appimage_update_script(pid: int, staged_path: str, target_appimage: str) -> str:
+    """生成 Linux AppImage 原子替换并重启脚本（纯 POSIX /bin/sh）。"""
+    q_staged = shlex.quote(staged_path)
+    q_target = shlex.quote(target_appimage)
+    q_meta = shlex.quote(_staged_meta_path())
+    return "\n".join([
+        "#!/bin/sh",
+        "PID0=%d" % int(pid),
+        "STAGED=%s" % q_staged,
+        "TARGET=%s" % q_target,
+        "META=%s" % q_meta,
+        "N=0",
+        'while kill -0 "$PID0" 2>/dev/null && [ "$N" -lt 240 ]; do',
+        "  sleep 0.5",
+        "  N=$((N + 1))",
+        "done",
+        "sleep 0.4",
+        'chmod +x "$STAGED"',
+        'mv -f "$STAGED" "$TARGET"',
+        'rm -f "$META" "$0"',
+        'nohup "$TARGET" >/dev/null 2>&1 &',
+        "",
+    ])
+
+
 def _apply_setup(setup: str, ver: str) -> dict:
     """安装包路线：等本进程退出 → 静默跑 Setup.exe（/S）→ 重新启动。
 
@@ -2834,27 +2987,138 @@ def _apply_setup(setup: str, ver: str) -> dict:
         return {"ok": False, "error": "拉起升级进程失败：%s" % exc}
     log("update apply (setup) launched: v%s pid=%d %s" % (ver, pid, setup))
     return {"ok": True, "kind": "setup", "version": ver, "pid": pid,
-            "setup": setup, "to": app_dir()}
+            "setup": setup, "to": app_dir(), "should_quit": True}
 
 
 def update_apply() -> dict:
-    """拉起一个独立的替换进程：等本进程退出 → 覆盖程序目录（跳过 .env）→ 启动新版。
+    """按平台执行已校验落盘的升级包：
 
-    存档在 %LOCALAPPDATA%，不在程序目录里，所以覆盖程序目录天然不动存档；
-    唯一要护住的是 exe 旁边的 `.env`（密钥），同步时用 /XF .env 排除。
-
-    返回 ok 之后前端应当立刻退出程序，替换才真正发生。
+      · Windows: 独立 PowerShell 进程等退出后运行 Setup.exe /S 或 robocopy 覆盖并重启（should_quit=True）；
+      · macOS (.dmg): 通过 Finder 挂载并打开 DMG 供拖拽替换，随后退出释放占用（should_quit=True）；
+      · Linux (.AppImage): 若 $APPIMAGE 可写则拉起 /bin/sh 原子替换并重启（should_quit=True），
+        只读或非 AppImage 运行则打开下载目录提示手动替换（should_quit=False）；
+      · Linux (.deb): 打开下载目录并提示 sudo apt install 命令，不强退窗口（should_quit=False）。
     """
+    plat = platform_os.platform_id()
+    staged = _resolve_staged_update()
+
+    if plat == "darwin":
+        if not staged or staged.get("kind") != "dmg":
+            return {"ok": False, "code": "stage", "error": "还没下载 macOS 升级包（.dmg），请先点「下载更新」"}
+        ver = str(staged.get("version") or "").strip() or "next"
+        dmg_path = str(staged.get("path") or "")
+        try:
+            platform_os.open_path(dmg_path)
+        except Exception as exc:
+            return {"ok": False, "error": "打开 DMG 安装包失败：%s" % exc}
+        try:
+            if os.path.exists(_staged_meta_path()):
+                os.remove(_staged_meta_path())
+        except OSError:
+            pass
+        log("update apply (darwin dmg) opened: v%s %s" % (ver, dmg_path))
+        return {
+            "ok": True,
+            "kind": "dmg",
+            "version": ver,
+            "path": dmg_path,
+            "should_quit": True,
+            "message": "已打开新版安装包，请将「无限画布」拖入「应用程序」文件夹替换完成升级。",
+        }
+
+    if plat == "linux":
+        if not staged or staged.get("kind") not in ("appimage", "deb"):
+            return {"ok": False, "code": "stage", "error": "还没下载 Linux 升级包，请先点「下载更新」"}
+        ver = str(staged.get("version") or "").strip() or "next"
+        kind = str(staged.get("kind"))
+        pkg_path = str(staged.get("path") or "")
+        pkg_dir = os.path.dirname(pkg_path) or UPDATE_DIR
+
+        if kind == "deb":
+            try:
+                platform_os.open_path(pkg_dir)
+            except Exception:
+                pass
+            cmd_hint = "sudo apt install %s" % shlex.quote(pkg_path)
+            log("update apply (linux deb) manual hint: v%s %s" % (ver, pkg_path))
+            return {
+                "ok": True,
+                "kind": "deb",
+                "version": ver,
+                "path": pkg_path,
+                "should_quit": False,
+                "manual": True,
+                "message": "新版 .deb 安装包已校验就绪，请在终端运行：\n%s" % cmd_hint,
+            }
+
+        # kind == "appimage"
+        target_appimg = str(os.environ.get("APPIMAGE") or "").strip()
+        target_dir = os.path.dirname(target_appimg) if target_appimg else ""
+        can_self_replace = (
+            _is_packaged_runtime()
+            and bool(target_appimg)
+            and os.path.isfile(target_appimg)
+            and os.access(target_appimg, os.W_OK)
+            and bool(target_dir)
+            and os.access(target_dir, os.W_OK)
+        )
+        if not can_self_replace:
+            try:
+                platform_os.open_path(pkg_dir)
+            except Exception:
+                pass
+            log("update apply (linux appimage) manual fallback: v%s %s" % (ver, pkg_path))
+            return {
+                "ok": True,
+                "kind": "appimage",
+                "version": ver,
+                "path": pkg_path,
+                "should_quit": False,
+                "manual": True,
+                "message": "新版 AppImage 已下载并校验完成（当前目标路径不可写或非 AppImage 运行），已打开所在文件夹：\n%s" % pkg_path,
+            }
+
+        pid = os.getpid()
+        script = _appimage_update_script(pid, pkg_path, target_appimg)
+        script_path = os.path.join(UPDATE_DIR, "apply.sh")
+        try:
+            with open(script_path, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(script)
+            os.chmod(script_path, 0o700)
+        except OSError as exc:
+            return {"ok": False, "error": "写 AppImage 升级脚本失败：%s" % exc}
+        try:
+            subprocess.Popen(
+                ["/bin/sh", script_path],
+                close_fds=True,
+                start_new_session=True,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception as exc:
+            return {"ok": False, "error": "拉起 AppImage 升级进程失败：%s" % exc}
+        log("update apply (linux appimage) launched: v%s pid=%d -> %s" % (ver, pid, target_appimg))
+        return {
+            "ok": True,
+            "kind": "appimage",
+            "version": ver,
+            "pid": pid,
+            "path": pkg_path,
+            "to": target_appimg,
+            "should_quit": True,
+        }
+
+    # Windows 路线（保持原有逻辑不变）
     if not getattr(sys, "frozen", False):
         return {"ok": False, "code": "dev",
                 "error": "当前是 python 直跑的开发模式，不做自替换"}
     if os.name != "nt":
-        return {"ok": False, "code": "os", "error": "一键更新目前只支持 Windows"}
-    staged = _resolve_staged_update()
+        return {"ok": False, "code": "os", "error": "当前平台不支持 Windows 替换脚本"}
     if staged:
         ver = str(staged.get("version") or "").strip() or "next"
         if staged.get("kind") == "setup":
-            return _apply_setup(staged["setup"], ver)
+            return _apply_setup(staged.get("setup") or staged.get("path"), ver)
         stage = staged["dir"]
         exe_new = staged["exe"]
     else:
@@ -2912,7 +3176,7 @@ def update_apply() -> dict:
         return {"ok": False, "error": "拉起升级进程失败：%s" % exc}
     log("update apply launched: v%s pid=%d src=%s dst=%s" % (ver, pid, src_root, dst_root))
     return {"ok": True, "version": ver, "pid": pid,
-            "from": src_root, "to": dst_root, "exe": exe_dst}
+            "from": src_root, "to": dst_root, "exe": exe_dst, "should_quit": True}
 
 
 def _raw_write(text: str) -> None:

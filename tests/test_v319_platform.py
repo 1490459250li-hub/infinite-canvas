@@ -539,5 +539,279 @@ class TestCrossPlatformWindowShell(unittest.TestCase):
         )
 
 
+class _LocalUpdateServer:
+    def __init__(self, routes: dict):
+        import http.server
+        import threading
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self_h):
+                item = routes.get(self_h.path)
+                if item is None:
+                    self_h.send_response(404)
+                    self_h.end_headers()
+                    return
+                code, ctype, body = item
+                if isinstance(body, str):
+                    body = body.encode("utf-8")
+                self_h.send_response(code)
+                self_h.send_header("Content-Type", ctype)
+                self_h.send_header("Content-Length", str(len(body)))
+                self_h.end_headers()
+                self_h.wfile.write(body)
+
+        self._httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.base = "http://127.0.0.1:%d" % self._httpd.server_port
+        self._th = threading.Thread(target=self._httpd.serve_forever, daemon=True)
+        self._th.start()
+
+    def close(self):
+        self._httpd.shutdown()
+        self._httpd.server_close()
+
+
+class TestMultiPlatformUpdates(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.mkdtemp(prefix="ic-v319-upd-")
+        self._old_localapp = os.environ.get("LOCALAPPDATA")
+        self._old_upd_url = os.environ.pop("SNC_UPDATE_URL", None)
+        self._old_api_url = os.environ.pop("SNC_UPDATE_API_URL", None)
+        self._old_appimage = os.environ.pop("APPIMAGE", None)
+        os.environ["LOCALAPPDATA"] = self._tmp
+        self._old_manifest = server.UPDATE_MANIFEST
+        self._old_upd_dir = server.UPDATE_DIR
+        server.UPDATE_MANIFEST = os.path.join(self._tmp, "app_update.json")
+        server.UPDATE_DIR = os.path.join(self._tmp, "InfiniteCanvas", "update")
+        server._REMOTE_UPDATE_CACHE["at"] = 0.0
+        server._REMOTE_UPDATE_CACHE["data"] = None
+
+    def tearDown(self):
+        server.UPDATE_MANIFEST = self._old_manifest
+        server.UPDATE_DIR = self._old_upd_dir
+        if self._old_localapp is None:
+            os.environ.pop("LOCALAPPDATA", None)
+        else:
+            os.environ["LOCALAPPDATA"] = self._old_localapp
+        if self._old_upd_url is None:
+            os.environ.pop("SNC_UPDATE_URL", None)
+        else:
+            os.environ["SNC_UPDATE_URL"] = self._old_upd_url
+        if self._old_api_url is None:
+            os.environ.pop("SNC_UPDATE_API_URL", None)
+        else:
+            os.environ["SNC_UPDATE_API_URL"] = self._old_api_url
+        if self._old_appimage is None:
+            os.environ.pop("APPIMAGE", None)
+        else:
+            os.environ["APPIMAGE"] = self._old_appimage
+        shutil.rmtree(self._tmp, ignore_errors=True)
+
+    def test_select_update_asset_five_platforms_and_legacy_fallback(self):
+        base = "https://github.com/1490459250li-hub/infinite-canvas/releases/download/v3.19.0"
+        manifest = {
+            "latest": "3.19.0",
+            "url": base + "/Infinite-Canvas-Setup-3.19.0.exe",
+            "sha256": "1" * 64,
+            "size": 100,
+            "assets": {
+                "win-x64": {"url": base + "/Infinite-Canvas-Setup-3.19.0.exe", "sha256": "1" * 64, "size": 100, "kind": "setup"},
+                "darwin-arm64": {"url": base + "/Infinite-Canvas-3.19.0-macos-arm64.dmg", "sha256": "2" * 64, "size": 200, "kind": "dmg"},
+                "darwin-x64": {"url": base + "/Infinite-Canvas-3.19.0-macos-x64.dmg", "sha256": "3" * 64, "size": 300, "kind": "dmg"},
+                "linux-x64": {"url": base + "/Infinite-Canvas-3.19.0-linux-x86_64.AppImage", "sha256": "4" * 64, "size": 400, "kind": "appimage"},
+                "linux-x64-deb": {"url": base + "/infinite-canvas_3.19.0_amd64.deb", "sha256": "5" * 64, "size": 500, "kind": "deb"},
+            },
+        }
+        for key, exp_kind, exp_sha in (
+            ("win-x64", "setup", "1" * 64),
+            ("darwin-arm64", "dmg", "2" * 64),
+            ("darwin-x64", "dmg", "3" * 64),
+            ("linux-x64", "appimage", "4" * 64),
+            ("linux-x64-deb", "deb", "5" * 64),
+        ):
+            picked = server._select_update_asset(manifest, asset_key=key)
+            self.assertEqual(picked["kind"], exp_kind, key)
+            self.assertEqual(picked["sha256"], exp_sha, key)
+            self.assertEqual(picked["url"], manifest["assets"][key]["url"])
+
+        # linux-x64-deb falls back cleanly to linux-x64 if deb entry absent
+        no_deb = dict(manifest, assets={k: v for k, v in manifest["assets"].items() if k != "linux-x64-deb"})
+        picked_fb = server._select_update_asset(no_deb, asset_key="linux-x64-deb")
+        self.assertEqual(picked_fb["kind"], "appimage")
+        self.assertEqual(picked_fb["sha256"], "4" * 64)
+
+        # Review Focus #4: legacy Windows-only manifest without assets falls back to top-level url/sha256
+        legacy = {
+            "latest": "3.18.1",
+            "url": base + "/Infinite-Canvas-Setup-3.18.1.exe",
+            "sha256": "9" * 64,
+            "size": 777,
+        }
+        picked_legacy = server._select_update_asset(legacy, asset_key="linux-x64")
+        self.assertEqual(picked_legacy["url"], legacy["url"])
+        self.assertEqual(picked_legacy["sha256"], "9" * 64)
+        self.assertEqual(picked_legacy["kind"], "setup")
+
+    def test_validate_remote_update_url_accepts_dmg_appimage_deb_and_rejects_html(self):
+        base = "https://github.com/1490459250li-hub/infinite-canvas/releases/download/v3.19.0"
+        for good in (
+            base + "/Infinite-Canvas-Setup-3.19.0.exe",
+            base + "/Infinite-Canvas-3.19.0-win64.zip",
+            base + "/Infinite-Canvas-3.19.0-macos-arm64.dmg",
+            base + "/Infinite-Canvas-3.19.0-linux-x86_64.AppImage",
+            base + "/infinite-canvas_3.19.0_amd64.deb",
+        ):
+            ok, err = server._validate_remote_update_url(good)
+            self.assertTrue(ok, (good, err))
+
+        for bad in (
+            "https://github.com/1490459250li-hub/infinite-canvas/releases/tag/v3.19.0",
+            base + "/index.html",
+            "https://evil.example.com/Infinite-Canvas-3.19.0-macos-arm64.dmg",
+            "http://github.com/1490459250li-hub/infinite-canvas/releases/download/v3.19.0/a.deb",
+        ):
+            ok, _ = server._validate_remote_update_url(bad)
+            self.assertFalse(ok, bad)
+
+    def test_parse_github_release_matches_each_platform_and_falls_back_to_exe(self):
+        base = "https://github.com/1490459250li-hub/infinite-canvas/releases/download/v3.19.0"
+        rel = {
+            "tag_name": "v3.19.0",
+            "body": "v3.19.0 release",
+            "assets": [
+                {"name": "Infinite-Canvas-Setup-3.19.0.exe", "browser_download_url": base + "/Infinite-Canvas-Setup-3.19.0.exe", "size": 10, "digest": "sha256:" + "a" * 64},
+                {"name": "Infinite-Canvas-3.19.0-macos-arm64.dmg", "browser_download_url": base + "/Infinite-Canvas-3.19.0-macos-arm64.dmg", "size": 20, "digest": "sha256:" + "b" * 64},
+                {"name": "Infinite-Canvas-3.19.0-macos-x64.dmg", "browser_download_url": base + "/Infinite-Canvas-3.19.0-macos-x64.dmg", "size": 30, "digest": "sha256:" + "c" * 64},
+                {"name": "Infinite-Canvas-3.19.0-linux-x86_64.AppImage", "browser_download_url": base + "/Infinite-Canvas-3.19.0-linux-x86_64.AppImage", "size": 40, "digest": "sha256:" + "d" * 64},
+                {"name": "infinite-canvas_3.19.0_amd64.deb", "browser_download_url": base + "/infinite-canvas_3.19.0_amd64.deb", "size": 50, "digest": "sha256:" + "e" * 64},
+            ],
+        }
+        for key, exp_suffix, exp_sha in (
+            ("win-x64", ".exe", "a" * 64),
+            ("darwin-arm64", "-macos-arm64.dmg", "b" * 64),
+            ("darwin-x64", "-macos-x64.dmg", "c" * 64),
+            ("linux-x64", ".AppImage", "d" * 64),
+            ("linux-x64-deb", "_amd64.deb", "e" * 64),
+        ):
+            parsed = server._parse_github_release(rel, asset_key=key)
+            self.assertEqual(parsed["latest"], "3.19.0")
+            self.assertTrue(parsed["url"].endswith(exp_suffix), (key, parsed["url"]))
+            self.assertEqual(parsed["sha256"], exp_sha)
+            self.assertIn(key, parsed.get("assets", {}))
+
+        # Review Focus #4: Windows-only release queried on linux-x64 falls back to .exe cleanly
+        win_only = {
+            "tag_name": "v3.18.1",
+            "body": "legacy win only",
+            "assets": [rel["assets"][0]],
+        }
+        parsed_fb = server._parse_github_release(win_only, asset_key="linux-x64")
+        self.assertTrue(parsed_fb["url"].endswith(".exe"))
+        self.assertEqual(parsed_fb["sha256"], "a" * 64)
+
+    def test_update_download_and_apply_macos_dmg_linux_appimage_and_deb(self):
+        import hashlib
+        import json
+
+        with open(server.UPDATE_MANIFEST, "w", encoding="utf-8") as fh:
+            json.dump({"latest": server.APP_VERSION, "url": ""}, fh)
+
+        dmg_bytes = b"FAKE_DMG_PAYLOAD" * 64
+        appimg_bytes = b"\x7fELF_FAKE_APPIMAGE" * 64
+        deb_bytes = b"!<arch>\nFAKE_DEB" * 64
+        dmg_sha = hashlib.sha256(dmg_bytes).hexdigest()
+        appimg_sha = hashlib.sha256(appimg_bytes).hexdigest()
+        deb_sha = hashlib.sha256(deb_bytes).hexdigest()
+
+        routes = {}
+        srv = _LocalUpdateServer(routes)
+        try:
+            routes["/Infinite-Canvas-9.9.0-macos-arm64.dmg"] = (200, "application/octet-stream", dmg_bytes)
+            routes["/Infinite-Canvas-9.9.0-linux-x86_64.AppImage"] = (200, "application/octet-stream", appimg_bytes)
+            routes["/infinite-canvas_9.9.0_amd64.deb"] = (200, "application/octet-stream", deb_bytes)
+            routes["/update.json"] = (200, "application/json", json.dumps({
+                "latest": "9.9.0",
+                "url": srv.base + "/Infinite-Canvas-9.9.0-macos-arm64.dmg",
+                "sha256": dmg_sha,
+                "assets": {
+                    "darwin-arm64": {"url": srv.base + "/Infinite-Canvas-9.9.0-macos-arm64.dmg", "sha256": dmg_sha, "size": len(dmg_bytes), "kind": "dmg"},
+                    "linux-x64": {"url": srv.base + "/Infinite-Canvas-9.9.0-linux-x86_64.AppImage", "sha256": appimg_sha, "size": len(appimg_bytes), "kind": "appimage"},
+                    "linux-x64-deb": {"url": srv.base + "/infinite-canvas_9.9.0_amd64.deb", "sha256": deb_sha, "size": len(deb_bytes), "kind": "deb"},
+                },
+            }))
+            os.environ["SNC_UPDATE_URL"] = srv.base + "/update.json"
+
+            # 1. macOS DMG download + stage + apply (opens DMG, should_quit=True)
+            with mock.patch.object(platform_os, "update_asset_key", return_value="darwin-arm64"), \
+                 mock.patch.object(platform_os, "platform_id", return_value="darwin"):
+                dl_dmg = server.update_download()
+                self.assertTrue(dl_dmg["ok"], dl_dmg)
+                self.assertEqual(dl_dmg["kind"], "dmg")
+                staged_dmg = server._resolve_staged_update()
+                self.assertIsNotNone(staged_dmg)
+                self.assertEqual(staged_dmg["kind"], "dmg")
+                with mock.patch.object(platform_os, "open_path") as open_mock, \
+                     mock.patch.object(server, "_is_packaged_runtime", return_value=True):
+                    ap_dmg = server.update_apply()
+                self.assertTrue(ap_dmg["ok"], ap_dmg)
+                self.assertTrue(ap_dmg["should_quit"])
+                open_mock.assert_called_once_with(staged_dmg["path"])
+
+            # 2. Linux .deb download + stage + apply (opens folder, should_quit=False, sudo apt install hint)
+            with mock.patch.object(platform_os, "update_asset_key", return_value="linux-x64-deb"), \
+                 mock.patch.object(platform_os, "platform_id", return_value="linux"):
+                dl_deb = server.update_download()
+                self.assertTrue(dl_deb["ok"], dl_deb)
+                self.assertEqual(dl_deb["kind"], "deb")
+                staged_deb = server._resolve_staged_update()
+                self.assertIsNotNone(staged_deb)
+                self.assertEqual(staged_deb["kind"], "deb")
+                with mock.patch.object(platform_os, "open_path") as open_mock, \
+                     mock.patch.object(server, "_is_packaged_runtime", return_value=True):
+                    ap_deb = server.update_apply()
+                self.assertTrue(ap_deb["ok"], ap_deb)
+                self.assertFalse(ap_deb["should_quit"])
+                self.assertTrue(ap_deb["manual"])
+                self.assertIn("sudo apt install", ap_deb["message"])
+                open_mock.assert_called_once_with(os.path.dirname(staged_deb["path"]))
+
+            # 3. Linux AppImage download + script check + read-only fallback (Review Focus #4)
+            with mock.patch.object(platform_os, "update_asset_key", return_value="linux-x64"), \
+                 mock.patch.object(platform_os, "platform_id", return_value="linux"):
+                dl_app = server.update_download()
+                self.assertTrue(dl_app["ok"], dl_app)
+                self.assertEqual(dl_app["kind"], "appimage")
+                staged_app = server._resolve_staged_update()
+                self.assertIsNotNone(staged_app)
+                self.assertEqual(staged_app["kind"], "appimage")
+
+                sh_body = server._appimage_update_script(4321, staged_app["path"], "/opt/app/IC.AppImage")
+                self.assertIn("4321", sh_body)
+                self.assertIn("chmod +x", sh_body)
+                self.assertIn("mv -f", sh_body)
+                self.assertIn("staged.json", sh_body)
+                self.assertIn("/opt/app/IC.AppImage", sh_body)
+
+                # Read-only $APPIMAGE degrades cleanly to should_quit=False + folder open
+                ro_dir = os.path.join(self._tmp, "ro_appimg")
+                os.makedirs(ro_dir, exist_ok=True)
+                ro_file = os.path.join(ro_dir, "Infinite-Canvas.AppImage")
+                with open(ro_file, "wb") as fh:
+                    fh.write(b"old")
+                os.environ["APPIMAGE"] = ro_file
+                with mock.patch("os.access", return_value=False), \
+                     mock.patch.object(platform_os, "open_path") as open_mock, \
+                     mock.patch.object(server, "_is_packaged_runtime", return_value=True):
+                    ap_ro = server.update_apply()
+                self.assertTrue(ap_ro["ok"], ap_ro)
+                self.assertFalse(ap_ro["should_quit"])
+                self.assertTrue(ap_ro["manual"])
+                open_mock.assert_called_once_with(os.path.dirname(staged_app["path"]))
+        finally:
+            srv.close()
+
+
 if __name__ == "__main__":
     unittest.main()

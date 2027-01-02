@@ -203,4 +203,17 @@ assert.ok(
   'sncWinFrame bind() must not unconditionally add snc-shell before checking frameless'
 );
 
+// 11. v3.19.0 跨平台升级：/api/update/apply 返回 should_quit === false（如 Linux .deb）时禁止强退并展示提示
+const updApplyIdx = html.indexOf('fetch("/api/update/apply"');
+assert.ok(updApplyIdx >= 0, 'missing /api/update/apply handler');
+const updApplyBlock = html.slice(updApplyIdx, updApplyIdx + 1200);
+assert.ok(
+  updApplyBlock.includes('should_quit === false'),
+  '/api/update/apply handler must check a.should_quit === false before scheduling win_quit()'
+);
+assert.ok(
+  updApplyBlock.includes('a.message'),
+  '/api/update/apply handler must display a.message for manual upgrade instructions (e.g. sudo apt install)'
+);
+
 console.log('test_v318_frontend_safety: ALL PASS');

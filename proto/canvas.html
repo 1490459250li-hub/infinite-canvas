@@ -25395,7 +25395,12 @@ function v26AboutOut(text){
             v26AboutOut(T("p4b4.037") + ((a && a.error) || T("toast.unknownError")));
             return;
           }
-          v26AboutOut(T("p4b4.038"));
+          if(a.should_quit === false){
+            upBtn.disabled = false;
+            v26AboutOut(a.message || T("p4b4.038"));
+            return;
+          }
+          v26AboutOut(a.message || T("p4b4.038"));
           var api = (window.pywebview && window.pywebview.api) || null;
           setTimeout(function(){
             try{
