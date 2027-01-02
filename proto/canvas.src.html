@@ -464,8 +464,7 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
 #snc .snc-node.is-gen-busy .snc-card-tag{display:none!important;}
 #snc .snc-qact{
   width:24px; height:24px; border-radius:8px; display:grid; place-items:center;
-  background:rgba(14,16,21,.72); color:#e6e4df; border:1px solid rgba(255,255,255,.14);
-  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  background:rgba(14,16,21,.82); color:#e6e4df; border:1px solid rgba(255,255,255,.15);
   pointer-events:auto; cursor:pointer; transition:background .12s, color .12s, border-color .12s, transform .12s;
 }
 #snc .snc-qact svg{width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.75;
@@ -485,8 +484,7 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
 #snc .snc-qact-rev{
   position:absolute; left:7px; top:7px; width:24px; height:24px; border-radius:8px;
   display:grid; place-items:center;
-  background:rgba(14,16,21,.72); color:#e6e4df; border:1px solid rgba(255,255,255,.14);
-  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  background:rgba(14,16,21,.82); color:#e6e4df; border:1px solid rgba(255,255,255,.15);
   opacity:0; transform:translateY(-3px); pointer-events:none; cursor:pointer;
   transition:opacity .14s ease, transform .14s ease, color .12s, border-color .12s;
 }
@@ -497,13 +495,12 @@ html.snc-shell #sncWinFrame.is-max .snc-edge{ display:none; }
 #snc .snc-node.is-gen-busy .snc-card-revhot,
 #snc .snc-node[data-type="note"] .snc-card-revhot{display:none!important;}
 #snc[data-theme="light"] .snc-qact-rev{
-  background:rgba(255,255,255,.86); color:#2c2c34; border-color:rgba(28,28,34,.14);
+  background:rgba(255,255,255,.88); color:#2c2c34; border-color:rgba(28,28,34,.14);
 }
 #snc .snc-card-tag{
   position:absolute; left:7px; bottom:7px; z-index:11; max-width:calc(100% - 14px);
-  padding:2px 7px; border-radius:6px; font-size:10px; line-height:1.4; color:rgba(242,240,236,.92);
-  background:rgba(12,14,19,.68); border:1px solid rgba(255,255,255,.10);
-  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  padding:2px 7px; border-radius:6px; font-size:10px; line-height:1.4; color:rgba(242,240,236,.94);
+  background:rgba(12,14,19,.80); border:1px solid rgba(255,255,255,.12);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none;
   font-variant-numeric:tabular-nums; opacity:0; transition:opacity .15s ease;
 }
@@ -1488,9 +1485,8 @@ html[data-boot="light"] #snc .snc-prog-pct{
 /* 对照两端标注放顶部，别和底部的版本条 / 尺寸徽标挤在一起 */
 #snc .snc-cmp-tag{
   position:absolute; top:6px; left:6px; max-width:46%; padding:1px 6px; border-radius:4px;
-  font-size:9.5px; line-height:15px; color:var(--inkStrong); background:rgba(12,14,16,.72);
+  font-size:9.5px; line-height:15px; color:var(--inkStrong); background:rgba(12,14,16,.80);
   pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  backdrop-filter:blur(3px);
 }
 #snc .snc-cmp-tag2{left:auto; right:6px;}
 /* version strip under a card */
@@ -3139,12 +3135,12 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-fcard-p{
   display:inline-flex; align-items:center; height:20px; line-height:1;
   font-size:9.5px; font-weight:700; letter-spacing:.04em; padding:0 8px; border-radius:999px;
-  background:rgba(12,14,20,.56); color:#fff; backdrop-filter:blur(8px);
+  background:rgba(12,14,20,.72); color:#fff;
 }
 #snc .snc-fcard-req{
   display:inline-flex; align-items:center; height:20px; line-height:1;
   font-size:10px; padding:0 8px; border-radius:999px;
-  background:rgba(12,14,20,.46); color:rgba(255,255,255,.92); backdrop-filter:blur(8px);
+  background:rgba(12,14,20,.64); color:rgba(255,255,255,.94);
 }
 #snc .snc-fcard-meta{padding:11px 13px 13px; display:flex; flex-direction:column; gap:5px;}
 #snc .snc-fcard-meta b{font-size:13.5px; font-weight:650; color:var(--inkStrong); display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0;}
@@ -4331,7 +4327,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 #snc .snc-gen.is-waiting .snc-gen-latent{ opacity:.28; animation:sncLatentBreath 3.2s ease-in-out infinite; }
 </style>
 <link rel="stylesheet" href="/home/shared/ui/tokens-v2.css?v=20261226a" />
-<link rel="stylesheet" href="/home/shared/ui/skin-liquid.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/skin-liquid.css?v=20270102a" />
 <link rel="stylesheet" href="/home/shared/ui/skin-frost.css?v=20261225b" />
 <link rel="stylesheet" href="/home/shared/ui/skin-industrial.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/skin-editorial.css?v=20261218z" />
@@ -4342,6 +4338,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 <link rel="stylesheet" href="/home/shared/ui/ag-seasons.css?v=20270102a" />
 <link rel="stylesheet" href="/home/shared/ui/celestial.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/portal.css?v=20261218z" />
+<link rel="stylesheet" href="/home/shared/ui/vfx-enhance.css?v=20270102a" />
 <style id="sncStage4cGuard">
   /* 保护 Windows 无边框圆角透明外框不被皮肤底色填死 */
   html.snc-shell, html.snc-shell body { background: transparent !important; }
@@ -9453,6 +9450,7 @@ var root = document.getElementById("snc");
     /* v3.9.7 · 「SVG」角标：生成完成后才可能有源文件，所以要在这里刷新 */
     var svgb = host.querySelector(".snc-svgbadge");
     if(svgb) svgb.hidden = !n.svg;
+    var wasBusy = host.classList.contains("is-gen-busy");
     var isBusy = (n.status === "queued" || n.status === "waiting");
     host.classList.toggle("is-gen-busy", isBusy);
     if(isBusy){
@@ -9566,6 +9564,10 @@ var root = document.getElementById("snc");
          提示词没有丢：选中卡片点工具条「记录」，每一版的 prompt 都还在，能选中复制。
          （图片卡的右侧检查器本来就是隐藏的，那边看不到生成参数。） */
       body.innerHTML = '<div class="snc-gen">' + media + '</div>';
+      if(wasBusy && window.SNC_VFX && typeof window.SNC_VFX.revealImage === "function"){
+        var genBox = body.querySelector(".snc-gen");
+        if(genBox) window.SNC_VFX.revealImage(genBox);
+      }
       var bd = host.querySelector(".snc-sizebadge");
       if(bd){
         if(n.realSize && /\d+\s*[x×]\s*\d+/i.test(n.realSize)){
@@ -9707,9 +9709,15 @@ var root = document.getElementById("snc");
           var dy = Math.max(26, Math.abs(ey - cy) * 0.45);
           d = "M" + cx + " " + cy + " C" + cx + " " + (cy+dy) + ", " + ex + " " + (ey-dy) + ", " + ex + " " + ey;
         }
-        // End with an explicit dot rather than a marker: markers scale with the
-        // SVG viewport here and rendered as a stray glyph.
-        parts.push('<path d="' + d + '"' + (hot ? ' class="is-hot"' : '') + '/>');
+        var isBeam = (n.status === "waiting" || n.status === "queued");
+        if(isBeam){
+          parts.push('<path d="' + d + '" class="is-beam-track"/>');
+          parts.push('<path d="' + d + '" class="is-beam"/>');
+        } else {
+          // End with an explicit dot rather than a marker: markers scale with the
+          // SVG viewport here and rendered as a stray glyph.
+          parts.push('<path d="' + d + '"' + (hot ? ' class="is-hot"' : '') + '/>');
+        }
       });
     });
     edgesSv.innerHTML = parts.join("");
@@ -28408,7 +28416,9 @@ function v26AboutOut(text){
 
     function triggerEclipseRealm(realm, x, y){
       var target = realm === "surface" ? "surface" : "inner";
-      var reduced = curOptics === "off" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      var reduced = curOptics === "off" ||
+        document.documentElement.getAttribute("data-motion") === "reduced" ||
+        (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       if(reduced || target === curRealm){ setRealm(target, false); return; }
       var ox = (typeof x === "number" && isFinite(x) && (x > 0 || y > 0)) ? x : (window.innerWidth * 0.5);
       var oy = (typeof y === "number" && isFinite(y) && (x > 0 || y > 0)) ? y : (window.innerHeight * 0.5);
@@ -28530,14 +28540,16 @@ function v26AboutOut(text){
   })();
 
 </script>
-<script src="/home/shared/ui/optics.js?v=20261218z"></script>
-<script src="/home/shared/ui/crystal-bg.js?v=20261225e"></script>
-<script src="/home/shared/ui/portal.js?v=20261218z"></script>
-<script src="/home/shared/ui/wave-glow.js?v=20261225b"></script>
+<script src="/home/shared/ui/optics.js?v=20270102a"></script>
+<script src="/home/shared/ui/crystal-bg.js?v=20270102a"></script>
+<script src="/home/shared/ui/portal.js?v=20270102a"></script>
+<script src="/home/shared/ui/wave-glow.js?v=20270102a"></script>
 <script src="/home/shared/ui/ag-seasons.js?v=20270102a"></script>
 <script src="/home/shared/ui/celestial-astro.js?v=20261227f"></script>
 <script src="/home/shared/ui/celestial-astro-ui.js?v=20261227g"></script>
-<script src="/home/shared/ui/dither-ui.js?v=20261225d"></script>
+<script src="/home/shared/ui/dither-ui.js?v=20270102a"></script>
+<script src="/home/shared/ui/spring.js?v=20270102a"></script>
+<script src="/home/shared/ui/vfx-enhance.js?v=20270102a"></script>
 <script>
   try{
     if(window.SNC_OPTICS && typeof window.SNC_OPTICS.init === "function") window.SNC_OPTICS.init();

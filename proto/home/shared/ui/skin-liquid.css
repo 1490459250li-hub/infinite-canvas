@@ -820,13 +820,11 @@ html[data-skin="liquid"] #snc .snc-agent .snc-ag-mark {
   text-shadow: 0 0 8px color-mix(in srgb, var(--accent-oracle) 55%, transparent);
 }
 
-/* 助手输入容器：固定 16px 圆角，单行与多行换行均保持匀称零扭曲 */
+/* 助手输入容器：固定 16px 圆角，单行与多行换行均保持匀称零扭曲（外层 .snc-agent 已做毛玻璃，避免双层嵌套重复模糊） */
 html[data-skin="liquid"] #snc .snc-agent .snc-ag-pill {
   position: relative;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--glass-heavy) 86%, var(--card));
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.85)) saturate(var(--glass-sat));
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.85)) saturate(var(--glass-sat));
+  background: color-mix(in srgb, var(--glass-heavy) 90%, var(--card));
   border: 1px solid color-mix(in srgb, var(--glass-border) 88%, var(--accent-line));
   box-shadow:
     inset 0 1px 0 var(--glass-rim-top),
@@ -1142,12 +1140,10 @@ html[data-skin="liquid"] #snc .snc-node.is-marked::after {
   z-index: 2;
 }
 
-/* 卡片快捷玻璃微圆钮 */
+/* 卡片快捷玻璃微圆钮（去批量模糊，保留镜面高光与高对比表面） */
 html[data-skin="liquid"] #snc .snc-card-qacts .snc-qact {
   border-radius: 999px;
-  background: var(--glass-heavy);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(var(--glass-sat));
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(var(--glass-sat));
+  background: color-mix(in srgb, var(--glass-heavy) 92%, var(--card));
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 var(--glass-rim-top),

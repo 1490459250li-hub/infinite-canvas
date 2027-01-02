@@ -421,6 +421,22 @@ function updateStat(){
     ' 节点 · ' + S.links.length + ' 连线';
 }
 
+var JUST_DONE = {};
+function isNodeBusy(id){
+  return Boolean((typeof GEN_BUSY !== 'undefined' && GEN_BUSY[id]) ||
+                 (typeof VID_BUSY !== 'undefined' && VID_BUSY[id]));
+}
+function markNodeJustDone(id){
+  JUST_DONE[id] = Date.now();
+  setTimeout(function(){
+    if(JUST_DONE[id] && (Date.now() - JUST_DONE[id]) >= 880){
+      delete JUST_DONE[id];
+      var nodeEl = document.querySelector('.node[data-id="' + id + '"]');
+      if(nodeEl) nodeEl.classList.remove('is-just-done');
+    }
+  }, 940);
+}
+
 function renderNodes(){
   var world = $('#world');
   Array.prototype.forEach.call(world.querySelectorAll('.node,.gbox'), function(el){ el.remove(); });
@@ -438,21 +454,31 @@ function renderNodes(){
     world.appendChild(b);
   });
 
+  var nowTs = Date.now();
   S.nodes.filter(function(n){ return n.type !== '__group'; }).forEach(function(n){
     var el = document.createElement('div');
-    el.className = 'node' + (S.sel[n.id] ? ' sel' : '') + (n.collapsed ? ' collapsed' : '');
+    var busy = isNodeBusy(n.id);
+    var justDone = Boolean(JUST_DONE[n.id] && (nowTs - JUST_DONE[n.id]) < 920);
+    el.className = 'node' +
+      (S.sel[n.id] ? ' sel' : '') +
+      (n.collapsed ? ' collapsed' : '') +
+      (busy ? ' is-busy snc-border-beam' : '') +
+      (justDone ? ' is-just-done' : '');
     el.style.cssText = 'left:' + n.x + 'px;top:' + n.y + 'px';
     el.dataset.id = n.id;
     var isV = n.type === '视频生成' || n.type === '视频高清放大' || n.type === '视频放大';
     var isSvg = n.type === '分层 SVG';
     var price = NO_MODEL[n.type] ? (n.type === '高清放大' ? '免费' : '') : priceOf(n);
+    var genLabel = busy
+      ? (isV ? '视频生成中…' : n.type === '高清放大' ? '超分放大中…' : '生成中…')
+      : (isV ? '生成视频' : n.type === '高清放大' ? '开始放大' : '生成图像');
     var body = isSvg ? svgBody(n) :
-      ((n.video ? '<video class="node-vid" src="' + n.video + '" controls preload="metadata"' +
-                   ' style="width:100%;border-radius:8px;margin-bottom:8px;display:block"></video>' : '') +
+      ((n.video ? '<div class="node-media-wrap"><video class="node-vid" src="' + n.video + '" controls preload="metadata"' +
+                   ' style="width:100%;border-radius:8px;display:block"></video></div>' : '') +
        /* v3.12.2 · 图片节点以前根本没有展示位：出图了也没地方放。
           现在有 dataUrl 就把结果贴在参数上面，和视频节点一个位置。 */
-       (n.dataUrl ? '<img class="node-img" src="' + n.dataUrl + '" alt="" draggable="false"' +
-                    ' style="width:100%;border-radius:8px;margin-bottom:8px;display:block;background:#0a0b0d">' : '') +
+       (n.dataUrl ? '<div class="node-media-wrap"><img class="node-img" src="' + n.dataUrl + '" alt="" draggable="false"' +
+                    ' style="width:100%;border-radius:8px;display:block;background:#0a0b0d"></div>' : '') +
        (n.thumbOnly ? '<div class="cap-hint">预览用缩略图 · 重新生成可拿回原图</div>' : '') +
        (n.err ? '<div class="cap-hint" style="border-color:var(--warn-fg);color:var(--warn-fg)">' +
                 esc(String(n.err).slice(0, 120)) + '</div>' : '') +
@@ -462,9 +488,9 @@ function renderNodes(){
         '<div class="io"><span>参考图 ' + S.links.filter(function(l){ return l.to === n.id; }).length +
         ' / ' + refMaxOf(n) + '</span><span>输出 ' +
         S.links.filter(function(l){ return l.from === n.id; }).length + '</span></div>' +
-        '<button class="gen" data-gen="' + n.id + '">' +
-        (isV ? '生成视频' : n.type === '高清放大' ? '开始放大' : '生成图像') +
-        (price ? '<span class="dm">' + price + '</span>' : '') + '</button>');
+        '<button class="gen' + (busy ? ' is-shimmer' : '') + '" data-gen="' + n.id + '"' + (busy ? ' disabled' : '') + '>' +
+        genLabel +
+        (!busy && price ? '<span class="dm">' + price + '</span>' : '') + '</button>');
     el.innerHTML =
       '<div class="node-hd">' +
         '<span class="node-ic">◆</span>' +
@@ -476,6 +502,10 @@ function renderNodes(){
       '<span class="port in" data-node="' + n.id + '" data-kind="in" title="连入：接收上游图片"></span>' +
       '<span class="port out" data-node="' + n.id + '" data-kind="out" title="连出：拖到下一个节点"></span>';
     world.appendChild(el);
+    if(justDone && window.SNC_VFX && typeof window.SNC_VFX.revealImage === 'function'){
+      var mw = el.querySelector('.node-media-wrap');
+      if(mw) window.SNC_VFX.revealImage(mw, { mode: 'optical' });
+    }
   });
 }
 
@@ -604,21 +634,33 @@ function exportSvg(n){
 
 function renderLinks(){
   var svg = $('#links');
-  svg.innerHTML = '<defs><linearGradient id="labWireGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="var(--edge, #8d92ab)" stop-opacity="0.72"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.92"/></linearGradient></defs>';
+  svg.innerHTML = '<defs><linearGradient id="labWireGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="var(--edge, #8d92ab)" stop-opacity="0.72"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.96"/></linearGradient></defs>';
   S.links.forEach(function(l){
     var a = byId(l.from), b = byId(l.to);
     if(!a || !b) return;
     var ra = sizeOf(a), rb = sizeOf(b);
     var x1 = a.x + ra.w, y1 = a.y + ra.h / 2, x2 = b.x, y2 = b.y + rb.h / 2;
-    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', bez(x1, y1, x2, y2));
-    p.setAttribute('fill', 'none');
+    var pathD = bez(x1, y1, x2, y2);
     var hot = Boolean(S.sel && (S.sel[a.id] || S.sel[b.id]));
-    p.setAttribute('stroke', hot ? 'url(#labWireGrad)' : 'var(--line3)');
-    p.setAttribute('stroke-width', hot ? '1.6' : '1.35');
-    if(hot || a.busy || b.busy) p.setAttribute('class', 'is-flow');
+    var activeBeam = isNodeBusy(a.id) || isNodeBusy(b.id);
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', pathD);
+    p.setAttribute('fill', 'none');
     p.setAttribute('data-link', l.id);
-    svg.appendChild(p);
+    if(activeBeam){
+      p.setAttribute('class', 'is-beam-base');
+      svg.appendChild(p);
+      var beam = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      beam.setAttribute('d', pathD);
+      beam.setAttribute('class', 'is-beam');
+      beam.setAttribute('aria-hidden', 'true');
+      svg.appendChild(beam);
+    } else {
+      p.setAttribute('stroke', hot ? 'url(#labWireGrad)' : 'var(--line3)');
+      p.setAttribute('stroke-width', hot ? '1.6' : '1.35');
+      if(hot) p.setAttribute('class', 'is-flow');
+      svg.appendChild(p);
+    }
   });
 }
 function bez(x1, y1, x2, y2){
@@ -1165,7 +1207,7 @@ function runGen(n){
   var task = { id: 'T-' + (1000 + TASKS.length + 1), nodeId: n.id, type: n.type,
                at: new Date(), model: mv, status: 'running' };
   TASKS.unshift(task);
-  renderTasks(); switchTab('task'); renderNodes();
+  renderTasks(); switchTab('task'); renderNodes(); renderLinks();
   toast('正在生成 · ' + mv + ' · 约 20–60 秒');
 
   var body = {
@@ -1189,14 +1231,14 @@ function runGen(n){
     if(!d || !d.ok){
       n.err = (d && d.error) || '生成失败';
       task.status = 'failed';
-      renderNodes(); renderTasks(); save();
+      renderNodes(); renderLinks(); renderTasks(); save();
       toast('失败：' + String(n.err).slice(0, 60));
       return;
     }
     if(!d.b64){
       n.err = '接口没有返回图片数据';
       task.status = 'failed';
-      renderNodes(); renderTasks();
+      renderNodes(); renderLinks(); renderTasks();
       return;
     }
     n.dataUrl = 'data:image/' + (d.format || 'png') + ';base64,' + d.b64;
@@ -1205,14 +1247,15 @@ function runGen(n){
     n.thumbOnly = 0;
     task.status = 'done';
     task.elapsed = Math.round((d.latencyMs || 0) / 1000);
-    renderNodes(); renderTasks(); save();
+    markNodeJustDone(n.id);
+    renderNodes(); renderLinks(); renderTasks(); save();
     toast('出图完成 · ' + (d.size || '') + ' · ' + ((d.latencyMs || 0) / 1000).toFixed(0) + ' 秒');
     makeLabThumb(n);
   }).catch(function(e){
     GEN_BUSY[n.id] = false;
     n.err = '请求失败：' + ((e && e.message) || e);
     task.status = 'failed';
-    renderNodes(); renderTasks();
+    renderNodes(); renderLinks(); renderTasks();
     toast('请求失败');
   });
 }
@@ -1239,7 +1282,7 @@ function runEsrgan(n){
   var task = { id: 'T-' + (1000 + TASKS.length + 1), nodeId: n.id, type: n.type,
                at: new Date(), model: 'Real-ESRGAN ×' + scale, status: 'running' };
   TASKS.unshift(task);
-  renderTasks(); switchTab('task'); renderNodes();
+  renderTasks(); switchTab('task'); renderNodes(); renderLinks();
   toast('本地超分中 · ×' + scale + ' · 免费但吃 CPU，可能要几十秒');
 
   fetch('/api/esrgan', {
@@ -1250,7 +1293,7 @@ function runEsrgan(n){
     if(!d || !d.ok){
       n.err = (d && (d.error || d.message)) || '超分失败';
       task.status = 'failed';
-      renderNodes(); renderTasks();
+      renderNodes(); renderLinks(); renderTasks();
       toast('超分失败：' + String(n.err).slice(0, 60));
       return;
     }
@@ -1258,14 +1301,15 @@ function runEsrgan(n){
     n.realSize = (d.w || '') && (d.h || '') ? (d.w + '×' + d.h) : '';
     n.thumbOnly = 0;
     task.status = 'done';
-    renderNodes(); renderTasks(); save();
+    markNodeJustDone(n.id);
+    renderNodes(); renderLinks(); renderTasks(); save();
     toast('放大完成 · ' + (n.realSize || '') + ' · 免费');
     makeLabThumb(n);
   }).catch(function(e){
     GEN_BUSY[n.id] = false;
     n.err = '请求失败：' + ((e && e.message) || e);
     task.status = 'failed';
-    renderNodes(); renderTasks();
+    renderNodes(); renderLinks(); renderTasks();
     toast('超分请求失败');
   });
 }
@@ -1287,7 +1331,7 @@ function runVideo(n){
                at: new Date(), model: mv, status: 'running' };
   TASKS.unshift(task);
   renderTasks(); switchTab('task');
-  renderNodes();
+  renderNodes(); renderLinks();
   toast('正在生成视频 · ' + mv + ' · 可能需要 30 秒到几分钟');
 
   var dur = parseInt(String(n.params.dur || '5s'), 10) || 5;
@@ -1318,7 +1362,7 @@ function runVideo(n){
     if(!d || !d.ok){
       n.vidErr = (d && d.error) || '生成失败';
       task.status = 'failed';
-      renderTasks(); renderNodes(); save();
+      renderTasks(); renderNodes(); renderLinks(); save();
       toast('视频生成失败：' + String(n.vidErr).slice(0, 60));
       return;
     }
@@ -1326,13 +1370,14 @@ function runVideo(n){
     n.vidAt = Date.now();
     task.status = 'done';
     task.elapsed = d.elapsed || 0;
-    renderTasks(); renderNodes(); save();
+    markNodeJustDone(n.id);
+    renderTasks(); renderNodes(); renderLinks(); save();
     toast('视频生成完成 · ' + Math.round((d.b64.length * 3 / 4) / 1048576 * 10) / 10 + ' MB');
   }).catch(function(e){
     VID_BUSY[n.id] = false;
     n.vidErr = '请求失败：' + (e && e.message ? e.message : e);
     task.status = 'failed';
-    renderTasks(); renderNodes();
+    renderTasks(); renderNodes(); renderLinks();
     toast('视频请求失败');
   });
 }
@@ -1756,13 +1801,30 @@ function initBridge(){
       if(e.target.closest("#projmenu") || e.target.closest("#btn-proj")) return;
       m.hidden = true;
     });
-    /* 冰雾深海单皮肤明暗切换（宵 · 深海夜蓝 ↔ 昼 · 冰雾浅色） */
+    /* 冰雾深海单皮肤明暗切换（宵 · 深海夜蓝 ↔ 昼 · 冰雾浅色），支持源点日蚀圆形切换 */
     var bt = $("#btn-theme");
-    if(bt) bt.addEventListener("click", function(){
-      var cur = document.documentElement.getAttribute("data-realm") || "inner";
+    var pendingRealm = null;
+    if(bt) bt.addEventListener("click", function(ev){
+      var cur = pendingRealm || document.documentElement.getAttribute("data-realm") || "inner";
       var next = cur === "surface" ? "inner" : "surface";
-      applyTheme(next);
-      try{ localStorage.setItem("snc.lab.realm.v1", next); }catch(e){}
+      pendingRealm = next;
+      var ox = (ev && typeof ev.clientX === "number" && (ev.clientX > 0 || ev.clientY > 0)) ? ev.clientX : 0;
+      var oy = (ev && typeof ev.clientY === "number" && (ev.clientX > 0 || ev.clientY > 0)) ? ev.clientY : 0;
+      if(!ox && !oy && bt.getBoundingClientRect){
+        var r = bt.getBoundingClientRect();
+        ox = r.left + r.width * 0.5;
+        oy = r.top + r.height * 0.5;
+      }
+      var doApply = function(){
+        pendingRealm = null;
+        applyTheme(next);
+        try{ localStorage.setItem("snc.lab.realm.v1", next); }catch(e){}
+      };
+      if(window.SNC_VFX && typeof window.SNC_VFX.triggerThemeIris === "function"){
+        window.SNC_VFX.triggerThemeIris(doApply, ox, oy);
+      } else {
+        doApply();
+      }
       var T = window.LAB_T || function(_k, fb){ return fb; };
       toast(next === "surface" ? T("lab.frostLightToast", "冰雾深海 · 冰雾浅色") : T("lab.frostDarkToast", "冰雾深海 · 深海夜蓝"));
     });

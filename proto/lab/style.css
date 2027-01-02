@@ -124,8 +124,6 @@ select:focus-visible {
   gap: 8px;
   padding: 0 14px;
   background: var(--panel);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--line);
 }
 .spacer { flex: 1 1 auto; min-width: 12px; }
@@ -210,13 +208,11 @@ select:focus-visible {
 
 .lab-body { flex: 1; display: flex; min-height: 0; }
 
-/* ============ 2. 左侧节点库（磨砂深海/冰雾） ============ */
+/* ============ 2. 左侧节点库（深海/冰雾表面） ============ */
 .lib {
   width: 240px;
   flex: 0 0 240px;
   background: var(--panel);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -371,8 +367,6 @@ select:focus-visible {
   border: 1px solid var(--line2);
   border-radius: 12px;
   box-shadow: var(--shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   overflow: visible;
 }
 .node.sel {
@@ -577,8 +571,6 @@ select:focus-visible {
   width: 260px;
   flex: 0 0 260px;
   background: var(--panel);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   border-left: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -874,3 +866,124 @@ html:not([data-lang^="zh"]) .boardname { min-width: 0; max-width: 180px; overflo
 @media (max-width: 1080px) {
   html:not([data-lang^="zh"]) .stat { display: none; }
 }
+
+/* ============ 6. P1 工作流能量光流、运行态边框光束与完成微反馈 ============ */
+@keyframes labBeamFlow {
+  0% { stroke-dashoffset: 68; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes labDoneRing {
+  0% {
+    opacity: 0.85;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-strong) 75%, transparent);
+  }
+  100% {
+    opacity: 0;
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent-strong) 0%, transparent);
+  }
+}
+@keyframes labBtnShimmer {
+  0% { background-position: -140% 0; }
+  100% { background-position: 240% 0; }
+}
+@keyframes labDotPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.16); opacity: 1; }
+}
+
+.links path.is-beam-base {
+  stroke: url(#labWireGrad);
+  stroke-width: 2;
+  opacity: 0.62;
+  pointer-events: stroke;
+}
+.links path.is-beam {
+  fill: none;
+  stroke: var(--accent-strong, var(--accent));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 18 50;
+  pointer-events: none;
+  animation: labBeamFlow 0.95s linear infinite;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent-strong) 70%, transparent));
+}
+
+.node {
+  transition:
+    border-color 180ms var(--ease-astral),
+    box-shadow 220ms var(--ease-astral);
+}
+.node.is-busy {
+  border-color: var(--accent-line);
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px color-mix(in srgb, var(--accent-line) 75%, transparent),
+    0 0 22px -6px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.node.is-busy .node-ic {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  animation: labDotPulse 1.3s ease-in-out infinite;
+}
+.node.is-busy .port.in,
+.node.is-busy .port.out {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-strong) 72%, transparent);
+}
+.node.is-just-done::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: labDoneRing 580ms var(--ease-spring-liquid, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+}
+
+.node-media-wrap {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.node-media-wrap > .node-img,
+.node-media-wrap > .node-vid {
+  margin-bottom: 0 !important;
+}
+
+.gen.is-shimmer {
+  position: relative;
+  overflow: hidden;
+  opacity: 0.92;
+  cursor: progress;
+  background-image: linear-gradient(
+    110deg,
+    var(--accent-wash) 0%,
+    var(--accent-soft) 36%,
+    color-mix(in srgb, var(--accent-strong) 44%, rgba(255, 255, 255, 0.32)) 50%,
+    var(--accent-soft) 64%,
+    var(--accent-wash) 100%
+  );
+  background-size: 220% 100%;
+  animation: labBtnShimmer 1.6s linear infinite;
+}
+
+html[data-motion="reduced"] .links path.is-flow,
+html[data-motion="reduced"] .links path.is-beam,
+html[data-motion="reduced"] .node.is-busy .node-ic,
+html[data-motion="reduced"] .node.is-just-done::after,
+html[data-motion="reduced"] .gen.is-shimmer {
+  animation: none !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab.enter,
+  .links path.is-flow,
+  .links path.is-beam,
+  .node.is-busy .node-ic,
+  .node.is-just-done::after,
+  .gen.is-shimmer {
+    animation: none !important;
+    filter: none !important;
+  }
+}
+

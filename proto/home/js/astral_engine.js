@@ -6728,12 +6728,21 @@ async function initStage2v3() {
   if (btnRenderEco) btnRenderEco.addEventListener('click', () => setPowerMode(true));
 
   let rafHandle = 0;
+  let docHidden = Boolean(document.hidden);
   function ensureAnimLoop() {
-    if (!enginePaused && !rafHandle) {
+    if (!enginePaused && !docHidden && !rafHandle) {
       clock.getDelta();
       rafHandle = requestAnimationFrame(animate);
     }
   }
+  document.addEventListener('visibilitychange', () => {
+    docHidden = Boolean(document.hidden);
+    if (docHidden) {
+      if (rafHandle) { cancelAnimationFrame(rafHandle); rafHandle = 0; }
+    } else {
+      ensureAnimLoop();
+    }
+  });
   window.AstralCardSlots.setPaused = function (paused) {
     enginePaused = !!paused;
     if (enginePaused) {
@@ -7128,7 +7137,7 @@ async function initStage2v3() {
 
   function animate() {
     rafHandle = 0;
-    if (enginePaused) return;
+    if (enginePaused || docHidden) return;
     rafHandle = requestAnimationFrame(animate);
     const rawDt = Math.min(clock.getDelta(), 0.05);
     const dt = reducedMotion ? 0.0 : rawDt;
