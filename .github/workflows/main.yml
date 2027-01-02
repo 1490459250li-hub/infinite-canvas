@@ -243,7 +243,8 @@ jobs:
               apt-get update
               apt-get install -y --no-install-recommends \
                 python3.12 python3.12-dev python3.12-venv \
-                gcc g++ patchelf binutils dpkg-dev file
+                gcc g++ patchelf binutils dpkg-dev file \
+                libglib2.0-0 desktop-file-utils
               python3.12 -m venv /tmp/build-venv
               /tmp/build-venv/bin/python -m pip install --upgrade pip
               /tmp/build-venv/bin/python -m pip install "Nuitka==4.4.1" "requests==2.34.2" "vtracer==1.0.0"
@@ -318,7 +319,7 @@ jobs:
       - name: Assemble unified 5-platform update.json and release bundle
         run: |
           python - <<'PY'
-          import glob, subprocess, sys
+          import glob, json, subprocess, sys
           from pathlib import Path
 
           sys.path.insert(0, "tools")
@@ -365,6 +366,50 @@ jobs:
               ],
               check=True,
           )
+          manifest = json.loads((out_dir / "update.json").read_text(encoding="utf-8"))
+          assets = manifest.get("assets") or {}
+          labels = {
+              "win-x64": "Windows 10/11 x64 (.exe)",
+              "darwin-arm64": "macOS 12+ Apple Silicon (.dmg)",
+              "darwin-x64": "macOS 12+ Intel x64 (.dmg)",
+              "linux-x64": "Linux x86_64 Portable (.AppImage)",
+              "linux-x64-deb": "Linux Debian/Ubuntu amd64 (.deb)",
+          }
+          rows = []
+          for k in ("win-x64", "darwin-arm64", "darwin-x64", "linux-x64", "linux-x64-deb"):
+              a = assets.get(k) or {}
+              fname = str(a.get("url") or "").rsplit("/", 1)[-1]
+              mb = float(a.get("size") or 0) / 1048576.0
+              rows.append(f"| {labels[k]} | `{fname}` | {mb:.1f} MB | `{a.get('sha256', '')}` |")
+          notes_zh = str((manifest.get("notesByLocale") or {}).get("zh-CN") or manifest.get("notes") or "")
+          notes_en = str((manifest.get("notesByLocale") or {}).get("en-US") or "")
+          md = [
+              f"## 无限画布 / Infinite Canvas v{ver}",
+              "",
+              notes_zh,
+              "",
+              notes_en if notes_en else "",
+              "",
+              "### 安装包与 SHA-256 校验 / Packages & SHA-256",
+              "",
+              "| 平台 / Platform | 文件 / File | 大小 / Size | SHA-256 |",
+              "| --- | --- | ---: | --- |",
+              *rows,
+              "",
+              "### macOS 首次打开说明 / macOS First-Launch Guide",
+              "",
+              "当前开源版本采用 Ad-hoc 签名（无 Apple 开发者公证）。将 `无限画布.app` 拖入 `应用程序 (Applications)` 后，如遇 Gatekeeper 提示，请在终端执行一次：",
+              "```bash",
+              "xattr -cr /Applications/无限画布.app",
+              "```",
+              "",
+              "### Linux 安装说明 / Linux Quick Start",
+              "",
+              "- **AppImage**：`chmod +x Infinite-Canvas-" + ver + "-linux-x86_64.AppImage && ./Infinite-Canvas-" + ver + "-linux-x86_64.AppImage`",
+              "- **Debian / Ubuntu (.deb)**：`sudo apt install ./infinite-canvas_" + ver + "_amd64.deb`",
+              "",
+          ]
+          Path("release_notes.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
           print("Release bundle contents:", sorted(p.name for p in out_dir.iterdir()))
           PY
 
@@ -384,9 +429,10 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release_bundle/* --clobber
+            gh release edit "$TAG" --notes-file release_notes.md
           else
             gh release create "$TAG" release_bundle/* \
               --draft \
               --title "无限画布 / Infinite Canvas ${TAG}" \
-              --generate-notes
+              --notes-file release_notes.md
           fi

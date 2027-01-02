@@ -204,7 +204,7 @@ def _prepare_esrgan_linux(cache_dir: Path) -> Path:
         spec["sha256"],
         cache_dir / "realesrgan-ncnn-vulkan-20220424-ubuntu.zip",
     )
-    out_bin = PROTO / "esrgan" / "realesrgan-ncnn-vulkan"
+    out_bin = cache_dir / "realesrgan-ncnn-vulkan-linux"
     out_bin.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(zip_path) as zf:
         member = next(

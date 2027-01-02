@@ -454,7 +454,7 @@ class TestCrossPlatformWindowShell(unittest.TestCase):
         )
         self.assertTrue(snap_iso)
         self.assertIn("--app=" + url, snap_cmd)
-        self.assertFalse(any("/.local/" in a for a in snap_cmd), snap_cmd)
+        self.assertFalse(any("/.local/" in a.replace("\\", "/") for a in snap_cmd), snap_cmd)
         self.assertIn("--user-data-dir=" + os.path.join(snap_common, "infinite-canvas"), snap_cmd)
 
         # 3. Snap Chromium without writable snap common dir omits --user-data-dir cleanly

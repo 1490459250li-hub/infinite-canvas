@@ -136,7 +136,7 @@ def _prepare_esrgan_macos(arch: str, cache_dir: Path) -> Path:
         spec["sha256"],
         cache_dir / "realesrgan-ncnn-vulkan-20220424-macos.zip",
     )
-    out_bin = PROTO / "esrgan" / "realesrgan-ncnn-vulkan"
+    out_bin = cache_dir / ("realesrgan-ncnn-vulkan-macos-%s" % arch)
     out_bin.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="ic-esrgan-mac-") as td:
         with zipfile.ZipFile(zip_path) as zf:
@@ -175,8 +175,14 @@ def _patch_info_plist(app_bundle: Path, version: str) -> None:
 
 def _sign_app_bundle(app_bundle: Path) -> str:
     identity = str(os.environ.get("APPLE_SIGN_IDENTITY") or "").strip()
+    esrgan_bin = app_bundle / "Contents" / "MacOS" / "esrgan" / "realesrgan-ncnn-vulkan"
     if identity:
         log("使用 Developer ID 签名：%s" % identity)
+        if esrgan_bin.is_file():
+            subprocess.run(
+                ["codesign", "--force", "--options", "runtime", "--timestamp", "--sign", identity, str(esrgan_bin)],
+                check=True,
+            )
         subprocess.run(
             ["codesign", "--force", "--deep", "--options", "runtime", "--timestamp", "--sign", identity, str(app_bundle)],
             check=True,
@@ -184,6 +190,11 @@ def _sign_app_bundle(app_bundle: Path) -> str:
         mode = "developer-id"
     else:
         log("使用 Ad-hoc 签名（无 Apple Developer 证书模式）")
+        if esrgan_bin.is_file():
+            subprocess.run(
+                ["codesign", "--force", "--sign", "-", str(esrgan_bin)],
+                check=True,
+            )
         subprocess.run(
             ["codesign", "--force", "--deep", "--sign", "-", str(app_bundle)],
             check=True,
