@@ -14,25 +14,15 @@ import sys
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import bundle_manifest  # noqa: E402
 
 # 这几个文件缺一个，装完就是白屏 / 技能名不翻译 / 关于页打不开
-NEED = [
-    "canvas.html",
-    "LICENSE",
-    "NOTICE.md",
-    "PRIVACY.md",
-    "tokens.css",
-    "audio.js",
-    "home/shared/ui/tokens-v2.css",
-    "home/shared/ui/ag-seasons.css",
-    "home/shared/ui/ag-seasons.js",
-    "home/index.html",
-    "pack-zh-TW.json",
-    "pack-i18n.json",
-    "lab/i18n.js",
-    "update.json",
-]
+NEED = list(bundle_manifest.REQUIRED_BUNDLE_FILES)
 
 
 def main() -> int:
@@ -54,12 +44,11 @@ def main() -> int:
     missing = [n for n in NEED if not any(x.endswith(n) for x in names)]
     if missing:
         raise SystemExit("安装包缺少文件: " + ", ".join(missing))
-    forbidden = [
-        x for x in names
-        if "/home/tiangong/" in x.replace("\\", "/")
-        or x.replace("\\", "/").endswith("tiangong-almanac-data.js")
-        or "/three-r170/" in x.replace("\\", "/")
-    ]
+    forbidden = []
+    for x in names:
+        norm = "/" + x.replace("\\", "/").lstrip("/")
+        if any(frag in norm or norm.endswith(frag) for frag in bundle_manifest.FORBIDDEN_BUNDLE_FRAGMENTS):
+            forbidden.append(x)
     if forbidden:
         raise SystemExit("安装包不应包含已剔除或未引用的冗余文件: " + ", ".join(forbidden[:5]))
 
