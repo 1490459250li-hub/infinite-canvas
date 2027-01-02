@@ -163,6 +163,104 @@ class TestPackaging(unittest.TestCase):
             self.assertTrue(entry["url"].endswith("/v3.19.0/" + canon_name), (k, entry["url"]))
             self.assertTrue((rel_dir / canon_name).is_file(), canon_name)
 
+    def test_build_macos_helpers_plist_readme_and_nuitka_flags(self):
+        import build_macos
+
+        plist = build_macos.build_info_plist_updates("3.19.0")
+        self.assertEqual(plist["CFBundleIdentifier"], "com.infinitecanvas.app")
+        self.assertEqual(plist["CFBundleDisplayName"], "无限画布")
+        self.assertEqual(plist["CFBundleShortVersionString"], "3.19.0")
+        self.assertTrue(plist["NSHighResolutionCapable"])
+        self.assertTrue(bool(plist["NSMicrophoneUsageDescription"]))
+        self.assertEqual(plist["LSMinimumSystemVersion"], "12.0")
+
+        readme = build_macos.gatekeeper_readme_text("3.19.0")
+        self.assertIn("xattr -cr /Applications/无限画布.app", readme)
+        self.assertIn("3.19.0", readme)
+
+        cmd = build_macos.nuitka_macos_cmd("python3", "3.19.0", "arm64")
+        self.assertIn("--standalone", cmd)
+        self.assertIn("--macos-create-app-bundle", cmd)
+        self.assertIn("--include-module=platform_os", cmd)
+        self.assertIn("--include-package=vtracer", cmd)
+        self.assertIn("--include-package-data=webview", cmd)
+        self.assertIn("--include-package=WebKit", cmd)
+
+    def test_build_linux_glibc_parser_and_floor_gate(self):
+        import build_linux
+        from unittest import mock
+
+        cmd = build_linux.nuitka_linux_cmd("python3.12")
+        self.assertIn("--standalone", cmd)
+        self.assertIn("--include-module=platform_os", cmd)
+        self.assertIn("--include-package=vtracer", cmd)
+        self.assertFalse(any("webview" in a for a in cmd), cmd)
+
+        ok_readelf = """
+  0x0020:   Name: GLIBC_2.17  Flags: none  Version: 3
+  0x0030:   Name: GLIBC_2.34  Flags: none  Version: 4
+  0x0040:   Name: GLIBC_2.35  Flags: none  Version: 5
+"""
+        bad_readelf = ok_readelf + "\n  0x0050:   Name: GLIBC_2.39  Flags: none  Version: 6\n"
+        self.assertEqual(build_linux.parse_max_glibc_version(ok_readelf), (2, 35))
+        self.assertEqual(build_linux.parse_max_glibc_version(bad_readelf), (2, 39))
+
+        dummy_elf = self._tmp / "infinite-canvas"
+        dummy_elf.write_bytes(b"\x7fELF")
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout=ok_readelf, stderr="")):
+            self.assertEqual(build_linux.assert_glibc_floor(dummy_elf, (2, 35)), (2, 35))
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout=bad_readelf, stderr="")):
+            with self.assertRaises(RuntimeError) as cm:
+                build_linux.assert_glibc_floor(dummy_elf, (2, 35))
+            self.assertIn("2.39", str(cm.exception))
+
+    def test_build_linux_stage_appdir_and_real_dpkg_deb(self):
+        import build_linux
+        import stat
+        import subprocess
+
+        dist_dir = self._make_valid_bundle(self._tmp / "linux_dist", plat="linux")
+        bin_path = dist_dir / "infinite-canvas"
+        bin_path.write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+        if os.name != "nt":
+            os.chmod(bin_path, 0o755)
+
+        icon_src = ROOT / "tools" / "icon-src.png"
+        appdir = self._tmp / "AppDir"
+        build_linux.stage_appdir(dist_dir, appdir, icon_src, "3.19.0")
+
+        apprun = appdir / "AppRun"
+        desktop = appdir / "infinite-canvas.desktop"
+        self.assertTrue(apprun.is_file())
+        self.assertTrue(desktop.is_file())
+        self.assertTrue((appdir / "infinite-canvas.png").is_file())
+        self.assertTrue((appdir / "usr" / "bin" / "infinite-canvas" / "infinite-canvas").is_file())
+        if os.name != "nt":
+            self.assertEqual(stat.S_IMODE(os.stat(apprun).st_mode) & 0o111, 0o111)
+        desk_txt = desktop.read_text(encoding="utf-8")
+        self.assertIn("[Desktop Entry]", desk_txt)
+        self.assertIn("Exec=infinite-canvas", desk_txt)
+
+        if shutil.which("dpkg-deb") and os.name != "nt":
+            out_deb = self._tmp / "infinite-canvas_3.19.0_amd64.deb"
+            build_linux.build_deb_package(dist_dir, out_deb, icon_src, "3.19.0")
+            self.assertTrue(out_deb.is_file())
+
+            contents = subprocess.check_output(["dpkg-deb", "-c", str(out_deb)], text=True)
+            self.assertIn("/opt/infinite-canvas/.deb-install", contents)
+            self.assertIn("/opt/infinite-canvas/infinite-canvas", contents)
+            self.assertIn("/usr/bin/infinite-canvas", contents)
+            self.assertIn("/usr/share/applications/infinite-canvas.desktop", contents)
+            self.assertIn("/usr/share/icons/hicolor/256x256/apps/infinite-canvas.png", contents)
+
+            info = subprocess.check_output(["dpkg-deb", "-I", str(out_deb)], text=True)
+            self.assertIn("Package: infinite-canvas", info)
+            self.assertIn("Version: 3.19.0", info)
+            self.assertIn("Recommends:", info)
+            self.assertIn("chromium", info)
+            self.assertNotIn("python3-gi", info)
+            self.assertNotIn("gir1.2-webkit2", info)
+
 
 if __name__ == "__main__":
     unittest.main()
