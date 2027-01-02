@@ -25395,7 +25395,12 @@ function v26AboutOut(text){
             v26AboutOut(T("p4b4.037") + ((a && a.error) || T("toast.unknownError")));
             return;
           }
-          v26AboutOut(T("p4b4.038"));
+          if(a.should_quit === false){
+            upBtn.disabled = false;
+            v26AboutOut(a.message || T("p4b4.038"));
+            return;
+          }
+          v26AboutOut(a.message || T("p4b4.038"));
           var api = (window.pywebview && window.pywebview.api) || null;
           setTimeout(function(){
             try{
@@ -28046,10 +28051,9 @@ function v26AboutOut(text){
     if(window.MutationObserver) new MutationObserver(sync).observe(src, {childList:true, characterData:true, subtree:true});
   }
 
-  function bind(){
+  var binding = false;
+  function attachFrameless(a){
     if(bound) return;
-    var a = api();
-    if(!a) return;
     bound = true;
     document.documentElement.classList.add("snc-shell");
 
@@ -28118,12 +28122,30 @@ function v26AboutOut(text){
     document.addEventListener("visibilitychange", function(){
       if(!document.hidden) syncState();
     });
-    syncState();
     watchTitle();
   }
 
+  function bind(){
+    if(bound || binding) return;
+    var a = api();
+    if(!a) return;
+    binding = true;
+    a.win_state().then(function(st){
+      binding = false;
+      if(st && st.frameless === true){
+        paintMax(st.maximized);
+        attachFrameless(a);
+      } else {
+        document.documentElement.classList.remove("snc-shell");
+      }
+    }).catch(function(){
+      binding = false;
+      document.documentElement.classList.remove("snc-shell");
+    });
+  }
+
   /* Python 侧在页面加载完成后调它，省一次轮询 */
-  window.SNC_WIN_READY = function(){ bind(); syncState(); };
+  window.SNC_WIN_READY = function(){ bind(); if(bound) syncState(); };
 
   var tries = 0;
   (function wait(){

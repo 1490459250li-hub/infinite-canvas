@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import errno
 import hashlib
 import hmac
 import io
@@ -46,6 +47,7 @@ import mimetypes
 import os
 import re
 import secrets
+import shlex
 import shutil
 import socket
 import stat
@@ -59,6 +61,11 @@ import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote as _url_quote, unquote, urlparse
+
+try:
+    import platform_os
+except ImportError:  # pragma: no cover
+    from . import platform_os  # type: ignore[no-redef]
 
 # v3.7.4：requests 是启动链上最重的一块（本机实测 import 一次 612 ms，
 # 占 Python 侧启动时间的四分之一），而它只在真要发 HTTP 时才用得上。
@@ -1588,6 +1595,11 @@ def env_write(data: dict) -> None:
         try:
             with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write("\n".join("%s=%s" % (k, v) for k, v in data.items()) + "\n")
+            if os.name != "nt":
+                try:
+                    os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
+                except OSError:
+                    pass
             os.replace(tmp, target)
         finally:
             if os.path.exists(tmp):
@@ -1926,68 +1938,32 @@ LAST_PAGE_PING = 0.0
 # --------------------------------------------------------------------------
 # 路径与日志
 # --------------------------------------------------------------------------
+def _is_packaged_runtime() -> bool:
+    """判断当前是否运行在冻结/Nuitka 编译产物中（非源码 python 直跑）。"""
+    return bool(getattr(sys, "frozen", False) or ("__compiled__" in globals()))
+
+
 def app_dir() -> str:
-    """打包后是 exe 所在目录，否则是源码目录。"""
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(os.path.abspath(sys.executable))
-    return os.path.dirname(os.path.abspath(__file__))
+    """打包后是可执行文件真实所在目录（解开 .deb 软链），否则是源码目录。"""
+    if _is_packaged_runtime():
+        return os.path.dirname(os.path.realpath(sys.executable))
+    return os.path.dirname(os.path.realpath(__file__))
 
 
 def asset_dir() -> str:
     """canvas.html 的位置：onefile 时在 PyInstaller 的临时解包目录。"""
-    if getattr(sys, "frozen", False):
+    if _is_packaged_runtime():
         return getattr(sys, "_MEIPASS", app_dir())
-    return os.path.dirname(os.path.abspath(__file__))
+    return os.path.dirname(os.path.realpath(__file__))
 
 
 DATA_DIR_NAME = "InfiniteCanvas"
 _LEGACY_DATA_DIR_NAME = "SenseNovaCanvas"
 
 
-def _migrate_legacy_data_dir(base: str, target: str) -> None:
-    """将历史数据目录（SenseNovaCanvas）平滑迁入 InfiniteCanvas，不覆盖新目录已有文件。"""
-    legacy = os.path.join(base, _LEGACY_DATA_DIR_NAME)
-    if not os.path.isdir(legacy):
-        return
-    if not os.path.exists(target):
-        try:
-            os.rename(legacy, target)
-            return
-        except OSError:
-            pass
-    try:
-        os.makedirs(target, exist_ok=True)
-    except OSError:
-        return
-    # 若新旧目录并存（例如旧目录有文件被占用或新目录先被创建），按文件补齐缺失数据，绝不覆盖新文件
-    for root, dirs, files in os.walk(legacy):
-        rel = os.path.relpath(root, legacy)
-        dst_root = target if rel == "." else os.path.join(target, rel)
-        try:
-            os.makedirs(dst_root, exist_ok=True)
-        except OSError:
-            continue
-        for fn in files:
-            src_f = os.path.join(root, fn)
-            dst_f = os.path.join(dst_root, fn)
-            if os.path.exists(dst_f):
-                continue
-            try:
-                shutil.copy2(src_f, dst_f)
-            except OSError:
-                pass
-
-
 def data_dir() -> str:
-    """per-user 可写目录：画布数据库、加密密钥、日志与 WebView2 profile 都在这里。"""
-    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    target = os.path.join(base, DATA_DIR_NAME)
-    try:
-        _migrate_legacy_data_dir(base, target)
-        os.makedirs(target, exist_ok=True)
-    except OSError:
-        target = os.path.expanduser("~")
-    return target
+    """per-user 可写目录：画布数据库、加密密钥、日志与浏览器 profile 都在这里。"""
+    return platform_os.resolve_data_dir(DATA_DIR_NAME, (_LEGACY_DATA_DIR_NAME,))
 
 
 LOG_PATH = os.path.join(data_dir(), "app.log")
@@ -2033,8 +2009,27 @@ def _ver_key(text) -> tuple:
     return tuple(out[:3])
 
 
+_UPDATE_ALLOWED_EXTS = (".exe", ".zip", ".dmg", ".appimage", ".deb")
+
+
+def _infer_update_kind(url: str, explicit_kind: str = "") -> str:
+    k = str(explicit_kind or "").strip().lower()
+    if k in ("setup", "zip", "dmg", "appimage", "deb"):
+        return k
+    path_low = str(url or "").strip().lower().split("?", 1)[0]
+    if path_low.endswith(".exe"):
+        return "setup"
+    if path_low.endswith(".dmg"):
+        return "dmg"
+    if path_low.endswith(".appimage"):
+        return "appimage"
+    if path_low.endswith(".deb"):
+        return "deb"
+    return "zip"
+
+
 def _validate_remote_update_url(url: str) -> tuple:
-    """校验远端升级包地址：必须为受信任 HTTPS 域名且指向 .exe / .zip 资产（禁止网页 HTML）。"""
+    """校验远端升级包地址：必须为受信任 HTTPS 域名且指向受支持的安装包资产（禁止网页 HTML）。"""
     u = str(url or "").strip()
     if not u:
         return False, "版本清单缺少升级包地址"
@@ -2050,53 +2045,133 @@ def _validate_remote_update_url(url: str) -> tuple:
         pass
     elif scheme != "https" or host not in _UPDATE_ALLOWED_HOSTS:
         return False, "远端升级包地址不在受信任的 GitHub HTTPS 白名单内：%s" % (host or u)
-    if not path_low.endswith((".exe", ".zip")):
-        return False, "远端升级地址必须直接指向 .exe 或 .zip 资产，不能是网页：%s" % u
+    if not path_low.endswith(_UPDATE_ALLOWED_EXTS):
+        return False, "远端升级地址必须直接指向安装包资产（.exe/.zip/.dmg/.AppImage/.deb），不能是网页：%s" % u
     return True, ""
 
 
-def _parse_github_release(rel: dict) -> dict:
-    """从 GitHub Releases API JSON 提取最新版本号、安装包直链与 SHA-256。"""
+def _select_update_asset(manifest: dict, asset_key: str | None = None) -> dict:
+    """从多平台或旧版 update.json 中按当前平台选择资产（兼容无 assets 字段的旧清单）。"""
+    if not isinstance(manifest, dict):
+        return {"url": "", "sha256": "", "size": 0, "kind": "zip"}
+    key = (asset_key or platform_os.update_asset_key()).strip().lower()
+    assets = manifest.get("assets")
+    chosen = None
+    if isinstance(assets, dict) and assets:
+        cand = assets.get(key)
+        if not (isinstance(cand, dict) and str(cand.get("url") or "").strip()):
+            if key == "linux-x64-deb":
+                cand = assets.get("linux-x64")
+        if isinstance(cand, dict) and str(cand.get("url") or "").strip():
+            chosen = cand
+        elif key == "win-x64" and str(manifest.get("url") or "").strip():
+            chosen = manifest
+    elif str(manifest.get("url") or "").strip():
+        # 旧版仅含顶层 url/sha256 的清单：全平台兼容回退
+        chosen = manifest
+
+    if not isinstance(chosen, dict):
+        return {"url": "", "sha256": "", "size": 0, "kind": "zip"}
+    url = str(chosen.get("url") or "").strip()
+    sha = str(chosen.get("sha256") or "").strip().lower()
+    try:
+        size = int(chosen.get("size") or 0)
+    except (TypeError, ValueError):
+        size = 0
+    kind = _infer_update_kind(url, str(chosen.get("kind") or ""))
+    return {"url": url, "sha256": sha, "size": size, "kind": kind}
+
+
+def _classify_release_asset(name: str) -> tuple[str, str] | None:
+    nm = str(name or "").strip().lower()
+    if nm.endswith(".exe") and "setup" in nm:
+        return "win-x64", "setup"
+    if nm.endswith(".dmg"):
+        if "arm64" in nm or "aarch64" in nm:
+            return "darwin-arm64", "dmg"
+        if "x64" in nm or "x86_64" in nm or "intel" in nm:
+            return "darwin-x64", "dmg"
+    if nm.endswith(".appimage"):
+        return "linux-x64", "appimage"
+    if nm.endswith(".deb"):
+        return "linux-x64-deb", "deb"
+    return None
+
+
+def _extract_asset_sha(asset: dict) -> str:
+    digest = str((asset or {}).get("digest") or "").strip().lower()
+    if digest.startswith("sha256:"):
+        cand = digest.split(":", 1)[1].strip()
+        if re.fullmatch(r"[0-9a-f]{64}", cand):
+            return cand
+    return ""
+
+
+def _parse_github_release(rel: dict, asset_key: str | None = None) -> dict:
+    """从 GitHub Releases API JSON 提取最新版本号、多平台资产映射、当前平台安装包直链与 SHA-256。"""
     if not isinstance(rel, dict):
         return {}
     latest = str(rel.get("tag_name") or "").strip().lstrip("vV")
     assets = rel.get("assets") or []
-    chosen = None
+    body = str(rel.get("body") or "").strip()
+    body_sha = ""
+    if body:
+        m = re.search(r"SHA-?256[^\da-fA-F]{1,12}([0-9a-fA-F]{64})", body, re.I)
+        if m:
+            body_sha = m.group(1).lower()
+
+    assets_map: dict[str, dict] = {}
+    legacy_fallback = None
     for a in assets:
         if not isinstance(a, dict):
             continue
-        nm = str(a.get("name") or "").lower()
-        if nm.endswith(".exe") and "setup" in nm:
-            chosen = a
-            break
+        nm = str(a.get("name") or "")
+        url = str(a.get("browser_download_url") or "").strip()
+        if not url:
+            continue
+        size = int(a.get("size") or 0)
+        sha = _extract_asset_sha(a)
+        classified = _classify_release_asset(nm)
+        if classified:
+            akey, akind = classified
+            if akey not in assets_map:
+                assets_map[akey] = {
+                    "url": url,
+                    "sha256": sha,
+                    "size": size,
+                    "kind": akind,
+                }
+        if legacy_fallback is None and nm.lower().endswith((".exe", ".zip")):
+            legacy_fallback = {
+                "url": url,
+                "sha256": sha,
+                "size": size,
+                "kind": _infer_update_kind(url),
+            }
+
+    want_key = (asset_key or platform_os.update_asset_key()).strip().lower()
+    chosen = assets_map.get(want_key)
+    if not chosen and want_key == "linux-x64-deb":
+        chosen = assets_map.get("linux-x64")
     if not chosen:
-        for a in assets:
-            if not isinstance(a, dict):
-                continue
-            nm = str(a.get("name") or "").lower()
-            if nm.endswith((".exe", ".zip")):
-                chosen = a
-                break
-    url = str((chosen or {}).get("browser_download_url") or "").strip()
-    size = int((chosen or {}).get("size") or 0) if chosen else 0
-    sha = ""
-    digest = str((chosen or {}).get("digest") or "").strip().lower()
-    if digest.startswith("sha256:"):
-        cand = digest.split(":", 1)[1].strip()
-        if re.fullmatch(r"[0-9a-f]{64}", cand):
-            sha = cand
-    body = str(rel.get("body") or "").strip()
-    if not sha and body:
-        m = re.search(r"SHA-?256[^\da-fA-F]{1,12}([0-9a-fA-F]{64})", body, re.I)
-        if m:
-            sha = m.group(1).lower()
+        # 旧版仅含 Windows 安装包的 Release：回退到 win-x64 或首个 .exe/.zip
+        chosen = assets_map.get("win-x64") or legacy_fallback or {}
+
+    chosen_sha = str(chosen.get("sha256") or "")
+    if not chosen_sha and body_sha:
+        chosen_sha = body_sha
+        if want_key in assets_map and not assets_map[want_key].get("sha256"):
+            assets_map[want_key]["sha256"] = body_sha
+
     return {
         "latest": latest,
-        "url": url,
-        "sha256": sha,
-        "size": size,
+        "url": str(chosen.get("url") or "").strip(),
+        "sha256": chosen_sha,
+        "size": int(chosen.get("size") or 0),
+        "kind": str(chosen.get("kind") or _infer_update_kind(str(chosen.get("url") or ""))),
         "notes": body[:1600],
         "notesByLocale": {},
+        "assets": assets_map,
     }
 
 
@@ -2137,6 +2212,7 @@ def _fetch_remote_manifest() -> tuple:
 
 
 def update_info(check_remote: bool = False, force: bool = False) -> dict:
+    asset_key = platform_os.update_asset_key()
     info = {
         "ok": True,
         "current": APP_VERSION,
@@ -2148,6 +2224,8 @@ def update_info(check_remote: bool = False, force: bool = False) -> dict:
         "url": "",
         "sha256": "",
         "size": 0,
+        "kind": "",
+        "assetKey": asset_key,
         "source": "local",
         "manifest": UPDATE_MANIFEST,
     }
@@ -2162,12 +2240,11 @@ def update_info(check_remote: bool = False, force: bool = False) -> dict:
             info["notesByLocale"] = {
                 str(k): str(v).strip() for k, v in nbl.items() if isinstance(k, str) and v
             }
-        info["url"] = str(data.get("url") or "").strip()
-        info["sha256"] = str(data.get("sha256") or "").strip().lower()
-        try:
-            info["size"] = int(data.get("size") or 0)
-        except (TypeError, ValueError):
-            info["size"] = 0
+        picked = _select_update_asset(data, asset_key=asset_key)
+        info["url"] = picked["url"]
+        info["sha256"] = picked["sha256"]
+        info["size"] = picked["size"]
+        info["kind"] = picked["kind"]
         info["hasUpdate"] = _ver_key(latest) > _ver_key(APP_VERSION)
     except FileNotFoundError:
         info["manifestMissing"] = True
@@ -2203,12 +2280,11 @@ def update_info(check_remote: bool = False, force: bool = False) -> dict:
     info["source"] = "remote"
     info["manifestMissing"] = False
     info["latest"] = r_latest
-    info["url"] = str(remote.get("url") or "").strip()
-    info["sha256"] = str(remote.get("sha256") or "").strip().lower()
-    try:
-        info["size"] = int(remote.get("size") or 0)
-    except (TypeError, ValueError):
-        info["size"] = 0
+    picked = _select_update_asset(remote, asset_key=asset_key)
+    info["url"] = picked["url"]
+    info["sha256"] = picked["sha256"]
+    info["size"] = picked["size"]
+    info["kind"] = picked["kind"]
     info["notes"] = str(remote.get("notes") or "").strip()
     r_nbl = remote.get("notesByLocale")
     info["notesByLocale"] = (
@@ -2234,12 +2310,7 @@ def log_tail(limit: int = 180) -> str:
 def open_logs_dir() -> dict:
     target = data_dir()
     try:
-        if sys.platform.startswith("win"):
-            os.startfile(target)  # type: ignore[attr-defined]
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", target])
-        else:
-            subprocess.Popen(["xdg-open", target])
+        platform_os.open_path(target)
         return {"ok": True, "path": target, "file": LOG_PATH}
     except Exception as exc:
         return {"ok": False, "error": str(exc), "path": target, "file": LOG_PATH}
@@ -2261,12 +2332,15 @@ else:
 
 
 def _save_dialog(default_name: str, ext: str, label: str = "文件"):
-    """弹 Win32 另存为对话框。
+    """弹系统另存为对话框（Windows 走 Win32 GetSaveFileNameW；POSIX 委托 platform_os）。
 
     返回：用户选好的完整路径；空串表示用户取消；None 表示当前环境不支持。
     """
     if os.name != "nt":
-        return None
+        res = platform_os.save_file_dialog(_WIN.get("frame"), default_name, ext, label)
+        if res is platform_os.DIALOG_UNAVAILABLE:
+            return None
+        return res
     try:
         import ctypes
         from ctypes import wintypes
@@ -2339,11 +2413,11 @@ def save_export(payload: dict) -> dict:
     if not isinstance(data, str) or not data:
         return {"ok": False, "error": "没有收到文件内容"}
     if not NATIVE_DIALOG:
-        return {"ok": False, "error": "当前运行方式不支持系统另存为窗口"}
+        return {"ok": False, "fallback": True, "error": "当前运行方式不支持系统另存为窗口"}
     # 先弹「另存为」再解码写盘：避免大图在弹窗前阻塞数秒，且用户取消时零解码开销
     target = _save_dialog(name, ext, payload.get("label") or "文件")
     if target is None:
-        return {"ok": False, "error": "系统对话框不可用"}
+        return {"ok": False, "fallback": True, "error": "系统对话框不可用"}
     if target == "":
         return {"ok": True, "canceled": True}
     try:
@@ -2390,10 +2464,10 @@ def save_zip(payload: dict) -> dict:
     if not raw:
         return {"ok": False, "error": "文件内容是空的"}
     if not NATIVE_DIALOG:
-        return {"ok": False, "error": "当前运行方式不支持系统另存为窗口"}
+        return {"ok": False, "fallback": True, "error": "当前运行方式不支持系统另存为窗口"}
     target = _save_dialog(name, "zip", "分层素材包")
     if target is None:
-        return {"ok": False, "error": "系统对话框不可用"}
+        return {"ok": False, "fallback": True, "error": "系统对话框不可用"}
     if target == "":
         return {"ok": True, "canceled": True}
     try:
@@ -2630,6 +2704,9 @@ def _write_staged_update(payload: dict) -> None:
     os.replace(tmp, path)
 
 
+_SINGLE_FILE_UPDATE_KINDS = ("setup", "dmg", "appimage", "deb")
+
+
 def _resolve_staged_update():
     """读取最近一次校验落盘的升级包元信息（断网时 apply 仍可离线定位正确版本）。"""
     path = _staged_meta_path()
@@ -2644,9 +2721,9 @@ def _resolve_staged_update():
         if _ver_key(ver) <= _ver_key(APP_VERSION):
             return None
         upd_root = os.path.realpath(UPDATE_DIR)
-        kind = data.get("kind")
-        if kind == "setup":
-            target = str(data.get("setup") or "")
+        kind = str(data.get("kind") or "").strip().lower()
+        if kind in _SINGLE_FILE_UPDATE_KINDS:
+            target = str(data.get("path") or data.get("setup") or "")
             if not os.path.isfile(target):
                 return None
             if os.path.commonpath([upd_root, os.path.realpath(target)]) != upd_root:
@@ -2654,6 +2731,8 @@ def _resolve_staged_update():
             sha = str(data.get("sha256") or "").strip().lower()
             if sha and _verify_sha(target, sha, required=False):
                 return None
+            if not data.get("path"):
+                data["path"] = target
             return data
         if kind == "zip":
             exe = str(data.get("exe") or "")
@@ -2673,9 +2752,10 @@ def _resolve_staged_update():
 def update_download() -> dict:
     """下载升级包。
 
-    两种分发物都认：
-      · `*.exe` 安装包（推荐）—— 先落 .part，通过 sha256 校验后再原子替换为正式文件；
-      · `*.zip` 绿色包 —— 同上校验后安全解压到 update\\v<版本>，apply 阶段 robocopy 覆盖。
+    全平台分发物统一先落 `.part` 并校验 SHA-256，通过后再原子替换为正式文件：
+      · Windows: `*.exe`（setup）/ `*.zip`（绿色包）
+      · macOS: `*.dmg`（dmg）
+      · Linux: `*.AppImage`（appimage）/ `*.deb`（deb）
     """
     info = update_info(check_remote=True, force=True)
     if not info.get("hasUpdate"):
@@ -2697,18 +2777,25 @@ def update_download() -> dict:
         if not re.fullmatch(r"[0-9a-f]{64}", want_sha):
             return {"ok": False, "code": "sha", "error": "远端升级清单缺少有效 sha256 校验值，已拒绝下载"}
     ver = str(info.get("latest") or "").strip() or "next"
-    kind = "setup" if url.lower().split("?")[0].endswith(".exe") else "zip"
+    kind = _infer_update_kind(url, str(info.get("kind") or ""))
     stage = os.path.join(UPDATE_DIR, "v" + ver)
     try:
         os.makedirs(UPDATE_DIR, exist_ok=True)
         if os.path.isdir(stage):
             shutil.rmtree(stage, ignore_errors=True)
-        os.makedirs(stage, exist_ok=True)
+        if kind == "zip":
+            os.makedirs(stage, exist_ok=True)
     except OSError as exc:
         return {"ok": False, "error": "创建升级目录失败：%s" % exc}
 
-    if kind == "setup":
-        dest = os.path.join(UPDATE_DIR, "v%s-setup.exe" % ver)
+    if kind in _SINGLE_FILE_UPDATE_KINDS:
+        fname_map = {
+            "setup": "v%s-setup.exe" % ver,
+            "dmg": "v%s.dmg" % ver,
+            "appimage": "v%s.AppImage" % ver,
+            "deb": "infinite-canvas_%s_amd64.deb" % ver,
+        }
+        dest = os.path.join(UPDATE_DIR, fname_map[kind])
         part = dest + ".part"
         _clean_update_dir(dest)
         size, err = _fetch_to(src, part)
@@ -2719,15 +2806,29 @@ def update_download() -> dict:
             return {"ok": False, "code": "sha", "error": bad}
         try:
             os.replace(part, dest)
-            _write_staged_update({
-                "kind": "setup", "version": ver, "setup": dest,
-                "sha256": info.get("sha256") or "", "at": time.time(),
-            })
+            if kind == "appimage" and os.name != "nt":
+                try:
+                    os.chmod(dest, 0o755)
+                except OSError:
+                    pass
+            meta = {
+                "kind": kind,
+                "version": ver,
+                "path": dest,
+                "sha256": info.get("sha256") or "",
+                "at": time.time(),
+            }
+            if kind == "setup":
+                meta["setup"] = dest
+            _write_staged_update(meta)
         except OSError as exc:
             return {"ok": False, "error": "保存升级包失败：%s" % exc}
-        log("update staged: v%s setup -> %s (%d bytes)" % (ver, dest, size))
-        return {"ok": True, "kind": "setup", "version": ver, "dir": dest,
-                "bytes": size, "setup": dest}
+        log("update staged: v%s %s -> %s (%d bytes)" % (ver, kind, dest, size))
+        out = {"ok": True, "kind": kind, "version": ver, "dir": dest,
+               "path": dest, "bytes": size}
+        if kind == "setup":
+            out["setup"] = dest
+        return out
 
     zip_path = os.path.join(UPDATE_DIR, "v%s.zip" % ver)
     part = zip_path + ".part"
@@ -2834,6 +2935,34 @@ def _setup_script(pid: int, setup: str, exe_dst: str) -> str:
     ])
 
 
+def _appimage_update_script(pid: int, staged_path: str, target_appimage: str) -> str:
+    """生成 Linux AppImage 跨文件系统原子替换并重启脚本（纯 POSIX /bin/sh）。"""
+    q_staged = shlex.quote(staged_path)
+    q_target = shlex.quote(target_appimage)
+    q_meta = shlex.quote(_staged_meta_path())
+    return "\n".join([
+        "#!/bin/sh",
+        "PID0=%d" % int(pid),
+        "STAGED=%s" % q_staged,
+        "TARGET=%s" % q_target,
+        "META=%s" % q_meta,
+        "N=0",
+        'while kill -0 "$PID0" 2>/dev/null && [ "$N" -lt 240 ]; do',
+        "  sleep 0.5",
+        "  N=$((N + 1))",
+        "done",
+        "sleep 0.4",
+        'TMP_DST="${TARGET}.new.$$"',
+        'if cp -f "$STAGED" "$TMP_DST" && chmod +x "$TMP_DST" && mv -f "$TMP_DST" "$TARGET"; then',
+        '  rm -f "$STAGED" "$META" "$0"',
+        '  nohup "$TARGET" >/dev/null 2>&1 &',
+        "else",
+        '  rm -f "$TMP_DST" "$0"',
+        "fi",
+        "",
+    ])
+
+
 def _apply_setup(setup: str, ver: str) -> dict:
     """安装包路线：等本进程退出 → 静默跑 Setup.exe（/S）→ 重新启动。
 
@@ -2866,27 +2995,141 @@ def _apply_setup(setup: str, ver: str) -> dict:
         return {"ok": False, "error": "拉起升级进程失败：%s" % exc}
     log("update apply (setup) launched: v%s pid=%d %s" % (ver, pid, setup))
     return {"ok": True, "kind": "setup", "version": ver, "pid": pid,
-            "setup": setup, "to": app_dir()}
+            "setup": setup, "to": app_dir(), "should_quit": True}
 
 
 def update_apply() -> dict:
-    """拉起一个独立的替换进程：等本进程退出 → 覆盖程序目录（跳过 .env）→ 启动新版。
+    """按平台执行已校验落盘的升级包：
 
-    存档在 %LOCALAPPDATA%，不在程序目录里，所以覆盖程序目录天然不动存档；
-    唯一要护住的是 exe 旁边的 `.env`（密钥），同步时用 /XF .env 排除。
-
-    返回 ok 之后前端应当立刻退出程序，替换才真正发生。
+      · Windows: 独立 PowerShell 进程等退出后运行 Setup.exe /S 或 robocopy 覆盖并重启（should_quit=True）；
+      · macOS (.dmg): 通过 Finder 挂载并打开 DMG 供拖拽替换，随后退出释放占用（should_quit=True）；
+      · Linux (.AppImage): 若 $APPIMAGE 可写则拉起 /bin/sh 原子替换并重启（should_quit=True），
+        只读或非 AppImage 运行则打开下载目录提示手动替换（should_quit=False）；
+      · Linux (.deb): 打开下载目录并提示 sudo apt install 命令，不强退窗口（should_quit=False）。
     """
+    plat = platform_os.platform_id()
+    staged = _resolve_staged_update()
+
+    if plat == "darwin":
+        if not staged or staged.get("kind") != "dmg":
+            return {"ok": False, "code": "stage", "error": "还没下载 macOS 升级包（.dmg），请先点「下载更新」"}
+        ver = str(staged.get("version") or "").strip() or "next"
+        dmg_path = str(staged.get("path") or "")
+        try:
+            platform_os.open_path(dmg_path)
+        except Exception as exc:
+            return {"ok": False, "error": "打开 DMG 安装包失败：%s" % exc}
+        try:
+            if os.path.exists(_staged_meta_path()):
+                os.remove(_staged_meta_path())
+        except OSError:
+            pass
+        log("update apply (darwin dmg) opened: v%s %s" % (ver, dmg_path))
+        return {
+            "ok": True,
+            "kind": "dmg",
+            "version": ver,
+            "path": dmg_path,
+            "should_quit": True,
+            "message": "已打开新版安装包，请将「无限画布」拖入「应用程序」文件夹替换完成升级。",
+        }
+
+    if plat == "linux":
+        if not staged or staged.get("kind") not in ("appimage", "deb"):
+            return {"ok": False, "code": "stage", "error": "还没下载 Linux 升级包，请先点「下载更新」"}
+        ver = str(staged.get("version") or "").strip() or "next"
+        kind = str(staged.get("kind"))
+        pkg_path = str(staged.get("path") or "")
+        pkg_dir = os.path.dirname(pkg_path) or UPDATE_DIR
+
+        if kind == "deb":
+            try:
+                platform_os.open_path(pkg_dir)
+            except Exception:
+                pass
+            cmd_hint = "sudo apt install %s" % shlex.quote(pkg_path)
+            log("update apply (linux deb) manual hint: v%s %s" % (ver, pkg_path))
+            return {
+                "ok": True,
+                "kind": "deb",
+                "version": ver,
+                "path": pkg_path,
+                "should_quit": False,
+                "manual": True,
+                "message": "新版 .deb 安装包已校验就绪，请在终端运行：\n%s" % cmd_hint,
+            }
+
+        # kind == "appimage"
+        target_appimg = str(os.environ.get("APPIMAGE") or "").strip()
+        target_dir = os.path.dirname(target_appimg) if target_appimg else ""
+        can_self_replace = (
+            _is_packaged_runtime()
+            and bool(target_appimg)
+            and os.path.isfile(target_appimg)
+            and os.access(target_appimg, os.W_OK)
+            and bool(target_dir)
+            and os.access(target_dir, os.W_OK)
+        )
+        if not can_self_replace:
+            try:
+                platform_os.open_path(pkg_dir)
+            except Exception:
+                pass
+            log("update apply (linux appimage) manual fallback: v%s %s" % (ver, pkg_path))
+            return {
+                "ok": True,
+                "kind": "appimage",
+                "version": ver,
+                "path": pkg_path,
+                "should_quit": False,
+                "manual": True,
+                "message": "新版 AppImage 已下载并校验完成（当前目标路径不可写或非 AppImage 运行），已打开所在文件夹：\n%s" % pkg_path,
+            }
+
+        pid = os.getpid()
+        script = _appimage_update_script(pid, pkg_path, target_appimg)
+        script_path = os.path.join(UPDATE_DIR, "apply.sh")
+        try:
+            with open(script_path, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(script)
+            os.chmod(script_path, 0o700)
+        except OSError as exc:
+            return {"ok": False, "error": "写 AppImage 升级脚本失败：%s" % exc}
+        try:
+            subprocess.Popen(
+                ["/bin/sh", script_path],
+                close_fds=True,
+                start_new_session=True,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception as exc:
+            return {"ok": False, "error": "拉起 AppImage 升级进程失败：%s" % exc}
+        log("update apply (linux appimage) launched: v%s pid=%d -> %s" % (ver, pid, target_appimg))
+        t = threading.Timer(1.2, _SHUTDOWN_EVENT.set)
+        t.daemon = True
+        t.start()
+        return {
+            "ok": True,
+            "kind": "appimage",
+            "version": ver,
+            "pid": pid,
+            "path": pkg_path,
+            "to": target_appimg,
+            "should_quit": True,
+        }
+
+    # Windows 路线（保持原有逻辑不变）
     if not getattr(sys, "frozen", False):
         return {"ok": False, "code": "dev",
                 "error": "当前是 python 直跑的开发模式，不做自替换"}
     if os.name != "nt":
-        return {"ok": False, "code": "os", "error": "一键更新目前只支持 Windows"}
-    staged = _resolve_staged_update()
+        return {"ok": False, "code": "os", "error": "当前平台不支持 Windows 替换脚本"}
     if staged:
         ver = str(staged.get("version") or "").strip() or "next"
         if staged.get("kind") == "setup":
-            return _apply_setup(staged["setup"], ver)
+            return _apply_setup(staged.get("setup") or staged.get("path"), ver)
         stage = staged["dir"]
         exe_new = staged["exe"]
     else:
@@ -2944,7 +3187,7 @@ def update_apply() -> dict:
         return {"ok": False, "error": "拉起升级进程失败：%s" % exc}
     log("update apply launched: v%s pid=%d src=%s dst=%s" % (ver, pid, src_root, dst_root))
     return {"ok": True, "version": ver, "pid": pid,
-            "from": src_root, "to": dst_root, "exe": exe_dst}
+            "from": src_root, "to": dst_root, "exe": exe_dst, "should_quit": True}
 
 
 def _raw_write(text: str) -> None:
@@ -3200,16 +3443,19 @@ def _decrypt_legacy_machine_secret(payload: str):
     return bytes(a ^ b for a, b in zip(body, mask)).decode("utf-8", "replace")
 
 
+OSKEY_PREFIX = platform_os.OSKEY_PREFIX
+
+
 def _encrypt_secret(plaintext: str) -> str:
-    """优先使用 Windows 原生 DPAPI（dpapi:v1: 前缀）；非 Windows 回落旧算法。"""
+    """优先使用平台原生密钥保护：Windows 走 DPAPI（dpapi:v1:），POSIX 走 oskey:v1:。"""
     if os.name == "nt":
         blob = _dpapi_protect(plaintext.encode("utf-8"))
         return DPAPI_PREFIX + base64.urlsafe_b64encode(blob).decode("ascii")
-    return _encrypt_legacy_machine_secret(plaintext)
+    return platform_os.encrypt_oskey_secret(plaintext, data_dir())
 
 
 def _decrypt_secret(payload: str):
-    """返回解密后的明文；支持 dpapi:v1: 与旧版机器码密文；失败返回 None。"""
+    """返回解密后的明文；支持 dpapi:v1:、oskey:v1: 与旧版机器码密文；失败返回 None。"""
     s = str(payload or "").strip()
     if not s:
         return None
@@ -3221,19 +3467,29 @@ def _decrypt_secret(payload: str):
             return _dpapi_unprotect(raw).decode("utf-8")
         except Exception:
             return None
+    if s.startswith(OSKEY_PREFIX):
+        if os.name == "nt":
+            return None
+        try:
+            return platform_os.decrypt_oskey_secret(s, data_dir())
+        except Exception:
+            return None
     return _decrypt_legacy_machine_secret(s)
 
 
-def migrate_secrets_to_dpapi() -> int:
-    """Windows 启动自动把旧版机器码加密的 *_ENC 槽位无感升级为原生 DPAPI。"""
-    if os.name != "nt":
-        return 0
+def migrate_secrets_to_native() -> int:
+    """启动自动把旧版机器码加密的 *_ENC 槽位无感升级为平台原生密文（dpapi:v1: / oskey:v1:）。"""
+    target_prefix = DPAPI_PREFIX if os.name == "nt" else OSKEY_PREFIX
     env = env_map()
     if not env:
         return 0
     changed = 0
     for k, val in list(env.items()):
-        if not k.endswith("_ENC") or not val or val.startswith(DPAPI_PREFIX):
+        if not k.endswith("_ENC") or not val:
+            continue
+        if val.startswith(target_prefix):
+            continue
+        if val.startswith(DPAPI_PREFIX) or val.startswith(OSKEY_PREFIX):
             continue
         plain = _decrypt_legacy_machine_secret(val)
         if not plain:
@@ -3242,11 +3498,19 @@ def migrate_secrets_to_dpapi() -> int:
             env[k] = _encrypt_secret(plain)
             changed += 1
         except Exception as exc:
-            log("dpapi migrate skipped %s: %s" % (k, exc))
+            log("native secret migrate skipped %s: %s" % (k, exc))
     if changed:
         env_write(env)
-        log("migrated %d secret slot(s) to Windows DPAPI" % changed)
+        label = "Windows DPAPI" if os.name == "nt" else "POSIX oskey:v1"
+        log("migrated %d secret slot(s) to %s" % (changed, label))
     return changed
+
+
+def migrate_secrets_to_dpapi() -> int:
+    """兼容旧接口：Windows 上委托 migrate_secrets_to_native()，非 Windows 返回 0。"""
+    if os.name != "nt":
+        return 0
+    return migrate_secrets_to_native()
 
 
 _ENV_PATH = None
@@ -7884,12 +8148,12 @@ class Handler(BaseHTTPRequestHandler):
         label = ((qs.get("label") or ["PNG 图片"])[0] or "文件").strip()
         if not NATIVE_DIALOG:
             self._drain(length)
-            self._json({"ok": False, "error": "当前运行方式不支持系统另存为窗口"})
+            self._json({"ok": False, "fallback": True, "error": "当前运行方式不支持系统另存为窗口"})
             return
         target = _save_dialog(name, ext, label)
         if target is None:
             self._drain(length)
-            self._json({"ok": False, "error": "系统对话框不可用"})
+            self._json({"ok": False, "fallback": True, "error": "系统对话框不可用"})
             return
         if target == "":
             self._drain(length)
@@ -7955,7 +8219,7 @@ class Handler(BaseHTTPRequestHandler):
             ok, target = backup_dialog(name)
             if not ok:
                 self._drain(length)
-                self._json({"ok": False, "error": target})
+                self._json({"ok": False, "fallback": True, "error": target})
                 return
             if target == "":
                 self._drain(length)
@@ -8138,6 +8402,8 @@ class Handler(BaseHTTPRequestHandler):
                 "providers": states,
                 "providersReady": [s["id"] for s in ready],
                 "vtracer": _vtracer_available(),
+                "platform": platform_os.platform_id(),
+                "nativeDialog": bool(NATIVE_DIALOG),
                 "routes": routes,
                 "capabilities": {
                     "textToImage": True,
@@ -10389,14 +10655,24 @@ def _bring_to_front(hwnd: int):
 
 
 def _asset_roots() -> list:
-    """静态资源可能落在的三个地方：打包临时目录、源码目录、exe 目录。"""
+    """静态资源可能落在的几个地方：打包临时目录、源码目录、exe 真实目录（解开 .deb 软链）。"""
     roots = []
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         roots.append(meipass)
-    roots.append(os.path.dirname(os.path.abspath(__file__)))
+    for cand in (
+        os.path.dirname(os.path.realpath(__file__)),
+        os.path.dirname(os.path.abspath(__file__)),
+    ):
+        if cand and cand not in roots:
+            roots.append(cand)
     try:
-        roots.append(os.path.dirname(os.path.abspath(sys.executable)))
+        for cand in (
+            os.path.dirname(os.path.realpath(sys.executable)),
+            os.path.dirname(os.path.abspath(sys.executable)),
+        ):
+            if cand and cand not in roots:
+                roots.append(cand)
     except Exception:
         pass
     return roots
@@ -10411,12 +10687,16 @@ def _asset_path(name: str) -> str:
 
 
 def _icon_path() -> str:
-    """app.ico 的位置。
+    """应用图标路径：Windows 用 app.ico，macOS 用 app.icns（回退 mark.png），Linux 用 mark.png。
 
-    打包后 PyInstaller 把它解到 sys._MEIPASS；开发时就在 server.py 旁边。
     找不到就返回空串，调用方退回系统默认图标（总比不显示强）。
     """
-    return _asset_path("app.ico")
+    plat = platform_os.platform_id()
+    if plat == "win":
+        return _asset_path("app.ico")
+    if plat == "darwin":
+        return _asset_path("app.icns") or _asset_path("mark.png")
+    return _asset_path("mark.png")
 
 
 # --------------------------------------------------------------------------
@@ -10565,8 +10845,9 @@ def run_vtracer(data_url: str, mode: str = "color", tier: str = "original"):
 
 
 def _esrgan_exe() -> str:
-    """realesrgan-ncnn-vulkan 的位置：打包后在 exe 同目录 esrgan\\ 下，开发在源码 esrgan\\ 下。"""
-    return _asset_path(os.path.join("esrgan", "realesrgan-ncnn-vulkan.exe"))
+    """realesrgan-ncnn-vulkan 的位置：打包后在程序目录 esrgan/ 下，开发在源码 esrgan/ 下。"""
+    exe, _models_dir = platform_os.find_esrgan_binary(_asset_path)
+    return exe
 
 
 def run_esrgan(data_url: str, scale: int):
@@ -10575,7 +10856,7 @@ def run_esrgan(data_url: str, scale: int):
     返回 {"ok": True, "b64":..., "format":"png", "w":..., "h":...}
       或 {"ok": False, "error":...}。exe 找不到 / 跑挂 / 超时都落在 error 里。
     """
-    exe = _esrgan_exe()
+    exe, models_dir = platform_os.find_esrgan_binary(_asset_path)
     if not exe:
         return {"ok": False, "error": "本地超分组件未安装（缺 esrgan）"}
     if scale not in (2, 4):
@@ -10597,6 +10878,8 @@ def run_esrgan(data_url: str, scale: int):
             fh.write(raw)
         cmd = [exe, "-i", in_path, "-o", out_path,
                "-n", "realesrgan-x4plus", "-s", str(scale), "-f", "png"]
+        if models_dir and os.path.isdir(models_dir):
+            cmd.extend(["-m", models_dir])
         cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         with _ESRGAN_LOCK:      # GPU 上串行，别让两张图同时抢显存
             proc = subprocess.run(
@@ -10609,8 +10892,8 @@ def run_esrgan(data_url: str, scale: int):
             if detail:
                 log("esrgan failed (rc=%s): %s" % (proc.returncode, detail))
             msg = "本地超分执行失败（返回码 %s）" % proc.returncode
-            if detail and ("vk" in detail.lower() or "vulkan" in detail.lower() or "gpu" in detail.lower()):
-                msg += " · 显卡 Vulkan 初始化异常：" + detail
+            if detail and ("vk" in detail.lower() or "vulkan" in detail.lower() or "gpu" in detail.lower() or "metal" in detail.lower()):
+                msg += " · 显卡 Vulkan/Metal 初始化异常：" + detail
             return {"ok": False, "error": msg}
         with open(out_path, "rb") as fh:
             out_raw = fh.read()
@@ -10625,6 +10908,10 @@ def run_esrgan(data_url: str, scale: int):
         return {"ok": True, "b64": b64, "format": "png", "w": w, "h": h}
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "本地超分超时，换小一点的图或降为 2× 再试"}
+    except OSError as exc:
+        if exc.errno in (errno.ENOEXEC, 86):
+            return {"ok": False, "error": "本地超分组件与当前 CPU 架构不兼容（Errno %s），请重新安装对应架构版本" % exc.errno}
+        return {"ok": False, "error": "本地超分启动失败：" + str(exc)}
     except Exception as exc:
         return {"ok": False, "error": "本地超分失败：" + str(exc)}
     finally:
@@ -11140,7 +11427,13 @@ def splash_close() -> None:
 
 def _notice(text: str, title: str = "") -> None:
     """一个朴素的信息框。只在"第二次双击"这种场景用，别处不要弹。"""
-    if os.name != "nt" or os.environ.get("SNC_NO_MSG"):
+    if os.environ.get("SNC_NO_MSG"):
+        return
+    if os.name != "nt":
+        try:
+            platform_os.notify_dialog(title or APP_NAME, text)
+        except Exception:
+            pass
         return
     try:
         import ctypes
@@ -11157,7 +11450,10 @@ def _focus_existing_window() -> bool:
     找不到窗口就老实说"请从任务栏/托盘打开"。
     """
     if os.name != "nt":
-        return False
+        try:
+            return bool(platform_os.focus_existing_instance(APP_NAME))
+        except Exception:
+            return False
     try:
         import ctypes
         u = ctypes.windll.user32
@@ -11566,9 +11862,11 @@ class WindowApi:
     # ---- 给前端 ----
     def win_state(self):
         hwnd = self._hwnd()
-        return {"ok": bool(hwnd),
+        is_win = (os.name == "nt")
+        return {"ok": bool(hwnd) if is_win else True,
                 "frameless": bool(_WIN["frameless"]),
-                "maximized": _is_zoomed(hwnd),
+                "platform": platform_os.platform_id(),
+                "maximized": _is_zoomed(hwnd) if is_win else False,
                 "hwnd": hwnd,
                 "tray": bool(self._tray and self._tray.alive())}
 
@@ -11689,13 +11987,15 @@ _SNC_MIC_HOOK = {"handler": None, "patched": False}
 
 
 def _patch_webview_mic_permission():
-    """WebView2 麦克风放行（语音输入用）。
+    """WebView2 麦克风放行（语音输入用，仅 Windows 生效）。
 
     pywebview 不处理 CoreWebView2.PermissionRequested，默认每次都会弹「是否允许
     使用麦克风」。这里包一层 EdgeChrome.on_webview_ready：它本来就是 WebView2 初始化
     完成事件（UI 线程）—— 之前试过在 loaded 事件 / 后台线程里碰 CoreWebView2，
     会跨线程卡死整个进程，所以必须挂在这个事件里。只放行 Microphone，其余权限不动。
     """
+    if os.name != "nt":
+        return
     if _SNC_MIC_HOOK["patched"]:
         return
     try:
@@ -11732,17 +12032,70 @@ def _patch_webview_mic_permission():
         log("webview2 mic hook patch import failed: %s" % exc)
 
 
+def _install_macos_edit_menu() -> bool:
+    """macOS Cocoa 主菜单补齐标准 Edit 菜单，确保 WKWebView 内 Cmd+C/V/X/A/Z 正常工作。"""
+    if sys.platform != "darwin":
+        return False
+    try:
+        import AppKit  # type: ignore[import-not-found]
+        app = AppKit.NSApplication.sharedApplication()
+        main_menu = app.mainMenu()
+        if main_menu is None:
+            main_menu = AppKit.NSMenu.alloc().initWithTitle_("")
+            app.setMainMenu_(main_menu)
+        for item in list(main_menu.itemArray() or []):
+            title = str(item.title() or "").strip().lower()
+            sub = item.submenu()
+            sub_title = str(sub.title() or "").strip().lower() if sub else ""
+            if title in ("edit", "编辑") or sub_title in ("edit", "编辑"):
+                return True
+
+        edit_item = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("Edit", None, "")
+        edit_menu = AppKit.NSMenu.alloc().initWithTitle_("Edit")
+        specs = (
+            ("Undo", "undo:", "z", AppKit.NSEventModifierFlagCommand),
+            ("Redo", "redo:", "Z", AppKit.NSEventModifierFlagCommand | AppKit.NSEventModifierFlagShift),
+            None,
+            ("Cut", "cut:", "x", AppKit.NSEventModifierFlagCommand),
+            ("Copy", "copy:", "c", AppKit.NSEventModifierFlagCommand),
+            ("Paste", "paste:", "v", AppKit.NSEventModifierFlagCommand),
+            ("Select All", "selectAll:", "a", AppKit.NSEventModifierFlagCommand),
+        )
+        for entry in specs:
+            if entry is None:
+                edit_menu.addItem_(AppKit.NSMenuItem.separatorItem())
+                continue
+            label, action, key_eq, mask = entry
+            mi = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(label, action, key_eq)
+            mi.setKeyEquivalentModifierMask_(mask)
+            edit_menu.addItem_(mi)
+        edit_item.setSubmenu_(edit_menu)
+        main_menu.addItem_(edit_item)
+        log("macos cocoa Edit menu installed")
+        return True
+    except Exception as exc:
+        log("macos cocoa Edit menu skipped: %s" % exc)
+        return False
+
+
 def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
                frameless: bool = True) -> bool:
-    """内嵌 WebView2 窗口。返回 False 表示这个模式没起来（调用方继续退让）。"""
+    """内嵌原生 WebView 窗口（Windows WebView2 / macOS WKWebView / Linux 源码 WebKitGTK）。"""
     try:
         import webview
     except Exception as exc:
         log("pywebview unavailable: %s" % exc)
         return False
 
-    # v3.15 · 语音输入：给 EdgeChrome 打麦克风放行补丁（须在 create_window 前）
+    plat = platform_os.platform_id()
+    if plat != "win":
+        frameless = False
+
+    # v3.15 · 语音输入：给 Windows EdgeChrome 打麦克风放行补丁（须在 create_window 前）
     _patch_webview_mic_permission()
+
+    if plat == "linux":
+        os.environ.setdefault("WEBKIT_DISABLE_COMPOSITING_MODE", "0")
 
     store = os.path.join(data_dir(), "webview")
     try:
@@ -11763,13 +12116,13 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
                 APP_NAME, url, js_api=api,
                 frameless=True, transparent=True, easy_drag=False, shadow=True, **base)
         else:
-            window = webview.create_window(APP_NAME, url, **base)
+            window = webview.create_window(APP_NAME, url, js_api=api, **base)
     except Exception as exc:
         # 老版本 pywebview 不认这些参数，或透明窗口创建失败 → 老老实实用系统边框
         log("frameless window unavailable (%s), falling back to native frame" % exc)
         url = url.replace("?shell=1", "").replace("&shell=1", "")
         try:
-            window = webview.create_window(APP_NAME, url, **base)
+            window = webview.create_window(APP_NAME, url, js_api=api, **base)
             frameless = False
         except Exception as exc2:
             log("create_window failed: %s" % exc2)
@@ -11778,6 +12131,9 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
     api._window = window
     _WIN["frame"] = window
     _WIN["frameless"] = bool(frameless)
+
+    global NATIVE_DIALOG
+    NATIVE_DIALOG = (not _SAVE_DIALOG_DISABLED) and platform_os.native_dialog_available(window)
 
     def on_tray_show():
         log("show window from tray")
@@ -11846,15 +12202,31 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
         except Exception:
             pass
 
+    def on_closing():
+        """macOS / Linux 点原生关闭按钮或 Cmd+Q 时尽力触发一次保存落盘，避免丢失未保存修改。"""
+        if plat == "win":
+            return True
+        try:
+            window.evaluate_js("window.__sncFlushSave && window.__sncFlushSave()")
+        except Exception:
+            pass
+        return True
+
     def on_loaded():
         # 页面第一帧到了，启动画面的使命结束 —— 立刻让位给真窗口
         splash_close()
         _WIN["hwnd"] = _native_hwnd(window)
-        log("window loaded: frameless=%s hwnd=%s" % (_WIN["frameless"],
-                                                     hex(_WIN["hwnd"]) if _WIN["hwnd"] else "?"))
+        log("window loaded: platform=%s frameless=%s hwnd=%s" % (
+            plat, _WIN["frameless"], hex(_WIN["hwnd"]) if _WIN["hwnd"] else "?"))
         # 无边框窗口的圆角只能自己裁（Win10 没有 DWM 圆角偏好）
-        if _WIN["frameless"] and _WIN["hwnd"]:
+        if _WIN["frameless"] and _WIN["hwnd"] and plat == "win":
             _start_region_watcher(_WIN["hwnd"])
+        if plat == "darwin":
+            try:
+                from PyObjCTools import AppHelper  # type: ignore[import-not-found]
+                AppHelper.callAfter(_install_macos_edit_menu)
+            except Exception:
+                _install_macos_edit_menu()
         try:
             if not _WIN["frameless"]:
                 # 退回系统边框时把 URL 里带来的 shell 样式摘掉，否则会出现两条标题栏
@@ -11863,8 +12235,8 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
         except Exception:
             pass
 
-        # 托盘：点 × 收起来之后得有地方把它叫回来。self-test 不建，免得测试留图标。
-        if not auto_close:
+        # 托盘（仅 Windows）：点 × 收起来之后得有地方把它叫回来。self-test 不建，免得测试留图标。
+        if os.name == "nt" and not auto_close:
             def setup_tray():
                 try:
                     tray = TrayIcon(APP_NAME, on_tray_show, on_tray_exit,
@@ -11898,6 +12270,11 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
         window.events.loaded += on_loaded
     except Exception:
         pass
+    if plat != "win":
+        try:
+            window.events.closing += on_closing
+        except Exception:
+            pass
 
     def watchdog():
         deadline = time.time() + wait_page
@@ -11926,15 +12303,25 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
 
         threading.Thread(target=closer, daemon=True).start()
 
-    # 窗口 / 任务栏图标统一用 app.ico，跟打包进 exe 的是同一张图
+    gui = "edgechromium" if plat == "win" else ("cocoa" if plat == "darwin" else "gtk")
     ico = _icon_path() or None
+    start_kw = {"gui": gui}
+    if store:
+        start_kw["storage_path"] = store
+        start_kw["private_mode"] = False
+    if ico and gui != "cocoa":
+        start_kw["icon"] = ico
     try:
-        if store:
-            webview.start(gui="edgechromium", storage_path=store, private_mode=False, icon=ico)
-        else:
-            webview.start(gui="edgechromium", icon=ico)
+        webview.start(**start_kw)
+    except TypeError:
+        start_kw.pop("icon", None)
+        try:
+            webview.start(**start_kw)
+        except Exception as exc:
+            log("webview.start failed (%s): %s" % (gui, exc))
+            return False
     except Exception as exc:
-        log("webview.start failed: %s" % exc)
+        log("webview.start failed (%s): %s" % (gui, exc))
         return False
     finally:
         # 窗口已经没了还挂着 loaded 回调，pywebview 的 events 线程会在销毁后
@@ -11943,6 +12330,12 @@ def run_native(url: str, auto_close: bool = False, wait_page: float = 25.0,
             window.events.loaded -= on_loaded
         except Exception:
             pass
+        if plat != "win":
+            try:
+                window.events.closing -= on_closing
+            except Exception:
+                pass
+        _WIN["frame"] = None
 
     tray = _WIN.get("tray")
     if tray:
@@ -12050,6 +12443,168 @@ def run_edge_app(url: str) -> bool:
     return True
 
 
+def _default_frameless(classic_window: bool = False, plat: str | None = None) -> bool:
+    """Windows 默认无边框（除非 --classic-window），macOS / Linux 始终使用原生系统窗口栏。"""
+    p = (plat or platform_os.platform_id()).strip().lower()
+    return p.startswith("win") and (not classic_window)
+
+
+def _linux_gtk_webview_available() -> bool:
+    """探测源码运行的 Linux 宿主机是否具备图形会话与 PyGObject + WebKit2。"""
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return False
+    try:
+        import webview  # noqa: F401
+        import gi  # type: ignore[import-not-found]
+        for ver in ("4.1", "4.0"):
+            try:
+                gi.require_version("WebKit2", ver)
+                from gi.repository import WebKit2  # type: ignore[import-not-found] # noqa: F401
+                return True
+            except Exception:
+                continue
+        return False
+    except Exception:
+        return False
+
+
+def _resolve_linux_backend(
+    env_val: str | None = None,
+    packaged: bool | None = None,
+    gtk_ok: bool | None = None,
+) -> list[str]:
+    """解析 Linux 窗口后端优先级列表：支持 SNC_LINUX_BACKEND=auto|chromium|gtk|browser。"""
+    raw = os.environ.get("SNC_LINUX_BACKEND", "auto") if env_val is None else env_val
+    mode = str(raw or "auto").strip().lower() or "auto"
+    is_pkg = _is_packaged_runtime() if packaged is None else bool(packaged)
+
+    if mode == "browser":
+        return ["browser"]
+    if mode == "chromium":
+        return ["chromium", "browser"]
+    if mode == "gtk":
+        return ["gtk", "chromium", "browser"]
+    if is_pkg:
+        return ["chromium", "browser"]
+    has_gtk = _linux_gtk_webview_available() if gtk_ok is None else bool(gtk_ok)
+    if has_gtk:
+        return ["gtk", "chromium", "browser"]
+    return ["chromium", "browser"]
+
+
+def _build_chromium_app_cmd(
+    exe: str,
+    url: str,
+    is_snap: bool,
+    data_dir_path: str,
+    home: str | None = None,
+) -> tuple[list[str], bool]:
+    """构造 Chromium/Chrome/Edge/Brave --app= 独立窗口命令行，规避 Ubuntu Snap 隐藏目录沙箱。"""
+    cmd = [
+        exe,
+        "--app=" + url,
+        "--window-size=1440,920",
+        "--class=infinite-canvas",
+        "--no-first-run",
+        "--no-default-browser-check",
+    ]
+    if not is_snap:
+        profile = os.path.join(data_dir_path, "chromium_app")
+        try:
+            os.makedirs(profile, exist_ok=True)
+            cmd.append("--user-data-dir=" + profile)
+            return cmd, True
+        except OSError:
+            return cmd, False
+
+    home_dir = home if home is not None else os.path.expanduser("~")
+    snap_common = os.path.join(home_dir, "snap", "chromium", "common")
+    if os.path.isdir(snap_common) and os.access(snap_common, os.W_OK):
+        profile = os.path.join(snap_common, "infinite-canvas")
+        try:
+            os.makedirs(profile, exist_ok=True)
+            cmd.append("--user-data-dir=" + profile)
+            return cmd, True
+        except OSError:
+            pass
+    return cmd, False
+
+
+_SHUTDOWN_EVENT = threading.Event()
+
+
+def _wait_until_shutdown() -> None:
+    """保持本地 HTTP 服务存活直到收到中断信号或主动退出事件（用于浏览器托管/无头模式）。"""
+    try:
+        while not _SHUTDOWN_EVENT.wait(0.5):
+            pass
+    except KeyboardInterrupt:
+        pass
+
+
+def run_chromium_app(url: str, wait_page: float = 20.0) -> bool:
+    """使用系统 Chrome/Chromium/Edge/Brave 的 --app 独立窗口运行（macOS / Linux 主/备用壳）。"""
+    exe, is_snap = platform_os.find_chromium_binary()
+    if not exe:
+        log("chromium-family browser not found; cannot use app mode")
+        return False
+
+    cmd, isolated = _build_chromium_app_cmd(exe, url, is_snap, data_dir())
+    started = time.monotonic()
+    try:
+        proc = subprocess.Popen(cmd)
+    except OSError as exc:
+        log("chromium app failed: %s" % exc)
+        return False
+
+    log("chromium app window opened (pid %d, snap=%s, isolated=%s)" % (proc.pid, is_snap, isolated))
+
+    deadline = time.time() + wait_page
+    while time.time() < deadline and not LAST_PAGE_PING:
+        rc = proc.poll()
+        if rc is not None and rc != 0:
+            log("chromium app exited early with rc=%s before page loaded" % rc)
+            return False
+        time.sleep(0.25)
+
+    if not LAST_PAGE_PING:
+        log("chromium app window never appeared")
+        try:
+            proc.terminate()
+        except Exception:
+            pass
+        return False
+
+    splash_close()
+    rc = proc.poll()
+    if rc is None:
+        try:
+            rc = proc.wait()
+        except KeyboardInterrupt:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+            return True
+
+    elapsed = time.monotonic() - started
+    # 若启动器在 < 3 秒内以 0 退出，说明窗口被既有浏览器进程接管（常见于 Snap/共享 profile）：
+    # 绝不能立刻关掉本地服务，改为常驻托管直到用户中断退出。
+    if rc == 0 and elapsed < 3.0:
+        log("chromium app delegated to existing browser instance (%.2fs); keeping server alive" % elapsed)
+        _wait_until_shutdown()
+    else:
+        log("chromium app window closed (rc=%s)" % rc)
+    return True
+
+
+def _run_browser_fallback(url: str, no_open: bool = False) -> None:
+    if not no_open:
+        webbrowser.open(url)
+    splash_close()
+    _wait_until_shutdown()
+
+
 # --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
@@ -12058,31 +12613,30 @@ def main(argv=None) -> int:
     parser.add_argument("--port", type=int, default=8000, help="首选端口，被占用时自动换")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--window", choices=["native", "app", "browser"], default="native",
-                        help="native = 内嵌窗口 / app = 无边框 Edge / browser = 默认浏览器")
+                        help="native = 原生/推荐窗口 / app = 独立 Chromium/Edge 应用窗 / browser = 默认浏览器")
     parser.add_argument("--open", action="store_true", help="用默认浏览器打开")
     parser.add_argument("--no-open", action="store_true", help="不自动打开窗口")
     parser.add_argument("--classic-window", action="store_true",
-                        help="用系统原生边框开窗（无边框在某些远程桌面/老显卡下会闪黑时的退路）")
+                        help="用系统原生边框开窗（Windows 无边框在远程桌面/老显卡下闪黑时的退路）")
     parser.add_argument("--self-test", action="store_true", help="起窗即关，验证链路")
     args = parser.parse_args(argv)
 
     # 最先做的一件事：让屏幕上有反应。后面读配置、起服务、等 WebView 都在这块框后面进行。
     splash_show()
 
-
     global NATIVE_DIALOG
-    NATIVE_DIALOG = not _SAVE_DIALOG_DISABLED
+    NATIVE_DIALOG = (not _SAVE_DIALOG_DISABLED) and platform_os.native_dialog_available()
 
     # v3.0：老版本的单把密钥搬到多密钥槽位，别让老用户升级后变成"未配置"
     try:
         migrate_legacy_keys()
     except Exception as exc:      # 迁移失败不影响启动，页面里还能重新填
         log("migrate legacy keys failed: %s" % exc)
-    # v3.18.0：旧版机器码密文无感升级为 Windows 原生 DPAPI（按用户 SID 绑定）
+    # v3.18.0 / v3.19.0：旧版机器码密文无感升级为平台原生保护（Windows DPAPI / POSIX oskey:v1）
     try:
-        migrate_secrets_to_dpapi()
+        migrate_secrets_to_native()
     except Exception as exc:
-        log("migrate secrets to DPAPI failed: %s" % exc)
+        log("migrate secrets to native failed: %s" % exc)
 
     env = env_map()
     key, model = load_env()
@@ -12101,7 +12655,7 @@ def main(argv=None) -> int:
                         "软件仅保持单一实例运行。" % running)
             else:
                 _notice("无限画布已经在运行（v%s）。\n\n"
-                        "请从任务栏或右下角托盘图标把它调出来。" % running)
+                        "请从任务栏或系统托盘/Dock 把它调出来。" % running)
             return 0
 
     port = free_port(args.port)
@@ -12115,8 +12669,12 @@ def main(argv=None) -> int:
     server = BridgeServer((args.host, port), Handler)
     url = "http://127.0.0.1:%d/canvas.html" % port
 
+    plat = platform_os.platform_id()
+    default_frameless = _default_frameless(args.classic_window, plat=plat)
+
     log("=" * 54)
-    log("%s   port=%d  window=%s" % (APP_NAME, port, "self-test" if args.self_test else args.window))
+    log("%s   port=%d  window=%s  platform=%s" % (
+        APP_NAME, port, "self-test" if args.self_test else args.window, plat))
     log("配置 %s（%s）" % (env_path(),
                           ("已配置：" + " / ".join(ready)) if ready else "尚未填写密钥"))
     log("服务 %s" % url)
@@ -12126,46 +12684,53 @@ def main(argv=None) -> int:
     splash_text("正在启动渲染内核…")
 
     if args.self_test:
-        ok = run_native(url, auto_close=True, frameless=not args.classic_window)
+        ok = run_native(url, auto_close=True, frameless=default_frameless)
         splash_close()
         log("self-test native window: %s" % ("OK" if ok else "FAILED"))
         server.shutdown()
         return 0 if ok else 1
 
     if args.window == "browser" or args.open:
-        webbrowser.open(url)
-        splash_close()                       # 浏览器已经接管，启动画面没意义了
-        log("window mode: browser")
-        try:
-            while True:
-                time.sleep(3600)
-        except KeyboardInterrupt:
-            pass
+        log("window mode: browser (no_open=%s)" % args.no_open)
+        _run_browser_fallback(url, no_open=args.no_open)
     elif args.window == "app":
-        if run_edge_app(url):
+        opened = run_edge_app(url) if plat == "win" else run_chromium_app(url)
+        if opened:
             splash_close()
             log("window mode: app")
         else:
             log("#falling back to the default browser")
-            webbrowser.open(url)
-            splash_close()
-            try:
-                while True:
-                    time.sleep(3600)
-            except KeyboardInterrupt:
-                pass
+            _run_browser_fallback(url, no_open=args.no_open)
     else:
         log("window mode: native")
-        if not run_native(url, frameless=not args.classic_window):
-            if not run_edge_app(url):
-                log("#falling back to the default browser")
-                webbrowser.open(url)
-                splash_close()
-                try:
-                    while True:
-                        time.sleep(3600)
-                except KeyboardInterrupt:
-                    pass
+        if plat == "win":
+            if not run_native(url, frameless=default_frameless):
+                if not run_edge_app(url):
+                    log("#falling back to the default browser")
+                    _run_browser_fallback(url, no_open=args.no_open)
+        elif plat == "darwin":
+            if not run_native(url, frameless=False):
+                if not run_chromium_app(url):
+                    log("#falling back to the default browser")
+                    _run_browser_fallback(url, no_open=args.no_open)
+        else:
+            opened = False
+            for backend in _resolve_linux_backend():
+                if backend == "gtk":
+                    if run_native(url, frameless=False):
+                        opened = True
+                        break
+                elif backend == "chromium":
+                    if run_chromium_app(url):
+                        opened = True
+                        break
+                elif backend == "browser":
+                    log("#falling back to the default browser")
+                    _run_browser_fallback(url, no_open=args.no_open)
+                    opened = True
+                    break
+            if not opened:
+                _run_browser_fallback(url, no_open=args.no_open)
         splash_close()
 
     server.shutdown()
@@ -12258,8 +12823,11 @@ if __name__ == "__main__":
     except Exception as exc:  # noqa: BLE001
         log("fatal: %r" % exc)
         try:
-            import ctypes
-            ctypes.windll.user32.MessageBoxW(0, str(exc), APP_NAME, 0x10)
+            if os.name == "nt":
+                import ctypes
+                ctypes.windll.user32.MessageBoxW(0, str(exc), APP_NAME, 0x10)
+            else:
+                platform_os.notify_dialog(APP_NAME, str(exc))
         except Exception:
             pass
         raise

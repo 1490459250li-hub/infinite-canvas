@@ -1,11 +1,9 @@
-name: Build Windows Installer (Nuitka)
+name: Build Cross-Platform Releases (Nuitka)
 
-# v3.12.12 · 从旧的 PyInstaller 链路切到 Nuitka，与本地 tools/build_nuitka.py 一致。
-# 旧链路的三个问题：
-#   1) 用 PyInstaller，spec 里没有 pack-zh-TW/pack-i18n/lab/i18n/NOTICE，打出来缺文件；
-#   2) 步骤名叫 Obfuscate frontend，跟「MIT 开源、不混淆」的方向相反；
-#   3) Python 3.11 + PyInstaller 与本地 3.12 + Nuitka 产物不一致，修不完的差。
-# 现在 CI 只做一件事：用和本地完全相同的脚本，产出同一个安装包。
+# v3.19.0 · 跨平台三端统一构建流水线（Windows .exe / macOS arm64+x64 .dmg / Linux x64 .AppImage+.deb）。
+# 所有平台均使用 Python 3.12 + Nuitka + tools/bundle_manifest.py 单一事实来源，
+# 开源不混淆（SNC_MINIFY=0），最后由 assemble-release 汇总 5 端真实 SHA-256 生成统一 update.json，
+# 仅在推送 v* 标签时自动创建 Draft GitHub Release（人工复核后点击发布）。
 
 on:
   push:
@@ -14,11 +12,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read          # 只上传 artifact，不需要写仓库
+  contents: read          # 顶层最小权限；仅 assemble-release 声明 job 级 contents: write
 
 jobs:
   fast-checks:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, ubuntu-24.04 ]
+    runs-on: ${{ matrix.os }}
     env:
       PYTHONUTF8: "1"
       SNC_MINIFY: "0"
@@ -37,20 +39,19 @@ jobs:
           python-version: '3.12'
 
       - name: Check i18n, prompt pack, frontend safety & canvas.html parity
-        shell: pwsh
+        shell: bash
         run: |
           node tools/i18n-check.mjs --strict
           node tools/test_pack_i18n.mjs
           node tests/test_v318_frontend_safety.mjs
-          $h1 = (Get-FileHash "proto/canvas.src.html" -Algorithm SHA256).Hash
-          $h2 = (Get-FileHash "proto/canvas.html" -Algorithm SHA256).Hash
-          if ($h1 -ne $h2) { throw "proto/canvas.html out of sync with proto/canvas.src.html" }
+          python -c "import hashlib, pathlib, sys; a=hashlib.sha256(pathlib.Path('proto/canvas.src.html').read_bytes()).hexdigest(); b=hashlib.sha256(pathlib.Path('proto/canvas.html').read_bytes()).hexdigest(); sys.exit(0 if a==b else 'proto/canvas.html out of sync with proto/canvas.src.html')"
 
-      - name: Python syntax & v3.18 unit tests
-        shell: pwsh
+      - name: Python syntax & cross-platform unit tests
+        shell: bash
         run: |
-          python -m py_compile proto/server.py proto/storage.py tools/build_nuitka.py installer/make_setup.py installer/setup_stub.py tools/check_installer.py
+          python -m py_compile proto/platform_os.py proto/server.py proto/storage.py tools/bundle_manifest.py tools/check_bundle.py tools/merge_update_manifest.py tools/build_nuitka.py tools/build_macos.py tools/build_linux.py tools/check_installer.py installer/make_setup.py installer/setup_stub.py
           python -m unittest discover -s tests -p "test_v318_*.py" -v
+          python -m unittest discover -s tests -p "test_v319_*.py" -v
 
   build-windows-setup:
     needs: fast-checks
@@ -117,3 +118,321 @@ jobs:
             proto/dist/installer/update.json
           if-no-files-found: error
           retention-days: 30
+
+  build-macos-dmg:
+    needs: fast-checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+      SNC_MINIFY: "0"
+      APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+      APPLE_NOTARY_PROFILE: ${{ secrets.APPLE_NOTARY_PROFILE }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Generate canvas.html (unminified)
+        run: node tools/obfuscate.mjs
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "Nuitka==4.4.1" "pywebview==6.2.1" "pyobjc-core" "pyobjc-framework-Cocoa" "pyobjc-framework-WebKit" "requests==2.34.2" "vtracer==1.0.0"
+
+      - name: Build macOS .app & .dmg
+        run: python tools/build_macos.py --arch ${{ matrix.arch }}
+
+      - name: Verify codesign & headless /api/health smoke test
+        run: |
+          codesign --verify --deep --strict --verbose=2 "proto/dist/macos/无限画布.app"
+          python - <<'PY'
+          import json, os, plistlib, shutil, subprocess, tempfile, time, urllib.request
+          from pathlib import Path
+
+          app = Path("proto/dist/macos/无限画布.app")
+          plist = plistlib.loads((app / "Contents" / "Info.plist").read_bytes())
+          exe = app / "Contents" / "MacOS" / plist["CFBundleExecutable"]
+          tmp = tempfile.mkdtemp(prefix="ic-mac-smoke-")
+          env = os.environ.copy()
+          env["HOME"] = tmp
+          env.pop("LOCALAPPDATA", None)
+          proc = subprocess.Popen([str(exe), "--port", "18765", "--window", "browser", "--no-open"], env=env)
+          try:
+              ok = False
+              for _ in range(40):
+                  try:
+                      with urllib.request.urlopen("http://127.0.0.1:18765/api/health", timeout=1) as r:
+                          data = json.loads(r.read().decode("utf-8"))
+                          assert data.get("ok") is True and data.get("platform") == "darwin", data
+                          ok = True
+                          break
+                  except Exception:
+                      time.sleep(0.25)
+              assert ok, "macOS built binary failed /api/health smoke test"
+          finally:
+              proc.terminate()
+              try:
+                  proc.wait(timeout=5)
+              except Exception:
+                  proc.kill()
+              shutil.rmtree(tmp, ignore_errors=True)
+          print("macOS smoke test OK")
+          PY
+
+      - name: Upload macOS DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinite-canvas-macos-${{ matrix.arch }}
+          path: |
+            proto/dist/macos/*.dmg
+            proto/dist/macos/*.sha256.json
+          if-no-files-found: error
+          retention-days: 30
+
+  build-linux-packages:
+    needs: fast-checks
+    runs-on: ubuntu-24.04
+    env:
+      PYTHONUTF8: "1"
+      SNC_MINIFY: "0"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Generate canvas.html (unminified)
+        run: node tools/obfuscate.mjs
+
+      - name: Build Linux .AppImage & .deb inside ubuntu:22.04 container (glibc <= 2.35)
+        run: |
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -e PYTHONUTF8=1 \
+            -e SNC_MINIFY=0 \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            ubuntu:22.04 bash -euo pipefail -c '
+              trap '\''chown -R "$HOST_UID:$HOST_GID" proto/dist proto/dist_linux build proto/LICENSE proto/NOTICE.md proto/EULA.md proto/PRIVACY.md 2>/dev/null || true'\'' EXIT
+              apt-get update
+              apt-get install -y --no-install-recommends ca-certificates software-properties-common gnupg curl
+              add-apt-repository -y ppa:deadsnakes/ppa
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                python3.12 python3.12-dev python3.12-venv \
+                gcc g++ patchelf binutils dpkg-dev file \
+                libglib2.0-0 desktop-file-utils
+              python3.12 -m venv /tmp/build-venv
+              /tmp/build-venv/bin/python -m pip install --upgrade pip
+              /tmp/build-venv/bin/python -m pip install "Nuitka==4.4.1" "requests==2.34.2" "vtracer==1.0.0"
+              /tmp/build-venv/bin/python tools/build_linux.py
+            '
+
+      - name: Verify built Linux binary via headless /api/health smoke test
+        run: |
+          python3 - <<'PY'
+          import json, os, shutil, subprocess, tempfile, time, urllib.request
+          from pathlib import Path
+
+          exe = Path("proto/dist/linux/infinite-canvas/infinite-canvas")
+          assert exe.is_file(), f"missing built binary: {exe}"
+          tmp = tempfile.mkdtemp(prefix="ic-lin-smoke-")
+          env = os.environ.copy()
+          env["XDG_DATA_HOME"] = tmp
+          env.pop("LOCALAPPDATA", None)
+          proc = subprocess.Popen([str(exe), "--port", "18765", "--window", "browser", "--no-open"], env=env)
+          try:
+              ok = False
+              for _ in range(40):
+                  try:
+                      with urllib.request.urlopen("http://127.0.0.1:18765/api/health", timeout=1) as r:
+                          data = json.loads(r.read().decode("utf-8"))
+                          assert data.get("ok") is True and data.get("platform") == "linux", data
+                          ok = True
+                          break
+                  except Exception:
+                      time.sleep(0.25)
+              assert ok, "Linux built binary failed /api/health smoke test"
+          finally:
+              proc.terminate()
+              try:
+                  proc.wait(timeout=5)
+              except Exception:
+                  proc.kill()
+              shutil.rmtree(tmp, ignore_errors=True)
+          print("Linux smoke test OK")
+          PY
+
+      - name: Upload Linux Packages Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinite-canvas-linux-x64
+          path: |
+            proto/dist/linux/*.AppImage
+            proto/dist/linux/*.deb
+            proto/dist/linux/*.sha256.json
+          if-no-files-found: error
+          retention-days: 30
+
+  assemble-release:
+    needs: [ build-windows-setup, build-macos-dmg, build-linux-packages ]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download all platform build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: incoming_artifacts
+
+      - name: Assemble unified 5-platform update.json and release bundle
+        run: |
+          python - <<'PY'
+          import glob, json, subprocess, sys
+          from pathlib import Path
+
+          sys.path.insert(0, "tools")
+          import bundle_manifest
+
+          ver = bundle_manifest.read_app_version(Path("."))
+
+          def pick(pattern: str) -> str:
+              hits = sorted(glob.glob(pattern, recursive=True))
+              if not hits:
+                  raise SystemExit(f"Missing build artifact matching: {pattern}")
+              return hits[0]
+
+          win_exe = pick("incoming_artifacts/infinite-canvas-setup-win64/**/*.exe")
+          mac_arm = pick("incoming_artifacts/infinite-canvas-macos-arm64/**/*-arm64.dmg")
+          mac_x64 = pick("incoming_artifacts/infinite-canvas-macos-x64/**/*-x64.dmg")
+          lin_app = pick("incoming_artifacts/infinite-canvas-linux-x64/**/*.AppImage")
+          lin_deb = pick("incoming_artifacts/infinite-canvas-linux-x64/**/*.deb")
+
+          out_dir = Path("release_bundle")
+          out_dir.mkdir(parents=True, exist_ok=True)
+          subprocess.run(
+              [
+                  sys.executable,
+                  "tools/merge_update_manifest.py",
+                  "--version",
+                  ver,
+                  "--base",
+                  "proto/update.json",
+                  "--win",
+                  win_exe,
+                  "--darwin-arm64",
+                  mac_arm,
+                  "--darwin-x64",
+                  mac_x64,
+                  "--linux-appimage",
+                  lin_app,
+                  "--linux-deb",
+                  lin_deb,
+                  "--out",
+                  str(out_dir / "update.json"),
+                  "--release-dir",
+                  str(out_dir),
+              ],
+              check=True,
+          )
+          manifest = json.loads((out_dir / "update.json").read_text(encoding="utf-8"))
+          assets = manifest.get("assets") or {}
+          labels = {
+              "win-x64": "Windows 10/11 x64 (.exe)",
+              "darwin-arm64": "macOS 12+ Apple Silicon (.dmg)",
+              "darwin-x64": "macOS 12+ Intel x64 (.dmg)",
+              "linux-x64": "Linux x86_64 Portable (.AppImage)",
+              "linux-x64-deb": "Linux Debian/Ubuntu amd64 (.deb)",
+          }
+          rows = []
+          for k in ("win-x64", "darwin-arm64", "darwin-x64", "linux-x64", "linux-x64-deb"):
+              a = assets.get(k) or {}
+              fname = str(a.get("url") or "").rsplit("/", 1)[-1]
+              mb = float(a.get("size") or 0) / 1048576.0
+              rows.append(f"| {labels[k]} | `{fname}` | {mb:.1f} MB | `{a.get('sha256', '')}` |")
+          notes_zh = str((manifest.get("notesByLocale") or {}).get("zh-CN") or manifest.get("notes") or "")
+          notes_en = str((manifest.get("notesByLocale") or {}).get("en-US") or "")
+          md = [
+              f"## 无限画布 / Infinite Canvas v{ver}",
+              "",
+              notes_zh,
+              "",
+              notes_en if notes_en else "",
+              "",
+              "### 安装包与 SHA-256 校验 / Packages & SHA-256",
+              "",
+              "| 平台 / Platform | 文件 / File | 大小 / Size | SHA-256 |",
+              "| --- | --- | ---: | --- |",
+              *rows,
+              "",
+              "### macOS 首次打开说明 / macOS First-Launch Guide",
+              "",
+              "当前开源版本采用 Ad-hoc 签名（无 Apple 开发者公证）。将 `无限画布.app` 拖入 `应用程序 (Applications)` 后，如遇 Gatekeeper 提示，请在终端执行一次：",
+              "```bash",
+              "xattr -cr /Applications/无限画布.app",
+              "```",
+              "",
+              "### Linux 安装说明 / Linux Quick Start",
+              "",
+              "- **AppImage**：`chmod +x Infinite-Canvas-" + ver + "-linux-x86_64.AppImage && ./Infinite-Canvas-" + ver + "-linux-x86_64.AppImage`",
+              "- **Debian / Ubuntu (.deb)**：`sudo apt install ./infinite-canvas_" + ver + "_amd64.deb`",
+              "",
+          ]
+          Path("release_notes.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
+          print("Release bundle contents:", sorted(p.name for p in out_dir.iterdir()))
+          PY
+
+      - name: Upload Unified Release Bundle Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinite-canvas-release-bundle
+          path: release_bundle/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create or update Draft GitHub Release on version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release_bundle/* --clobber
+            gh release edit "$TAG" --notes-file release_notes.md
+          else
+            gh release create "$TAG" release_bundle/* \
+              --draft \
+              --title "无限画布 / Infinite Canvas ${TAG}" \
+              --notes-file release_notes.md
+          fi
