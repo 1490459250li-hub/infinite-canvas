@@ -1,11 +1,18 @@
 # 无限画布 · Infinite Canvas
 
-100% 本地优先的 Windows AI 图像创作无限画布：左侧多画布工程，中间画布节点（笔记 / 生成结果 / 派生连线），侧边对话式 AI 助手与 22 项快捷工坊，支持 6 大官方供应商与自定义多协议 API，所有 API 密钥经本机加密后只留在本机。
+100% 本地优先的跨平台（Windows / macOS / Linux）AI 图像与视频创作无限画布：左侧多画布工程，中间画布节点（笔记 / 生成结果 / 派生连线），侧边对话式 AI 助手与 22 项快捷工坊，支持 7 大官方供应商与自定义多协议 API，所有 API 密钥经本机加密后只留在本机。
 
 **本软件以 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) 源码公开许可发布**（`LicenseRef-MITNC-1.0`，v3.13.0 起）：代码完全公开、不混淆、不加密；除 `LICENSE` 第 2 条列明的排除方（Anthropic, PBC 及其关联方、爬虫与 Claude 系列模型）外，拿去改、拿去商用都行，只需保留版权声明、许可声明与第 2 条约束。第三方组件与免责声明见 [NOTICE.md](NOTICE.md)。
-当前版 **v3.18.1**：新增助手输入框「四季微景」生态动效（随系统月份自动切季 + 设置页自由切换，含「夏 · 翠竹听雨 · 池底游鱼」1.45s 雾散渐隐与分叶雨打力学）、重构无分隔线双行玻璃匣彻底修复输入对齐、修复非生图纯文本模型聊天与自动重试、焕新安装/卸载界面并迁移数据目录至 `InfiniteCanvas`。
+当前版 **v3.19.0**：正式支持 **macOS（Apple Silicon `arm64` / Intel `x64` `.dmg`）** 与 **Linux（`x86_64` `.AppImage` / `.deb`，兼容 glibc ≥ 2.35）** 跨平台桌面端，新增 POSIX `oskey:v1:` 本地密钥保护、原生窗口与 Chromium `--app` 壳、5 端统一 SHA-256 自动更新闭环及 5-Job GitHub Actions 自动构建 Draft Release，Windows 保持零回归。
 
 > 发布渠道：**v3.13.0 起**每版都在 [GitHub Releases](https://github.com/1490459250li-hub/infinite-canvas/releases) 发布安装包；更早版本的说明见下方历史记录。
+
+> **v3.19.0（macOS & Linux 跨平台桌面正式支持 · POSIX 本地密钥加密 · 5 端自动更新闭环 · 全平台 CI 构建）**：
+> ① **统一跨平台 OS 抽象层（`proto/platform_os.py`）**：纯 Python 3.12 标准库集中封装平台/架构/Linux 安装形态识别、macOS（`~/Library/Application Support/InfiniteCanvas`）与 Linux（`${XDG_DATA_HOME:-~/.local/share}/InfiniteCanvas`）标准化数据目录（`0700` 权限与历史无损迁移）、跨平台「另存为」（`pywebview` / `osascript` / `zenity` / `kdialog` → 浏览器回退）、Real-ESRGAN 定位及 Chromium/Snap 探测。
+> ② **POSIX `oskey:v1:` 本地密钥保护**：macOS 与 Linux 采用 `0600` `.master.key` 结合本机 `IOPlatformUUID` / `/etc/machine-id` 与 POSIX `uid` 的 HMAC-SHA256 认证流加密，启动自动无感迁移旧密文且避免 macOS Ad-hoc 签名更新反复触发 Keychain 密码框；Windows DPAPI `dpapi:v1:` 与既有测试零改动保留。
+> ③ **macOS 原生桌面体验（`darwin-arm64` + `darwin-x64` `.dmg`）**：基于 `pywebview`（Cocoa / `WKWebView`）使用原生标题栏与红绿灯（前端 `html.snc-shell` 严格绑定 `frameless === true` 彻底杜绝双标题栏），自动补齐 Cocoa 标准 `Edit` 菜单（`Cmd+C/V/X/A/Z`）与关闭刷盘钩子；从 Universal2 上游包通过 `lipo -thin` 拆出原生单架构 Real-ESRGAN，支持 Ad-hoc 签名（附双语 Gatekeeper `xattr -cr` 首次打开说明）与可选 Developer ID / Notarization 签名钩子。
+> ④ **Linux 桌面体验（`linux-x64` `.AppImage` + `.deb`）**：在 `ubuntu:22.04`（glibc 2.35）容器编译并加装 `GLIBC <= 2.35` 门禁，兼容 Ubuntu 22.04+/Debian 12+/Fedora/Arch；打包版优先调用本机 Chromium/Chrome/Edge/Brave `--app=` 独立应用窗运行（规避 Ubuntu Snap 隐藏目录 AppArmor 沙箱并支持 `< 3s` 委派退出保活，无 Chromium 时优雅回退默认浏览器），源码运行继续支持 `SNC_LINUX_BACKEND=gtk`（WebKitGTK）；`.deb` 安装至 `/opt/infinite-canvas` 并正确解链 `/usr/bin/infinite-canvas` 软链路径。
+> ⑤ **5 端向后兼容自动更新与 5-Job CI Draft Release**：`update.json` 保留 Windows 顶层字段同时扩展 5 端 `assets` 映射与 GitHub Releases 多平台回退解析；支持 macOS `.dmg` 打开替换、Linux AppImage 跨文件系统原子替换与只读降级、Linux `.deb` 保留窗口展示 `sudo apt install` 命令（`should_quit: false`）；5-Job GitHub Actions（`fast-checks` Win+Ubuntu、`build-windows-setup`、`build-macos-dmg`、`build-linux-packages`、`assemble-release`）推送 `v*` 标签自动汇总 5 端安装包、统一 `update.json` 与 SHA-256 校验表并创建 Draft GitHub Release。
 
 > **v3.18.1（助手输入框四季微景 · 双行玻璃匣对齐修复 · 非生图纯文本对话修复 · 安装卸载界面焕新）**：
 > ① **助手输入框「四季微景」生态动效**：新增 [ag-seasons.css](proto/home/shared/ui/ag-seasons.css) 与 [ag-seasons.js](proto/home/shared/ui/ag-seasons.js)，默认随系统月份自动切季（3–5 月春 · 樱落 / 6–8 月夏 · 听雨 / 9–11 月秋 · 霜枫 / 12–2 月冬 · 霜雪，兼容南半球自动翻转），在「设置 → 高级视觉」提供「随时间自动 / 春 / 夏 / 秋 / 冬 / 关闭」开关（完整接入 8 语种词典）；配套无边界 AI 思考光韵，完全兼容原生 `wave-glow` 并遵循「减弱动效」与画布拖拽静默。

@@ -832,7 +832,7 @@ class InstallerApi:
                  installed_ver: str = "", preview: bool = False):
         self._window = None
         self._mode = mode
-        self._version = version or "3.18.1"
+        self._version = version or "3.19.0"
         self._installed_ver = installed_ver
         self._target_dir = target_dir
         self._preview = preview
@@ -1300,7 +1300,7 @@ def main(argv=None) -> int:
         pmode = preview_arg.split("=", 1)[1] if "=" in preview_arg else "install"
         if pmode not in ("install", "upgrade", "uninstall"):
             pmode = "install"
-        ok = run_webview_ui(pmode, "3.18.1", default_dir(), installed_ver="3.18.0", preview=True)
+        ok = run_webview_ui(pmode, "3.19.0", default_dir(), installed_ver="3.18.1", preview=True)
         return 0 if ok else 1
 
     # 判断是否为卸载模式（显式 --uninstall，或作为剥离载荷后的 Uninstall.exe 被双击）
@@ -1322,14 +1322,14 @@ def main(argv=None) -> int:
             if silent:
                 return run_silent_uninstall(target, remove_data)
             _dir, _exists, inst_ver = detect_install_info()
-            if run_webview_ui("uninstall", inst_ver or "3.18.1", target, installed_ver=inst_ver):
+            if run_webview_ui("uninstall", inst_ver or "3.19.0", target, installed_ver=inst_ver):
                 return 0
             return run_fallback_uninstall_dialog(target)
 
         if silent:
             return run_silent_install(argv)
 
-        ver = app_version() or "3.18.1"
+        ver = app_version() or "3.19.0"
         target, upgrading, inst_ver = detect_install_info()
         mode = "upgrade" if upgrading else "install"
         if run_webview_ui(mode, ver, target, installed_ver=inst_ver):

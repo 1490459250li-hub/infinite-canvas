@@ -32,18 +32,18 @@
 ### 下载与系统要求
 
 - **Windows 10 / 11（64 位）**：
-  - 前往 [**GitHub Releases 下载页**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest) 下载 `Infinite-Canvas-Setup-3.18.1.exe`（显示名：`无限画布-Setup-3.18.1.exe`，支持程序内「检查更新」SHA-256 校验一键升级）。
+  - 前往 [**GitHub Releases 下载页**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest) 下载 `Infinite-Canvas-Setup-3.19.0.exe`（显示名：`无限画布-Setup-3.19.0.exe`，支持程序内「检查更新」SHA-256 校验一键升级）。
   - 开箱即用，**无需预先安装 Python 或 Node.js**（依赖系统自带 Edge WebView2 运行时）；支持直接覆盖升级与 `/S` 静默安装，原有画布存档、技能与加密密钥**全部保留不丢失**。
 - **macOS 12+（Apple Silicon `arm64` / Intel `x64`）**：
-  - 发布版提供 `Infinite-Canvas-<版本>-macos-arm64.dmg`（M1/M2/M3/M4）与 `Infinite-Canvas-<版本>-macos-x64.dmg`（Intel），内置原生 Cocoa + WKWebView 桌面窗体、标准 `Cmd+C/V/X/A/Z` 编辑菜单与离线 Real-ESRGAN（Vulkan/MoltenVK）。
+  - 发布版提供 `Infinite-Canvas-3.19.0-macos-arm64.dmg`（M1/M2/M3/M4）与 `Infinite-Canvas-3.19.0-macos-x64.dmg`（Intel），内置原生 Cocoa + WKWebView 桌面窗体、标准 `Cmd+C/V/X/A/Z` 编辑菜单与离线 Real-ESRGAN（Vulkan/MoltenVK）。
   - **首次打开说明（无 Apple 开发者账号 Ad-hoc 签名）**：将「无限画布.app」拖入「应用程序（Applications）」后，如系统提示「无法验证开发者」或「已损坏，无法打开」，在「终端 (Terminal)」执行一次放行命令即可正常双击启动：
     ```bash
     xattr -cr /Applications/无限画布.app
     ```
     或在「应用程序」中按住 `Control` 键点击应用 →「打开」→「系统设置 → 隐私与安全性 → 仍要打开」。
 - **Linux（x86_64，glibc ≥ 2.35，支持 Ubuntu 22.04+ / Debian 12+ / Fedora 36+ 等主流发行版）**：
-  - **便携版 `.AppImage`**（`Infinite-Canvas-<版本>-linux-x86_64.AppImage`）：无需安装，赋予执行权限（`chmod +x`）即可运行，支持程序内 SHA-256 校验并原子覆盖升级。
-  - **Debian / Ubuntu `.deb`**（`infinite-canvas_<版本>_amd64.deb`）：执行 `sudo apt install ./infinite-canvas_<版本>_amd64.deb` 安装到 `/opt/infinite-canvas` 并自动注册桌面图标。
+  - **便携版 `.AppImage`**（`Infinite-Canvas-3.19.0-linux-x86_64.AppImage`）：无需安装，赋予执行权限（`chmod +x`）即可运行，支持程序内 SHA-256 校验并原子覆盖升级。
+  - **Debian / Ubuntu `.deb`**（`infinite-canvas_3.19.0_amd64.deb`）：执行 `sudo apt install ./infinite-canvas_3.19.0_amd64.deb` 安装到 `/opt/infinite-canvas` 并自动注册桌面图标。
   - **桌面窗口依赖说明**：发行版优先调用本机已安装的 Chromium / Chrome / Edge / Brave 以无地址栏独立应用窗口（`--app=`）运行；若未检测到 Chromium 系浏览器，则自动回退到系统默认浏览器打开。源码运行时亦可通过 `SNC_LINUX_BACKEND=webkit` 启用 WebKitGTK 窗口。
 
 ### 核心功能一览
@@ -122,18 +122,18 @@ There are **no user accounts, no cloud sync servers, and zero telemetry**. All c
 ### Download & Requirements
 
 - **Windows 10 / 11 (x64)**:
-  - Download `Infinite-Canvas-Setup-3.18.1.exe` (labeled `无限画布-Setup-3.18.1.exe`) from [**GitHub Releases**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest), or use built-in SHA-256 verified in-app updates.
+  - Download `Infinite-Canvas-Setup-3.19.0.exe` (labeled `无限画布-Setup-3.19.0.exe`) from [**GitHub Releases**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest), or use built-in SHA-256 verified in-app updates.
   - Standalone — **no Python or Node.js installation required** (uses the built-in Edge WebView2 runtime). Run the new installer directly (or silently with `/S`); existing canvases, skills, and encrypted API keys are preserved automatically.
 - **macOS 12+ (Apple Silicon `arm64` / Intel `x64`)**:
-  - Release packages provide `Infinite-Canvas-<ver>-macos-arm64.dmg` (Apple Silicon) and `Infinite-Canvas-<ver>-macos-x64.dmg` (Intel), featuring a native Cocoa + WKWebView window, standard `Cmd+C/V/X/A/Z` Edit menu, and bundled offline Real-ESRGAN (Vulkan/MoltenVK).
+  - Release packages provide `Infinite-Canvas-3.19.0-macos-arm64.dmg` (Apple Silicon) and `Infinite-Canvas-3.19.0-macos-x64.dmg` (Intel), featuring a native Cocoa + WKWebView window, standard `Cmd+C/V/X/A/Z` Edit menu, and bundled offline Real-ESRGAN (Vulkan/MoltenVK).
   - **First-Launch Guide (Ad-Hoc Signed Open-Source Build)**: After dragging `无限画布.app` into `Applications`, if macOS Gatekeeper warns that the developer cannot be verified, clear the quarantine attribute once in Terminal:
     ```bash
     xattr -cr /Applications/无限画布.app
     ```
     Alternatively, Control-click the app in Applications → **Open** → **System Settings → Privacy & Security → Open Anyway**.
 - **Linux (x86_64, glibc ≥ 2.35 — Ubuntu 22.04+, Debian 12+, Fedora 36+)**:
-  - **Portable `.AppImage`** (`Infinite-Canvas-<ver>-linux-x86_64.AppImage`): Mark executable (`chmod +x`) and launch directly; supports SHA-256 verified in-app atomic self-updates.
-  - **Debian / Ubuntu `.deb`** (`infinite-canvas_<ver>_amd64.deb`): Install with `sudo apt install ./infinite-canvas_<ver>_amd64.deb` (installs under `/opt/infinite-canvas` with desktop menu integration).
+  - **Portable `.AppImage`** (`Infinite-Canvas-3.19.0-linux-x86_64.AppImage`): Mark executable (`chmod +x`) and launch directly; supports SHA-256 verified in-app atomic self-updates.
+  - **Debian / Ubuntu `.deb`** (`infinite-canvas_3.19.0_amd64.deb`): Install with `sudo apt install ./infinite-canvas_3.19.0_amd64.deb` (installs under `/opt/infinite-canvas` with desktop menu integration).
   - **Desktop Window Runtime**: Packaged Linux builds automatically open an app-mode window (`--app=`) using installed Chromium / Google Chrome / Microsoft Edge / Brave, falling back cleanly to the system default browser if none is installed. Running from source also supports `SNC_LINUX_BACKEND=webkit` (WebKitGTK).
 
 ### Key Features
