@@ -261,6 +261,100 @@ class TestPackaging(unittest.TestCase):
             self.assertNotIn("python3-gi", info)
             self.assertNotIn("gir1.2-webkit2", info)
 
+    def test_ci_workflow_has_five_jobs_active_runners_and_scoped_write_permission(self):
+        wf_path = ROOT / ".github" / "workflows" / "main.yml"
+        raw = wf_path.read_text(encoding="utf-8")
+        lines = raw.splitlines()
+
+        # Strip pure comments for structural checks
+        non_comment_lines = [ln for ln in lines if not ln.lstrip().startswith("#")]
+        code_text = "\n".join(non_comment_lines)
+
+        # 1. Top-level permissions must be contents: read (never contents: write)
+        top_perm_block = []
+        in_top_perm = False
+        for ln in non_comment_lines:
+            if re.match(r"^permissions\s*:", ln):
+                in_top_perm = True
+                top_perm_block.append(ln.split("#", 1)[0])
+                continue
+            if in_top_perm:
+                if ln.strip() == "" or ln.startswith(" "):
+                    top_perm_block.append(ln.split("#", 1)[0])
+                else:
+                    break
+        top_perm_text = "\n".join(top_perm_block)
+        self.assertRegex(top_perm_text, r"(?m)^\s*contents\s*:\s*read\s*$")
+        self.assertNotRegex(top_perm_text, r"(?m)^\s*contents\s*:\s*write\b")
+
+        # 2. Extract exact job blocks under top-level jobs:
+        jobs: dict[str, str] = {}
+        in_jobs = False
+        cur_job = None
+        cur_lines: list[str] = []
+        for ln in non_comment_lines:
+            if re.match(r"^jobs\s*:", ln):
+                in_jobs = True
+                continue
+            if not in_jobs:
+                continue
+            if ln and not ln.startswith(" "):
+                break
+            m = re.match(r"^  ([A-Za-z0-9_-]+)\s*:\s*$", ln)
+            if m:
+                if cur_job is not None:
+                    jobs[cur_job] = "\n".join(cur_lines)
+                cur_job = m.group(1)
+                cur_lines = []
+            elif cur_job is not None:
+                cur_lines.append(ln)
+        if cur_job is not None:
+            jobs[cur_job] = "\n".join(cur_lines)
+
+        expected_jobs = [
+            "fast-checks",
+            "build-windows-setup",
+            "build-macos-dmg",
+            "build-linux-packages",
+            "assemble-release",
+        ]
+        self.assertEqual(list(jobs.keys()), expected_jobs)
+
+        # 3. No retired runner labels in runs-on / matrix runner declarations
+        for retired in ("macos-13", "macos-14"):
+            self.assertNotRegex(code_text, r"\b" + re.escape(retired) + r"\b")
+        self.assertNotRegex(code_text, r"runs-on\s*:\s*['\"]?ubuntu-22\.04\b")
+        self.assertNotRegex(code_text, r"os\s*:\s*\[[^\]]*ubuntu-22\.04")
+
+        # 4. fast-checks covers both windows-latest and ubuntu-24.04
+        fc = jobs["fast-checks"]
+        self.assertIn("windows-latest", fc)
+        self.assertIn("ubuntu-24.04", fc)
+        self.assertIn("test_v319_", fc)
+
+        # 5. build-macos-dmg matrix uses macos-15 and macos-15-intel
+        mac = jobs["build-macos-dmg"]
+        self.assertRegex(mac, r"\bmacos-15\b")
+        self.assertRegex(mac, r"\bmacos-15-intel\b")
+        self.assertIn("tools/build_macos.py", mac)
+
+        # 6. build-linux-packages runs on ubuntu-24.04 with ubuntu:22.04 Docker container
+        lin = jobs["build-linux-packages"]
+        self.assertRegex(lin, r"runs-on\s*:\s*ubuntu-24\.04\b")
+        self.assertIn("docker run", lin)
+        self.assertIn("ubuntu:22.04", lin)
+        self.assertIn("tools/build_linux.py", lin)
+
+        # 7. assemble-release fans in all 3 build jobs, job-scoped contents: write, merge tool, tag-gated --draft release
+        rel = jobs["assemble-release"]
+        for dep in ("build-windows-setup", "build-macos-dmg", "build-linux-packages"):
+            self.assertIn(dep, rel)
+        self.assertIn("contents: write", rel)
+        self.assertIn("tools/merge_update_manifest.py", rel)
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", rel)
+        self.assertIn("gh release", rel)
+        self.assertIn("--draft", rel)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,10 @@
 # 无限画布 · Infinite Canvas
 
-> **100% 本地优先的 Windows AI 图像与视频创作无限画布桌面应用**（多模型聚合 · AI 视频生成 · 自定义多协议 · 离线超分与分层矢量 · 实验区节点工作流 · 星穹昼宵 3D 首页）  
-> **A 100% local-first Windows infinite-canvas desktop app for AI image & video creation** (7 official providers + custom protocols · AI video generation · Offline Real-ESRGAN & layered SVG editor · 38-node Lab workflow · Astral 3D Home)
+> **100% 本地优先的跨平台 AI 图像与视频创作无限画布桌面应用（Windows / macOS / Linux）**（多模型聚合 · AI 视频生成 · 自定义多协议 · 离线超分与分层矢量 · 实验区节点工作流 · 星穹昼宵 3D 首页）  
+> **A 100% local-first cross-platform infinite-canvas desktop app for AI image & video creation (Windows / macOS / Linux)** (7 official providers + custom protocols · AI video generation · Offline Real-ESRGAN & layered SVG editor · 38-node Lab workflow · Astral 3D Home)
 
 [![Latest Release](https://img.shields.io/github/v/release/1490459250li-hub/infinite-canvas?label=Download&color=1f6feb)](https://github.com/1490459250li-hub/infinite-canvas/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078d4)](https://github.com/1490459250li-hub/infinite-canvas/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0078d4)](https://github.com/1490459250li-hub/infinite-canvas/releases/latest)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-0e8a16)](LICENSE)
 
 ---
@@ -25,15 +25,26 @@
 
 ### 简介
 
-**无限画布（Infinite Canvas）** 是一款面向 Windows 的 100% 本地优先 AI 图像与视频创作桌面应用：左侧管理多张工程画布，中央自由排布图像与衍生节点并自动以曲线追踪母图派生关系，右侧**对话式 AI 创作助手**支持点图引用、规划确认、局部涂抹重绘、图生视频与 **22 项快捷功能工坊**；另内置独立**节点工作流实验区**与 **Real-ESRGAN / VTracer 纯离线本地图像处理引擎**。
+**无限画布（Infinite Canvas）** 是一款支持 **Windows / macOS / Linux** 的 100% 本地优先 AI 图像与视频创作桌面应用：左侧管理多张工程画布，中央自由排布图像与衍生节点并自动以曲线追踪母图派生关系，右侧**对话式 AI 创作助手**支持点图引用、规划确认、局部涂抹重绘、图生视频与 **22 项快捷功能工坊**；另内置独立**节点工作流实验区**与 **Real-ESRGAN / VTracer 纯离线本地图像处理引擎**。
 
-软件**不设账号、不设云端同步、零埋点遥测**——所有画布、生成结果与技能均仅保存在本机，API 密钥经 Windows 本机加密后存于本地 `.env`，绝不上传至软件作者或无关服务器。
+软件**不设账号、不设云端同步、零埋点遥测**——所有画布、生成结果与技能均仅保存在本机，API 密钥经本机硬件/系统用户级加密后存于本地 `.env`，绝不上传至软件作者或无关服务器。
 
 ### 下载与系统要求
 
-- **最新版安装包**：前往 [**GitHub Releases 下载页**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest) 下载 `Infinite-Canvas-Setup-3.18.1.exe`（显示名：`无限画布-Setup-3.18.1.exe`，支持程序内「检查更新」SHA-256 校验一键升级）。
-- **系统要求**：Windows 10 / 11（64 位），开箱即用，**无需预先安装 Python 或 Node.js**（依赖系统自带 Edge WebView2 运行时）。
-- **覆盖升级**：直接双击新版安装包覆盖安装即可，支持 `/S` 静默安装；已有画布存档、技能与加密密钥**全部保留不丢失**。
+- **Windows 10 / 11（64 位）**：
+  - 前往 [**GitHub Releases 下载页**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest) 下载 `Infinite-Canvas-Setup-3.18.1.exe`（显示名：`无限画布-Setup-3.18.1.exe`，支持程序内「检查更新」SHA-256 校验一键升级）。
+  - 开箱即用，**无需预先安装 Python 或 Node.js**（依赖系统自带 Edge WebView2 运行时）；支持直接覆盖升级与 `/S` 静默安装，原有画布存档、技能与加密密钥**全部保留不丢失**。
+- **macOS 12+（Apple Silicon `arm64` / Intel `x64`）**：
+  - 发布版提供 `Infinite-Canvas-<版本>-macos-arm64.dmg`（M1/M2/M3/M4）与 `Infinite-Canvas-<版本>-macos-x64.dmg`（Intel），内置原生 Cocoa + WKWebView 桌面窗体、标准 `Cmd+C/V/X/A/Z` 编辑菜单与离线 Real-ESRGAN（Vulkan/MoltenVK）。
+  - **首次打开说明（无 Apple 开发者账号 Ad-hoc 签名）**：将「无限画布.app」拖入「应用程序（Applications）」后，如系统提示「无法验证开发者」或「已损坏，无法打开」，在「终端 (Terminal)」执行一次放行命令即可正常双击启动：
+    ```bash
+    xattr -cr /Applications/无限画布.app
+    ```
+    或在「应用程序」中按住 `Control` 键点击应用 →「打开」→「系统设置 → 隐私与安全性 → 仍要打开」。
+- **Linux（x86_64，glibc ≥ 2.35，支持 Ubuntu 22.04+ / Debian 12+ / Fedora 36+ 等主流发行版）**：
+  - **便携版 `.AppImage`**（`Infinite-Canvas-<版本>-linux-x86_64.AppImage`）：无需安装，赋予执行权限（`chmod +x`）即可运行，支持程序内 SHA-256 校验并原子覆盖升级。
+  - **Debian / Ubuntu `.deb`**（`infinite-canvas_<版本>_amd64.deb`）：执行 `sudo apt install ./infinite-canvas_<版本>_amd64.deb` 安装到 `/opt/infinite-canvas` 并自动注册桌面图标。
+  - **桌面窗口依赖说明**：发行版优先调用本机已安装的 Chromium / Chrome / Edge / Brave 以无地址栏独立应用窗口（`--app=`）运行；若未检测到 Chromium 系浏览器，则自动回退到系统默认浏览器打开。源码运行时亦可通过 `SNC_LINUX_BACKEND=webkit` 启用 WebKitGTK 窗口。
 
 ### 核心功能一览
 
@@ -68,23 +79,31 @@
 ### 源码运行与本地构建
 
 ```bash
-# 1. 源码直接运行（需 Python 3.12 + Node.js 20）
-node tools/obfuscate.mjs                        # 由 canvas.src.html 同步生成未混淆 canvas.html
-python proto/server.py                          # 默认打开原生桌面窗口
-python proto/server.py --window browser --no-open  # 仅启动本地 HTTP 服务（浏览器打开）
+# 1. 源码直接运行（Windows / macOS / Linux，需 Python 3.12 + Node.js 20）
+node tools/obfuscate.mjs                           # 由 canvas.src.html 同步生成未混淆 canvas.html
+python3 proto/server.py                            # 启动桌面应用（Win/macOS 原生窗体；Linux 自动用 Chromium --app）
+python3 proto/server.py --window browser --no-open # 仅启动本地 HTTP 服务（浏览器打开）
 
-# 2. 从源码编译 Nuitka 主程序与自解压安装包
+# 2. Windows 打包（Nuitka 主程序 + 自解压安装器）
 pip install "Nuitka==4.4.1" "pywebview==6.2.1" "pythonnet==3.2.1" "clr_loader==0.3.1" "requests==2.34.2" "vtracer==1.0.0" pyinstaller
-node tools/obfuscate.mjs                        # 生成未混淆前端入口
-python tools/build_nuitka.py                    # Nuitka 原生编译后端与完整资源校验
-python installer/make_setup.py                  # 生成 proto/dist/installer/无限画布-Setup-*.exe
-python tools/check_installer.py                 # 校验安装包完整性与开源未混淆规范
+node tools/obfuscate.mjs && python tools/build_nuitka.py && python installer/make_setup.py && python tools/check_installer.py
+
+# 3. macOS 打包（.app + Ad-hoc/Developer ID 签名 + .dmg）
+pip install "Nuitka==4.4.1" "pywebview==6.2.1" "pyobjc-core" "pyobjc-framework-Cocoa" "pyobjc-framework-WebKit" "requests==2.34.2" "vtracer==1.0.0"
+node tools/obfuscate.mjs && python3 tools/build_macos.py --arch arm64   # Intel 机型改为 --arch x64
+
+# 4. Linux 打包（推荐在 ubuntu:22.04 容器中构建以兼容 glibc >= 2.35，产出 .AppImage 与 .deb）
+pip install "Nuitka==4.4.1" "requests==2.34.2" "vtracer==1.0.0"
+node tools/obfuscate.mjs && python3 tools/build_linux.py
 ```
 
 ### 本地数据与安全说明
 
-- **加密 API 密钥与本地配置**：保存在 `%LOCALAPPDATA%\InfiniteCanvas\.env`（采用 Windows 原生 **DPAPI** `CryptProtectData` 用户级加密，自动无感迁移旧密文与历史数据目录，绝不写入 HTML 或浏览器存储）。
-- **画布、图片与技能数据**：全部保存在本机 SQLite WAL 数据库（`%LOCALAPPDATA%\InfiniteCanvas\storage\canvas.db`），脱离端口绑定、免疫端口漂移与浏览器缓存清理，覆盖升级自动静默迁入旧存档；亦可随时流式导出与原子导入 `.sncbak` 整库备份。
+- **本地数据目录与加密方式**：
+  - **Windows**：`%LOCALAPPDATA%\InfiniteCanvas` — API 密钥采用 Windows 原生 **DPAPI**（`CryptProtectData`）用户级加密；
+  - **macOS**：`~/Library/Application Support/InfiniteCanvas` — 目录权限 `0700`，密钥以 `0600` 本地 `.master.key` 绑定本机 `IOPlatformUUID` 加密（`oskey:v1:`），避免未公证开源版反复触发 Keychain 弹窗；
+  - **Linux**：`${XDG_DATA_HOME:-~/.local/share}/InfiniteCanvas` — 目录权限 `0700`，密钥以 `0600` 本地 `.master.key` 绑定本机 `/etc/machine-id` 加密（`oskey:v1:`）。
+- **画布、图片与技能数据**：全部保存在对应数据目录的 SQLite WAL 数据库（`storage/canvas.db`），脱离端口绑定、免疫端口漂移与浏览器缓存清理，覆盖升级自动静默迁入旧存档；亦可随时流式导出与原子导入 `.sncbak` 整库备份。
 
 ### 许可证与合规声明
 
@@ -96,15 +115,26 @@ python tools/check_installer.py                 # 校验安装包完整性与开
 
 ### Overview
 
-**Infinite Canvas** (`无限画布`) is a 100% local-first Windows desktop application for AI image & video creation: manage multiple projects on the left, organize visual nodes with automatic mother-child lineage curves in the center, and collaborate with a **conversational AI assistant** featuring click-to-reference images, planning cards, brush-mask inpainting, image-to-video generation, and a **22-tool Quick Workflow Hub** — complemented by a standalone **38-node Lab workflow** and **offline Real-ESRGAN / VTracer engines**.
+**Infinite Canvas** (`无限画布`) is a 100% local-first cross-platform desktop application (**Windows / macOS / Linux**) for AI image & video creation: manage multiple projects on the left, organize visual nodes with automatic mother-child lineage curves in the center, and collaborate with a **conversational AI assistant** featuring click-to-reference images, planning cards, brush-mask inpainting, image-to-video generation, and a **22-tool Quick Workflow Hub** — complemented by a standalone **38-node Lab workflow** and **offline Real-ESRGAN / VTracer engines**.
 
-There are **no user accounts, no cloud sync servers, and zero telemetry**. All canvases, images, and skills stay exclusively on your machine, and API keys are encrypted locally via Windows machine protection.
+There are **no user accounts, no cloud sync servers, and zero telemetry**. All canvases, images, and skills stay exclusively on your machine, and API keys are encrypted locally via OS-native user-scoped protection.
 
 ### Download & Requirements
 
-- **Latest Installer**: Download `Infinite-Canvas-Setup-3.18.1.exe` (labeled `无限画布-Setup-3.18.1.exe`) from [**GitHub Releases**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest), or use built-in SHA-256 verified in-app updates.
-- **Requirements**: Windows 10 / 11 (64-bit). Standalone — **no Python or Node.js installation required** (uses the built-in Edge WebView2 runtime).
-- **In-Place Upgrade**: Run the new installer directly (or silently with `/S`); existing canvases, skills, and encrypted API keys are preserved automatically.
+- **Windows 10 / 11 (x64)**:
+  - Download `Infinite-Canvas-Setup-3.18.1.exe` (labeled `无限画布-Setup-3.18.1.exe`) from [**GitHub Releases**](https://github.com/1490459250li-hub/infinite-canvas/releases/latest), or use built-in SHA-256 verified in-app updates.
+  - Standalone — **no Python or Node.js installation required** (uses the built-in Edge WebView2 runtime). Run the new installer directly (or silently with `/S`); existing canvases, skills, and encrypted API keys are preserved automatically.
+- **macOS 12+ (Apple Silicon `arm64` / Intel `x64`)**:
+  - Release packages provide `Infinite-Canvas-<ver>-macos-arm64.dmg` (Apple Silicon) and `Infinite-Canvas-<ver>-macos-x64.dmg` (Intel), featuring a native Cocoa + WKWebView window, standard `Cmd+C/V/X/A/Z` Edit menu, and bundled offline Real-ESRGAN (Vulkan/MoltenVK).
+  - **First-Launch Guide (Ad-Hoc Signed Open-Source Build)**: After dragging `无限画布.app` into `Applications`, if macOS Gatekeeper warns that the developer cannot be verified, clear the quarantine attribute once in Terminal:
+    ```bash
+    xattr -cr /Applications/无限画布.app
+    ```
+    Alternatively, Control-click the app in Applications → **Open** → **System Settings → Privacy & Security → Open Anyway**.
+- **Linux (x86_64, glibc ≥ 2.35 — Ubuntu 22.04+, Debian 12+, Fedora 36+)**:
+  - **Portable `.AppImage`** (`Infinite-Canvas-<ver>-linux-x86_64.AppImage`): Mark executable (`chmod +x`) and launch directly; supports SHA-256 verified in-app atomic self-updates.
+  - **Debian / Ubuntu `.deb`** (`infinite-canvas_<ver>_amd64.deb`): Install with `sudo apt install ./infinite-canvas_<ver>_amd64.deb` (installs under `/opt/infinite-canvas` with desktop menu integration).
+  - **Desktop Window Runtime**: Packaged Linux builds automatically open an app-mode window (`--app=`) using installed Chromium / Google Chrome / Microsoft Edge / Brave, falling back cleanly to the system default browser if none is installed. Running from source also supports `SNC_LINUX_BACKEND=webkit` (WebKitGTK).
 
 ### Key Features
 
@@ -121,23 +151,31 @@ There are **no user accounts, no cloud sync servers, and zero telemetry**. All c
 ### Run & Build from Source
 
 ```bash
-# 1. Run from source (Python 3.12 + Node.js 20)
-node tools/obfuscate.mjs                        # Sync unminified canvas.html from canvas.src.html
-python proto/server.py                          # Launch native desktop window (default)
-python proto/server.py --window browser --no-open  # Local HTTP bridge only (browser mode)
+# 1. Run from source (Windows / macOS / Linux, Python 3.12 + Node.js 20)
+node tools/obfuscate.mjs                           # Sync unminified canvas.html from canvas.src.html
+python3 proto/server.py                            # Launch desktop app (native window on Win/macOS, Chromium --app on Linux)
+python3 proto/server.py --window browser --no-open # Local HTTP bridge only (browser mode)
 
-# 2. Build Nuitka binary & self-extracting installer
+# 2. Build Windows installer (Nuitka + self-extracting .exe)
 pip install "Nuitka==4.4.1" "pywebview==6.2.1" "pythonnet==3.2.1" "clr_loader==0.3.1" "requests==2.34.2" "vtracer==1.0.0" pyinstaller
-node tools/obfuscate.mjs                        # Generate unminified frontend entry
-python tools/build_nuitka.py                    # Compile backend with Nuitka & verify assets
-python installer/make_setup.py                  # Package self-extracting .exe installer
-python tools/check_installer.py                 # Verify bundle integrity & unminified policy
+node tools/obfuscate.mjs && python tools/build_nuitka.py && python installer/make_setup.py && python tools/check_installer.py
+
+# 3. Build macOS .app & .dmg (Apple Silicon arm64 or Intel x64)
+pip install "Nuitka==4.4.1" "pywebview==6.2.1" "pyobjc-core" "pyobjc-framework-Cocoa" "pyobjc-framework-WebKit" "requests==2.34.2" "vtracer==1.0.0"
+node tools/obfuscate.mjs && python3 tools/build_macos.py --arch arm64   # use --arch x64 for Intel
+
+# 4. Build Linux .AppImage & .deb (recommended inside ubuntu:22.04 container for glibc >= 2.35)
+pip install "Nuitka==4.4.1" "requests==2.34.2" "vtracer==1.0.0"
+node tools/obfuscate.mjs && python3 tools/build_linux.py
 ```
 
 ### Local Data & Security
 
-- **Encrypted API Keys & Config**: Stored locally in `%LOCALAPPDATA%\InfiniteCanvas\.env` using native **Windows DPAPI** (`CryptProtectData`, user-SID bound with automatic migration from legacy folders and ciphertexts).
-- **Canvases & Archives**: Stored locally in a SQLite WAL database (`%LOCALAPPDATA%\InfiniteCanvas\storage\canvas.db`), immune to port drift and WebView2 cache resets, with silent read-only migration from legacy IndexedDB and streaming atomic `.sncbak` backups.
+- **Local Data Directories & Secret Protection**:
+  - **Windows**: `%LOCALAPPDATA%\InfiniteCanvas` — API keys encrypted with native **Windows DPAPI** (`CryptProtectData`);
+  - **macOS**: `~/Library/Application Support/InfiniteCanvas` (`0700`) — API keys encrypted via `0600` `.master.key` bound to hardware `IOPlatformUUID` (`oskey:v1:`), avoiding repeated Keychain prompts on ad-hoc signed updates;
+  - **Linux**: `${XDG_DATA_HOME:-~/.local/share}/InfiniteCanvas` (`0700`) — API keys encrypted via `0600` `.master.key` bound to `/etc/machine-id` (`oskey:v1:`).
+- **Canvases & Archives**: Stored locally in a SQLite WAL database (`storage/canvas.db`) inside the platform data directory, immune to port drift and browser cache resets, with silent migration and streaming atomic `.sncbak` backups.
 
 ### License & Privacy
 
