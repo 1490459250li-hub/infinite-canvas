@@ -292,9 +292,29 @@
     var rafId = 0;
     var revealTimer = 0;
 
+    function isReducedMotion() {
+      try {
+        var de = document.documentElement;
+        if (de && de.getAttribute('data-motion') === 'reduced') return true;
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    var reducedInit = isReducedMotion();
+    if (reducedInit) {
+      root.classList.add('is-reduced');
+    }
+
     function setPhaseLabel(next) {
       if (!statusLine || next === phaseText) return;
       phaseText = next;
+      if (isReducedMotion()) {
+        statusLine.classList.remove('is-fading');
+        statusLine.textContent = next;
+        return;
+      }
       statusLine.classList.add('is-fading');
       setTimeout(function () {
         if (statusLine) {
@@ -343,21 +363,42 @@
       }
     }
 
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function scheduleTick() {
+      if (revealed || document.hidden || isReducedMotion() || rafId) return;
+      rafId = requestAnimationFrame(tick);
+    }
+
     function triggerReveal() {
       if (revealed) return;
       revealed = true;
-      cancelAnimationFrame(rafId);
+      stopLoop();
       clearTimeout(revealTimer);
+      var reduced = isReducedMotion();
       revealTimer = setTimeout(function () {
         root.classList.add('is-revealing');
         setTimeout(function () {
           root.classList.add('is-revealed', 'hidden');
-        }, 600);
-      }, 220);
+        }, reduced ? 140 : 600);
+      }, reduced ? 30 : 220);
     }
 
     function tick() {
-      if (revealed) return;
+      rafId = 0;
+      if (revealed || document.hidden) return;
+      if (isReducedMotion()) {
+        root.classList.add('is-reduced');
+        shownPct = doneRequested ? 100 : targetPct;
+        applyVisual(shownPct);
+        if (doneRequested) triggerReveal();
+        return;
+      }
       if (doneRequested) {
         var elapsed = performance.now() - doneStartTs;
         var t = Math.min(1, elapsed / 240);
@@ -382,8 +423,24 @@
       rafId = requestAnimationFrame(tick);
     }
 
-    applyVisual(0);
-    rafId = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        stopLoop();
+      } else if (!revealed) {
+        if (doneRequested && isReducedMotion()) {
+          shownPct = 100;
+          applyVisual(100);
+          triggerReveal();
+        } else {
+          scheduleTick();
+        }
+      }
+    });
+
+    applyVisual(reducedInit ? targetPct : 0);
+    if (!reducedInit && !document.hidden) {
+      rafId = requestAnimationFrame(tick);
+    }
 
     var api = {
       setProgress: function (pct, label) {
@@ -397,6 +454,8 @@
         if (v >= 100) {
           api.complete();
         } else {
+          var reduced = isReducedMotion();
+          root.classList.toggle('is-reduced', reduced);
           if (revealed || doneRequested) {
             clearTimeout(revealTimer);
             revealed = false;
@@ -405,10 +464,16 @@
             shownPct = v;
             targetPct = v;
             applyVisual(v);
-            cancelAnimationFrame(rafId);
-            rafId = requestAnimationFrame(tick);
+            stopLoop();
+            scheduleTick();
           } else {
             targetPct = Math.max(targetPct, Math.min(96, v));
+            if (reduced) {
+              shownPct = targetPct;
+              applyVisual(shownPct);
+            } else {
+              scheduleTick();
+            }
           }
         }
       },
@@ -439,15 +504,20 @@
           shownPct = 100;
           applyVisual(100);
           revealed = true;
-          cancelAnimationFrame(rafId);
+          stopLoop();
           root.classList.add('is-revealing', 'is-revealed', 'hidden');
+        } else if (isReducedMotion()) {
+          root.classList.add('is-reduced');
+          shownPct = 100;
+          applyVisual(100);
+          triggerReveal();
         } else if (!revealed) {
-          cancelAnimationFrame(rafId);
-          rafId = requestAnimationFrame(tick);
+          stopLoop();
+          scheduleTick();
         }
       },
       fail: function (msg) {
-        cancelAnimationFrame(rafId);
+        stopLoop();
         customStatus = String(msg || '初始化异常');
         if (statusLine) {
           statusLine.classList.remove('is-fading');

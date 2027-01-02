@@ -2303,8 +2303,13 @@
   }
 
   function spawnOmikujiParticles(altarEl) {
-    if (!altarEl) return;
+    if (!altarEl || document.hidden) return;
     try {
+      var de = document.documentElement;
+      if ((de && de.getAttribute('data-motion') === 'reduced') ||
+          (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        return;
+      }
       var prev = altarEl.querySelector('.snc-om-fx-canvas');
       if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
       var rect = altarEl.getBoundingClientRect();
@@ -2341,6 +2346,10 @@
       var token = state.sessionId;
       function tick() {
         if (!state.open || token !== state.sessionId || !cvs.parentNode) return;
+        if (document.hidden) {
+          if (cvs.parentNode) cvs.parentNode.removeChild(cvs);
+          return;
+        }
         g.clearRect(0, 0, w, h);
         var alive = 0;
         for (var j = 0; j < parts.length; j++) {

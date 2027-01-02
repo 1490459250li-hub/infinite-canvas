@@ -352,3 +352,36 @@
 
 /* v3.13.1 · 淡出阶段立刻放行点击：以前 is-revealing 的 600ms 里遮罩层仍拦截所有点击 */
 .snc-arcana-loader.is-revealing { pointer-events: none !important; }
+
+/* P0 无障碍与低功耗守卫：减弱动效时停转星环、隐藏重噪点滤镜并简化退场 */
+.snc-arcana-loader.is-reduced .al-ring-cw,
+.snc-arcana-loader.is-reduced .al-ring-ccw,
+.snc-arcana-loader.is-reduced .al-moon-aura-breath,
+.snc-arcana-loader.is-reduced .al-pulse-ring,
+.snc-arcana-loader.is-reduced .al-dust-mote,
+html[data-motion="reduced"] .snc-arcana-loader .al-ring-cw,
+html[data-motion="reduced"] .snc-arcana-loader .al-ring-ccw,
+html[data-motion="reduced"] .snc-arcana-loader .al-moon-aura-breath,
+html[data-motion="reduced"] .snc-arcana-loader .al-pulse-ring,
+html[data-motion="reduced"] .snc-arcana-loader .al-dust-mote {
+  animation: none !important;
+}
+.snc-arcana-loader.is-reduced .al-grain,
+html[data-motion="reduced"] .snc-arcana-loader .al-grain {
+  display: none !important;
+}
+.snc-arcana-loader.is-reduced,
+html[data-motion="reduced"] .snc-arcana-loader {
+  transition: opacity 0.14s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snc-arcana-loader .al-ring-cw,
+  .snc-arcana-loader .al-ring-ccw,
+  .snc-arcana-loader .al-moon-aura-breath,
+  .snc-arcana-loader .al-pulse-ring,
+  .snc-arcana-loader .al-dust-mote {
+    animation: none !important;
+  }
+  .snc-arcana-loader .al-grain { display: none !important; }
+  .snc-arcana-loader { transition: opacity 0.14s ease !important; }
+}

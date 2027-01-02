@@ -520,10 +520,13 @@
           const causticDeg = lerp(-18, 42, easedP);
           setPortalVars([home, veil], ox, oy, radius, feather, ringAlpha, causticDeg);
 
-          // 同步驱动阶段 1 光学折光引擎，并将 SVG 冲击波滤镜实时挂载到 #sncHome 膜层
-          const opticsOn = global.SNC_OPTICS && typeof global.SNC_OPTICS.getQuality === 'function' && global.SNC_OPTICS.getQuality() !== 'off';
+          // 同步驱动阶段 1 光学折光引擎，并将 SVG 冲击波滤镜实时挂载到 #sncHome 膜层（仅 Chromium 引擎）
+          const opticsSvgOk = global.SNC_OPTICS &&
+            typeof global.SNC_OPTICS.getQuality === 'function' &&
+            global.SNC_OPTICS.getQuality() !== 'off' &&
+            (typeof global.SNC_OPTICS.supportsSvgBackdrop !== 'function' || global.SNC_OPTICS.supportsSvgBackdrop());
           setShockwave(rawP < 1 ? easedP : 0, 34);
-          if (home && opticsOn) {
+          if (home && opticsSvgOk) {
             if (rawP > 0 && rawP < 0.98) {
               home.style.filter = 'url(#snc-portal-shockwave)';
             } else {
@@ -550,8 +553,8 @@
           }
         }
 
-        // ── 780ms 完整归零收尾 ───────────────────────────────────────────
-        if (elapsed >= TIMING.ENTER_TOTAL) {
+        // ── 780ms 完整归零收尾（或切后台时立即安全收口）───────────────────
+        if (elapsed >= TIMING.ENTER_TOTAL || document.hidden) {
           state.rafId = 0;
           state.phase = 'idle';
           state.resolveActive = null;
@@ -559,7 +562,7 @@
           cleanupTransientDOM();
           if (home) home.hidden = true;
           safeCall(cfg.onDone);
-          resolve({ instant: false, cancelled: false });
+          resolve({ instant: Boolean(document.hidden), cancelled: false });
           return;
         }
 
@@ -676,11 +679,14 @@
           const causticDeg = lerp(36, -12, easedP);
           setPortalVars([home, veil], ox, oy, radius, feather, ringAlpha, causticDeg);
 
-          // 向心收拢冲击波：中段轻微折光，闭合后归零
-          const opticsOn = global.SNC_OPTICS && typeof global.SNC_OPTICS.getQuality === 'function' && global.SNC_OPTICS.getQuality() !== 'off';
+          // 向心收拢冲击波：中段轻微折光，闭合后归零（仅 Chromium 引擎）
+          const opticsSvgOk = global.SNC_OPTICS &&
+            typeof global.SNC_OPTICS.getQuality === 'function' &&
+            global.SNC_OPTICS.getQuality() !== 'off' &&
+            (typeof global.SNC_OPTICS.supportsSvgBackdrop !== 'function' || global.SNC_OPTICS.supportsSvgBackdrop());
           const shockProgress = rawP < 1 ? Math.sin(rawP * Math.PI) * 0.65 : 0;
           setShockwave(shockProgress, 24);
-          if (home && opticsOn) {
+          if (home && opticsSvgOk) {
             if (rawP > 0.04 && rawP < 0.96) {
               home.style.filter = 'url(#snc-portal-shockwave)';
             } else {
@@ -697,8 +703,8 @@
           }
         }
 
-        // 580ms 完整收尾
-        if (elapsed >= TIMING.RETURN_TOTAL) {
+        // 580ms 完整收尾（或切后台时立即安全收口）
+        if (elapsed >= TIMING.RETURN_TOTAL || document.hidden) {
           state.rafId = 0;
           state.phase = 'idle';
           state.resolveActive = null;
@@ -706,7 +712,7 @@
           cleanupTransientDOM();
           if (home) home.hidden = false;
           safeCall(cfg.onDone);
-          resolve({ instant: false, cancelled: false });
+          resolve({ instant: Boolean(document.hidden), cancelled: false });
           return;
         }
 

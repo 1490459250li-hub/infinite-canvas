@@ -285,6 +285,14 @@
     globeRaf = 0;
     if (document.hidden || !globes.size) return;
 
+    var root = document.documentElement;
+    if (root && root.classList.contains('is-canvas-moving')) {
+      if (!isReducedMotion()) {
+        globeRaf = global.requestAnimationFrame(tickGlobes);
+      }
+      return;
+    }
+
     var anyRunning = false;
     var step = (ts - lastGlobeTs) >= 48; // ~20fps throttle
     if (step) lastGlobeTs = ts;

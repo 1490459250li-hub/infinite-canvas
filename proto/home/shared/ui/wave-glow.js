@@ -87,11 +87,21 @@
     host.style.setProperty('--wg-guard-mult', '1');
   }
 
+  function isReducedMotion() {
+    var root = document.documentElement;
+    if (root && root.getAttribute('data-motion') === 'reduced') return true;
+    try {
+      return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (_) {
+      return false;
+    }
+  }
+
   function flushFrame() {
     rafId = 0;
-    if (cfg.preset === 'off' || !activeHost) return;
+    if (document.hidden || cfg.preset === 'off' || !activeHost) return;
     var root = document.documentElement;
-    if (root && (root.classList.contains('is-canvas-moving') || root.getAttribute('data-motion') === 'reduced')) {
+    if ((root && root.classList.contains('is-canvas-moving')) || isReducedMotion()) {
       deactivate(activeHost);
       return;
     }
@@ -112,7 +122,7 @@
   }
 
   function onPointerMove(e) {
-    if (cfg.preset === 'off') return;
+    if (document.hidden || cfg.preset === 'off' || isReducedMotion()) return;
     var target = e.target;
     var host = target && target.closest ? target.closest(HOST_SELECTOR) : null;
     if (host !== activeHost) {
@@ -128,6 +138,10 @@
   }
 
   function onPointerLeaveDoc() {
+    if (rafId) {
+      global.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
     if (activeHost) {
       deactivate(activeHost);
       activeHost = null;
@@ -180,6 +194,9 @@
     applyRootVars();
     document.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeaveDoc, { passive: true });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) onPointerLeaveDoc();
+    });
     global.addEventListener('blur', onPointerLeaveDoc);
   }
 

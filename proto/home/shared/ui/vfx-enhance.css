@@ -1,0 +1,310 @@
+/* ==========================================================================
+ * 《无限画布》 P1 高感知动效增强层 (vfx-enhance.css)
+ * 包含：
+ *   1. AI 出图显影（Optical Sharpen Reveal + Nothing/Editorial Halftone Reveal）
+ *   2. 主画布母图→子图生成能量光流（Animated Energy Beam）
+ *   3. 选中卡片轻量镜面扫光（GlareHover · 仅作用于 .snc-node.is-sel）
+ *   4. 左侧悬浮工具栏弹簧微磁吸（Spring Rail Dock · 1.0 → 1.11）
+ *   5. 共享昼↔宵圆形日蚀 View Transitions 契约（Canvas / Lab 通用）
+ *   6. 通用 BorderBeam 能量边框工具类（@property 零 JS 旋转光束）
+ * 严格遵循 DESIGN.md 三轴正交变量、is-canvas-moving 保护与 reduced-motion 铁律
+ * ========================================================================== */
+
+@property --snc-beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* ── 0. 共享源点圆形日蚀换肤 View Transition 契约 ──────────────────────── */
+html.snc-eclipse-vt::view-transition-old(root),
+html.snc-eclipse-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.snc-eclipse-vt::view-transition-old(root) {
+  z-index: 1;
+}
+html.snc-eclipse-vt::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* ── 1. AI 生图完成显影动效（一次性 640ms，播完自动清理零驻留） ─────────── */
+@keyframes sncOpticalSharpen {
+  0% {
+    opacity: 0.24;
+    transform: scale(0.972);
+    filter: blur(13px) brightness(1.14) saturate(0.76);
+  }
+  58% {
+    opacity: 0.96;
+    transform: scale(1.004);
+    filter: blur(2.2px) brightness(1.04) saturate(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+@keyframes sncOpticalSheenSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-115%) skewX(-18deg);
+  }
+  26% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(135%) skewX(-18deg);
+  }
+}
+
+@keyframes sncHalftoneDissolve {
+  0% {
+    opacity: 0.92;
+    transform: scale(1.04);
+  }
+  65% {
+    opacity: 0.34;
+    transform: scale(1.0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes sncHalftoneImageIn {
+  0% {
+    opacity: 0.18;
+    filter: contrast(1.42) grayscale(0.65);
+    transform: scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: scale(1);
+  }
+}
+
+.snc-reveal-optical,
+.snc-reveal-halftone {
+  position: relative;
+  overflow: hidden;
+}
+
+.snc-reveal-optical > img,
+.snc-reveal-optical > svg,
+.snc-reveal-optical > video {
+  animation: sncOpticalSharpen 640ms var(--ease-spring-liquid, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  will-change: transform, filter, opacity;
+}
+
+.snc-reveal-optical::after {
+  content: "";
+  position: absolute;
+  inset: -12% -25%;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent, #7cc4fa) 18%, rgba(255, 255, 255, 0.24)) 42%,
+    rgba(255, 255, 255, 0.46) 50%,
+    color-mix(in srgb, var(--accent, #7cc4fa) 16%, rgba(255, 255, 255, 0.16)) 58%,
+    transparent 100%
+  );
+  animation: sncOpticalSheenSweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.snc-reveal-halftone > img,
+.snc-reveal-halftone > svg,
+.snc-reveal-halftone > video {
+  animation: sncHalftoneImageIn 560ms steps(8, end) both;
+}
+
+.snc-reveal-halftone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--accent, #7cc4fa) 55%, var(--ink, #e6effc)) 1.1px, transparent 1.2px),
+    radial-gradient(circle, color-mix(in srgb, var(--paper, #0c1220) 72%, transparent) 1.4px, transparent 1.5px);
+  background-size: 6px 6px, 6px 6px;
+  background-position: 0 0, 3px 3px;
+  animation: sncHalftoneDissolve 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ── 2. 主画布母图→子图生成中能量光流（Animated Energy Beam） ──────────── */
+@keyframes sncEdgeBeamFlow {
+  0% {
+    stroke-dashoffset: 64;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+#snc .snc-edges path.is-beam-track {
+  stroke: color-mix(in srgb, var(--accent) 34%, var(--edge));
+  stroke-width: 1.8;
+  stroke-dasharray: none;
+  opacity: 0.72;
+}
+
+#snc .snc-edges path.is-beam {
+  stroke: var(--accent-strong, var(--accent));
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-dasharray: 16 48;
+  animation: sncEdgeBeamFlow 1.05s linear infinite;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 65%, transparent));
+}
+
+/* ── 3. 选中卡片轻量镜面扫光（GlareHover · 零空转 rAF） ────────────────── */
+#snc .snc-node.is-sel:not(.is-gen-busy) .snc-glare-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 9;
+  opacity: var(--glare-o, 0);
+  transition: opacity 220ms var(--ease-astral, ease);
+  background: radial-gradient(
+    240px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    color-mix(in srgb, var(--accent-bright, #ffffff) 22%, rgba(255, 255, 255, 0.20)) 0%,
+    color-mix(in srgb, var(--accent, #7cc4fa) 10%, transparent) 38%,
+    transparent 72%
+  );
+  mix-blend-mode: soft-light;
+}
+
+html[data-realm="surface"] #snc .snc-node.is-sel:not(.is-gen-busy) .snc-glare-layer {
+  mix-blend-mode: overlay;
+  background: radial-gradient(
+    220px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.34) 0%,
+    color-mix(in srgb, var(--accent, #326ca8) 10%, transparent) 42%,
+    transparent 72%
+  );
+}
+
+/* ── 4. 左侧悬浮工具栏轻量弹簧微磁吸（Spring Dock） ────────────────────── */
+#snc .snc-rail .snc-tool,
+#snc .snc-rail .snc-rail-btn {
+  transform: translateX(var(--rail-tx, 0px)) scale(var(--rail-scale, 1));
+  transition:
+    transform 240ms var(--ease-spring-snappy, cubic-bezier(0.22, 1, 0.36, 1)),
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+  will-change: transform;
+}
+
+#snc .snc-rail.is-dock-hot .snc-tool,
+#snc .snc-rail.is-dock-hot .snc-rail-btn {
+  transition:
+    transform 95ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+/* ── 5. 通用 BorderBeam 旋转光束边框（CSS @property 驱动，零 JS） ───────── */
+@keyframes sncBorderBeamSpin {
+  from { --snc-beam-angle: 0deg; }
+  to { --snc-beam-angle: 360deg; }
+}
+
+.snc-border-beam {
+  position: relative;
+}
+.snc-border-beam::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 4;
+  background: conic-gradient(
+    from var(--snc-beam-angle),
+    transparent 0deg,
+    transparent 245deg,
+    color-mix(in srgb, var(--accent, #7cc4fa) 45%, transparent) 285deg,
+    var(--accent-strong, var(--accent, #7cc4fa)) 328deg,
+    rgba(255, 255, 255, 0.85) 348deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: sncBorderBeamSpin 2.4s linear infinite;
+}
+
+/* ── 6. 拖拽保护与无障碍退场（铁律） ───────────────────────────────────── */
+html.is-canvas-moving #snc .snc-edges path.is-beam,
+html.is-canvas-moving .snc-border-beam::before {
+  animation-play-state: paused !important;
+  filter: none !important;
+}
+
+html.is-canvas-moving #snc .snc-node .snc-glare-layer {
+  opacity: 0 !important;
+}
+
+html[data-motion="reduced"] .snc-reveal-optical > img,
+html[data-motion="reduced"] .snc-reveal-optical > svg,
+html[data-motion="reduced"] .snc-reveal-optical > video,
+html[data-motion="reduced"] .snc-reveal-optical::after,
+html[data-motion="reduced"] .snc-reveal-halftone > img,
+html[data-motion="reduced"] .snc-reveal-halftone > svg,
+html[data-motion="reduced"] .snc-reveal-halftone > video,
+html[data-motion="reduced"] .snc-reveal-halftone::after,
+html[data-motion="reduced"] #snc .snc-edges path.is-beam,
+html[data-motion="reduced"] .snc-border-beam::before {
+  animation: none !important;
+}
+
+html[data-motion="reduced"] .snc-reveal-optical::after,
+html[data-motion="reduced"] .snc-reveal-halftone::after,
+html[data-motion="reduced"] #snc .snc-node .snc-glare-layer {
+  display: none !important;
+}
+
+html[data-motion="reduced"] #snc .snc-rail .snc-tool,
+html[data-motion="reduced"] #snc .snc-rail .snc-rail-btn {
+  transform: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snc-reveal-optical > img,
+  .snc-reveal-optical > svg,
+  .snc-reveal-optical > video,
+  .snc-reveal-optical::after,
+  .snc-reveal-halftone > img,
+  .snc-reveal-halftone > svg,
+  .snc-reveal-halftone > video,
+  .snc-reveal-halftone::after,
+  #snc .snc-edges path.is-beam,
+  .snc-border-beam::before {
+    animation: none !important;
+  }
+  .snc-reveal-optical::after,
+  .snc-reveal-halftone::after,
+  #snc .snc-node .snc-glare-layer {
+    display: none !important;
+  }
+  #snc .snc-rail .snc-tool,
+  #snc .snc-rail .snc-rail-btn {
+    transform: none !important;
+    transition: none !important;
+  }
+}

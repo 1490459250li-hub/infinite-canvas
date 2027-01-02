@@ -624,6 +624,15 @@
       return;
     }
 
+    var root = document.documentElement;
+    if (root && root.classList.contains('is-canvas-moving')) {
+      // Canvas drag/zoom guardrail: cap crystal facet repaint to ~18fps to keep 60fps pan budget
+      if (state.lastFrameTime && (now - state.lastFrameTime) < 55) {
+        state.rafId = requestAnimationFrame(tick);
+        return;
+      }
+    }
+
     var dt = Math.min(50, Math.max(8, now - (state.lastFrameTime || now)));
     state.lastFrameTime = now;
     var ease = 1 - Math.exp(-dt * 0.016);

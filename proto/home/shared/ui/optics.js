@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 《无限画布》 Infinite Canvas — Liquid Glass Optical Refraction Engine (optics.js)
- * Target : Windows Edge WebView2 (Chromium) · Zero Dependencies · ES5/ES6 Safe
+ * Target : Windows WebView2 / macOS WKWebView / Linux Chromium · Zero Dependencies
  * Global : window.SNC_OPTICS
  * ========================================================================== */
 (function (global) {
@@ -11,6 +11,26 @@
   var SVG_ID = 'sncOpticsSvg';
   var GUARD_STYLE_ID = 'sncOpticsGuard';
   var DRAG_DEBOUNCE_MS = 140;
+
+  /**
+   * Detects whether the host engine supports SVG url(#...) inside backdrop-filter.
+   * Chromium (WebView2 / Chrome / Linux Chromium / Edge) supports SVG displacement
+   * inside backdrop-filter; WebKit (macOS WKWebView / Safari) and Gecko reject or
+   * invalidate the entire backdrop-filter declaration when url(#...) is appended.
+   */
+  function detectBackdropSvgSupport() {
+    try {
+      var ua = (global.navigator && global.navigator.userAgent) ? String(global.navigator.userAgent) : '';
+      var isChromium = /(?:Chrome|Chromium|Edg|OPR|CriOS)\//i.test(ua);
+      if (!isChromium) return false;
+      if (global.CSS && typeof global.CSS.supports === 'function') {
+        return global.CSS.supports('backdrop-filter', 'blur(8px) url(#snc-lens-pill)');
+      }
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
 
   var PRESETS = {
     high: {
@@ -40,8 +60,10 @@
     initialized: false,
     initTimeMs: 0,
     quality: 'high',
+    supportsSvgBackdrop: false,
     isMoving: false,
     dragTimer: null,
+    lifecycleBound: false,
     mapCache: {
       pill: null,
       island: null,
@@ -405,11 +427,22 @@
       'html[data-optics-quality="off"] .snc-glass-pill,' +
       'html[data-optics-quality="off"] .snc-glass-island,' +
       'html[data-optics-quality="off"] .snc-glass-modal,' +
+      'html[data-optics-engine="webkit-fresnel"] .snc-glass-pill,' +
+      'html[data-optics-engine="webkit-fresnel"] .snc-glass-island,' +
+      'html[data-optics-engine="webkit-fresnel"] .snc-glass-modal,' +
       'html[data-motion="reduced"] .snc-glass-pill,' +
       'html[data-motion="reduced"] .snc-glass-island,' +
       'html[data-motion="reduced"] .snc-glass-modal{' +
         '-webkit-backdrop-filter:blur(var(--glass-blur,22px)) saturate(var(--glass-sat,180%))!important;' +
         'backdrop-filter:blur(var(--glass-blur,22px)) saturate(var(--glass-sat,180%))!important;' +
+      '}' +
+      'html[data-optics-engine="webkit-fresnel"][data-skin="liquid"]:not([data-optics-quality="off"]):not([data-motion="reduced"]) .snc-glass-pill,' +
+      'html[data-optics-engine="webkit-fresnel"][data-skin="liquid"]:not([data-optics-quality="off"]):not([data-motion="reduced"]) .snc-glass-island,' +
+      'html[data-optics-engine="webkit-fresnel"][data-skin="liquid"]:not([data-optics-quality="off"]):not([data-motion="reduced"]) .snc-glass-modal{' +
+        'box-shadow:inset 0 1px 0.5px var(--glass-rim-top,rgba(255,255,255,.32)),' +
+          'inset 0 -1px 0.5px var(--glass-rim-bot,rgba(255,255,255,.08)),' +
+          'inset 1px 0 0 var(--glass-rim-side,rgba(255,255,255,.12)),' +
+          'var(--shadow,0 14px 36px rgba(0,0,0,.28));' +
       '}';
     (document.head || document.documentElement).appendChild(style);
   }
@@ -417,9 +450,11 @@
   function applyQualityTokens(level) {
     var p = PRESETS[level] || PRESETS.high;
     var root = document.documentElement;
+    var useSvgFilter = state.supportsSvgBackdrop && level !== 'off';
     if (root) {
       root.setAttribute('data-optics-quality', level);
-      if (level === 'off') {
+      root.setAttribute('data-optics-engine', state.supportsSvgBackdrop ? 'chromium-svg' : 'webkit-fresnel');
+      if (!useSvgFilter) {
         root.style.setProperty('--snc-filter-pill', ' ');
         root.style.setProperty('--snc-filter-island', ' ');
         root.style.setProperty('--snc-filter-modal', ' ');
@@ -448,10 +483,22 @@
     }
   }
 
+  function clearPointerHover() {
+    if (state.pointer.rafId) {
+      global.cancelAnimationFrame(state.pointer.rafId);
+      state.pointer.rafId = 0;
+    }
+    state.pointer.dirty = false;
+    if (state.pointer.activeEl) {
+      state.pointer.activeEl.removeAttribute('data-optics-hover');
+      state.pointer.activeEl = null;
+    }
+  }
+
   /* ── Core Lifecycle (Idempotent) ────────────────────────────────────── */
 
   function init() {
-    if (state.initialized && document.getElementById(SVG_ID)) {
+    if (state.initialized && (!state.supportsSvgBackdrop || document.getElementById(SVG_ID))) {
       return api;
     }
     if (!document.body) {
@@ -459,6 +506,7 @@
     }
 
     var t0 = (global.performance && global.performance.now) ? global.performance.now() : Date.now();
+    state.supportsSvgBackdrop = detectBackdropSvgSupport();
 
     // Respect pre-existing reduced-motion preference on first boot
     var root = document.documentElement;
@@ -467,58 +515,60 @@
       state.quality = 'off';
     }
 
-    // Generate & cache procedural SDF displacement maps (outer 11.7%-14.8% bevel)
-    if (!state.mapCache.pill) {
-      state.mapCache.pill = generateBevelMap(192, 64, 32, 9.5, 1.55);
+    if (state.supportsSvgBackdrop) {
+      // Generate & cache procedural SDF displacement maps (outer 11.7%-14.8% bevel)
+      if (!state.mapCache.pill) {
+        state.mapCache.pill = generateBevelMap(192, 64, 32, 9.5, 1.55);
+      }
+      if (!state.mapCache.island) {
+        state.mapCache.island = generateBevelMap(128, 128, 16, 15, 1.6);
+      }
+      if (!state.mapCache.modal) {
+        state.mapCache.modal = generateBevelMap(128, 128, 18, 18, 1.45);
+      }
+
+      // Remove stale SVG if re-initializing after DOM reset
+      var existing = document.getElementById(SVG_ID);
+      if (existing && existing.parentNode) {
+        existing.parentNode.removeChild(existing);
+      }
+
+      var svg = createSvgEl('svg', {
+        id: SVG_ID,
+        'aria-hidden': 'true',
+        focusable: 'false'
+      });
+      svg.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none;overflow:hidden;';
+
+      var defs = createSvgEl('defs');
+      var p = PRESETS[state.quality];
+
+      defs.appendChild(
+        buildChromaticFilter('snc-lens-pill', state.mapCache.pill, p.pill, p.pillDispersion, {
+          r: 'pillR',
+          g: 'pillG',
+          b: 'pillB'
+        })
+      );
+      defs.appendChild(
+        buildSinglePassFilter('snc-lens-island', state.mapCache.island, p.island, 'island')
+      );
+      defs.appendChild(
+        buildSinglePassFilter('snc-lens-modal', state.mapCache.modal, p.modal, 'modal')
+      );
+      defs.appendChild(
+        buildChromaticFilter('snc-portal-shockwave', getNeutralMap(), 0, p.shockDispersion, {
+          img: 'shockImg',
+          r: 'shockR',
+          g: 'shockG',
+          b: 'shockB'
+        })
+      );
+
+      svg.appendChild(defs);
+      document.body.appendChild(svg);
+      state.nodes.svg = svg;
     }
-    if (!state.mapCache.island) {
-      state.mapCache.island = generateBevelMap(128, 128, 16, 15, 1.6);
-    }
-    if (!state.mapCache.modal) {
-      state.mapCache.modal = generateBevelMap(128, 128, 18, 18, 1.45);
-    }
-
-    // Remove stale SVG if re-initializing after DOM reset
-    var existing = document.getElementById(SVG_ID);
-    if (existing && existing.parentNode) {
-      existing.parentNode.removeChild(existing);
-    }
-
-    var svg = createSvgEl('svg', {
-      id: SVG_ID,
-      'aria-hidden': 'true',
-      focusable: 'false'
-    });
-    svg.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none;overflow:hidden;';
-
-    var defs = createSvgEl('defs');
-    var p = PRESETS[state.quality];
-
-    defs.appendChild(
-      buildChromaticFilter('snc-lens-pill', state.mapCache.pill, p.pill, p.pillDispersion, {
-        r: 'pillR',
-        g: 'pillG',
-        b: 'pillB'
-      })
-    );
-    defs.appendChild(
-      buildSinglePassFilter('snc-lens-island', state.mapCache.island, p.island, 'island')
-    );
-    defs.appendChild(
-      buildSinglePassFilter('snc-lens-modal', state.mapCache.modal, p.modal, 'modal')
-    );
-    defs.appendChild(
-      buildChromaticFilter('snc-portal-shockwave', getNeutralMap(), 0, p.shockDispersion, {
-        img: 'shockImg',
-        r: 'shockR',
-        g: 'shockG',
-        b: 'shockB'
-      })
-    );
-
-    svg.appendChild(defs);
-    document.body.appendChild(svg);
-    state.nodes.svg = svg;
 
     ensureGuardStyle();
     applyQualityTokens(state.quality);
@@ -526,8 +576,16 @@
     if (!state.pointerBound && global.addEventListener) {
       state.pointerBound = true;
       global.addEventListener('pointermove', function (e) {
+        if (document.hidden) return;
         updatePointerGlow(e.clientX, e.clientY);
       }, { passive: true });
+    }
+    if (!state.lifecycleBound && document.addEventListener) {
+      state.lifecycleBound = true;
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) clearPointerHover();
+      });
+      global.addEventListener('blur', clearPointerHover);
     }
 
     state.initialized = true;
@@ -593,7 +651,7 @@
     if (!state.initialized && document.body) {
       init();
     }
-    if (!state.nodes.shockR) return;
+    if (!state.supportsSvgBackdrop || !state.nodes.shockR) return;
 
     var p = clamp(Number(progress01) || 0, 0, 1);
     var peak = (typeof strength === 'number' && !isNaN(strength)) ? strength : 36;
@@ -631,7 +689,7 @@
     if (!state.pointer.dirty) return;
     state.pointer.dirty = false;
 
-    if (state.quality === 'off' || state.isMoving) return;
+    if (document.hidden || state.quality === 'off' || state.isMoving) return;
 
     var x = state.pointer.x;
     var y = state.pointer.y;
@@ -664,6 +722,7 @@
   }
 
   function updatePointerGlow(clientX, clientY) {
+    if (document.hidden) return;
     state.pointer.x = Number(clientX) || 0;
     state.pointer.y = Number(clientY) || 0;
     state.pointer.dirty = true;
@@ -681,6 +740,7 @@
     setShockwave: setShockwave,
     updatePointerGlow: updatePointerGlow,
     getQuality: function () { return state.quality; },
+    supportsSvgBackdrop: function () { return state.supportsSvgBackdrop; },
     getInitTimeMs: function () { return state.initTimeMs; }
   };
 
