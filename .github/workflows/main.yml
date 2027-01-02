@@ -244,6 +244,7 @@ jobs:
               apt-get install -y --no-install-recommends \
                 python3.12 python3.12-dev python3.12-venv \
                 gcc g++ patchelf binutils dpkg-dev file \
+                zlib1g-dev libexpat1-dev libffi-dev \
                 libglib2.0-0 desktop-file-utils
               python3.12 -m venv /tmp/build-venv
               /tmp/build-venv/bin/python -m pip install --upgrade pip
