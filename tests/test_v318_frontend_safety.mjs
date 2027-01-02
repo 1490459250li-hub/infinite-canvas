@@ -131,4 +131,58 @@ const applyBlock = extractFunc(html, 'backupApply');
 assert.ok(impRawBlock.includes('SNC_KV_CANCEL'), 'backupImportRawFile must cancel pending kv mirror before reload');
 assert.ok(applyBlock.includes('SNC_KV_CANCEL'), 'backupApply must cancel pending kv mirror before reload');
 
+// 8. 助手文本模型对话模式与输入对齐回归断言
+const agSendBlock = extractFunc(html, 'agSend');
+const agFallbackBlock = extractFunc(html, 'agFallback');
+const agPopBlock = extractFunc(html, 'agFillModelPop');
+assert.ok(agSendBlock.includes('mode: textRow ? "chat" : "plan"'), 'agSend must send mode="chat" for text models');
+assert.ok(agSendBlock.includes('agMentionsImage'), 'agSend must gate canvas thumbnail on explicit image mention in chat mode');
+assert.ok(agFallbackBlock.includes('ag.chatFail'), 'agFallback must use clean ag.chatFail copy for text models');
+assert.ok(!agFallbackBlock.includes('ag.textModelOnly'), 'agFallback must not append misleading drawing disclaimer on chat failure');
+assert.ok(!agPopBlock.includes('/文本/'), 'agFillModelPop must use agTextRow instead of Chinese regex');
+
+// 9. 输入框四季微景 T1 月份判季与南半球自动翻转断言
+const agSeasonsSrc = fs.readFileSync(
+  path.join(ROOT, 'proto', 'home', 'shared', 'ui', 'ag-seasons.js'),
+  'utf8'
+);
+const mockStore = {};
+const agEnv = {
+  window: {},
+  document: {
+    readyState: 'loading',
+    documentElement: {
+      setAttribute() {},
+      getAttribute() { return ''; },
+      classList: { contains() { return false; } },
+    },
+    addEventListener() {},
+    getElementById() { return null; },
+    querySelectorAll() { return []; },
+  },
+  localStorage: {
+    getItem(k) { return Object.prototype.hasOwnProperty.call(mockStore, k) ? mockStore[k] : null; },
+    setItem(k, v) { mockStore[k] = String(v); },
+  },
+};
+agEnv.window = agEnv;
+vm.runInNewContext(agSeasonsSrc, agEnv);
+const S = agEnv.SNC_AG_SEASONS;
+assert.ok(S && typeof S.detectSeasonT1 === 'function', 'ag-seasons.js must expose SNC_AG_SEASONS.detectSeasonT1');
+assert.equal(S.detectSeasonT1(new Date(2027, 0, 1)), 'winter');   // Jan -> winter
+assert.equal(S.detectSeasonT1(new Date(2027, 1, 15)), 'winter');  // Feb -> winter
+assert.equal(S.detectSeasonT1(new Date(2027, 2, 1)), 'spring');   // Mar -> spring
+assert.equal(S.detectSeasonT1(new Date(2027, 4, 31)), 'spring');  // May -> spring
+assert.equal(S.detectSeasonT1(new Date(2027, 5, 1)), 'summer');   // Jun -> summer
+assert.equal(S.detectSeasonT1(new Date(2027, 7, 20)), 'summer');  // Aug -> summer
+assert.equal(S.detectSeasonT1(new Date(2027, 8, 1)), 'autumn');   // Sep -> autumn
+assert.equal(S.detectSeasonT1(new Date(2027, 10, 30)), 'autumn'); // Nov -> autumn
+assert.equal(S.detectSeasonT1(new Date(2027, 11, 1)), 'winter');  // Dec -> winter
+// Southern Hemisphere (e.g. Sydney lat -33.87) mirrors seasons automatically
+mockStore['snc.astro.city.v1'] = JSON.stringify({ name: 'Sydney', lat: -33.87, lon: 151.21 });
+assert.equal(S.detectSeasonT1(new Date(2027, 0, 1)), 'summer');
+assert.equal(S.detectSeasonT1(new Date(2027, 3, 15)), 'autumn');
+assert.equal(S.detectSeasonT1(new Date(2027, 6, 15)), 'winter');
+assert.equal(S.detectSeasonT1(new Date(2027, 9, 15)), 'spring');
+
 console.log('test_v318_frontend_safety: ALL PASS');

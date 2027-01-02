@@ -1,0 +1,116 @@
+/* ==========================================================================
+   《无限画布》助手输入框四季微景与双行玻璃匣样式 (ag-seasons.css)
+   Architecture : Pure CSS + Canvas 2D Overlay · Zero External Dependencies
+   Compatibility: Preserves wave-glow.css & wave-glow.js untouched across all 7 skins
+   ========================================================================== */
+
+/* 双行玻璃匣开启四季微景时，为聊天流底部留出柔和穹顶落雪/落樱空气区 */
+html:not([data-agseason="off"]):not([data-motion="reduced"]) #snc .snc-ag-thread {
+  padding-bottom: 44px;
+}
+
+#snc .snc-ag-dock {
+  isolation: isolate;
+}
+
+/* 4 层四季微景叠加画布舞台（完全不拦截点击与输入） */
+#snc .snc-ag-season-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -92px;
+  bottom: -6px;
+  pointer-events: none;
+  z-index: 8;
+  overflow: visible;
+}
+
+#snc .snc-ag-season-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 夏季清池水体 + 焦散 + 游鱼内层画布（严格位于文字与按钮下方、原生 wave-glow 之上，圆角自贴合） */
+#snc .snc-ag-pond-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  display: none;
+}
+
+/* ── 关闭 / 减弱动效 / 画布拖拽时自动静默 ────────────────────────────────── */
+html[data-agseason="off"] #snc .snc-ag-season-stage,
+html[data-motion="reduced"] #snc .snc-ag-season-stage,
+html.is-canvas-moving #snc .snc-ag-season-stage,
+html[data-agseason="off"] #snc .snc-ag-pond-canvas,
+html[data-motion="reduced"] #snc .snc-ag-pond-canvas,
+html.is-canvas-moving #snc .snc-ag-pond-canvas {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #snc .snc-ag-season-stage,
+  #snc .snc-ag-pond-canvas {
+    display: none !important;
+  }
+}
+
+/* ── 双行玻璃匣核心结构（Row 1 全宽输入 + Row 2 严格 32px 工具栏） ───────── */
+#snc .snc-ag-pill {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 10px 8px;
+}
+
+#snc .snc-ag-input-row {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  min-width: 0;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
+#snc .snc-ag-input-row .snc-ag-input {
+  display: block;
+  width: 100%;
+}
+
+#snc .snc-ag-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+
+#snc .snc-ag-bar-sp {
+  flex: 1 1 auto;
+  min-width: 4px;
+}
+
+/* 引用缩略图在第二行左翼紧随 ＋ 按钮，与 32px 高度严丝合缝 */
+#snc .snc-ag-bar .snc-ag-atts {
+  max-width: 150px;
+  margin-left: 0;
+}
+
+#snc .snc-ag-bar .snc-ag-mid {
+  max-width: 160px;
+}
+
+/* 防止输入框胶囊底部拉出上拉菜单被四季画布压住 */
+#snc .snc-ag-pop {
+  z-index: 12;
+}

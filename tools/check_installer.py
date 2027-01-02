@@ -25,6 +25,8 @@ NEED = [
     "tokens.css",
     "audio.js",
     "home/shared/ui/tokens-v2.css",
+    "home/shared/ui/ag-seasons.css",
+    "home/shared/ui/ag-seasons.js",
     "home/index.html",
     "pack-zh-TW.json",
     "pack-i18n.json",

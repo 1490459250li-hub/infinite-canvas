@@ -147,7 +147,7 @@
 
 /* AI 助手输入框：取消滑条，采用丝滑自适应增高（超长文本仍支持滚轮与方向键） */
 #snc .snc-ag-input {
-  min-height: 36px;
+  min-height: 32px;
   max-height: 180px;
   overflow-y: auto;
   scrollbar-width: none !important;

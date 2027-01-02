@@ -2597,7 +2597,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-ag-msg.me .snc-ag-av{order:2; background:var(--accent-soft); color:var(--accent);}
 #snc .snc-ag-bub{max-width:calc(100% - 36px); padding:8px 10px; border-radius:9px;
   background:var(--card); border:1px solid var(--line); font-size:12.5px; line-height:1.62;
-  color:var(--ink2); user-select:text; word-break:break-word;}
+  color:var(--ink2); user-select:text; white-space:pre-wrap; word-break:break-word;}
 #snc .snc-ag-msg.me .snc-ag-bub{background:var(--accent); border-color:transparent; color:#fff;}
 #snc .snc-ag-bub img{display:block; width:100%; max-width:200px; margin-top:7px; border-radius:6px;}
 #snc .snc-ag-gone{display:block; margin-top:6px; font-size:11px; color:var(--faint);}
@@ -2650,7 +2650,7 @@ html[data-boot="light"] #snc .snc-prog-pct{
    所有二级选项都是上拉面板，不再把 6 个比例图标和 5 个下拉平铺在输入框上方。 */
 #snc .snc-ag-dock{position:relative; flex:none; padding:0 12px 12px;}
 /* 引用缩略图收在输入框胶囊里面，紧跟 ＋，留出间距避免与 ＋ 右上角角标磕碰 */
-#snc .snc-ag-atts{display:flex; align-items:center; gap:5px; flex:none; margin-left:4px;
+#snc .snc-ag-atts{display:flex; align-items:center; gap:5px; flex:none; min-height:32px; margin-left:4px;
   max-width:126px; overflow-x:auto; scrollbar-width:none;}
 #snc .snc-ag-atts::-webkit-scrollbar{display:none;}
 #snc .snc-ag-atts[hidden]{display:none;}
@@ -2664,13 +2664,13 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-ag-more{flex:none; min-width:26px; height:30px; padding:0 4px; border-radius:7px;
   display:grid; place-items:center; background:var(--hover); color:var(--muted);
   font-size:10px; border:1px solid var(--line2);}
-#snc .snc-ag-pill{display:flex; align-items:flex-end; gap:5px; padding:7px 8px;
+#snc .snc-ag-pill{display:flex; align-items:flex-end; gap:6px; padding:6px 8px;
   border:1px solid var(--line2); border-radius:16px; background:var(--card);
   box-shadow:0 6px 20px -12px rgba(0,0,0,.55);
   transition:border-color .15s ease, box-shadow .15s ease;}
 #snc .snc-ag-pill:focus-within{border-color:var(--accent-line);
   box-shadow:0 8px 24px -12px rgba(0,0,0,.65), 0 0 0 2px var(--accent-wash);}
-#snc .snc-ag-plus{position:relative; flex:none; width:30px; height:30px; border-radius:50%;
+#snc .snc-ag-plus{position:relative; flex:none; width:32px; height:32px; box-sizing:border-box; border-radius:50%;
   display:grid; place-items:center; background:transparent; color:var(--ink3); border:0;
   transition:transform .14s ease, background .14s ease, color .14s ease;}
 #snc .snc-ag-plus svg{width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8;
@@ -2680,32 +2680,32 @@ html[data-boot="light"] #snc .snc-prog-pct{
 #snc .snc-ag-attn{position:absolute; right:-2px; top:-2px; min-width:14px; height:14px; padding:0 3px;
   border-radius:7px; background:var(--accent); color:#fff; font-size:9px; line-height:14px;
   text-align:center; pointer-events:none; box-shadow:0 0 0 1.5px var(--card);}
-#snc .snc-ag-input{flex:1 1 auto; min-width:0; min-height:28px; max-height:132px;
-  padding:5px 4px; border-radius:0; border:0; background:transparent;
-  color:var(--ink); font-size:12.5px; line-height:1.5; resize:none; overflow-y:auto; user-select:text;}
+#snc .snc-ag-input{flex:1 1 auto; min-width:0; height:32px; min-height:32px; max-height:180px;
+  padding:6px 4px; margin:0; box-sizing:border-box; border-radius:0; border:0; background:transparent;
+  color:var(--ink); font-size:13px; line-height:20px; resize:none; overflow-y:auto; user-select:text;}
 #snc .snc-ag-input:focus{outline:none;}
 #snc .snc-ag-input::placeholder{color:var(--faint);}
-#snc .snc-ag-mid{flex:none; max-width:118px; height:28px; padding:0 7px; border-radius:8px;
+#snc .snc-ag-mid{flex:none; max-width:118px; height:32px; box-sizing:border-box; padding:0 7px; border-radius:8px;
   display:flex; align-items:center; gap:3px; background:transparent; color:var(--ink3);
-  font-size:11.5px; border:0;}
+  font-size:11.5px; line-height:1; border:0;}
 #snc .snc-ag-mid:hover{background:var(--hover); color:var(--ink);}
 #snc .snc-ag-mid .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 #snc .snc-ag-mid svg{width:11px; height:11px; fill:none; stroke:currentColor; stroke-width:2;
   flex:none; opacity:.7;}
-#snc .snc-ag-send{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;
+#snc .snc-ag-send{width:32px;height:32px;box-sizing:border-box;border-radius:50%;flex:none;display:grid;place-items:center;
   background:var(--accent); color:#fff;}
 #snc .snc-ag-send:hover{background:var(--accent-strong);}
 #snc .snc-ag-send.idle{background:var(--raise); color:var(--faint);}
 #snc .snc-ag-send.idle:hover{background:var(--raise); color:var(--faint);}
 #snc .snc-ag-send:disabled{opacity:.5; cursor:default;}
 #snc .snc-ag-send svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;
-  stroke-linecap:round; stroke-linejoin:round;}
+  stroke-linecap:round;stroke-linejoin:round;}
 /* 规划中：同一颗按钮变「停止」，不是禁用 —— 一直转圈没有出口最难受 */
 #snc .snc-ag-send.is-stop{background:var(--raise); color:var(--ink2);}
 #snc .snc-ag-send.is-stop:hover{background:var(--hover); color:var(--inkStrong);}
 #snc .snc-ag-send.is-stop svg{fill:currentColor; stroke:none;}
 /* v3.15 · 语音输入：麦克风按钮 + 录音脉冲 */
-#snc .snc-ag-mic{position:relative; flex:none; width:30px; height:30px; border-radius:50%;
+#snc .snc-ag-mic{position:relative; flex:none; width:32px; height:32px; box-sizing:border-box; border-radius:50%;
   display:grid; place-items:center; background:transparent; color:var(--ink3); border:0;
   transition:background .14s ease, color .14s ease;}
 #snc .snc-ag-mic:hover{background:var(--hover); color:var(--ink);}
@@ -4339,6 +4339,7 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
 <link rel="stylesheet" href="/home/shared/ui/skin-codex.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/skin-orbital.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/wave-glow.css?v=20261225b" />
+<link rel="stylesheet" href="/home/shared/ui/ag-seasons.css?v=20270102a" />
 <link rel="stylesheet" href="/home/shared/ui/celestial.css?v=20261218z" />
 <link rel="stylesheet" href="/home/shared/ui/portal.css?v=20261218z" />
 <style id="sncStage4cGuard">
@@ -5202,27 +5203,32 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
          v3.8.29 · 背景（透明/不透明）不设控件，交给对话说「透明底 / 白底」即可。 -->
     <div class="snc-ag-dock" id="sncAgDock">
       <div class="snc-ag-pill" id="sncAgPill">
-        <button type="button" class="snc-ag-plus" id="sncGPlus"
-                data-i18n-aria="dlg.ag.add_settings" aria-expanded="false" data-i18n-title="dlg.ag.upload_references_cite_canvas">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span class="snc-ag-attn" id="sncGAttCount" hidden></span>
-        </button>
-        <div class="snc-ag-atts" id="sncGAtts" hidden data-i18n-aria="dlg.ag.images_referenced_time"></div>
-        <textarea id="sncAgInput" class="snc-ag-input" rows="1"
-                  placeholder=""
-                  data-i18n-title="ag.inputTitle" title=""
-                  data-i18n-aria="p2a.assistantPh" aria-label=""></textarea>
-        <button type="button" class="snc-ag-mid" id="sncAgModelBtn" aria-expanded="false">
-          <span class="nm" id="sncAgModelName" data-i18n="ag.auto"></span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <button type="button" class="snc-ag-mic" id="sncAgMic" hidden aria-pressed="false"
-                data-i18n-aria="ag.voice" data-i18n-title="ag.voice">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.2" width="6" height="11.2" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0013.2 0M12 18v3M8.6 21h6.8"/></svg>
-        </button>
-        <button type="button" class="snc-ag-send" id="sncAgSend" data-i18n-aria="dlg.ag.send" data-i18n-title="dlg.ag.send_enter">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
-        </button>
+        <div class="snc-ag-input-row">
+          <textarea id="sncAgInput" class="snc-ag-input" rows="1"
+                    placeholder=""
+                    data-i18n-title="ag.inputTitle" title=""
+                    data-i18n-aria="p2a.assistantPh" aria-label=""></textarea>
+        </div>
+        <div class="snc-ag-bar">
+          <button type="button" class="snc-ag-plus" id="sncGPlus"
+                  data-i18n-aria="dlg.ag.add_settings" aria-expanded="false" data-i18n-title="dlg.ag.upload_references_cite_canvas">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="snc-ag-attn" id="sncGAttCount" hidden></span>
+          </button>
+          <div class="snc-ag-atts" id="sncGAtts" hidden data-i18n-aria="dlg.ag.images_referenced_time"></div>
+          <span class="snc-ag-bar-sp"></span>
+          <button type="button" class="snc-ag-mid" id="sncAgModelBtn" aria-expanded="false">
+            <span class="nm" id="sncAgModelName" data-i18n="ag.auto"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <button type="button" class="snc-ag-mic" id="sncAgMic" hidden aria-pressed="false"
+                  data-i18n-aria="ag.voice" data-i18n-title="ag.voice">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.2" width="6" height="11.2" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0013.2 0M12 18v3M8.6 21h6.8"/></svg>
+          </button>
+          <button type="button" class="snc-ag-send" id="sncAgSend" data-i18n-aria="dlg.ag.send" data-i18n-title="dlg.ag.send_enter">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          </button>
+        </div>
       </div>
       <div class="snc-ag-ratioRow" id="sncAgRatioRow" hidden>
         <button type="button" class="snc-ag-rbtn" id="sncAgRatioBtn" aria-expanded="false">
@@ -5705,6 +5711,21 @@ html.snc-shell #sncWinFrame.is-max{ --winbar-h:38px; }
                   <button type="button" class="snc-seg-opt" data-set-wg="frost" data-i18n="wg.frost"></button>
                   <button type="button" class="snc-seg-opt" data-set-wg="halo" data-i18n="wg.halo"></button>
                   <button type="button" class="snc-seg-opt" data-set-wg="off" data-i18n="wg.off"></button>
+                </div>
+              </div>
+
+              <div class="snc-set-row snc-set-stack">
+                <div class="snc-set-row-t">
+                  <b data-i18n="theme.agSeasonTitle"></b>
+                  <span id="sncSetAgSeasonDesc" data-i18n="theme.agSeasonDesc"></span>
+                </div>
+                <div class="snc-seg-grid3" id="sncSetAgSeasonGroup">
+                  <button type="button" class="snc-seg-opt is-on" data-set-agseason="auto" data-i18n="agseason.auto"></button>
+                  <button type="button" class="snc-seg-opt" data-set-agseason="spring" data-i18n="agseason.spring"></button>
+                  <button type="button" class="snc-seg-opt" data-set-agseason="summer" data-i18n="agseason.summer"></button>
+                  <button type="button" class="snc-seg-opt" data-set-agseason="autumn" data-i18n="agseason.autumn"></button>
+                  <button type="button" class="snc-seg-opt" data-set-agseason="winter" data-i18n="agseason.winter"></button>
+                  <button type="button" class="snc-seg-opt" data-set-agseason="off" data-i18n="agseason.off"></button>
                 </div>
               </div>
 
@@ -6878,6 +6899,7 @@ var root = document.getElementById("snc");
       if(typeof window.SNC_SYNC_SVG === "function") window.SNC_SYNC_SVG();
       if(typeof window.SNC_FLOW_REFRESH_LANG === "function") window.SNC_FLOW_REFRESH_LANG();
       if(window.SNC_ASTRO_UI && typeof window.SNC_ASTRO_UI.refresh === "function") window.SNC_ASTRO_UI.refresh();
+      if(window.SNC_AG_SEASONS && typeof window.SNC_AG_SEASONS.refreshDesc === "function") window.SNC_AG_SEASONS.refreshDesc();
     }catch(e){}
     try{
       var hf = document.getElementById("sncHomeFrame");
@@ -13800,7 +13822,7 @@ var root = document.getElementById("snc");
                    think:!!m.think, providerLabel:p.label});
       });
       (p.text || []).forEach(function(t){
-        txt.push({provider:p.id, id:t.id, label:t.label});
+        txt.push({provider:p.id, id:t.id, label:t.label, vision:t.vision !== false});
       });
       /* v3.11 · 视频通道：和图片分开收集，主画布的「视频」按钮用它 */
       (p.video || []).forEach(function(v){
@@ -18331,8 +18353,9 @@ var root = document.getElementById("snc");
     agSyncEffUI();
     agSyncParamLabels();
     agFillModelPop();
+    var textRow = agTextRow(v);
     var upMi = agPlusPop && agPlusPop.querySelector('[data-ag="upload"]');
-    if(upMi) upMi.disabled = isText;
+    if(upMi) upMi.disabled = isText && (!textRow || textRow.vision === false);
     if(AG.open) syncCtx();
   }
 
@@ -18379,7 +18402,7 @@ var root = document.getElementById("snc");
       var tag = "";
       var at = label.indexOf(" · ");
       if(at >= 0){ tag = label.slice(at + 3); label = label.slice(0, at); }
-      var desc = v === "" ? T("p2c.modelDescRoute") : (/文本/.test(group) ? T("p2c.modelDescText") : T("p2c.modelDescImage")); // i18n-exempt: regex literal
+      var desc = v === "" ? T("p2c.modelDescRoute") : (agTextRow(v) ? T("p2c.modelDescText") : T("p2c.modelDescImage"));
       if(v === "") tag = "";
       /* v3.11 · 思考强度：鼠标移到这一行，左侧浮出「快速/标准/深度」三档。
          只对带 think 能力位的模型出现 —— 别的模型给这个开关等于骗人。 */
@@ -18473,8 +18496,14 @@ var root = document.getElementById("snc");
   }
 
   function agGrow(){
-    agInput.style.height = "auto";
-    agInput.style.height = Math.min(180, agInput.scrollHeight) + "px";
+    if(!agInput.value){
+      agInput.style.height = "32px";
+      if(window.SNC_AG_SEASONS && typeof window.SNC_AG_SEASONS.resize === "function") window.SNC_AG_SEASONS.resize();
+      return;
+    }
+    agInput.style.height = "32px";
+    agInput.style.height = Math.min(180, Math.max(32, agInput.scrollHeight)) + "px";
+    if(window.SNC_AG_SEASONS && typeof window.SNC_AG_SEASONS.resize === "function") window.SNC_AG_SEASONS.resize();
   }
 
   function agRatioLabel(r, isEdit){
@@ -18759,17 +18788,19 @@ var root = document.getElementById("snc");
       (action.say ? action.say + " " : "") + T("p4b3.028") + action.args.prompt);
   }
 
+  function agMentionsImage(txt){
+    return /这张|這張|这幅|這幅|这个图|這個圖|此图|此圖|画面|畫面|图里|圖裡|图中|圖中|图片|圖片|看图|看圖|分析图|分析圖|点评|點評|构图|構圖|配色|风格|風格|提示词|提示詞|参考图|參考圖|this image|the image|picture|photo|canvas/i.test(String(txt || "")); // i18n-exempt: regex literal
+  }
+
   function agFallback(text, why, carry, raw){
     var note = String(why || "").slice(0, 220);
     var textRow = agTextRow(AG.model);
-    /* 选了文本模型就只聊：规划挂了也别硬塞一张出图卡。
-       v3.15 · 失败时给出原因 + 模型原文（raw），不再只有一句「只能聊」让人摸不着头脑 */
+    /* 选了文本模型走纯对话模式：报错时直接给出可读原因，不再贴「规划模型/不会画图」的误导提示或原始 JSON */
     if(textRow){
-      var rawTxt = String(raw || "").replace(/\s+/g, " ").trim().slice(0, 500);
-      var msg = T("p4b3.029");
-      if(note) msg += T("ag.failReason") + escHtml(note);
-      if(rawTxt) msg += T("ag.failRaw") + escHtml(rawTxt);
-      msg += T("ag.textModelOnly", {model: escHtml(textRow.label || textRow.id || AG.model)});
+      var mLabel = escHtml(textRow.label || textRow.id || AG.model);
+      var msg = note
+        ? T("ag.chatFail", {model: mLabel, reason: escHtml(note)})
+        : T("ag.chatFailGeneric", {model: mLabel});
       agPush("ai", msg);
       return;
     }
@@ -18829,6 +18860,9 @@ var root = document.getElementById("snc");
 
     agInput.value = "";
     agGrow();
+    if(window.SNC_AG_SEASONS && typeof window.SNC_AG_SEASONS.onGust === "function"){
+      window.SNC_AG_SEASONS.onGust();
+    }
     agPush("me", escHtml(text));
     AG.lastBg = agBgFromText(text);
 
@@ -18861,14 +18895,28 @@ var root = document.getElementById("snc");
     var typing = agTyping();
     AG.abort = (typeof AbortController === "function") ? new AbortController() : null;
 
-    /* #158 · 多模态看图规划：为当前选中图/首张参考图生成轻量 512px 缩略图随规划一并发送 */
+    /* #158 · 多模态看图规划：规划模式下附带当前选中/上一张画布缩略图；
+       文本聊天模式下默认走纯文本，仅当模型支持识图且用户主动挂图或显式问及选中图时才附图，
+       彻底避免给纯文本模型（如 DeepSeek V4 Flash）误发 image_url 触发 400 或白烧 TPM。 */
     var visSrcs = [];
-    if(cur && cur.node){
-      var s0 = cachedThumb(cur.node) || cur.node.dataUrl || photoURL(cur.node.photo) || "";
-      if(s0) visSrcs.push(s0);
-    }
-    if(carry.atts && carry.atts.length && visSrcs.length < 2){
-      visSrcs.push(carry.atts[0]);
+    if(textRow){
+      if(textRow.vision !== false){
+        if(carry.atts && carry.atts.length){
+          visSrcs.push(carry.atts[0]);
+          if(carry.atts.length > 1) visSrcs.push(carry.atts[1]);
+        }else if(cur && cur.explicit && cur.node && agMentionsImage(text)){
+          var st0 = cachedThumb(cur.node) || cur.node.dataUrl || photoURL(cur.node.photo) || "";
+          if(st0) visSrcs.push(st0);
+        }
+      }
+    }else{
+      if(cur && cur.node){
+        var s0 = cachedThumb(cur.node) || cur.node.dataUrl || photoURL(cur.node.photo) || "";
+        if(s0) visSrcs.push(s0);
+      }
+      if(carry.atts && carry.atts.length && visSrcs.length < 2){
+        visSrcs.push(carry.atts[0]);
+      }
     }
     Promise.all(visSrcs.slice(0, 2).map(makeAgentVisionThumb)).then(function(thumbs){
       var vImgs = thumbs.filter(Boolean);
@@ -18877,7 +18925,8 @@ var root = document.getElementById("snc");
         headers: {"Content-Type": "application/json"},
         signal: AG.abort ? AG.abort.signal : undefined,
         body: JSON.stringify({
-          messages: msgs, context: ctx,
+          mode: textRow ? "chat" : "plan",
+          messages: msgs, context: textRow ? null : ctx,
           images: vImgs,
           model: textRow ? AG.model : "",   // 生图模型不能规划，交给设置里的文本通道
           effort: effort
@@ -18921,6 +18970,9 @@ var root = document.getElementById("snc");
     agSendBtn.innerHTML = stop
       ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.4"/></svg>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+    if(window.SNC_AG_SEASONS && typeof window.SNC_AG_SEASONS.setThinking === "function"){
+      window.SNC_AG_SEASONS.setThinking(stop);
+    }
   }
 
   /* 出图完成/失败：只有助手自己发起的卡才回执，手动生成的卡不打扰对话 */
@@ -18991,7 +19043,13 @@ var root = document.getElementById("snc");
   agInput.addEventListener("keydown", function(e){
     if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); agSend(); }
   });
-  agInput.addEventListener("input", function(){ agGrow(); agSyncSendIdle(); });
+  agInput.addEventListener("input", function(){
+    agGrow();
+    agSyncSendIdle();
+    if(window.SNC_AG_SEASONS && typeof window.SNC_AG_SEASONS.onType === "function"){
+      window.SNC_AG_SEASONS.onType(Math.min(0.85, 0.14 + agInput.value.length * 0.025));
+    }
+  });
 
   /* ---------- v3.15 · 语音输入 ----------
      麦克风 → MediaRecorder → 解码降采样到 16k 单声道 WAV → /api/voice/transcribe
@@ -28169,12 +28227,13 @@ function v26AboutOut(text){
     var LS_PAL = "snc.palette.v1";
     var LS_OPTICS = "snc.optics.v1";
     var LS_WG = "snc.waveglow.v1";
+    var LS_AGSEASON = "snc.agseason.v1";
     var LS_FRAME_DOT = "snc.card.frame.scheme";
     var LS_FRAME_UND = "snc_card_frame_scheme";
     var LS_GLASS = "snc.glassAlpha.v1";
     var SKINS = { liquid: "01 太虚晶镜", frost: "02 冰雾深海", industrial: "03 德系工业", editorial: "04 瑞士刊物", nothing: "05 点阵星仪", codex: "06 古籍手稿", orbital: "09 深空星图" }; // i18n-exempt: theme label map
     var PALS = { obsidian: "曜石钛铁", bronze: "浑仪青铜", cobalt: "寒渊深靛", basalt: "玄武赤铁", inkslate: "松烟冷墨", original: "原片紫微", celadon: "宋瓷天青", parchment: "炼金羊皮", dunhuang: "敦煌石青", jade: "霜银玄玉", frost: "冰雾深海" }; // i18n-exempt: theme label map
-    var curSkin = "liquid", curRealm = "inner", curPal = "obsidian", curFrame = "c3", curOptics = "high", curWg = "auto", curGlass = 72;
+    var curSkin = "liquid", curRealm = "inner", curPal = "obsidian", curFrame = "c3", curOptics = "high", curWg = "auto", curAgSeason = "auto", curGlass = 72;
     try{
       var s0 = localStorage.getItem(LS_SKIN); if(s0 && SKINS[s0]) curSkin = s0;
       var r0 = localStorage.getItem(LS_REALM); if(r0 === "surface" || r0 === "inner") curRealm = r0;
@@ -28182,6 +28241,7 @@ function v26AboutOut(text){
       var f0 = localStorage.getItem(LS_FRAME_DOT) || localStorage.getItem(LS_FRAME_UND); if(f0 === "c1" || f0 === "c2" || f0 === "c3") curFrame = f0;
       var o0 = localStorage.getItem(LS_OPTICS); if(o0 === "high" || o0 === "balanced" || o0 === "off") curOptics = o0;
       var w0 = localStorage.getItem(LS_WG); if(w0 && /^(auto|lagoon|aurora|halo|spark|frost|citrus|off)$/.test(w0)) curWg = w0;
+      var as0 = localStorage.getItem(LS_AGSEASON); if(as0 && /^(auto|spring|summer|autumn|winter|off)$/.test(as0)) curAgSeason = as0;
       var g0 = Number(localStorage.getItem(LS_GLASS)); if(isFinite(g0) && g0 >= 56 && g0 <= 94) curGlass = Math.round(g0);
     }catch(e){}
 
@@ -28314,6 +28374,15 @@ function v26AboutOut(text){
       if(window.SNC_WAVE_GLOW && typeof window.SNC_WAVE_GLOW.setPreset === "function") window.SNC_WAVE_GLOW.setPreset(v, Boolean(silent));
       else if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: v !== "off" });
     }
+    function setAgSeason(s, silent){
+      var v = /^(auto|spring|summer|autumn|winter|off)$/.test(String(s || "")) ? String(s) : "auto";
+      curAgSeason = v;
+      try{ localStorage.setItem(LS_AGSEASON, v); }catch(e){}
+      document.documentElement.setAttribute("data-agseason", v);
+      toggleBtns("[data-set-agseason]", "data-set-agseason", v);
+      if(window.SNC_AG_SEASONS && typeof window.SNC_AG_SEASONS.setPref === "function") window.SNC_AG_SEASONS.setPref(v, Boolean(silent));
+      else if(!silent && window.SNC_AUDIO) window.SNC_AUDIO.play("ui.toggle", { on: v !== "off" });
+    }
 
     function triggerEclipseRealm(realm, x, y){
       var target = realm === "surface" ? "surface" : "inner";
@@ -28355,6 +28424,7 @@ function v26AboutOut(text){
     window.SNC_SET_CARD_FRAME = setCardFrame;
     window.SNC_SET_OPTICS = setOptics;
     window.SNC_SET_WAVE_GLOW = setWaveGlow;
+    window.SNC_SET_AG_SEASON = setAgSeason;
     window.SNC_SYNC_REALM = function(realm){ setRealm(realm, true, true); };
     window.SNC_SYNC_PALETTE = function(pal){ setPalette(pal, true); };
     window.SNC_SYNC_CARD_FRAME = function(scheme){ setCardFrame(scheme, true); };
@@ -28398,6 +28468,7 @@ function v26AboutOut(text){
       else if(e.key === LS_PAL && e.newValue && PALS[e.newValue]) setPalette(e.newValue, true);
       else if((e.key === LS_FRAME_DOT || e.key === LS_FRAME_UND) && (e.newValue === "c1" || e.newValue === "c2" || e.newValue === "c3")) setCardFrame(e.newValue, true);
       else if(e.key === LS_GLASS && e.newValue != null) setGlassAlpha(e.newValue, true, true);
+      else if(e.key === LS_AGSEASON && e.newValue) setAgSeason(e.newValue, true);
     });
 
     var rtBtn = document.getElementById("sncRealmToggle");
@@ -28420,6 +28491,7 @@ function v26AboutOut(text){
       var gb = t.closest("[data-set-glass]"); if(gb){ setGlassAlpha(gb.getAttribute("data-set-glass"), false, false); return; }
       var ob = t.closest("[data-set-optics]"); if(ob){ setOptics(ob.getAttribute("data-set-optics"), false); return; }
       var wb = t.closest("[data-set-wg]"); if(wb){ setWaveGlow(wb.getAttribute("data-set-wg"), false); return; }
+      var asb = t.closest("[data-set-agseason]"); if(asb){ setAgSeason(asb.getAttribute("data-set-agseason"), false); return; }
     });
     var glassRng = document.getElementById("sncSetGlassRange");
     if(glassRng) glassRng.addEventListener("input", function(){ setGlassAlpha(glassRng.value, true, false); });
@@ -28432,6 +28504,7 @@ function v26AboutOut(text){
     setGlassAlpha(curGlass, true, false);
     setOptics(curOptics, true);
     setWaveGlow(curWg, true);
+    setAgSeason(curAgSeason, true);
   })();
 
 </script>
@@ -28439,6 +28512,7 @@ function v26AboutOut(text){
 <script src="/home/shared/ui/crystal-bg.js?v=20261225e"></script>
 <script src="/home/shared/ui/portal.js?v=20261218z"></script>
 <script src="/home/shared/ui/wave-glow.js?v=20261225b"></script>
+<script src="/home/shared/ui/ag-seasons.js?v=20270102a"></script>
 <script src="/home/shared/ui/celestial-astro.js?v=20261227f"></script>
 <script src="/home/shared/ui/celestial-astro-ui.js?v=20261227g"></script>
 <script src="/home/shared/ui/dither-ui.js?v=20261225d"></script>
@@ -28449,6 +28523,8 @@ function v26AboutOut(text){
     if(typeof window.SNC_SET_OPTICS === "function") window.SNC_SET_OPTICS(_o, true);
     var _wg = localStorage.getItem("snc.waveglow.v1") || "auto";
     if(typeof window.SNC_SET_WAVE_GLOW === "function") window.SNC_SET_WAVE_GLOW(_wg, true);
+    var _as = localStorage.getItem("snc.agseason.v1") || "auto";
+    if(typeof window.SNC_SET_AG_SEASON === "function") window.SNC_SET_AG_SEASON(_as, true);
     if(document.documentElement.getAttribute("data-skin") === "orbital" && typeof window.SNC_SET_SKIN === "function") window.SNC_SET_SKIN("orbital", true);
   }catch(_e){}
 </script>

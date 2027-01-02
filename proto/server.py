@@ -146,6 +146,14 @@ FALLBACK_TEXT_MODELS = [
     "kimi-k3",
 ]
 
+# SenseNova 静态兜底视觉能力：仅明确支持看图的 6.8 Flash 系列默认标 True，
+# 其余纯文本模型（DeepSeek / GLM / Kimi 商汤托管档）默认 False，若 /v1/models
+# 动态返回 input_modalities 含 image 则以实测为准。
+SENSENOVA_VISION_MODELS = {
+    "sensenova-6.8-flash",
+    "sensenova-6.8-flash-lite",
+}
+
 # 文本模型排序：先小快模型，润色提示词不需要最强推理
 TEXT_ORDER = [
     "sensenova-6.8-flash",
@@ -242,7 +250,8 @@ PROVIDER_SPECS = {
              "max_refs": 5,
              "ratios": ["auto", "1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"]},
         ],
-        "text": [{"id": m, "label": m} for m in FALLBACK_TEXT_MODELS],
+        "text": [{"id": m, "label": m, "vision": (m in SENSENOVA_VISION_MODELS)}
+                 for m in FALLBACK_TEXT_MODELS],
         "text_dynamic": True,
         "caps": {"sizeAuto": True, "promptExtend": True},
     },
@@ -1324,6 +1333,17 @@ def _infer_custom_entry(pid: str, kind: str, model_id: str, label: str = "", bad
 def _merged_provider_list(pid: str, kind: str) -> list:
     spec = provider_spec(pid)
     base_items = list(spec.get(kind) or [])
+    if pid == "sensenova" and kind == "text":
+        with _STATE_LOCK:
+            cat_at = _CATALOG.get("at") or 0.0
+            cat_err = _CATALOG.get("error") or ""
+            cat_text = list(_CATALOG.get("text") or [])
+        if cat_at > 0 and not cat_err and cat_text:
+            base_items = [
+                {"id": it["id"], "label": it.get("id") or it.get("label"),
+                 "vision": bool(it.get("vision"))}
+                for it in cat_text if isinstance(it, dict) and it.get("id")
+            ]
     custom = (load_custom_models().get(pid) or {}).get(kind) or []
     seen = set()
     out = []
@@ -3811,11 +3831,16 @@ def polish_google_parts(system: str, user: str, images: list) -> list:
 
 def polish_image_rejected(resp) -> bool:
     """有些模型只收文字，塞 image_url 会 400。识别出来就自动去掉图片重发一次。"""
-    if resp.status_code not in (400, 403, 404, 415, 422):
+    if resp is None or resp.status_code not in (400, 403, 404, 415, 422):
         return False
     low = (resp.text or "").lower()
-    keys = ("image_url", "inline_data", "multimodal", "vision", "image input",
-            "image content", "unsupported content", "only text", "text only", "图片")
+    keys = (
+        "image_url", "inline_data", "multimodal", "vision", "image input",
+        "image content", "unsupported content", "only text", "text only", "图片",
+        "failed_precondition", "unavailable for this request",
+        "does not support image", "cannot process image", "cannot read image",
+        "not a vision", "unsupported media",
+    )
     return any(k in low for k in keys)
 
 
@@ -6073,7 +6098,8 @@ def _render_custom_image(spec: dict, key: str, entry: dict, req: dict) -> dict:
 
 
 def _cp_text_call(spec: dict, key: str, model: str, system: str, user: str,
-                  images=None, max_tokens: int = 1800, temperature: float = 0.7) -> dict:
+                  images=None, max_tokens: int = 1800, temperature: float = 0.7,
+                  messages=None) -> dict:
     """自定义供应商文本/规划统一适配器（4 种协议全覆盖）。"""
     started = time.time()
     proto = spec.get("protocol") or "openai_compat"
@@ -6231,24 +6257,28 @@ def _cp_text_call(spec: dict, key: str, model: str, system: str, user: str,
     used = list(imgs)
     resp = None
     cur_max = max(int(max_tokens or 1800), 1800)
+    temp_mode = "default"  # default -> one -> omit (kimi-k3 / reasoning compat)
     out = ""
     data = {}
-    for attempt in range(2):
-        ucontent = polish_user_content(user, used) if used else user
+    for attempt in range(3):
+        msg_list = _build_openai_messages(system, user, used, messages=messages)
         payload = {
             "model": model,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": ucontent},
-            ],
+            "messages": msg_list,
             "max_tokens": cur_max,
-            "temperature": temperature,
             "stream": False,
         }
-        try:
-            resp = requests.post(url, headers=hdrs, json=payload, timeout=(10, 90))
-        except requests.RequestException as exc:
-            return {"ok": False, "code": "network", "message": "请求失败：%s" % exc}
+        if temp_mode == "default" and temperature is not None:
+            payload["temperature"] = temperature
+        elif temp_mode == "one":
+            payload["temperature"] = 1
+        resp, exc = _agent_http_post(url, hdrs, payload, timeout=(10, 90), as_json=True)
+        if exc is not None:
+            return {"ok": False, "code": "network", "message": _agent_net_message(spec.get("id") or "custom", exc),
+                    "raw": str(exc)[:300]}
+        if resp.status_code == 400 and "temperature" in (resp.text or "").lower() and temp_mode != "omit":
+            temp_mode = "one" if temp_mode == "default" else "omit"
+            continue
         if resp.status_code >= 400 and used and polish_image_rejected(resp):
             used = []
             continue
@@ -6261,10 +6291,10 @@ def _cp_text_call(spec: dict, key: str, model: str, system: str, user: str,
         choices = data.get("choices") or ((data.get("data") or {}).get("choices") if isinstance(data.get("data"), dict) else None) or [{}]
         choice = choices[0] if choices else {}
         msg = choice.get("message") or {}
-        out = _clean_llm_text(_message_text(msg.get("content"))).strip('"').strip("“”").strip()
+        out = _clean_llm_text(_message_text(msg.get("content"))).strip()
         if out:
             break
-        if attempt == 0 and (choice.get("finish_reason") == "length" or msg.get("reasoning_content")):
+        if attempt < 2 and (choice.get("finish_reason") == "length" or msg.get("reasoning_content")):
             cur_max = max(cur_max * 2, 4096)
             log("cp_text_call: empty content on %s (finish=%s), retrying with max_tokens=%d" % (model, choice.get("finish_reason"), cur_max))
             continue
@@ -6926,14 +6956,24 @@ AGENT_SYSTEM = """你是「无限画布」的绘图助手。用户用自然语�
 判断规则：
 - 出现「本地超分 / 无损放大 / 免费放大 / Real-ESRGAN / 超分 2倍 / 超分 4倍」且上下文有图 → esrgan（未指明倍数默认 scale=4）
 - 出现「这张 / 它 / 这个 / 再暖一点 / 亮一些 / 换掉背景 / 重绘放大」且上下文有图 → edit
-- 出现「画一张 / 生成 / 来一张 / 做几个方案」或上下文没有图 → generate（用户明确要 N 张时 count=min(4,N)，否则 1）
-- 在问风格、参数、建议、原因、区别、画面点评 → reply
+- 明确要求画新图（如「画一张 / 生成 / 来一张 / 做几个方案」）→ generate（用户明确要 N 张时 count=min(4,N)，否则 1）
+- 在问日常问题、知识科普、黄历民俗、文案、风格、参数、建议、原因、区别、画面点评 → 一律 reply（即使上下文没有图也不要强行 generate）
 - 一轮只返回一个工具 JSON。
 - nodeId 只能用上下文里出现过的 id；拿不到就改用 generate。
 - 【本次设置】里的比例 / 分辨率是用户已经在下拉里选好的，除非用户这句话明确要别的比例或分辨率，否则 generate / edit 的 args 必须原样返回这两个值。
 - 背景不设控件，只看用户这句话：说「透明底 / 去背景 / 抠图 / 不要背景」→ background="transparent"；说「白底 / 不透明 / 实色背景」→ background="opaque"；没说就不带或返回 "auto"。背景要求同时写进 prompt，别只放在参数里。只有【本次设置】里「模型支持透明底」为「是」时才用 transparent / opaque，否则一律 "auto"。
 - say 用一句自然中文，不复述 JSON，不承诺尚未执行的结果。
 - prompt / instruction 要写得具体可执行：主体、构图、光线、材质、氛围；用户没说的细节结合附图合理补全，但不要擅自改变主体。
+"""
+
+# 纯文本对话模式系统提示：当用户显式选择了非生图（文本）模型时使用。
+# 绝不强迫模型输出绘图工具 JSON，保证日常聊天、问答、创意探讨自然流畅。
+AGENT_CHAT_SYSTEM = """你是「无限画布」内置的智能对话助手。当前用户选择的是文本对话模型，只进行自然语言交流、知识问答、创意构思、文案写作或画面点评，不执行画布出图操作。
+
+要求：
+1. 直接用自然、清晰、有帮助的语言回答问题（跟随用户提问语种），不要输出 JSON，不要套用任何工具调用格式。
+2. 如果用户询问日常问题（如知识科普、黄历民俗、文案、规划建议、代码、创意等），请直接认真回答，不要以「我只是绘图助手」为由拒答。
+3. 若本次附带了参考图或画布缩略图，请结合画面内容作答；若用户明确希望现在直接生成或修改图片，可先给出构图与提示词建议，并温和提示用户将底部模型切回生图模型或「自动」即可直接出图。
 """
 
 # v3.11 · 反推提示词：只看图，写一段能复现它的提示词。
@@ -7116,67 +7156,202 @@ def parse_agent_action(text):
     return {"tool": "reply", "say": "", "args": {"text": body[:2400]}}
 
 
+def _clean_chat_messages(messages, limit: int = 12) -> list:
+    """规范化多轮对话消息列表（仅保留 user / assistant 文本），供文本聊天模式直接发送。"""
+    out = []
+    for m in (messages or [])[-limit:]:
+        if not isinstance(m, dict):
+            continue
+        role = "assistant" if m.get("role") == "assistant" else "user"
+        txt = str(m.get("content") or "").strip()
+        if not txt:
+            continue
+        out.append({"role": role, "content": txt[:2400]})
+    return out
+
+
+def _build_openai_messages(system: str, user: str, images: list, messages=None) -> list:
+    """构造 OpenAI 兼容 messages 数组：支持多轮 chat messages 或单轮 planner user 文本。"""
+    out = [{"role": "system", "content": system}]
+    hist = _clean_chat_messages(messages) if messages else []
+    if hist:
+        for i, m in enumerate(hist):
+            if i == len(hist) - 1 and m["role"] == "user":
+                content = polish_user_content(m["content"], images) if images else m["content"]
+                out.append({"role": "user", "content": content})
+            else:
+                out.append({"role": m["role"], "content": m["content"]})
+        if hist[-1]["role"] != "user" and user:
+            content = polish_user_content(user, images) if images else user
+            out.append({"role": "user", "content": content})
+        return out
+    ucontent = polish_user_content(user, images) if images else user
+    out.append({"role": "user", "content": ucontent})
+    return out
+
+
+def _is_transient_conn_err(exc) -> bool:
+    low = str(exc or "").lower()
+    if isinstance(exc, (ConnectionResetError, BrokenPipeError)):
+        return True
+    keys = (
+        "connection aborted", "connectionreseterror", "10054",
+        "remotedisconnected", "remote end closed", "eof occurred",
+        "broken pipe", "reset by peer", "connection reset",
+    )
+    return any(k in low for k in keys)
+
+
+def _agent_net_message(pid: str, exc) -> str:
+    label = (provider_spec(pid) or {}).get("label", pid)
+    if _is_transient_conn_err(exc):
+        return "与 %s 的连接被远端断开（已自动重试仍未恢复），请稍后再试或切换其他模型" % label
+    return net_error_text(pid, exc)
+
+
+def _agent_http_post(url: str, headers: dict, payload: dict, timeout, as_json: bool = False):
+    """带瞬断（10054 / Connection aborted）与 429 短退避重试的 POST。返回 (resp, exc)。"""
+    last_exc = None
+    resp = None
+    retried_429 = False
+    for net_try in range(3):
+        hdrs = dict(headers)
+        if net_try > 0:
+            # 强制新建连接，避免复用被远端半关闭的失效 keep-alive socket（Windows 10054 常见根因）
+            hdrs["Connection"] = "close"
+        try:
+            if as_json:
+                resp = requests.post(url, headers=hdrs, json=payload, timeout=timeout)
+            else:
+                resp = requests.post(url, headers=hdrs, data=json.dumps(payload), timeout=timeout)
+            last_exc = None
+        except requests.RequestException as exc:
+            last_exc = exc
+            if net_try < 2 and _is_transient_conn_err(exc):
+                log("agent_http_post: transient connection error (%s), retry #%d" % (str(exc)[:100], net_try + 1))
+                time.sleep(0.35 * (net_try + 1))
+                continue
+            return None, exc
+
+        if resp is not None and resp.status_code == 429 and not retried_429:
+            retried_429 = True
+            wait_s = 1.0
+            try:
+                ra = (getattr(resp, "headers", None) or {}).get("Retry-After")
+                if ra is not None:
+                    wait_s = max(0.3, min(2.0, float(ra)))
+            except (TypeError, ValueError):
+                wait_s = 1.0
+            log("agent_http_post: HTTP 429 rate-limited, brief retry after %.1fs" % wait_s)
+            time.sleep(wait_s)
+            continue
+        return resp, None
+    return resp, last_exc
+
+
 def agent_chat(pid: str, key: str, model: str, system: str, user: str,
-               plan=False, effort="std", images=None) -> dict:
-    """规划用的多模态文本调用。支持随对话附带选中/参考缩略图，上游不支持识图时自动降级纯文本。
-    v3.8.24：effort=fast/std/deep 控制输出预算；deep 额外要求模型把细节想全再写。"""
+               plan=False, effort="std", images=None, messages=None,
+               chat_mode: bool = False) -> dict:
+    """规划/纯文本对话统一多模态文本调用。支持随对话附带缩略图、断连/429 重试、
+    上游不支持识图时自动降级纯文本，以及推理思考模型预算自动升档与 <think> 清洗。"""
     started = time.time()
     spec = provider_spec(pid)
     imgs = list(images or [])[:2]
-    budget = {"fast": 600, "std": 900, "deep": 1500}.get(effort, 900)
-    if effort == "fast":
-        system = system + "\n【思考强度·快速】只做最直接的判断，prompt 精简，不展开解释。"
-    elif effort == "deep":
-        system = system + ("\n【思考强度·深度】先在内部把主体、构图、光线、材质、氛围和必须保留的细节过一遍，"
-                           "再写 prompt；prompt 要具体到可以直接出图。")
+    if chat_mode:
+        budget = {"fast": 1200, "std": 2048, "deep": 4096}.get(effort, 2048)
+    else:
+        budget = {"fast": 800, "std": 1400, "deep": 2400}.get(effort, 1400)
+        if effort == "fast":
+            system = system + "\n【思考强度·快速】只做最直接的判断，prompt 精简，不展开解释。"
+        elif effort == "deep":
+            system = system + ("\n【思考强度·深度】先在内部把主体、构图、光线、材质、氛围和必须保留的细节过一遍，"
+                               "再写 prompt；prompt 要具体到可以直接出图。")
 
     if spec.get("customProvider"):
         return _cp_text_call(spec, key, model, system, user,
-                             images=imgs, max_tokens=budget, temperature=0.4)
+                             images=imgs, max_tokens=budget,
+                             temperature=0.7 if chat_mode else 0.4,
+                             messages=messages if chat_mode else None)
 
     if pid == "google":
         base = provider_spec("google")["base"]
         model = model or "gemini-4-hydrogen"
         used_imgs = list(imgs)
-        resp = None
-        for attempt in range(2):
-            parts = polish_google_parts(system, user, used_imgs) if used_imgs else [{"text": system + "\n\n" + user}]
-            payload = {
-                "contents": [{"role": "user", "parts": parts}],
-                "generationConfig": {"maxOutputTokens": budget},
-            }
-            try:
-                resp = requests.post("%s/models/%s:generateContent" % (base, model),
-                                     headers={"x-goog-api-key": key,
-                                              "Content-Type": "application/json"},
-                                     data=json.dumps(payload), timeout=(10, 90))
-            except requests.RequestException as exc:
-                return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc,
+        cur_budget = budget
+        resp, data, out = None, {}, ""
+        hist = _clean_chat_messages(messages) if (chat_mode and messages) else []
+        for attempt in range(3):
+            if hist:
+                contents = []
+                for idx, m in enumerate(hist):
+                    g_role = "model" if m["role"] == "assistant" else "user"
+                    if idx == len(hist) - 1 and m["role"] == "user" and used_imgs:
+                        parts = polish_google_parts("", m["content"], used_imgs)
+                    else:
+                        parts = [{"text": m["content"]}]
+                    contents.append({"role": g_role, "parts": parts})
+                payload = {
+                    "systemInstruction": {"parts": [{"text": system}]},
+                    "contents": contents,
+                    "generationConfig": {"maxOutputTokens": cur_budget},
+                }
+            else:
+                parts = polish_google_parts(system, user, used_imgs) if used_imgs else [{"text": system + "\n\n" + user}]
+                payload = {
+                    "contents": [{"role": "user", "parts": parts}],
+                    "generationConfig": {"maxOutputTokens": cur_budget},
+                }
+            resp, exc = _agent_http_post(
+                "%s/models/%s:generateContent" % (base, model),
+                {"x-goog-api-key": key, "Content-Type": "application/json"},
+                payload,
+                timeout=(10, 90),
+            )
+            if exc is not None:
+                if used_imgs and _is_transient_conn_err(exc):
+                    used_imgs = []
+                    continue
+                return {"ok": False, "code": "network", "message": _agent_net_message(pid, exc),
                         "raw": str(exc)[:300]}
             if resp.status_code >= 400 and used_imgs and polish_image_rejected(resp):
                 log("agent(google): model rejected images, retrying text-only")
                 used_imgs = []
                 continue
+            if resp.status_code >= 400:
+                break
+            try:
+                data = resp.json()
+            except ValueError:
+                return {"ok": False, "code": "server", "message": "接口返回的不是 JSON",
+                        "raw": (resp.text or "")[:300]}
+            parts_txt = []
+            hit_max = False
+            for cand in data.get("candidates") or []:
+                if str(cand.get("finishReason") or "").upper() == "MAX_TOKENS":
+                    hit_max = True
+                for part in ((cand.get("content") or {}).get("parts") or []):
+                    if part.get("thought") is True:
+                        continue
+                    if part.get("text"):
+                        parts_txt.append(str(part["text"]))
+            out = _clean_llm_text("".join(parts_txt))
+            if out:
+                break
+            if attempt < 2 and (hit_max or cur_budget < 4096):
+                cur_budget = min(4096, max(cur_budget * 2, 2400))
+                log("agent(google/%s): empty text, retrying maxOutputTokens=%d" % (model, cur_budget))
+                continue
             break
-        if resp.status_code >= 400:
-            code, message = classify(resp.status_code, resp.text)
+        if resp is None or resp.status_code >= 400:
+            code, message = classify(resp.status_code, resp.text, pid) if resp is not None \
+                else ("network", "没有可用的文本通道")
             return {"ok": False, "code": code, "message": message,
-                    "status": resp.status_code,
-                    "raw": (resp.text or "")[:600]}
-        try:
-            data = resp.json()
-        except ValueError:
-            return {"ok": False, "code": "server", "message": "接口返回的不是 JSON",
+                    "status": getattr(resp, "status_code", 0),
+                    "raw": ((resp.text or "")[:600] if resp is not None else "")}
+        if not out:
+            return {"ok": False, "code": "empty", "message": "模型没有返回正文（思考额度可能已耗尽，请重试或换个文本模型）",
                     "raw": (resp.text or "")[:300]}
-        out = ""
-        for cand in data.get("candidates") or []:
-            for part in ((cand.get("content") or {}).get("parts") or []):
-                if part.get("text"):
-                    out += str(part["text"])
-        if not out.strip():
-            return {"ok": False, "code": "empty", "message": "模型没有返回内容",
-                    "raw": (resp.text or "")[:300]}
-        return {"ok": True, "text": out.strip(), "model": model,
+        return {"ok": True, "text": out, "model": model,
                 "imagesUsed": len(used_imgs),
                 "latencyMs": int((time.time() - started) * 1000),
                 "usage": data.get("usageMetadata") or {}}
@@ -7191,33 +7366,56 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
         bases = [spec["base"]]
 
     used_imgs = list(imgs)
-    resp, hit = None, ""
+    resp, hit, data, out = None, "", {}, ""
     for base in bases:
-        for attempt in range(2):
-            ucontent = polish_user_content(user, used_imgs) if used_imgs else user
+        cur_budget = budget
+        for attempt in range(3):
+            msg_list = _build_openai_messages(system, user, used_imgs, messages=messages if chat_mode else None)
             payload = {
                 "model": model,
-                "messages": [{"role": "system", "content": system},
-                             {"role": "user", "content": ucontent}],
-                "max_tokens": budget,
+                "messages": msg_list,
+                "max_tokens": cur_budget,
                 "stream": False,
             }
-            try:
-                resp = requests.post(base + "/chat/completions",
-                                     headers={"Authorization": "Bearer " + key,
-                                              "Content-Type": "application/json"},
-                                     data=json.dumps(payload),
-                                     timeout=(10, 90) if pid in ("google", "openai") else 90)
-            except requests.RequestException as exc:
-                return {"ok": False, "code": "network", "message": "规划请求失败：%s" % exc,
+            resp, exc = _agent_http_post(
+                base + "/chat/completions",
+                {"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+                payload,
+                timeout=(10, 90) if pid in ("google", "openai") else (12, 90),
+            )
+            if exc is not None:
+                if used_imgs and _is_transient_conn_err(exc):
+                    log("agent(%s): connection reset with images, retrying text-only" % pid)
+                    used_imgs = []
+                    continue
+                return {"ok": False, "code": "network", "message": _agent_net_message(pid, exc),
                         "raw": str(exc)[:300]}
-            if resp.status_code < 400:
+            if resp.status_code >= 400:
+                if used_imgs and polish_image_rejected(resp):
+                    log("agent(%s): model rejected images (%s), retrying text-only" % (pid, resp.status_code))
+                    used_imgs = []
+                    continue
+                break
+            try:
+                data = resp.json()
+            except ValueError:
+                return {"ok": False, "code": "server", "message": "接口返回的不是 JSON",
+                        "raw": (resp.text or "")[:300]}
+            choices = data.get("choices") or (
+                (data.get("data") or {}).get("choices") if isinstance(data.get("data"), dict) else None
+            ) or [{}]
+            choice = choices[0] if choices else {}
+            msg = choice.get("message") or {}
+            out = _clean_llm_text(_message_text(msg.get("content"))).strip()
+            if out:
                 hit = base
                 break
-            if used_imgs and polish_image_rejected(resp):
-                log("agent(%s): model rejected images, retrying text-only" % pid)
-                used_imgs = []
+            fr = choice.get("finish_reason") or ""
+            if attempt < 2 and (fr == "length" or msg.get("reasoning_content")):
+                cur_budget = min(4096, max(cur_budget * 2, 2400))
+                log("agent(%s/%s): empty content (finish=%s), retrying max_tokens=%d" % (pid, model, fr, cur_budget))
                 continue
+            hit = base
             break
         if hit:
             break
@@ -7226,21 +7424,14 @@ def agent_chat(pid: str, key: str, model: str, system: str, user: str,
             continue
         break
     if not hit or resp is None or resp.status_code >= 400:
-        code, message = classify(resp.status_code, resp.text) if resp is not None \
+        code, message = classify(resp.status_code, resp.text, pid) if resp is not None \
             else ("network", "没有可用的文本通道")
         return {"ok": False, "code": code, "message": message,
                 "status": getattr(resp, "status_code", 0),
                 "raw": ((resp.text or "")[:600] if resp is not None else "")}
 
-    try:
-        data = resp.json()
-    except ValueError:
-        return {"ok": False, "code": "server", "message": "接口返回的不是 JSON",
-                "raw": (resp.text or "")[:300]}
-    choice = (data.get("choices") or [{}])[0]
-    out = _message_text((choice.get("message") or {}).get("content")).strip()
     if not out:
-        return {"ok": False, "code": "empty", "message": "模型没有返回内容",
+        return {"ok": False, "code": "empty", "message": "模型没有返回正文（思考额度可能已耗尽，请重试或换个文本模型）",
                 "raw": (resp.text or "")[:300]}
     return {"ok": True, "text": out, "model": data.get("model") or model,
             "imagesUsed": len(used_imgs),
@@ -9018,7 +9209,7 @@ class Handler(BaseHTTPRequestHandler):
         target = routes.get("polish") or DEFAULT_ROUTES["polish"]
         pid, t_model = (str(target).split(":", 1) + [""])[:2]
 
-        # 前端可以指定规划模型（"provider:model"），也可以只给 model id
+        # 前端可以指定规划/聊天模型（"provider:model"），也可以只给 model id
         want = str(body.get("model") or "").strip()
         if ":" in want:
             wp, wm = want.split(":", 1)
@@ -9027,21 +9218,33 @@ class Handler(BaseHTTPRequestHandler):
         elif want:
             t_model = want
 
-        keys = load_keys(pid, env)
-        if not keys:
+        def _usable_key(p_id):
+            sp = provider_spec(p_id)
+            if not sp:
+                return None
+            ks = load_keys(p_id, env)
+            if ks:
+                return ks[0]["key"]
+            if sp.get("customProvider") and _is_loopback_host(sp.get("base") or ""):
+                return ""
+            return None
+
+        chosen_key = _usable_key(pid)
+        if chosen_key is None:
             for fallback in all_provider_ids(env):
                 if fallback == pid:
                     continue
                 if not _merged_provider_list(fallback, "text"):
                     continue
-                keys = load_keys(fallback, env)
-                if keys:
+                k = _usable_key(fallback)
+                if k is not None:
                     pid = fallback
                     t_model = (_merged_provider_list(pid, "text") or [{}])[0].get("id", "")
+                    chosen_key = k
                     break
-        if not keys:
+        if chosen_key is None:
             self._json({"ok": False, "code": "missing",
-                        "error": "尚未配置任何密钥：设置 → 大模型调用 里填一把"}, 400)
+                        "error": "尚未配置任何密钥：设置 → 模型与密钥 里填一把"}, 400)
             return
 
         entry = text_entry(pid, t_model)
@@ -9050,40 +9253,76 @@ class Handler(BaseHTTPRequestHandler):
         effort = str(body.get("effort") or "std").strip().lower()
         if effort not in ("fast", "std", "deep"):
             effort = "std"
+        mode = str(body.get("mode") or "plan").strip().lower()
+        is_chat = (mode == "chat")
 
-        user = agent_context_text(body.get("context"))
-        history = agent_history_text(body.get("messages"))
-        if history:
-            user = user + "\n\n【对话】\n" + history if user else "【对话】\n" + history
-        if not user.strip():
-            self._json({"ok": False, "code": "bad_request", "error": "先写一句话"}, 400)
-            return
-
+        raw_msgs = body.get("messages") if isinstance(body.get("messages"), list) else []
         images = clean_polish_images(body)[:2]
         if entry.get("vision") is False:
             images = []
 
-        result = agent_chat(pid, keys[0]["key"], model_id, AGENT_SYSTEM, user, plan, effort, images)
-        if not result.get("ok"):
-            log("agent plan failed: %s %s %s" %
-                (pid, result.get("code"), result.get("message")))
-            self._json({"ok": False, "code": result.get("code", "unknown"),
-                        "provider": pid,
-                        "error": result.get("message") or "规划失败",
-                        "raw": result.get("raw") or ""}, 200)
-            return
+        if is_chat:
+            chat_msgs = _clean_chat_messages(raw_msgs, limit=14)
+            if not chat_msgs:
+                self._json({"ok": False, "code": "bad_request", "error": "先写一句话"}, 400)
+                return
+            user_last = chat_msgs[-1]["content"]
+            result = agent_chat(
+                pid, chosen_key, model_id, AGENT_CHAT_SYSTEM, user_last,
+                plan=plan, effort=effort, images=images, messages=chat_msgs, chat_mode=True,
+            )
+            if not result.get("ok"):
+                log("agent chat failed: %s/%s %s %s" %
+                    (pid, model_id, result.get("code"), result.get("message")))
+                self._json({"ok": False, "code": result.get("code", "unknown"),
+                            "provider": pid, "model": model_id,
+                            "error": result.get("message") or "回复失败",
+                            "raw": result.get("raw") or ""}, 200)
+                return
+            reply_txt = _clean_llm_text(result.get("text") or "").strip()
+            if not reply_txt:
+                self._json({"ok": False, "code": "empty", "provider": pid, "model": model_id,
+                            "error": "模型没有返回正文，请重试或换个文本模型",
+                            "raw": ""}, 200)
+                return
+            action = {"tool": "reply", "say": "", "args": {"text": reply_txt[:6000]}}
+        else:
+            user = agent_context_text(body.get("context"))
+            history = agent_history_text(raw_msgs)
+            if history:
+                user = user + "\n\n【对话】\n" + history if user else "【对话】\n" + history
+            if not user.strip():
+                self._json({"ok": False, "code": "bad_request", "error": "先写一句话"}, 400)
+                return
+            result = agent_chat(
+                pid, chosen_key, model_id, AGENT_SYSTEM, user,
+                plan=plan, effort=effort, images=images, chat_mode=False,
+            )
+            if not result.get("ok"):
+                log("agent plan failed: %s %s %s" %
+                    (pid, result.get("code"), result.get("message")))
+                self._json({"ok": False, "code": result.get("code", "unknown"),
+                            "provider": pid, "model": model_id,
+                            "error": result.get("message") or "规划失败",
+                            "raw": result.get("raw") or ""}, 200)
+                return
 
-        action = parse_agent_action(result.get("text"))
-        if not action:
-            log("agent plan unparsable: %s" % str(result.get("text"))[:160])
-            self._json({"ok": False, "code": "parse", "provider": pid,
-                        "error": "没能理解这句话，按原话直接生成",
-                        "raw": str(result.get("text"))[:400]}, 200)
-            return
+            action = parse_agent_action(result.get("text"))
+            if not action:
+                plain = _clean_llm_text(result.get("text") or "").strip()
+                # 若模型直接给出了自然语言回答而非工具 JSON，容错按 reply 返回，不再丢弃正常回复
+                if plain and not re.match(r'^\{?\s*"tool"\s*:', plain):
+                    action = {"tool": "reply", "say": "", "args": {"text": plain[:4000]}}
+                else:
+                    log("agent plan unparsable: %s" % str(result.get("text"))[:160])
+                    self._json({"ok": False, "code": "parse", "provider": pid, "model": model_id,
+                                "error": "没能理解这句话，按原话直接生成",
+                                "raw": str(result.get("text"))[:400]}, 200)
+                    return
 
-        log("agent plan ok: %s/%s %dms tool=%s imgs=%d" %
-            (pid, result.get("model"), result.get("latencyMs", 0),
-             action.get("tool"), int(result.get("imagesUsed") or 0)))
+        log("agent %s ok: %s/%s %dms tool=%s imgs=%d" %
+            ("chat" if is_chat else "plan", pid, result.get("model"),
+             result.get("latencyMs", 0), action.get("tool"), int(result.get("imagesUsed") or 0)))
         self._json({
             "ok": True, "action": action, "provider": pid,
             "model": result.get("model"),
